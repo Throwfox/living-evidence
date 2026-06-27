@@ -1,0 +1,27 @@
+{
+  "header": {
+    "type": "esummary",
+    "version": "0.3"
+  },
+  "result": {
+    "uids": [
+      "3099552"
+    ],
+    "3099552": {
+      "uid": "3099552",
+      "title": "THE NATIONAL ACADEMIES",
+      "pubdate": "2013/09/27 00:00",
+      "id": "nap18362/sec/sec_001/PMC",
+      "accessionid": "NBK202101",
+      "rtype": "sec",
+      "rid": "NBK202101",
+      "bookinfo": "<Info><Path><Parent id=\"nap18362\" role=\"source\" type=\"book\" uid=\"3099538\"><Title>Implementing a National Cancer Clinical Trials System for the 21st Century: Second Workshop Summary</Title></Parent><Self id=\"sec_001\" role=\"document\" type=\"sec\" uid=\"3099552\"><Title>THE NATIONAL ACADEMIES</Title></Self></Path><Citation CitationType=\"Part\"><MainRecord><Title>THE NATIONAL ACADEMIES.</Title></MainRecord><ParentRecord><Title>Implementing a National Cancer Clinical Trials System for the 21st Century: Second Workshop Summary.</Title><Contributors>An American Society of Clinical Oncology and Institute of Medicine Workshop; Institute of Medicine; National Cancer Policy Forum; Board on Health Care Services.</Contributors><PublicationStatement>Washington (DC): National Academies Press (US); 2013 Sep 27.</PublicationStatement></ParentRecord></Citation></Info>",
+      "bookid": 3099538,
+      "bookaccessionid": "NBK202108",
+      "chapterid": 3099552,
+      "chapteraccessionid": "NBK202101",
+      "book": "nap18362",
+      "navigation": "yes"
+    }
+  }
+}

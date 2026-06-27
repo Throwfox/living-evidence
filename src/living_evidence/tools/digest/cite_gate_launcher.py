@@ -1,0 +1,90 @@
+#!/usr/bin/env python3
+"""Repo-local citation-gate launcher.
+
+Defers to the canonical ``citation_verify`` skill (the single source of truth
+for citation verification) but pins the skill's own venv interpreter so its
+compiled dependencies (e.g. ``pydantic_core``) load regardless of which Python
+invokes this launcher. Without that pin, calling the skill's ``cite-verify``
+wrapper from another venv crashes on a C-extension ABI mismatch.
+
+The skill location is resolved (not hardcoded, so the repo stays portable):
+  1. ``$CITE_VERIFY_HOME`` environment variable, else
+  2. ``cite_verify_home`` in ``./config.json``.
+
+Usage (as the gate's ``citation_verify_cmd``):
+    ["python3", "-m", "living_evidence.tools.digest.cite_gate_launcher"]
+
+Emits the verifier's JSON verdict on stdout unchanged. On any resolution
+failure it emits a JSON object and exits non-zero, so the SubprocessGate
+fails closed (queues the study) rather than crashing the pipeline.
+"""
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+_REPO_ROOT = Path(__file__).resolve().parents[4]
+
+
+def _config_candidates() -> list[Path]:
+    # An explicit override names the sole config source (no fallback) - used to
+    # pin resolution deterministically (e.g. in tests).
+    if override := os.environ.get("LIVING_EVIDENCE_CONFIG"):
+        return [Path(override).expanduser()]
+    # Otherwise resolve config.json cwd-independently: prefer the current working
+    # dir (caller's repo), fall back to the repo root inferred from this file's
+    # location (src/living_evidence/tools/digest/ -> parents[4] == repo root).
+    # The gate subprocess may be launched from any cwd (e.g. the vault), so cwd
+    # alone is not reliable.
+    return [Path("config.json"), _REPO_ROOT / "config.json"]
+
+
+def _skill_home() -> Path | None:
+    if home := os.environ.get("CITE_VERIFY_HOME"):
+        return Path(home).expanduser()
+    for cfg in _config_candidates():
+        if not cfg.exists():
+            continue
+        try:
+            val = json.loads(cfg.read_text()).get("cite_verify_home")
+        except json.JSONDecodeError:
+            continue
+        if val:
+            return Path(val).expanduser()
+    return None
+
+
+def _fail(note: str) -> int:
+    print(json.dumps({"status": "unverified", "note": note}))
+    return 1
+
+
+def main(argv: list[str]) -> int:
+    if not argv:
+        return _fail("no identifier provided")
+
+    home = _skill_home()
+    if home is None:
+        return _fail("cite_verify_home not set (env CITE_VERIFY_HOME or config.json)")
+
+    py = home / ".venv" / "bin" / "python"
+    wrapper = home / "scripts" / "cite-verify"
+    if not py.exists() or not wrapper.exists():
+        return _fail(f"cite-verify not found under {home}")
+
+    proc = subprocess.run(
+        [str(py), str(wrapper), argv[0]], capture_output=True, text=True,
+    )
+    # Pass the canonical verifier's stdout/return code straight through so the
+    # gate sees the real verdict (or a non-zero crash -> fail closed).
+    sys.stdout.write(proc.stdout)
+    if proc.returncode != 0 and not proc.stdout.strip():
+        sys.stderr.write(proc.stderr)
+    return proc.returncode
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

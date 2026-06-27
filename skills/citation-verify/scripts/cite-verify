@@ -1,0 +1,25 @@
+#!/usr/bin/env python3
+"""cite-verify CLI wrapper. Bootstraps sys.path so the script works
+from outside the skill dir (e.g., when symlinked into <vault>/tools/)."""
+import os
+import sys
+from pathlib import Path
+
+SKILL_DIR = Path(__file__).resolve().parent.parent
+
+# Add skill dir so citation_verify package is importable.
+sys.path.insert(0, str(SKILL_DIR))
+
+# Add the venv's site-packages so dependencies (aiosqlite, httpx, etc.) are
+# available when the script is invoked via symlink from outside the venv.
+_venv_site = SKILL_DIR / ".venv" / "lib"
+if _venv_site.exists():
+    for _p in _venv_site.iterdir():
+        _sp = _p / "site-packages"
+        if _sp.exists():
+            sys.path.insert(1, str(_sp))
+
+from citation_verify.cli import main  # noqa: E402
+
+if __name__ == "__main__":
+    sys.exit(main())

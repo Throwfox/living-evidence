@@ -1,0 +1,141 @@
+"""Build the self-contained static dashboard.html from a store.
+
+NO model involvement: read the store + the mismatch/fidelity artifacts,
+assemble a JSON payload, splice it into the committed template's __DATA__ token.
+Fail-soft: a missing artifact disables its tab (present=false), never raises.
+"""
+from __future__ import annotations
+
+import json
+from datetime import datetime, timezone
+from pathlib import Path
+
+from living_evidence.tools.schema.mdio import read_node
+
+_TEMPLATE = Path(__file__).with_name("template.html")
+
+
+def _load_json(path: Path):
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+
+
+def _study_labels(store: Path) -> dict:
+    labels = {}
+    for sf in sorted((store / "studies").glob("s_*.json")):
+        try:
+            s = read_node(sf)
+        except Exception:
+            continue
+        labels[s.study_id] = s.title or s.study_id
+    return labels
+
+
+def _questions(store: Path) -> list:
+    qdir = store / "canonical_question"
+    cdir = store / "claims"
+    claim_study = {}
+    for cf in sorted(cdir.glob("c_*.json")):
+        try:
+            c = read_node(cf)
+        except Exception:
+            continue
+        claim_study[c.claim_id] = c.study_id
+    out = []
+    for qf in sorted(qdir.glob("q_*.json")):
+        try:
+            q = read_node(qf)
+        except Exception:
+            continue
+        sids = {claim_study.get(cid) for cid in q.answered_by} - {None}
+        out.append({
+            "question_id": q.question_id, "label": q.label or q.question_id,
+            "key": {"population": q.key.population, "intervention": q.key.intervention,
+                    "comparator": q.key.comparator, "outcome": q.key.outcome,
+                    "study_system": q.key.study_system.value if q.key.study_system else None},
+            "status": q.status, "n_studies": len(sids), "n_claims": len(q.answered_by)})
+    return out
+
+
+def assemble_payload(store_dir) -> dict:
+    store = Path(store_dir)
+    mismatch = _load_json(store / "mismatch" / "map.json")
+    fidelity = _load_json(store / "fidelity" / "map.json")
+    questions = _questions(store)
+    labels = _study_labels(store)
+    if mismatch is not None and fidelity is not None:
+        _join_headlines(mismatch, fidelity)        # cross-study headline join
+    counts = {
+        "questions": len(questions),
+        "clusters": len((mismatch or {}).get("clusters", [])),
+        "pairs": len((mismatch or {}).get("pairs", [])),
+        "fidelity_studies": len((fidelity or {}).get("studies", [])),
+    }
+    return {
+        "store": store.name,
+        "generated_label": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
+        "mismatch": mismatch or {"pairs": [], "clusters": [], "threshold": None},
+        "fidelity": fidelity or {"studies": [], "counts": {}},
+        "questions": questions,
+        "study_labels": labels,
+        "counts": counts,
+        "present": {"mismatch": mismatch is not None, "fidelity": fidelity is not None},
+    }
+
+
+_HEADLINE_CONCERN = {"overclaim", "unsupported", "caveat_omitted"}
+
+
+def _join_headlines(mismatch: dict, fidelity: dict) -> None:
+    """Cross-study headline-vs-headline join (ties A2 fidelity into A1 clusters).
+
+    For every cluster, attach each contributing study's headline-fidelity verdict
+    and a per-cluster `headline` summary so the dashboard can show, for studies
+    answering the SAME question, how their headlines compare — and flag the
+    high-value case where the full-text findings agree but a headline oversells.
+    Mutates the cluster dicts in place. Fail-soft: no fidelity -> no-op.
+    """
+    by_study = {s.get("study_id"): s.get("verdict")
+                for s in (fidelity or {}).get("studies", [])}
+    if not by_study:
+        return
+    for cl in mismatch.get("clusters", []):
+        sids = []
+        for r in cl.get("comparison", []):
+            sid = r.get("study_id")
+            if sid and sid not in sids:
+                sids.append(sid)
+        verdicts = {sid: by_study.get(sid) for sid in sids}
+        judged = [v for v in verdicts.values() if v and v != "unjudged"]
+        counts = {}
+        for v in judged:
+            counts[v] = counts.get(v, 0) + 1
+        concern = [sid for sid, v in verdicts.items() if v in _HEADLINE_CONCERN]
+        agree = (cl.get("agreement") or {}).get("verdict")
+        cl["headline"] = {
+            "by_study": verdicts,
+            "verdicts": counts,
+            # headlines diverge: >1 distinct judged verdict across the cluster
+            "divergent": len(set(judged)) > 1,
+            # the money signal: full-text concordant, yet a headline oversells
+            "overclaim_on_concordant": bool(agree == "concordant" and concern),
+            "concern_studies": concern,
+        }
+
+
+def build_dashboard(store_dir, out_path=None) -> dict:
+    store = Path(store_dir)
+    payload = assemble_payload(store)
+    template = _TEMPLATE.read_text(encoding="utf-8")
+    # Escape "</" so a store string containing "</script>" cannot break out of the
+    # <script type="application/json"> data island (stored-XSS guard). "<\/" is
+    # valid JSON and not seen by the HTML parser as a tag. Same guard as
+    # tools/review/generate.py.
+    blob = json.dumps(payload, ensure_ascii=False).replace("</", "<\\/")
+    html = template.replace("__DATA__", blob)
+    out = Path(out_path) if out_path else (store / "dashboard.html")
+    out.write_text(html, encoding="utf-8")
+    return {"path": str(out), "tabs": ["clusters", "questions", "distance", "fidelity"],
+            "counts": payload["counts"]}

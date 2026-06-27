@@ -1,0 +1,125 @@
+import json
+import pytest
+
+from living_evidence.agent.dual_reviewer_judge import DualReviewerRelevanceJudge
+from living_evidence.tools.find.relevance import JudgeUnreachable, RelevanceJudge
+from living_evidence.tools.schema.models import Relevance
+
+
+def _completion(content: str) -> bytes:
+    return json.dumps({"choices": [{"message": {"content": content}}]}).encode()
+
+
+def _verdict(relevant: bool, conf: float, reason: str,
+             study_class: str | None = None,
+             study_design: str | None = None) -> str:
+    d: dict = {"relevant": relevant, "confidence": conf, "reason": reason}
+    if study_class is not None:
+        d["study_class"] = study_class
+    if study_design is not None:
+        d["study_design"] = study_design
+    return json.dumps(d)
+
+
+def _router(verdicts: dict):
+    """Return a fake `post` that picks a verdict by the request body's model id.
+
+    `verdicts` maps model-id -> (relevant, confidence, reason[, study_class[, study_design]]).
+    """
+    def post(url, headers, body):
+        model = json.loads(body)["model"]
+        row = verdicts[model]
+        rel, conf, reason = row[0], row[1], row[2]
+        sc = row[3] if len(row) > 3 else None
+        sd = row[4] if len(row) > 4 else None
+        return _completion(_verdict(rel, conf, reason, sc, sd))
+    return post
+
+
+A = "anthropic/claude-haiku-4.5"
+B = "google/gemini-3-flash-preview"
+TB = "anthropic/claude-sonnet-4.6"
+
+
+def _judge(post, tiebreaker_model=TB, tiebreaker_enabled=True):
+    return DualReviewerRelevanceJudge(
+        api_key="k", reviewer_a_model=A, reviewer_b_model=B,
+        tiebreaker_model=tiebreaker_model, tiebreaker_enabled=tiebreaker_enabled, post=post)
+
+
+def test_both_agree_relevant_returns_relevant():
+    post = _router({A: (True, 0.9, "a-yes"), B: (True, 0.8, "b-yes")})
+    v = _judge(post).judge("q", "scope", "title", "abs")
+    assert isinstance(v, Relevance)
+    assert v.relevant is True
+    assert v.confidence == pytest.approx(0.85)   # averaged
+    assert "a-yes" in v.reason and "b-yes" in v.reason
+    assert v.judged_against == "scope"
+
+
+def test_both_agree_irrelevant_returns_irrelevant():
+    post = _router({A: (False, 0.7, "a-no"), B: (False, 0.9, "b-no")})
+    v = _judge(post).judge("q", "scope", "t", "a")
+    assert v.relevant is False
+    assert v.confidence == pytest.approx(0.8)
+
+
+def test_disagreement_uses_tiebreaker_verdict():
+    post = _router({A: (True, 0.9, "a-yes"), B: (False, 0.9, "b-no"), TB: (False, 0.95, "tb-no")})
+    v = _judge(post).judge("q", "scope", "t", "a")
+    assert v.relevant is False                    # tiebreaker wins
+    assert v.confidence == 0.95
+    assert "tb-no" in v.reason
+    assert "a=True" in v.reason.lower() or "a=true" in v.reason.lower()
+
+
+def test_disagreement_no_tiebreaker_is_unsure_failopen():
+    post = _router({A: (True, 0.9, "a-yes"), B: (False, 0.9, "b-no")})
+    v = _judge(post, tiebreaker_enabled=False).judge("q", "scope", "t", "a")
+    assert v.relevant is None                     # unsure -> pipeline fail-open keeps
+    assert "disagree" in v.reason.lower()
+
+
+def test_reviewer_unreachable_propagates():
+    def post(url, headers, body):
+        model = json.loads(body)["model"]
+        if model == B:
+            raise OSError("down")
+        return _completion(_verdict(True, 0.9, "a-yes"))
+    with pytest.raises(JudgeUnreachable):
+        _judge(post).judge("q", "scope", "t", "a")
+
+
+def test_satisfies_protocol():
+    post = _router({A: (True, 0.9, "x"), B: (True, 0.9, "y")})
+    assert isinstance(_judge(post), RelevanceJudge)
+
+
+# ---------------------------------------------------------------------------
+# Task-fix tests: DualReviewerRelevanceJudge must forward study_class/study_design
+# ---------------------------------------------------------------------------
+
+def test_agreement_forwards_study_class_from_adopted_reviewer():
+    """When both reviewers agree, the returned verdict carries reviewer A's study_class."""
+    post = _router({
+        A: (True, 0.9, "a-yes", "preclinical_human", "cohort"),
+        B: (True, 0.8, "b-yes", "observational", "case_control"),
+    })
+    v = _judge(post).judge("q", "scope", "title", "abs")
+    assert v.relevant is True
+    # The dual judge adopts reviewer A's verdict on agreement (va is used as the base).
+    assert v.study_class == "preclinical_human"
+    assert v.study_design == "cohort"
+
+
+def test_tiebreak_forwards_study_class_from_tiebreaker():
+    """On disagreement, the returned verdict carries the tiebreaker's study_class."""
+    post = _router({
+        A: (True,  0.9, "a-yes", "observational",     "cohort"),
+        B: (False, 0.9, "b-no",  "non_research",      None),
+        TB: (False, 0.95, "tb-no", "preclinical_human", "rct"),
+    })
+    v = _judge(post).judge("q", "scope", "t", "a")
+    assert v.relevant is False
+    assert v.study_class == "preclinical_human"
+    assert v.study_design == "rct"

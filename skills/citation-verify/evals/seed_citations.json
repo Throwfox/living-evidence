@@ -1,0 +1,11 @@
+[
+  {"label": "PMID:38564681", "expected_pmid": "38564681", "expected_status": "verified", "note": "PMID-direct lookup, Unger 2024"},
+  {"label": "10.1200/JCO.23.01030", "expected_pmid": "38564681", "expected_status": "verified", "note": "DOI-direct lookup"},
+  {"label": "Hay 2014 Nat Biotechnol", "expected_pmid": "24406927", "expected_status": "verified", "note": "Author-Year-Journal title-keyword search"},
+  {"label": "DiMasi 2016 J Health Econ", "expected_pmid": "26928437", "expected_status": "verified"},
+  {"label": "PMID:29394327", "expected_pmid": "29394327", "expected_status": "verified", "note": "Wong original direct"},
+  {"label": "10.17226/12900", "expected_doi": "10.17226/12900", "expected_status": "verified", "note": "IOM 2010 via DOI"},
+  {"label": "PMID:9500320", "expected_publication_type_contains": "Retracted Publication", "expected_status": "verified"},
+  {"label": "PMID:30445524", "expected_pmid": "29394327", "expected_status": "verified", "note": "corrigendum should swap to original"},
+  {"label": "10.1101/2020.02.07.937862", "expected_publication_type_contains": "Preprint", "expected_status": "verified"}
+]

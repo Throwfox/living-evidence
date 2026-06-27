@@ -1,0 +1,382 @@
+[
+  {
+    "code": "glp1-ra",
+    "label": "GLP-1 receptor agonist",
+    "definition": "Any glucagon-like peptide-1 receptor agonist (drug class).",
+    "synonyms": [
+      "GLP-1 RA",
+      "GLP-1 receptor agonist",
+      "glucagon-like peptide-1 receptor agonist",
+      "GLP-1 agonist",
+      "GLP-1"
+    ],
+    "crosswalk": {
+      "ATC": "A10BJ",
+      "MEDDRA": "10083778",
+      "SNOMEDCT": "229047005",
+      "RXNORM": "1424174"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated"
+  },
+  {
+    "code": "tirzepatide",
+    "label": "Tirzepatide",
+    "definition": null,
+    "synonyms": [
+      "tirzepatide"
+    ],
+    "crosswalk": {
+      "RXNORM": "2601723",
+      "ATC": "C02AC",
+      "SNOMEDCT": "1351584008"
+    },
+    "composite": [],
+    "broader": [
+      "glp1-ra"
+    ],
+    "narrower": [],
+    "status": "validated"
+  },
+  {
+    "code": "semaglutide",
+    "label": "Semaglutide",
+    "definition": null,
+    "synonyms": [
+      "semaglutide"
+    ],
+    "crosswalk": {
+      "RXNORM": "1991302",
+      "SNOMEDCT": "764283003",
+      "ATC": "A10BJ06",
+      "MEDDRA": "10064323"
+    },
+    "composite": [],
+    "broader": [
+      "glp1-ra"
+    ],
+    "narrower": [],
+    "status": "validated"
+  },
+  {
+    "code": "liraglutide",
+    "label": "Liraglutide",
+    "definition": null,
+    "synonyms": [
+      "liraglutide",
+      "Victoza",
+      "Saxenda"
+    ],
+    "crosswalk": {
+      "RXNORM": "475968",
+      "ATC": "A10BJ02",
+      "SNOMEDCT": "444828003"
+    },
+    "composite": [],
+    "broader": [
+      "glp1-ra"
+    ],
+    "narrower": [],
+    "status": "validated"
+  },
+  {
+    "code": "total-thyroidectomy-with-central-neck-dissection",
+    "label": "Total thyroidectomy with central neck dissection",
+    "definition": null,
+    "synonyms": [
+      "thyroidectomy with central neck dissection",
+      "total thyroidectomy + CND",
+      "thyroidectomy and central compartment dissection"
+    ],
+    "crosswalk": {
+      "RXNORM": "1251763",
+      "ATC": "A03BA04"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "lung-nodule-biopsy",
+    "label": "Lung nodule biopsy",
+    "definition": null,
+    "synonyms": [
+      "pulmonary nodule biopsy",
+      "lung biopsy",
+      "transthoracic needle biopsy of lung nodule",
+      "CT-guided lung biopsy"
+    ],
+    "crosswalk": {
+      "ATC": "R07AA",
+      "RXNORM": "1370464"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "germline-ret-mutation-testing",
+    "label": "Germline genetic testing for RET mutations",
+    "definition": null,
+    "synonyms": [
+      "RET germline testing",
+      "germline RET mutation analysis",
+      "hereditary RET mutation testing",
+      "RET proto-oncogene germline sequencing",
+      "Invitae RET germline panel"
+    ],
+    "crosswalk": {
+      "ATC": "V04CA",
+      "RXNORM": "T045"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "thyroid-nodule-fna-with-molecular-testing",
+    "label": "Fine needle aspiration of thyroid nodule with molecular testing",
+    "definition": null,
+    "synonyms": [
+      "FNA of thyroid nodule with molecular testing",
+      "thyroid FNA with molecular analysis",
+      "fine needle aspiration biopsy of thyroid nodule with molecular testing",
+      "thyroid nodule biopsy with molecular testing",
+      "FNA thyroid with molecular profiling"
+    ],
+    "crosswalk": {
+      "RXNORM": "2642811"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "unspecified-intervention",
+    "label": "Unspecified intervention",
+    "definition": null,
+    "synonyms": [
+      "unspecified",
+      "intervention not specified",
+      "NOS",
+      "not otherwise specified",
+      "unknown intervention"
+    ],
+    "crosswalk": {
+      "RXNORM": "1804020"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "high-glp1r-expression",
+    "label": "High GLP-1 receptor expression",
+    "definition": null,
+    "synonyms": [
+      "high GLP-1R expression",
+      "elevated GLP-1 receptor expression",
+      "GLP-1R overexpression",
+      "high GLP1R expression",
+      "increased GLP-1 receptor expression"
+    ],
+    "crosswalk": {
+      "ATC": "A10BJ",
+      "RXNORM": "1424910"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "metastatic-papillary-thyroid-carcinoma",
+    "label": "Metastatic papillary thyroid carcinoma",
+    "definition": null,
+    "synonyms": [
+      "metastatic PTC",
+      "papillary thyroid cancer with metastasis",
+      "stage IV papillary thyroid carcinoma",
+      "disseminated papillary thyroid cancer",
+      "metastatic papillary thyroid cancer"
+    ],
+    "crosswalk": {
+      "RXNORM": "2642811"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "preoperative-assessment-baseline",
+    "label": "Pre-operative assessment (baseline)",
+    "definition": null,
+    "synonyms": [
+      "preoperative assessment",
+      "baseline assessment",
+      "pre-surgical evaluation",
+      "preoperative baseline evaluation",
+      "baseline preoperative workup"
+    ],
+    "crosswalk": {
+      "RXNORM": "2636589"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "low-glp1r-expression",
+    "label": "Low GLP-1 receptor expression",
+    "definition": null,
+    "synonyms": [
+      "low GLP-1R expression",
+      "reduced GLP-1 receptor expression",
+      "GLP-1R underexpression",
+      "low GLP1R expression",
+      "decreased GLP-1 receptor expression"
+    ],
+    "crosswalk": {
+      "ATC": "A10BJ",
+      "RXNORM": "1426403"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "metastatic-thyroid-tissue",
+    "label": "Metastatic thyroid tissue",
+    "definition": null,
+    "synonyms": [
+      "metastatic thyroid tissues",
+      "thyroid cancer metastatic tissue",
+      "metastatic thyroid tumor tissue",
+      "thyroid metastasis tissue sample",
+      "metastatic thyroid cancer tissue"
+    ],
+    "crosswalk": {
+      "RXNORM": "2642811"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "sglt2i",
+    "label": "SGLT2 inhibitor (SGLT2i)",
+    "definition": null,
+    "synonyms": [
+      "SGLT2 inhibitor",
+      "SGLT2i",
+      "sodium-glucose cotransporter-2 inhibitor",
+      "SGLT2 inhibitor initiation",
+      "SGLT2i initiation",
+      "gliflozin"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "exenatide",
+    "label": "Exenatide",
+    "definition": null,
+    "synonyms": [
+      "exenatide use",
+      "Byetta",
+      "Bydureon",
+      "exenatide extended-release",
+      "exenatide ER"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "dpp4i",
+    "label": "DPP-4 inhibitor (DPP4i)",
+    "definition": null,
+    "synonyms": [
+      "DPP4i",
+      "DPP-4 inhibitor",
+      "dipeptidyl peptidase-4 inhibitor",
+      "DPP4i initiation",
+      "DPP-4i initiation",
+      "gliptin"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "dulaglutide",
+    "label": "Dulaglutide",
+    "definition": null,
+    "synonyms": [
+      "dulaglutide use",
+      "Trulicity",
+      "dulaglutide treatment",
+      "dulaglutide therapy"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "no-glp1ra-exposure",
+    "label": "No GLP-1 receptor agonist exposure",
+    "definition": null,
+    "synonyms": [
+      "no GLP-1RA exposure",
+      "GLP-1RA unexposed",
+      "no GLP-1 receptor agonist use",
+      "GLP-1RA naive",
+      "no prior GLP-1RA",
+      "GLP-1RA non-user",
+      "unexposed to GLP-1RA",
+      "control (no GLP-1RA)"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "bariatric-surgery-plus-glp1ra-combination",
+    "label": "Combination therapy: bariatric surgery and GLP-1 receptor agonist therapy",
+    "definition": null,
+    "synonyms": [
+      "bariatric surgery plus GLP-1RA",
+      "combined bariatric surgery and GLP-1RA therapy",
+      "bariatric surgery and GLP-1 receptor agonist combination",
+      "bariatric surgery with GLP-1RA initiated after cancer diagnosis",
+      "combined weight loss intervention: bariatric surgery and GLP-1RA"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  }
+]

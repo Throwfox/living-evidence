@@ -1,0 +1,206 @@
+[
+  {
+    "code": "non-user",
+    "label": "Non-user",
+    "definition": null,
+    "synonyms": [
+      "non-user",
+      "non-users",
+      "no GLP-1 RA use",
+      "untreated"
+    ],
+    "crosswalk": {
+      "RXNORM": "405348",
+      "ATC": "N06AA"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated"
+  },
+  {
+    "code": "active-comparator",
+    "label": "Active comparator",
+    "definition": null,
+    "synonyms": [
+      "active comparator",
+      "other antidiabetic",
+      "SGLT2 inhibitor",
+      "DPP-4 inhibitor"
+    ],
+    "crosswalk": {
+      "RXNORM": "1085416",
+      "ATC": "T123"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated"
+  },
+  {
+    "code": "sleeve-gastrectomy",
+    "label": "Sleeve gastrectomy",
+    "definition": null,
+    "synonyms": [
+      "sleeve gastrectomy",
+      "SG",
+      "vertical sleeve gastrectomy",
+      "VSG",
+      "bariatric surgery comparator"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated"
+  },
+  {
+    "code": "glp1-after-arpi",
+    "label": "GLP-1 RA use after ARPI initiation",
+    "definition": null,
+    "synonyms": [
+      "GLP-1 RA initiated after ARPI",
+      "post-ARPI GLP-1 RA use",
+      "GLP-1 RA following androgen receptor pathway inhibitor initiation"
+    ],
+    "crosswalk": {
+      "ATC": "A10BJ",
+      "RXNORM": "1424174",
+      "SNOMEDCT": "735943004",
+      "MEDDRA": "10052052",
+      "ICD10CM": "Z72.0"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated"
+  },
+  {
+    "code": "low-glp1r-expression",
+    "label": "Low GLP-1R expression",
+    "definition": null,
+    "synonyms": [
+      "low GLP-1R expression",
+      "low GLP-1 receptor expression",
+      "GLP-1R low expressors",
+      "low receptor expression group"
+    ],
+    "crosswalk": {
+      "ATC": "A10BJ",
+      "RXNORM": "1426403"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "other-tcga-cancer-types",
+    "label": "All other TCGA cancer types (primary and metastatic)",
+    "definition": null,
+    "synonyms": [
+      "other TCGA cancer types",
+      "remaining TCGA cancers",
+      "non-index TCGA cancer types",
+      "TCGA pan-cancer comparator group",
+      "other cancer types in TCGA cohort"
+    ],
+    "crosswalk": {
+      "ATC": "V03",
+      "RXNORM": "470149"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "high-glp1r-expression",
+    "label": "High GLP-1R expression",
+    "definition": null,
+    "synonyms": [
+      "high GLP-1R expression",
+      "high GLP-1 receptor expression",
+      "GLP-1R high expressors",
+      "high receptor expression group"
+    ],
+    "crosswalk": {
+      "ATC": "A10BJ",
+      "RXNORM": "1424910"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "primary-thyroid-tumors",
+    "label": "Primary thyroid tumors",
+    "definition": null,
+    "synonyms": [
+      "primary thyroid tumors",
+      "primary thyroid cancer",
+      "thyroid primary tumors",
+      "thyroid carcinoma primary",
+      "non-metastatic thyroid tumors"
+    ],
+    "crosswalk": {
+      "RXNORM": "2642811"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "diet-or-exercise-consultation",
+    "label": "Diet or exercise consultation",
+    "definition": null,
+    "synonyms": [
+      "diet consultation",
+      "exercise consultation",
+      "lifestyle counseling",
+      "dietary and exercise advice",
+      "lifestyle intervention comparator"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "tirzepatide",
+    "label": "Tirzepatide",
+    "definition": null,
+    "synonyms": [
+      "tirzepatide",
+      "GIP/GLP-1 receptor agonist",
+      "dual GIP and GLP-1 receptor agonist",
+      "LY3298176",
+      "Mounjaro",
+      "Zepbound"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "bariatric-surgery-post-cancer-diagnosis",
+    "label": "Bariatric surgery performed after cancer diagnosis (no prior GLP-1 RA use)",
+    "definition": null,
+    "synonyms": [
+      "bariatric surgery after breast cancer diagnosis",
+      "bariatric surgery ≥6 months post-cancer diagnosis without GLP-1 RA",
+      "post-diagnosis bariatric surgery comparator",
+      "bariatric surgery no prior GLP-1RA use"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  }
+]

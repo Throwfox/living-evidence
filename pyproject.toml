@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "living_evidence"
+version = "0.0.1"
+description = "Living evidence-synthesis system for GLP-1 RA literature (schema spine)"
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Jiang Bian" }]
+classifiers = ["License :: OSI Approved :: MIT License"]
+requires-python = ">=3.11"
+dependencies = [
+    "pydantic>=2.6",
+    "python-frontmatter>=1.1",
+    "PyYAML>=6.0",
+    "pymupdf",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+living-evidence = "living_evidence.tools.schema.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+markers = [
+    "smoke: tests that touch real PDFs/network; auto-skip when assets are absent",
+]

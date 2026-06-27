@@ -1,0 +1,1940 @@
+[
+  {
+    "code": "MACE",
+    "label": "Major adverse cardiovascular events",
+    "definition": "Composite CV endpoint, typically CV death + nonfatal MI + nonfatal stroke (study-defined).",
+    "synonyms": [
+      "major adverse cardiac events",
+      "MACE",
+      "major adverse cardiovascular events"
+    ],
+    "crosswalk": {
+      "SNOMEDCT": "711434002",
+      "ICD10CM": "Y71",
+      "MEDDRA": "10044376"
+    },
+    "composite": [
+      "cv-death",
+      "nonfatal-mi",
+      "nonfatal-stroke"
+    ],
+    "broader": [
+      "ctcae-cardiac-ge2"
+    ],
+    "narrower": [],
+    "status": "validated"
+  },
+  {
+    "code": "ctcae-cardiac-ge2",
+    "label": "Grade ≥2 cardiac events (CTCAE)",
+    "definition": "Any CTCAE grade 2 or greater cardiac adverse event (arrhythmia, thromboembolic, etc.).",
+    "synonyms": [
+      "grade 2 or greater cardiac event",
+      "grade ≥2 cardiac events",
+      "any grade 2 or greater cardiac CTCAE"
+    ],
+    "crosswalk": {
+      "SNOMEDCT": "446421000124109",
+      "MEDDRA": "10044376"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated"
+  },
+  {
+    "code": "esophageal-cancer-dx-ge3y-post-treatment",
+    "label": "Esophageal cancer diagnosed 3 years or more after treatment",
+    "definition": null,
+    "synonyms": [
+      "esophageal cancer ≥3 years post-treatment",
+      "late-onset esophageal cancer after treatment",
+      "esophageal cancer diagnosis 3+ years after treatment"
+    ],
+    "crosswalk": {
+      "SNOMEDCT": "788891004",
+      "MEDDRA": "10015362"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "thyroid-cancer-incidence",
+    "label": "Thyroid cancer incidence",
+    "definition": null,
+    "synonyms": [
+      "thyroid cancer occurrence",
+      "incidence of thyroid cancer",
+      "thyroid malignancy incidence",
+      "new thyroid cancer cases"
+    ],
+    "crosswalk": {
+      "MEDDRA": "10066474",
+      "SNOMEDCT": "39118009"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated"
+  },
+  {
+    "code": "biochemical-response-surgery-tumor-marker-normalization",
+    "label": "Biochemical response to surgery (tumor marker normalization)",
+    "definition": null,
+    "synonyms": [
+      "tumor marker normalization after surgery",
+      "biochemical remission post-surgery",
+      "postoperative tumor marker normalization",
+      "biochemical response to surgical treatment"
+    ],
+    "crosswalk": {
+      "SNOMEDCT": "259672007",
+      "MEDDRA": "10078949"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "barretts-esophagus-dysplasia-ge3y-post-treatment",
+    "label": "Barrett's esophagus with dysplasia diagnosed 3 years or more after treatment",
+    "definition": null,
+    "synonyms": [
+      "Barrett's esophagus with dysplasia ≥3 years post-treatment",
+      "late-onset Barrett's esophagus with dysplasia after treatment",
+      "Barrett's esophagus dysplasia diagnosis 3+ years after treatment"
+    ],
+    "crosswalk": {
+      "ICD10CM": "K22.71",
+      "SNOMEDCT": "302914006",
+      "MEDDRA": "10083920"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "lung-nodule-malignancy-status",
+    "label": "Lung nodule malignancy status",
+    "definition": null,
+    "synonyms": [
+      "malignancy status of lung nodule",
+      "lung nodule benign vs malignant",
+      "pulmonary nodule malignancy classification",
+      "lung nodule cancer determination"
+    ],
+    "crosswalk": {
+      "MEDDRA": "10049498",
+      "SNOMEDCT": "260922002",
+      "ICD10CM": "Z19"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "ret-mutation-men2-status",
+    "label": "RET mutation and MEN2 syndrome status",
+    "definition": null,
+    "synonyms": [
+      "RET mutation status",
+      "MEN2 syndrome status",
+      "multiple endocrine neoplasia type 2 status",
+      "RET proto-oncogene mutation",
+      "RET/MEN2 genetic status"
+    ],
+    "crosswalk": {
+      "MEDDRA": "10071987",
+      "SNOMEDCT": "421617007",
+      "ICD10CM": "G40.834"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "mixed-medullary-papillary-thyroid-carcinoma-dx",
+    "label": "Mixed medullary and papillary thyroid carcinoma diagnosis",
+    "definition": null,
+    "synonyms": [
+      "mixed medullary-papillary thyroid cancer diagnosis",
+      "concurrent medullary and papillary thyroid carcinoma",
+      "mixed thyroid carcinoma medullary papillary",
+      "dual histology thyroid cancer diagnosis"
+    ],
+    "crosswalk": {
+      "SNOMEDCT": "128679008",
+      "MEDDRA": "10007461"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "barretts-esophagus-no-dysplasia-ge3y-post-treatment",
+    "label": "Barrett's esophagus without dysplasia diagnosed 3 years or more after treatment",
+    "definition": null,
+    "synonyms": [
+      "Barrett's esophagus without dysplasia ≥3 years post-treatment",
+      "late-onset Barrett's esophagus without dysplasia after treatment",
+      "Barrett's esophagus non-dysplastic diagnosis 3+ years after treatment",
+      "non-dysplastic Barrett's esophagus ≥3 years post-treatment"
+    ],
+    "crosswalk": {
+      "ICD10CM": "K22.70",
+      "SNOMEDCT": "302914006",
+      "MEDDRA": "10083920"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "hras-somatic-mutation-status-mtc",
+    "label": "HRAS somatic mutation status in medullary thyroid carcinoma",
+    "definition": null,
+    "synonyms": [
+      "HRAS mutation status in MTC",
+      "somatic HRAS mutation in medullary thyroid cancer",
+      "HRAS somatic variant in MTC",
+      "HRAS mutational status medullary thyroid carcinoma"
+    ],
+    "crosswalk": {
+      "SNOMEDCT": "1332275004",
+      "MEDDRA": "10027101"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "glp1r-expression-high-vs-low",
+    "label": "GLP-1 receptor expression stratification into high and low groups",
+    "definition": null,
+    "synonyms": [
+      "GLP-1R expression high vs low",
+      "GLP-1 receptor expression dichotomization",
+      "high vs low GLP-1R expression groups",
+      "GLP-1R expression level stratification",
+      "GLP-1 receptor high/low expression classification"
+    ],
+    "crosswalk": {
+      "MEDDRA": "10090720",
+      "SNOMEDCT": "259426004"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "cd8-tcell-enrichment-cibersort",
+    "label": "CD8+ T cell enrichment in primary tissue (CIBERSORT)",
+    "definition": null,
+    "synonyms": [
+      "CD8+ T cell infiltration CIBERSORT",
+      "CD8-positive T cell enrichment by CIBERSORT",
+      "CIBERSORT CD8+ T cell score",
+      "CD8+ T lymphocyte enrichment primary tumor CIBERSORT",
+      "tumor-infiltrating CD8+ T cells CIBERSORT"
+    ],
+    "crosswalk": {
+      "SNOMEDCT": "787198005",
+      "ICD10CM": "C86.61"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "incidental-papillary-thyroid-carcinoma-findings",
+    "label": "Incidental papillary thyroid carcinoma findings",
+    "definition": null,
+    "synonyms": [
+      "incidental PTC findings",
+      "incidentally discovered papillary thyroid carcinoma",
+      "incidental papillary thyroid cancer detection",
+      "occult papillary thyroid carcinoma incidental finding",
+      "incidental thyroid papillary carcinoma"
+    ],
+    "crosswalk": {
+      "SNOMEDCT": "1336196002",
+      "MEDDRA": "10007461"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "cd4-tcell-enrichment-cibersort",
+    "label": "CD4+ T cell enrichment in primary tissue (CIBERSORT)",
+    "definition": null,
+    "synonyms": [
+      "CD4+ T cell infiltration CIBERSORT",
+      "memory activated CD4+ T cell enrichment CIBERSORT",
+      "resting CD4+ T cell enrichment CIBERSORT",
+      "CD4-positive T cell enrichment by CIBERSORT",
+      "CIBERSORT CD4+ T cell score",
+      "CD4+ T lymphocyte enrichment primary tumor CIBERSORT",
+      "tumor-infiltrating CD4+ T cells CIBERSORT",
+      "memory and resting CD4+ T cell CIBERSORT"
+    ],
+    "crosswalk": {
+      "SNOMEDCT": "788570002",
+      "ICD10CM": "C86.61"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "bcell-enrichment-metastatic-tissue",
+    "label": "B cell enrichment in metastatic tissue",
+    "definition": null,
+    "synonyms": [
+      "B lymphocyte enrichment metastatic tissue",
+      "B cell infiltration metastatic tumor",
+      "tumor-infiltrating B cells metastatic tissue",
+      "B cell abundance metastatic lesion",
+      "metastatic tissue B cell enrichment"
+    ],
+    "crosswalk": {
+      "SNOMEDCT": "1285326006"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "cea-level-3mo-postoperative",
+    "label": "CEA level three months post-operatively",
+    "definition": null,
+    "synonyms": [
+      "CEA at 3 months post-surgery",
+      "carcinoembryonic antigen level 3 months postoperative",
+      "CEA 3-month postoperative measurement",
+      "serum CEA three months after surgery",
+      "postoperative CEA level at 3 months"
+    ],
+    "crosswalk": {
+      "SNOMEDCT": "4821000175104",
+      "MEDDRA": "10056902",
+      "ICD10CM": "R97.0",
+      "RXNORM": "1311287"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "calcitonin-level-3mo-postoperative",
+    "label": "Calcitonin level three months post-operatively",
+    "definition": null,
+    "synonyms": [
+      "calcitonin at 3 months post-surgery",
+      "serum calcitonin level 3 months postoperative",
+      "calcitonin 3-month postoperative measurement",
+      "serum calcitonin three months after surgery",
+      "postoperative calcitonin level at 3 months"
+    ],
+    "crosswalk": {
+      "SNOMEDCT": "4821000175104",
+      "MEDDRA": "10006947"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "myeloid-dc-enrichment-primary-tissue",
+    "label": "Myeloid dendritic cell enrichment in primary tissue",
+    "definition": null,
+    "synonyms": [
+      "myeloid DC enrichment primary tumor",
+      "myeloid dendritic cell infiltration primary tissue",
+      "tumor-infiltrating myeloid dendritic cells",
+      "myeloid DC abundance primary lesion",
+      "primary tissue myeloid dendritic cell enrichment"
+    ],
+    "crosswalk": {
+      "SNOMEDCT": "724650000",
+      "MEDDRA": "10075332"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "immune-pathway-enrichment-gsea-primary-tissue",
+    "label": "Immune-related pathway enrichment (GSEA) in primary tissue",
+    "definition": null,
+    "synonyms": [
+      "immune pathway GSEA primary tumor",
+      "gene set enrichment analysis immune pathways primary tissue",
+      "GSEA immune-related pathways primary lesion",
+      "immune gene set enrichment primary tissue",
+      "immunological pathway enrichment GSEA primary tumor"
+    ],
+    "crosswalk": {
+      "SNOMEDCT": "62299004",
+      "MEDDRA": "10083843"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "immune-pathway-enrichment-gsea-metastatic-tissue",
+    "label": "Immune-related pathway enrichment (GSEA) in metastatic tissue",
+    "definition": null,
+    "synonyms": [
+      "immune pathway GSEA metastatic tumor",
+      "gene set enrichment analysis immune pathways metastatic tissue",
+      "GSEA immune-related pathways metastatic lesion",
+      "immune gene set enrichment metastatic tissue",
+      "immunological pathway enrichment GSEA metastatic tumor"
+    ],
+    "crosswalk": {
+      "SNOMEDCT": "1285326006"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "gene-enrichment-glp1r-low-immune-related",
+    "label": "Gene enrichment in GLP-1R-low samples (immune-related genes)",
+    "definition": null,
+    "synonyms": [
+      "immune-related gene enrichment in GLP-1R-low group",
+      "GLP-1R-low immune gene enrichment",
+      "immune gene upregulation in low GLP-1R expression samples",
+      "enriched immune-related genes in GLP-1R-low tumors",
+      "GLP-1 receptor low expression immune gene enrichment analysis"
+    ],
+    "crosswalk": {
+      "SNOMEDCT": "61454008",
+      "ICD10CM": "QA0.014",
+      "MEDDRA": "10087459"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "mtc-tumor-pathology-staging",
+    "label": "Medullary thyroid carcinoma tumor characteristics (pathology staging)",
+    "definition": null,
+    "synonyms": [
+      "MTC pathology staging",
+      "medullary thyroid cancer tumor characteristics",
+      "medullary thyroid carcinoma pathological staging",
+      "MTC tumor pathology",
+      "medullary thyroid carcinoma histopathological characteristics",
+      "MTC pathologic stage",
+      "medullary thyroid cancer staging pathology"
+    ],
+    "crosswalk": {
+      "SNOMEDCT": "1332275004",
+      "MEDDRA": "10027101"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "glp1r-protein-expression-flow-cytometry",
+    "label": "GLP-1R protein expression measured by flow cytometry",
+    "definition": null,
+    "synonyms": [
+      "GLP-1 receptor protein expression flow cytometry",
+      "GLP-1R flow cytometry expression",
+      "flow cytometric GLP-1R protein quantification",
+      "GLP-1 receptor flow cytometry measurement",
+      "GLP-1R surface expression flow cytometry"
+    ],
+    "crosswalk": {
+      "SNOMEDCT": "64444005",
+      "MEDDRA": "10065440"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "gene-enrichment-glp1r-high-proliferation-tumor-prognostic",
+    "label": "Gene enrichment in GLP-1R-high samples (proliferation, tumor development, prognostic genes)",
+    "definition": null,
+    "synonyms": [
+      "proliferation gene enrichment in GLP-1R-high group",
+      "GLP-1R-high tumor development gene enrichment",
+      "prognostic gene upregulation in high GLP-1R expression samples",
+      "enriched proliferation and tumor genes in GLP-1R-high tumors",
+      "GLP-1 receptor high expression proliferation gene enrichment analysis",
+      "tumor development gene enrichment GLP-1R-high",
+      "GLP-1R-high prognostic gene enrichment"
+    ],
+    "crosswalk": {
+      "SNOMEDCT": "258270003",
+      "MEDDRA": "10091854"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "cd8-tcell-enrichment-metastatic-tissue",
+    "label": "CD8+ T cell enrichment in metastatic tissue",
+    "definition": null,
+    "synonyms": [
+      "CD8+ T cell infiltration metastatic tissue",
+      "CD8-positive T cell enrichment metastatic tumor",
+      "tumor-infiltrating CD8+ T cells metastatic tissue",
+      "CD8+ T lymphocyte enrichment metastatic lesion",
+      "metastatic tissue CD8+ T cell enrichment"
+    ],
+    "crosswalk": {
+      "SNOMEDCT": "732271007"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "transcriptomic-clustering-glp1r-expression",
+    "label": "Transcriptomic clustering by GLP-1R expression level",
+    "definition": null,
+    "synonyms": [
+      "GLP-1R expression-based transcriptomic clustering",
+      "transcriptomic subgroup clustering by GLP-1 receptor expression",
+      "GLP-1R expression level transcriptomic cluster analysis",
+      "unsupervised clustering by GLP-1R expression transcriptomics",
+      "GLP-1 receptor expression transcriptomic subtype classification"
+    ],
+    "crosswalk": {
+      "SNOMEDCT": "706999006",
+      "MEDDRA": "10075644",
+      "ATC": "A10BJ",
+      "ICD10CM": "O26.1",
+      "RXNORM": "1869726"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "breast-cancer-detection",
+    "label": "Breast cancer detection",
+    "definition": null,
+    "synonyms": [
+      "breast cancer diagnosis",
+      "breast cancer incidence",
+      "detection of breast cancer",
+      "breast malignancy detection",
+      "breast cancer identification"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "secondary-polycythaemia",
+    "label": "Secondary polycythaemia",
+    "definition": null,
+    "synonyms": [
+      "secondary polycythemia",
+      "secondary erythrocytosis",
+      "polycythaemia secondary to another condition",
+      "acquired polycythemia",
+      "non-primary polycythaemia"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "cancer-incidence-rate-glp1ra-exposed",
+    "label": "Cancer incidence rate during GLP-1RA-exposed person-time",
+    "definition": null,
+    "synonyms": [
+      "cancer incidence during GLP-1RA exposure",
+      "GLP-1RA-exposed person-time cancer rate",
+      "incidence rate of cancer during GLP-1 receptor agonist exposure",
+      "cancer occurrence rate GLP-1RA exposed period",
+      "GLP-1RA exposure cancer incidence per person-time"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "sustained-glp1ra-exposure-proportion",
+    "label": "Proportion with sustained GLP-1RA exposure (≥6 and ≥12 prescriptions)",
+    "definition": null,
+    "synonyms": [
+      "sustained GLP-1RA exposure proportion",
+      "proportion achieving sustained GLP-1 receptor agonist exposure",
+      "GLP-1RA adherence by prescription count threshold",
+      "proportion with ≥6 GLP-1RA prescriptions",
+      "proportion with ≥12 GLP-1RA prescriptions",
+      "sustained GLP-1RA use by prescription threshold",
+      "GLP-1RA long-term exposure proportion"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "ctrcd-1year",
+    "label": "Cancer therapy-related cardiac dysfunction (CTRCD) at 1 year",
+    "definition": null,
+    "synonyms": [
+      "CTRCD at 1 year",
+      "cancer therapy-related cardiac dysfunction 1-year incidence",
+      "cardiotoxicity CTRCD at one year",
+      "cancer treatment-related cardiac dysfunction at 12 months",
+      "CTRCD 1-year rate"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "incident-heart-failure-1year",
+    "label": "Incident heart failure at 1 year",
+    "definition": null,
+    "synonyms": [
+      "new-onset heart failure at 1 year",
+      "heart failure incidence at 1 year",
+      "incident HF at 1 year",
+      "1-year heart failure incidence",
+      "new heart failure diagnosis at 12 months",
+      "heart failure occurrence at 1 year"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "most-reported-system-organ-classes",
+    "label": "Most reported system organ classes (SOCs)",
+    "definition": null,
+    "synonyms": [
+      "most frequent system organ classes",
+      "top system organ classes by frequency",
+      "most commonly reported SOCs",
+      "highest frequency SOC categories",
+      "system organ class frequency ranking"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "serum-lipase-1mo",
+    "label": "Serum lipase at one month",
+    "definition": null,
+    "synonyms": [
+      "serum lipase 1 month",
+      "lipase level at one month",
+      "serum lipase one-month measurement",
+      "lipase at 1 month",
+      "serum lipase 1-month postoperative",
+      "lipase level 1 month follow-up"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "nephrolithiasis",
+    "label": "Kidney stones (nephrolithiasis)",
+    "definition": null,
+    "synonyms": [
+      "kidney stones",
+      "nephrolithiasis",
+      "renal calculi",
+      "urolithiasis",
+      "renal stones",
+      "kidney calculi",
+      "urinary tract stones"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "hospitalization-or-ed-visit-1year",
+    "label": "Hospitalization or emergency department visits at 1 year",
+    "definition": null,
+    "synonyms": [
+      "hospitalization or ED visit at 1 year",
+      "hospital admission or emergency department visit at 1 year",
+      "1-year hospitalization or ED visit rate",
+      "inpatient or emergency visit at 12 months",
+      "hospitalization or emergency room visit at 1 year"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "overall-survival-6mo-landmark",
+    "label": "Overall survival from 6-month landmark",
+    "definition": null,
+    "synonyms": [
+      "OS from 6-month landmark",
+      "overall survival 6-month landmark analysis",
+      "landmark overall survival at 6 months",
+      "6-month landmark overall survival",
+      "survival from 6-month landmark point"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "cancer-incidence-white-population",
+    "label": "Overall cancer incidence in white population",
+    "definition": null,
+    "synonyms": [
+      "cancer incidence in white individuals",
+      "overall cancer incidence white race",
+      "cancer occurrence rate in white population",
+      "white population cancer incidence",
+      "cancer incidence among white patients"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "incident-hepatic-encephalopathy-heart-failure",
+    "label": "Incident hepatic encephalopathy in patients with heart failure",
+    "definition": null,
+    "synonyms": [
+      "new-onset hepatic encephalopathy in heart failure",
+      "hepatic encephalopathy incidence in heart failure patients",
+      "incident HE in HF",
+      "hepatic encephalopathy occurrence in heart failure",
+      "new hepatic encephalopathy diagnosis in heart failure patients"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "postoperative-inflammatory-complications-any",
+    "label": "Postoperative inflammatory complications (any)",
+    "definition": null,
+    "synonyms": [
+      "any postoperative inflammatory complication",
+      "postoperative inflammation complications",
+      "inflammatory complications after surgery",
+      "any inflammatory complication postoperative",
+      "postoperative inflammatory adverse events any grade"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "time-cs-diagnosis-to-glp1ra-initiation",
+    "label": "Time from Cushing's syndrome diagnosis to GLP-1RA initiation",
+    "definition": null,
+    "synonyms": [
+      "time from CS diagnosis to GLP-1RA start",
+      "interval between Cushing's syndrome diagnosis and GLP-1 receptor agonist initiation",
+      "duration from CS diagnosis to GLP-1RA commencement",
+      "lag time CS diagnosis to GLP-1RA initiation",
+      "time elapsed from Cushing's syndrome diagnosis to GLP-1RA treatment start"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "all-cause-mortality-1year",
+    "label": "All-cause mortality at 1 year",
+    "definition": null,
+    "synonyms": [
+      "all-cause death at 1 year",
+      "1-year all-cause mortality",
+      "all-cause mortality at 12 months",
+      "total mortality at 1 year",
+      "death from any cause at 1 year",
+      "1-year overall mortality"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "postoperative-infection",
+    "label": "Postoperative infection (infection after a procedure)",
+    "definition": null,
+    "synonyms": [
+      "infection after a procedure",
+      "post-procedural infection",
+      "postoperative infectious complication",
+      "surgical site infection or post-procedural infection",
+      "infection following surgery",
+      "procedure-related infection"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "uterine-cancer-incidence-5y",
+    "label": "Uterine cancer incidence at 5 years",
+    "definition": null,
+    "synonyms": [
+      "uterine cancer at 5 years",
+      "5-year uterine cancer incidence",
+      "uterine malignancy at 5 years",
+      "endometrial cancer incidence at 5 years",
+      "uterine cancer occurrence at 5-year follow-up"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "incident-malignancy-post-cs-diagnosis-adjusted",
+    "label": "Incident malignancy following Cushing's syndrome diagnosis (adjusted)",
+    "definition": null,
+    "synonyms": [
+      "adjusted incident malignancy after CS diagnosis",
+      "new cancer occurrence following Cushing's syndrome diagnosis adjusted",
+      "incident cancer post-Cushing's syndrome diagnosis adjusted analysis",
+      "malignancy incidence after CS diagnosis adjusted",
+      "adjusted new malignancy following Cushing's syndrome diagnosis"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "anaemia-1year",
+    "label": "Anaemia at 1 year",
+    "definition": null,
+    "synonyms": [
+      "anemia at 1 year",
+      "anaemia incidence at 1 year",
+      "anemia at 12 months",
+      "1-year anaemia",
+      "anaemia occurrence at 1 year",
+      "new-onset anaemia at 1 year"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "incident-malignancy-post-cs-diagnosis-unadjusted",
+    "label": "Incident malignancy following Cushing's syndrome diagnosis (unadjusted)",
+    "definition": null,
+    "synonyms": [
+      "unadjusted incident malignancy after CS diagnosis",
+      "new cancer occurrence following Cushing's syndrome diagnosis unadjusted",
+      "incident cancer post-Cushing's syndrome diagnosis unadjusted analysis",
+      "malignancy incidence after CS diagnosis unadjusted",
+      "unadjusted new malignancy following Cushing's syndrome diagnosis"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "gastrointestinal-adverse-effects-1mo",
+    "label": "Gastrointestinal adverse effects at one month",
+    "definition": null,
+    "synonyms": [
+      "GI adverse effects at 1 month",
+      "gastrointestinal side effects at one month",
+      "GI adverse events at 1 month",
+      "gastrointestinal adverse events one month",
+      "GI toxicity at 1 month",
+      "gastrointestinal adverse effects 1-month follow-up"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "fasting-plasma-glucose-1mo",
+    "label": "Fasting plasma glucose at one month",
+    "definition": null,
+    "synonyms": [
+      "fasting plasma glucose 1 month",
+      "FPG at one month",
+      "fasting blood glucose at 1 month",
+      "fasting plasma glucose one-month measurement",
+      "FPG 1-month follow-up",
+      "fasting glucose level at 1 month"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "hospitalization-or-ed-visit-3year",
+    "label": "Hospitalization or emergency department visits at 3 years",
+    "definition": null,
+    "synonyms": [
+      "hospitalization or ED visit at 3 years",
+      "hospital admission or emergency department visit at 3 years",
+      "3-year hospitalization or ED visit rate",
+      "inpatient or emergency visit at 36 months",
+      "hospitalization or emergency room visit at 3 years"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "incident-hepatic-encephalopathy-bmi-lt30",
+    "label": "Incident hepatic encephalopathy in patients with BMI <30 kg/m²",
+    "definition": null,
+    "synonyms": [
+      "new-onset hepatic encephalopathy in BMI <30 kg/m²",
+      "hepatic encephalopathy incidence in BMI under 30",
+      "incident HE in non-obese patients",
+      "hepatic encephalopathy occurrence in patients with BMI less than 30",
+      "new hepatic encephalopathy diagnosis in BMI <30 kg/m² patients"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "incident-hepatic-encephalopathy-no-liver-cancer",
+    "label": "Incident hepatic encephalopathy in patients without liver cancer",
+    "definition": null,
+    "synonyms": [
+      "new-onset hepatic encephalopathy in patients without liver cancer",
+      "hepatic encephalopathy incidence in non-liver cancer patients",
+      "incident HE in patients without hepatic malignancy",
+      "hepatic encephalopathy occurrence in patients without liver cancer",
+      "new hepatic encephalopathy diagnosis in patients without liver cancer"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "liver-metastases-intraoperative-detection",
+    "label": "Liver metastases detected intraoperatively",
+    "definition": null,
+    "synonyms": [
+      "intraoperative liver metastasis detection",
+      "liver metastases found during surgery",
+      "intraoperative detection of hepatic metastases",
+      "hepatic metastases detected intraoperatively",
+      "intraoperative hepatic metastasis finding"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "mortality",
+    "label": "Mortality",
+    "definition": null,
+    "synonyms": [
+      "death",
+      "all-cause mortality",
+      "overall mortality",
+      "mortality rate",
+      "death rate",
+      "fatality"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "hematoma",
+    "label": "Hematoma",
+    "definition": null,
+    "synonyms": [
+      "haematoma",
+      "hematoma formation",
+      "postoperative hematoma",
+      "surgical hematoma",
+      "blood collection hematoma",
+      "hematoma complication"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "cumulative-cancer-risk-bmi-30-40",
+    "label": "Cumulative cancer risk in BMI 30–40 kg/m² group",
+    "definition": null,
+    "synonyms": [
+      "cumulative cancer risk BMI 30 to 40",
+      "cancer risk in overweight-obese BMI group 30-40 kg/m²",
+      "cumulative malignancy risk BMI 30–40 kg/m²",
+      "cancer incidence cumulative risk BMI 30-40",
+      "cumulative cancer risk in class I-II obesity BMI group"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "ovarian-cancer-incidence",
+    "label": "Ovarian cancer incidence",
+    "definition": null,
+    "synonyms": [
+      "ovarian cancer occurrence",
+      "incidence of ovarian cancer",
+      "ovarian malignancy incidence",
+      "new ovarian cancer cases",
+      "ovarian cancer diagnosis rate"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "overall-survival-12mo-landmark",
+    "label": "Overall survival from 12-month landmark",
+    "definition": null,
+    "synonyms": [
+      "OS from 12-month landmark",
+      "overall survival 12-month landmark analysis",
+      "landmark overall survival at 12 months",
+      "12-month landmark overall survival",
+      "survival from 12-month landmark point"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "skin-subcutaneous-tissue-infection",
+    "label": "Infection of the skin and subcutaneous tissue",
+    "definition": null,
+    "synonyms": [
+      "skin and subcutaneous tissue infection",
+      "skin infection",
+      "subcutaneous tissue infection",
+      "soft tissue infection",
+      "cutaneous infection",
+      "skin and soft tissue infection",
+      "SSTI"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "wound-disruption",
+    "label": "Wound disruption",
+    "definition": null,
+    "synonyms": [
+      "wound dehiscence",
+      "wound breakdown",
+      "surgical wound disruption",
+      "incision dehiscence",
+      "wound opening",
+      "postoperative wound disruption"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "incident-ami-3year",
+    "label": "New-onset acute myocardial infarction at 3 years",
+    "definition": null,
+    "synonyms": [
+      "incident AMI at 3 years",
+      "new-onset MI at 3 years",
+      "acute myocardial infarction incidence at 3 years",
+      "3-year incident acute myocardial infarction",
+      "new myocardial infarction at 3 years",
+      "incident myocardial infarction at 36 months",
+      "new-onset AMI at 3-year follow-up"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "multiple-myeloma-incidence",
+    "label": "Multiple myeloma incidence",
+    "definition": null,
+    "synonyms": [
+      "multiple myeloma occurrence",
+      "incidence of multiple myeloma",
+      "multiple myeloma diagnosis rate",
+      "new multiple myeloma cases",
+      "multiple myeloma malignancy incidence"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "atrial-fibrillation-flutter-1year",
+    "label": "Atrial fibrillation/flutter at 1 year",
+    "definition": null,
+    "synonyms": [
+      "atrial fibrillation or flutter at 1 year",
+      "AF/AFL at 1 year",
+      "atrial fibrillation incidence at 1 year",
+      "atrial flutter incidence at 1 year",
+      "1-year atrial fibrillation or flutter",
+      "atrial fibrillation/flutter at 12 months",
+      "incident atrial fibrillation or flutter at 1 year"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "cancer-incidence-black-population",
+    "label": "Overall cancer incidence in black population",
+    "definition": null,
+    "synonyms": [
+      "cancer incidence in black individuals",
+      "overall cancer incidence black race",
+      "cancer occurrence rate in black population",
+      "black population cancer incidence",
+      "cancer incidence among black patients"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "metastatic-pancreatobiliary-adenocarcinoma-dx",
+    "label": "Metastatic pancreatobiliary adenocarcinoma diagnosis",
+    "definition": null,
+    "synonyms": [
+      "metastatic pancreatobiliary adenocarcinoma diagnosis",
+      "diagnosis of metastatic pancreatobiliary adenocarcinoma",
+      "metastatic pancreatic or biliary adenocarcinoma diagnosis",
+      "pancreatobiliary adenocarcinoma with metastasis diagnosis",
+      "metastatic pancreatobiliary cancer diagnosis"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "cancer-incidence-rate-nonexposed",
+    "label": "Cancer incidence rate during nonexposed person-time",
+    "definition": null,
+    "synonyms": [
+      "cancer incidence during non-GLP-1RA exposure",
+      "nonexposed person-time cancer rate",
+      "incidence rate of cancer during non-exposure period",
+      "cancer occurrence rate nonexposed period",
+      "cancer incidence per person-time nonexposed",
+      "cancer incidence rate unexposed person-time"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "bacterial-intestinal-infections",
+    "label": "Bacterial intestinal infections",
+    "definition": null,
+    "synonyms": [
+      "bacterial gastrointestinal infections",
+      "intestinal bacterial infections",
+      "bacterial enteric infections",
+      "bacterial gut infections",
+      "bacterial bowel infections",
+      "gastrointestinal bacterial infection"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "gout",
+    "label": "Gout",
+    "definition": null,
+    "synonyms": [
+      "gout diagnosis",
+      "gouty arthritis",
+      "hyperuricemia with gout",
+      "gout incidence",
+      "gout occurrence"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "phimosis-3year",
+    "label": "Phimosis at 3 years",
+    "definition": null,
+    "synonyms": [
+      "phimosis incidence at 3 years",
+      "phimosis at 3-year follow-up",
+      "phimosis occurrence at 3 years",
+      "phimosis diagnosis at 3 years",
+      "3-year phimosis incidence"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "atrial-fibrillation-flutter-3year",
+    "label": "Atrial fibrillation/flutter at 3 years",
+    "definition": null,
+    "synonyms": [
+      "atrial fibrillation or flutter at 3 years",
+      "AF/AFL at 3 years",
+      "atrial fibrillation incidence at 3 years",
+      "atrial flutter incidence at 3 years",
+      "3-year atrial fibrillation or flutter",
+      "atrial fibrillation/flutter at 36 months",
+      "incident atrial fibrillation or flutter at 3 years"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "ctrcd-3year",
+    "label": "Cancer therapy-related cardiac dysfunction (CTRCD) at 3 years",
+    "definition": null,
+    "synonyms": [
+      "CTRCD at 3 years",
+      "cancer therapy-related cardiac dysfunction 3-year incidence",
+      "cardiotoxicity CTRCD at three years",
+      "cancer treatment-related cardiac dysfunction at 36 months",
+      "CTRCD 3-year rate"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "cancer-incidence-male-population",
+    "label": "Overall cancer incidence in men",
+    "definition": null,
+    "synonyms": [
+      "cancer incidence in men",
+      "overall cancer incidence male sex",
+      "cancer occurrence rate in men",
+      "male population cancer incidence",
+      "cancer incidence among male patients",
+      "cancer incidence in male individuals"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "followup-duration-post-glp1ra-initiation",
+    "label": "Duration of follow-up after GLP-1RA initiation",
+    "definition": null,
+    "synonyms": [
+      "follow-up duration after GLP-1RA start",
+      "time of follow-up post GLP-1 receptor agonist initiation",
+      "follow-up period after GLP-1RA initiation",
+      "duration of observation after GLP-1RA commencement",
+      "GLP-1RA post-initiation follow-up duration",
+      "length of follow-up after starting GLP-1RA"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "cancer-incidence-eventually-exposed-total",
+    "label": "Cancer incidence in eventually-exposed patients (total, pre- and post-initiation)",
+    "definition": null,
+    "synonyms": [
+      "cancer incidence in eventually-exposed individuals total period",
+      "total cancer incidence pre- and post-GLP-1RA initiation in eventually-exposed patients",
+      "cancer occurrence in eventually-exposed patients across entire observation period",
+      "cancer incidence before and after GLP-1RA initiation in eventually-exposed group",
+      "overall cancer incidence in patients eventually exposed to GLP-1RA"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "adverse-events-by-sex-and-age-group",
+    "label": "Adverse events by sex and age group",
+    "definition": null,
+    "synonyms": [
+      "adverse events stratified by sex and age",
+      "adverse events by gender and age group",
+      "sex- and age-stratified adverse events",
+      "adverse event rates by sex and age subgroup",
+      "adverse events broken down by sex and age"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "ctrcd-metastatic-cancer-1and3year",
+    "label": "Cancer therapy-related cardiac dysfunction (CTRCD) in metastatic cancer patients (1 and 3 years)",
+    "definition": null,
+    "synonyms": [
+      "CTRCD in metastatic cancer at 1 and 3 years",
+      "cancer therapy-related cardiac dysfunction metastatic cancer 1-year and 3-year incidence",
+      "CTRCD 1 and 3 year rates in metastatic cancer patients",
+      "cardiotoxicity CTRCD metastatic cancer at one and three years",
+      "cancer treatment-related cardiac dysfunction in metastatic cancer at 12 and 36 months"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "chronic-kidney-disease",
+    "label": "Chronic kidney disease",
+    "definition": null,
+    "synonyms": [
+      "CKD",
+      "chronic renal disease",
+      "chronic renal failure",
+      "chronic kidney failure",
+      "CKD incidence",
+      "chronic kidney disease diagnosis",
+      "renal insufficiency chronic"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "cumulative-cancer-incidence-obesity-associated-13oac",
+    "label": "Cumulative incidence of any obesity-associated cancer (13 OACs)",
+    "definition": null,
+    "synonyms": [
+      "cumulative incidence of obesity-associated cancers",
+      "13 obesity-associated cancer cumulative incidence",
+      "OAC cumulative incidence",
+      "obesity-related cancer incidence cumulative",
+      "cumulative risk of obesity-associated malignancy 13 cancers",
+      "any of 13 obesity-associated cancers cumulative incidence"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "other-procedural-complications",
+    "label": "Other complications of procedures",
+    "definition": null,
+    "synonyms": [
+      "other procedure-related complications",
+      "miscellaneous procedural complications",
+      "other complications following procedures",
+      "non-specific procedural complications",
+      "other post-procedural complications"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "prescription-dispensation-frequency",
+    "label": "Prescription dispensation frequency (exposure characterization)",
+    "definition": null,
+    "synonyms": [
+      "prescription fill frequency",
+      "dispensation frequency exposure characterization",
+      "prescription dispensing frequency",
+      "medication dispensation frequency",
+      "prescription fill rate exposure characterization",
+      "drug dispensation frequency"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "secondary-polycythaemia-3year",
+    "label": "Secondary polycythaemia at 3 years",
+    "definition": null,
+    "synonyms": [
+      "secondary polycythemia at 3 years",
+      "secondary erythrocytosis at 3 years",
+      "secondary polycythaemia 3-year incidence",
+      "secondary polycythemia at 3-year follow-up",
+      "secondary polycythaemia occurrence at 3 years",
+      "secondary polycythaemia diagnosis at 3 years",
+      "3-year secondary polycythaemia incidence"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "colorectal-cancer-incidence",
+    "label": "Colorectal cancer incidence",
+    "definition": null,
+    "synonyms": [
+      "colorectal cancer occurrence",
+      "incidence of colorectal cancer",
+      "colorectal malignancy incidence",
+      "new colorectal cancer cases",
+      "colon and rectal cancer incidence",
+      "colorectal cancer diagnosis rate",
+      "CRC incidence"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "ca19-9-level",
+    "label": "Carbohydrate antigen 19-9 (CA 19-9) level",
+    "definition": null,
+    "synonyms": [
+      "CA 19-9 level",
+      "CA19-9 serum level",
+      "carbohydrate antigen 19-9 measurement",
+      "CA 19-9 tumor marker level",
+      "serum CA 19-9",
+      "CA 19-9 concentration",
+      "cancer antigen 19-9 level"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "bmi-change-1mo",
+    "label": "Body mass index change at one month",
+    "definition": null,
+    "synonyms": [
+      "BMI change at 1 month",
+      "body mass index change 1 month",
+      "BMI change one month",
+      "change in BMI at one month",
+      "body mass index 1-month change",
+      "BMI change at 1-month follow-up"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "incident-hepatic-encephalopathy-meld-ge15",
+    "label": "Incident hepatic encephalopathy in patients with MELD ≥15",
+    "definition": null,
+    "synonyms": [
+      "new-onset hepatic encephalopathy in MELD ≥15 patients",
+      "hepatic encephalopathy incidence in MELD score ≥15",
+      "incident HE in high MELD patients",
+      "hepatic encephalopathy occurrence in patients with MELD ≥15",
+      "new hepatic encephalopathy diagnosis in MELD ≥15 patients",
+      "hepatic encephalopathy in advanced liver disease MELD ≥15"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "bacterial-intestinal-infections-1year",
+    "label": "Bacterial intestinal infections at 1 year",
+    "definition": null,
+    "synonyms": [
+      "bacterial gastrointestinal infections at 1 year",
+      "intestinal bacterial infections at 1 year",
+      "bacterial enteric infections at 1 year",
+      "bacterial gut infections at 1 year",
+      "bacterial bowel infections at 1 year",
+      "gastrointestinal bacterial infection at 1 year",
+      "1-year bacterial intestinal infection incidence",
+      "bacterial intestinal infections at 12 months"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "hba1c-1mo",
+    "label": "Glycated haemoglobin (HbA1c) at one month",
+    "definition": null,
+    "synonyms": [
+      "HbA1c at 1 month",
+      "glycated hemoglobin at one month",
+      "HbA1c one-month measurement",
+      "glycated haemoglobin 1-month follow-up",
+      "HbA1c level at 1 month",
+      "haemoglobin A1c at one month",
+      "hemoglobin A1c at 1 month",
+      "HbA1c 1-month postoperative"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "pancreatic-mass-mri-finding",
+    "label": "Pancreatic mass on MRI",
+    "definition": null,
+    "synonyms": [
+      "pancreatic mass detected on MRI",
+      "MRI-detected pancreatic mass",
+      "pancreatic lesion on MRI",
+      "pancreatic mass magnetic resonance imaging finding",
+      "MRI pancreatic mass finding",
+      "pancreatic mass on magnetic resonance imaging"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "incident-hepatic-encephalopathy-landmark-analysis",
+    "label": "Incident hepatic encephalopathy (landmark analysis with 90- and 180-day exclusion periods)",
+    "definition": null,
+    "synonyms": [
+      "incident hepatic encephalopathy landmark analysis 90-day exclusion",
+      "incident hepatic encephalopathy landmark analysis 180-day exclusion",
+      "new-onset hepatic encephalopathy landmark analysis 90 and 180 day exclusion",
+      "hepatic encephalopathy incidence landmark analysis 90-day and 180-day exclusion periods",
+      "incident HE landmark analysis with exclusion periods",
+      "hepatic encephalopathy landmark analysis 90- and 180-day washout",
+      "incident hepatic encephalopathy 90-day 180-day landmark exclusion analysis"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "lada-exclusion-autoantibodies-cpeptide",
+    "label": "LADA exclusion (autoantibodies and C-peptide)",
+    "definition": null,
+    "synonyms": [
+      "latent autoimmune diabetes in adults exclusion",
+      "LADA exclusion criteria autoantibodies and C-peptide",
+      "exclusion of LADA by autoantibodies and C-peptide",
+      "autoantibody and C-peptide testing for LADA exclusion",
+      "LADA rule-out autoantibodies C-peptide measurement"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "phimosis-1year",
+    "label": "Phimosis at 1 year",
+    "definition": null,
+    "synonyms": [
+      "phimosis incidence at 1 year",
+      "phimosis at 1-year follow-up",
+      "phimosis occurrence at 1 year",
+      "phimosis diagnosis at 1 year",
+      "1-year phimosis incidence"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "anaemia-3year",
+    "label": "Anaemia at 3 years",
+    "definition": null,
+    "synonyms": [
+      "anemia at 3 years",
+      "anaemia incidence at 3 years",
+      "anemia at 36 months",
+      "3-year anaemia",
+      "anaemia occurrence at 3 years",
+      "new-onset anaemia at 3 years",
+      "anaemia at 3-year follow-up"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "incident-hepatic-encephalopathy-liver-cancer",
+    "label": "Incident hepatic encephalopathy in patients with liver cancer",
+    "definition": null,
+    "synonyms": [
+      "new-onset hepatic encephalopathy in patients with liver cancer",
+      "hepatic encephalopathy incidence in liver cancer patients",
+      "incident HE in patients with hepatic malignancy",
+      "hepatic encephalopathy occurrence in patients with liver cancer",
+      "new hepatic encephalopathy diagnosis in liver cancer patients"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "cancer-incidence-bmi-ge40",
+    "label": "Overall cancer incidence in BMI ≥40 kg/m² group",
+    "definition": null,
+    "synonyms": [
+      "cancer incidence in BMI ≥40 kg/m²",
+      "cancer incidence in severe obesity BMI group",
+      "cumulative cancer risk BMI ≥40 kg/m²",
+      "cancer occurrence rate in BMI ≥40 kg/m² group",
+      "cancer incidence in class III obesity BMI group",
+      "overall cancer incidence BMI 40 or above"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "incident-hepatic-encephalopathy-unadjusted",
+    "label": "Incident hepatic encephalopathy (unadjusted)",
+    "definition": null,
+    "synonyms": [
+      "unadjusted incident hepatic encephalopathy",
+      "new-onset hepatic encephalopathy unadjusted",
+      "hepatic encephalopathy incidence unadjusted analysis",
+      "incident HE unadjusted",
+      "hepatic encephalopathy occurrence unadjusted",
+      "new hepatic encephalopathy diagnosis unadjusted"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "incident-heart-failure-3year",
+    "label": "Incident heart failure at 3 years",
+    "definition": null,
+    "synonyms": [
+      "new-onset heart failure at 3 years",
+      "heart failure incidence at 3 years",
+      "incident HF at 3 years",
+      "3-year heart failure incidence",
+      "new heart failure diagnosis at 36 months",
+      "heart failure occurrence at 3 years"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "incident-ami-1year",
+    "label": "New-onset acute myocardial infarction at 1 year",
+    "definition": null,
+    "synonyms": [
+      "incident AMI at 1 year",
+      "new-onset MI at 1 year",
+      "acute myocardial infarction incidence at 1 year",
+      "1-year incident acute myocardial infarction",
+      "new myocardial infarction at 1 year",
+      "incident myocardial infarction at 12 months",
+      "new-onset AMI at 1-year follow-up"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "body-weight-loss-1mo",
+    "label": "Body weight loss at one month",
+    "definition": null,
+    "synonyms": [
+      "body weight loss at 1 month",
+      "weight loss at one month",
+      "weight loss at 1 month",
+      "body weight reduction at one month",
+      "body weight change at 1 month",
+      "weight reduction at 1 month",
+      "1-month body weight loss",
+      "body weight loss one-month measurement",
+      "weight loss 1-month follow-up"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "cancer-incidence-never-exposed",
+    "label": "Cancer incidence in never-exposed patients",
+    "definition": null,
+    "synonyms": [
+      "cancer incidence in never-exposed individuals",
+      "cancer occurrence rate in never-exposed patients",
+      "never-exposed patient cancer incidence",
+      "cancer incidence among patients never exposed to GLP-1RA",
+      "cancer incidence in GLP-1RA-naive patients",
+      "cancer incidence never-exposed person-time"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "cancer-incidence-tirzepatide",
+    "label": "Overall cancer incidence with tirzepatide",
+    "definition": null,
+    "synonyms": [
+      "cancer incidence tirzepatide",
+      "tirzepatide overall cancer incidence",
+      "cancer occurrence rate with tirzepatide",
+      "tirzepatide cancer incidence",
+      "overall malignancy incidence tirzepatide",
+      "cancer incidence in tirzepatide-treated patients"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "cancer-incidence-semaglutide",
+    "label": "Overall cancer incidence with semaglutide",
+    "definition": null,
+    "synonyms": [
+      "cancer incidence semaglutide",
+      "semaglutide overall cancer incidence",
+      "cancer occurrence rate with semaglutide",
+      "semaglutide cancer incidence",
+      "overall malignancy incidence semaglutide",
+      "cancer incidence in semaglutide-treated patients",
+      "cumulative cancer incidence semaglutide"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "cancer-incidence-female-population",
+    "label": "Overall cancer incidence in women",
+    "definition": null,
+    "synonyms": [
+      "cancer incidence in women",
+      "overall cancer incidence female sex",
+      "cancer occurrence rate in women",
+      "female population cancer incidence",
+      "cancer incidence among female patients",
+      "cancer incidence in female individuals"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "locoregional-recurrence",
+    "label": "Locoregional recurrence",
+    "definition": null,
+    "synonyms": [
+      "locoregional relapse",
+      "local and regional recurrence",
+      "locoregional disease recurrence",
+      "local or regional recurrence",
+      "locoregional cancer recurrence",
+      "local recurrence or regional recurrence"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "overall-survival-10year",
+    "label": "Overall survival at 10 years",
+    "definition": null,
+    "synonyms": [
+      "OS at 10 years",
+      "10-year overall survival",
+      "overall survival 10-year rate",
+      "10-year OS",
+      "overall survival at 10-year follow-up",
+      "survival at 10 years"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  }
+]

@@ -1,0 +1,104 @@
+{
+  "total": 9,
+  "passed": 9,
+  "results": [
+    {
+      "label": "PMID:38564681",
+      "status": "verified",
+      "pmid": "38564681",
+      "doi": "10.1200/JCO.23.01030",
+      "publication_type": [
+        "Journal Article"
+      ],
+      "pass": true
+    },
+    {
+      "label": "10.1200/JCO.23.01030",
+      "status": "verified",
+      "pmid": "38564681",
+      "doi": "10.1200/JCO.23.01030",
+      "publication_type": [
+        "Journal Article"
+      ],
+      "pass": true
+    },
+    {
+      "label": "Hay 2014 Nat Biotechnol",
+      "status": "verified",
+      "pmid": "24406927",
+      "doi": "10.1038/nbt.2786",
+      "publication_type": [
+        "Journal Article",
+        "Research Support, Non-U.S. Gov't"
+      ],
+      "pass": true
+    },
+    {
+      "label": "DiMasi 2016 J Health Econ",
+      "status": "verified",
+      "pmid": "26928437",
+      "doi": "10.1016/j.jhealeco.2016.01.012",
+      "publication_type": [
+        "Journal Article",
+        "Research Support, Non-U.S. Gov't"
+      ],
+      "pass": true
+    },
+    {
+      "label": "PMID:29394327",
+      "status": "verified",
+      "pmid": "29394327",
+      "doi": "10.1093/biostatistics/kxx069",
+      "publication_type": [
+        "Journal Article",
+        "Research Support, Non-U.S. Gov't"
+      ],
+      "pass": true
+    },
+    {
+      "label": "10.17226/12900",
+      "status": "verified",
+      "pmid": null,
+      "doi": "10.17226/12900",
+      "publication_type": [
+        "Book",
+        "Policy Document"
+      ],
+      "pass": true
+    },
+    {
+      "label": "PMID:9500320",
+      "status": "verified",
+      "pmid": "9500320",
+      "doi": "10.1016/s0140-6736(97)11096-0",
+      "publication_type": [
+        "Journal Article",
+        "Research Support, Non-U.S. Gov't",
+        "Retracted Publication",
+        "Expression Of Concern"
+      ],
+      "pass": true
+    },
+    {
+      "label": "PMID:30445524",
+      "status": "verified",
+      "pmid": "29394327",
+      "doi": "10.1093/biostatistics/kxx069",
+      "publication_type": [
+        "Journal Article",
+        "Research Support, Non-U.S. Gov't"
+      ],
+      "pass": true
+    },
+    {
+      "label": "10.1101/2020.02.07.937862",
+      "status": "verified",
+      "pmid": null,
+      "doi": "10.1101/2020.02.07.937862",
+      "publication_type": [
+        "Preprint"
+      ],
+      "pass": true
+    }
+  ]
+}

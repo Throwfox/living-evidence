@@ -1,0 +1,70 @@
+from living_evidence.tools.schema.models import (
+    Study, VenueType, Provenance)
+from living_evidence.tools.schema.mdio import write_node, read_node
+from living_evidence.tools.extract.extractor import FakeExtractor
+from living_evidence.tools.pipeline.extract_run import run_extract, needs_reextract
+from living_evidence.tools.state.ledger import SCHEMA_VERSION
+
+
+def _study(**kw):
+    base = dict(study_id="s_1", venue_type=VenueType.peer_reviewed_journal, title="T")
+    base.update(kw)
+    return Study(**base)
+
+
+def test_needs_reextract_predicate():
+    no_claims = _study()
+    assert needs_reextract(no_claims, has_fulltext=True) is True
+    stale = _study(claims=["c_1"], extracted_schema_version=SCHEMA_VERSION - 1)
+    assert needs_reextract(stale, has_fulltext=True) is True
+    current = _study(claims=["c_1"], extracted_schema_version=SCHEMA_VERSION,
+                     provenance=Provenance(fetched="full-text"))
+    assert needs_reextract(current, has_fulltext=True) is False
+    assert needs_reextract(current, has_fulltext=True, force=True) is True
+    abstract_prior = _study(claims=["c_1"], extracted_schema_version=SCHEMA_VERSION,
+                            provenance=Provenance(fetched="abstract"))
+    assert needs_reextract(abstract_prior, has_fulltext=True) is True
+
+
+def _seed(tmp_path, **study_kw):
+    (tmp_path / "studies").mkdir(); (tmp_path / "fulltext").mkdir()
+    write_node(_study(**study_kw), tmp_path / "studies" / "s_1.json")
+    (tmp_path / "fulltext" / "s_1.txt").write_text("text", encoding="utf-8")
+
+
+def _drafts():
+    return [{"outcome": {"label": "o"}, "population": {"label": "p"},
+             "intervention": {"label": "i"}}]
+
+
+def test_run_extract_skips_current_study(tmp_path):
+    _seed(tmp_path, claims=["c_old"], extracted_schema_version=SCHEMA_VERSION,
+          provenance=Provenance(fetched="full-text"))
+    # extractor would raise if called -> proves skip
+    class Boom:
+        def extract(self, *a, **k):
+            raise AssertionError("extractor called on a current study")
+    res = run_extract(tmp_path, Boom(), sleep=lambda *a: None)
+    assert res["skipped"] == 1 and res["studies_extracted"] == 0
+
+
+def test_run_extract_stamps_schema_and_bumps_version(tmp_path):
+    _seed(tmp_path)  # no claims -> extracts
+    res = run_extract(tmp_path, FakeExtractor(_drafts()), sleep=lambda *a: None)
+    assert res["studies_extracted"] == 1
+    s = read_node(tmp_path / "studies" / "s_1.json")
+    assert s.extracted_schema_version == SCHEMA_VERSION
+    assert s.version == 2  # claim set changed (none -> one) -> bump
+
+
+def test_second_run_extract_skips_after_first(tmp_path):
+    # Migrate-then-skip: first run extracts + stamps schema + full-text provenance;
+    # the second run must SKIP (this is the live bug — study provenance was never set).
+    _seed(tmp_path)
+    run_extract(tmp_path, FakeExtractor(_drafts()), sleep=lambda *a: None)
+
+    class Boom:
+        def extract(self, *a, **k):
+            raise AssertionError("re-extracted an already-current study")
+    res2 = run_extract(tmp_path, Boom(), sleep=lambda *a: None)
+    assert res2["skipped"] == 1 and res2["studies_extracted"] == 0

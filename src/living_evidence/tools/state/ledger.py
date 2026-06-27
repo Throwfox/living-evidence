@@ -1,0 +1,255 @@
+"""Pydantic run-ledger model + pure mutation helpers.
+
+The ledger persists to `<store>/state.json` (see io.py). All date-stamping
+helpers take an injected `now` ISO-8601 string so callers (CLI) pass the real
+clock and tests pass a fixed value.
+"""
+from __future__ import annotations
+
+import json
+from enum import Enum
+
+from pydantic import BaseModel, Field
+
+# vocab_promote and review are optional, written on demand by their record_*
+# helpers (not pre-initialized to pending for projects that never run them).
+PHASES = ("find", "digest", "gate", "judge", "extract", "fidelity",
+          "normalize", "aggregate", "mismatch")
+
+# Extraction schema generation. Bump when the extracted field set changes so the
+# re-extraction trigger (P5) re-runs studies extracted under an older schema.
+# 2 = Tier-1 (GRADE/Synthesis/RWE/estimand/code_list) + Tier-2 (RCTMethods/Transparency).
+SCHEMA_VERSION = 2
+
+
+class PhaseStatus(str, Enum):
+    pending = "pending"
+    running = "running"   # reserved for long-running/async phases (not set yet)
+    done = "done"
+    blocked = "blocked"
+
+
+class Picos(BaseModel):
+    population: str | None = None
+    intervention: str | None = None
+    comparator: str | None = None
+    outcome: str | None = None
+    study_design: str | None = None
+
+
+class ProtocolVersion(BaseModel):
+    version: int
+    research_question: str
+    picos: Picos
+    inclusion: list[str] = Field(default_factory=list)
+    exclusion: list[str] = Field(default_factory=list)
+    scope_string: str
+
+
+class Protocol(BaseModel):
+    research_question: str
+    picos: Picos
+    inclusion: list[str] = Field(default_factory=list)
+    exclusion: list[str] = Field(default_factory=list)
+    scope_string: str
+    version: int = 1
+    history: list[ProtocolVersion] = Field(default_factory=list)
+
+
+class PhaseState(BaseModel):
+    status: PhaseStatus = PhaseStatus.pending
+    counts: dict[str, int] = Field(default_factory=dict)
+    last_run: str | None = None
+
+
+class Decision(BaseModel):
+    date: str
+    actor: str
+    note: str
+
+
+class LineageEvent(BaseModel):
+    date: str
+    kind: str
+    detail: str
+
+
+class ProjectState(BaseModel):
+    store_path: str
+    query: str | None = None
+    created: str
+    updated: str
+    protocol: Protocol | None = None
+    phases: dict[str, PhaseState] = Field(default_factory=dict)
+    decisions: list[Decision] = Field(default_factory=list)
+    lineage: list[LineageEvent] = Field(default_factory=list)
+    watermarks: dict[str, str] = Field(default_factory=dict)  # source -> last-pull UTC date (P5)
+
+
+def new_state(store_path: str, now: str, query: str | None = None) -> ProjectState:
+    """Fresh ledger: all phases pending except `extract` (blocked until P2)."""
+    phases = {p: PhaseState(status=PhaseStatus.pending) for p in PHASES}
+    phases["extract"] = PhaseState(status=PhaseStatus.blocked)
+    return ProjectState(store_path=str(store_path), query=query,
+                        created=now, updated=now, phases=phases)
+
+
+def set_protocol(state: ProjectState, protocol: Protocol, now: str) -> Protocol:
+    """Install a protocol: bump version, archive the prior to history, log lineage.
+
+    The supplied `protocol` object is mutated in place (its version + history are set).
+    """
+    if state.protocol is not None:
+        old = state.protocol
+        protocol.version = old.version + 1
+        protocol.history = old.history + [ProtocolVersion(
+            version=old.version, research_question=old.research_question,
+            picos=old.picos, inclusion=old.inclusion, exclusion=old.exclusion,
+            scope_string=old.scope_string)]
+    else:
+        protocol.version = 1
+        protocol.history = []
+    state.protocol = protocol
+    state.lineage.append(LineageEvent(date=now, kind="intent-bump",
+                                      detail=f"protocol v{protocol.version}"))
+    state.updated = now
+    return protocol
+
+
+def record_watermark(state: ProjectState, source: str, date: str, now: str) -> None:
+    """Set the per-source incremental-pull watermark (P5). `date` is the UTC
+    date (YYYY-MM-DD) through which `source` has now been pulled."""
+    state.watermarks[source] = date
+    state.updated = now
+
+
+def add_decision(state: ProjectState, note: str, actor: str, now: str) -> None:
+    state.decisions.append(Decision(date=now, actor=actor, note=note))
+    state.updated = now
+
+
+def record_run(state: ProjectState, result: dict, now: str) -> None:
+    """Map a run_find_digest result dict onto the find/digest/judge/gate phases."""
+    total = result.get("total", 0)
+    state.phases["find"] = PhaseState(
+        status=PhaseStatus.done,
+        counts={"studies": total, "trials": result.get("trials", 0)}, last_run=now)
+    state.phases["digest"] = PhaseState(status=PhaseStatus.done, last_run=now)  # no per-item counts
+    state.phases["judge"] = PhaseState(
+        status=PhaseStatus.done,
+        counts={"screened": total, "rejected": result.get("rejected", 0)}, last_run=now)
+    state.phases["gate"] = PhaseState(
+        status=PhaseStatus.done,
+        counts={"accepted": result.get("accepted", 0), "queued": result.get("queued", 0),
+                "flagged": result.get("flagged", 0)},
+        last_run=now)
+    state.lineage.append(LineageEvent(date=now, kind="run", detail=json.dumps(result)))
+    state.updated = now
+
+
+def record_extract(state: ProjectState, result: dict, now: str) -> None:
+    """Map a run_extract result onto the extract phase (unblocks it)."""
+    state.phases["extract"] = PhaseState(
+        status=PhaseStatus.done,
+        counts={"studies_extracted": result.get("studies_extracted", 0),
+                "skipped": result.get("skipped", 0),
+                "claims": result.get("claims", 0),
+                "flagged_claims": result.get("flagged_claims", 0),
+                "verify_mismatches": result.get("verify_mismatches", 0),
+                "needs_fulltext": len(result.get("needs_fulltext", [])),
+                "pmc_errors": len(result.get("pmc_errors", []))},
+        last_run=now)
+    state.lineage.append(LineageEvent(date=now, kind="extract", detail=json.dumps(
+        {k: v for k, v in result.items() if k not in ("needs_fulltext", "pmc_errors")})))
+    state.updated = now
+
+
+def record_fidelity(state: ProjectState, result: dict, now: str) -> None:
+    """Map a run_fidelity result onto the fidelity phase."""
+    state.phases["fidelity"] = PhaseState(
+        status=PhaseStatus.done,
+        counts={k: int(result.get(k, 0)) for k in
+                ("studies", "supported", "overclaim", "unsupported",
+                 "caveat_omitted", "unjudged")},
+        last_run=now)
+    state.lineage.append(LineageEvent(date=now, kind="fidelity", detail=json.dumps(result)))
+    state.updated = now
+
+
+def record_normalize(state: ProjectState, result: dict, now: str) -> None:
+    """Map a run_normalize result onto the normalize phase."""
+    state.phases["normalize"] = PhaseState(
+        status=PhaseStatus.done,
+        counts={k: result.get(k, 0) for k in
+                ("claims_coded", "fields_coded", "proposed_new", "unmapped", "needs_review")},
+        last_run=now)
+    state.lineage.append(LineageEvent(date=now, kind="normalize", detail=json.dumps(result)))
+    state.updated = now
+
+
+def record_aggregate(state: ProjectState, result: dict, now: str) -> None:
+    """Map a build_canonical_questions result onto the aggregate phase."""
+    state.phases["aggregate"] = PhaseState(
+        status=PhaseStatus.done,
+        counts={k: int(result.get(k, 0)) for k in ("questions", "provisional")},
+        last_run=now)
+    state.lineage.append(LineageEvent(date=now, kind="aggregate", detail=json.dumps(result)))
+    state.updated = now
+
+
+def record_mismatch(state: ProjectState, result: dict, now: str) -> None:
+    """Map a mismatch-map build result onto the mismatch phase."""
+    state.phases["mismatch"] = PhaseState(
+        status=PhaseStatus.done,
+        counts={k: int(result.get(k, 0)) for k in ("pairs", "clusters", "conflicting_clusters")},
+        last_run=now)
+    state.lineage.append(LineageEvent(date=now, kind="mismatch", detail=json.dumps(result)))
+    state.updated = now
+
+
+def record_vocab_promote(state: ProjectState, result: dict, now: str) -> None:
+    """Map an apply_vocab_edits result onto the vocab_promote phase."""
+    state.phases["vocab_promote"] = PhaseState(
+        status=PhaseStatus.done,
+        counts={k: int(result.get(k, 0) or 0) for k in
+                ("promoted", "relabeled", "merged", "skipped", "impacted_claims")},
+        last_run=now)
+    state.lineage.append(LineageEvent(date=now, kind="vocab_promote",
+                                      detail=json.dumps(
+                                          {k: result.get(k) for k in
+                                           ("promoted", "relabeled", "merged",
+                                            "skipped", "impacted_claims")})))
+    state.updated = now
+
+
+def record_review(state: ProjectState, rollup: dict, now: str) -> None:
+    """Map a reviews-import rollup onto the review phase."""
+    state.phases["review"] = PhaseState(
+        status=PhaseStatus.done,
+        counts={k: rollup.get(k, 0) for k in
+                ("approved", "rejected", "flagged", "corrected", "stale")},
+        last_run=now)
+    state.lineage.append(LineageEvent(date=now, kind="review", detail=json.dumps(rollup)))
+    state.updated = now
+
+
+def next_action(state: ProjectState) -> str:
+    """The single recommended next step, from the current ledger."""
+    if state.protocol is None:
+        return "Define intent (Phase 0): set a protocol with `intent`."
+    if state.phases["find"].status == PhaseStatus.pending:
+        return "Run `find` using the protocol scope."
+    if state.phases["extract"].status == PhaseStatus.blocked:
+        return ("Review accepted (studies/), queued (_queue/), rejected (_rejected/); "
+                "then run `extract` to build claims.")
+    extract_ph = state.phases.get("extract")
+    review_ph = state.phases.get("review")
+    if extract_ph and extract_ph.status == PhaseStatus.done and (
+            review_ph is None or review_ph.status != PhaseStatus.done):
+        return ("Extract done. Run `review-ui`, open review-<slug>.html, mark claims "
+                "against the evidence, then hand back the exported reviews file.")
+    if review_ph and review_ph.status == PhaseStatus.done:
+        return ("Review applied. Re-extract picks up new full text; your reviews "
+                "re-attach automatically. Resolve any `stale` entries.")
+    return ("Review extracted claims (claims/); download full text for any "
+            "needs_fulltext studies and re-run `extract`.")

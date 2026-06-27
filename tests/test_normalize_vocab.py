@@ -1,0 +1,33 @@
+from pathlib import Path
+from living_evidence.tools.normalize.vocab import Vocab, VocabEntry
+
+
+def _seed(tmp_path: Path):
+    (tmp_path / "outcomes.json").write_text(
+        '[{"code":"MACE","label":"Major adverse cardiovascular events",'
+        '"synonyms":["major adverse cardiac events","MACE"],'
+        '"broader":["ctcae-cardiac-ge2"],"status":"validated"},'
+        '{"code":"ctcae-cardiac-ge2","label":"Grade \\u22652 cardiac events (CTCAE)",'
+        '"synonyms":["grade 2 or greater cardiac event"],"status":"validated"}]',
+        encoding="utf-8")
+
+
+def test_match_by_label_and_synonym(tmp_path):
+    _seed(tmp_path)
+    v = Vocab.load("outcomes", root=tmp_path)
+    assert v.match("MACE").code == "MACE"
+    assert v.match("Major Adverse Cardiac Events").code == "MACE"   # synonym, case-insensitive
+    assert v.match("grade 2 or greater cardiac event").code == "ctcae-cardiac-ge2"
+    assert v.match("pancreatic cancer incidence") is None
+    assert v.codes() == {"MACE", "ctcae-cardiac-ge2"}
+    assert v.entries["MACE"].broader == ["ctcae-cardiac-ge2"]
+
+
+def test_add_provisional_and_save(tmp_path):
+    _seed(tmp_path)
+    v = Vocab.load("outcomes", root=tmp_path)
+    v.add_provisional(VocabEntry(code="crc-incidence", label="Colorectal cancer incidence"))
+    v.save()
+    reloaded = Vocab.load("outcomes", root=tmp_path)
+    assert "crc-incidence" in reloaded.codes()
+    assert reloaded.entries["crc-incidence"].status == "provisional"

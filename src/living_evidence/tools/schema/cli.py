@@ -1,0 +1,883 @@
+"""Thin JSON CLI over the schema tools. Language-agnostic agent surface.
+
+Usage:
+    living-evidence validate <path>   # -> {"valid": bool, "errors": [...]}
+    living-evidence read <path>       # -> object JSON
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+
+from living_evidence.tools.schema.mdio import read_node
+from living_evidence.tools.schema.validator import validate_file
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def _build_normalizer(cfg: dict, api_key: str):
+    """Single or dual-normalizer+judge by config. `normalize.dual: true` composes
+    two reviewers + a tiebreaker (the relevance-judge trio defaults); else one LLM.
+    When `normalize.bioportal_first` is set (and a bioportal_api_key exists), the
+    chosen normalizer is wrapped in a BioPortal-first grounding layer."""
+    nz = cfg.get("normalize", {})
+    if nz.get("dual"):
+        from living_evidence.agent.dual_normalizer import DualFieldNormalizer
+        base = DualFieldNormalizer(
+            api_key,
+            a_model=nz.get("a_model", "anthropic/claude-haiku-4.5"),
+            b_model=nz.get("b_model", "google/gemini-3-flash-preview"),
+            tiebreaker_model=nz.get("tiebreaker_model", "anthropic/claude-sonnet-4.6"),
+            tiebreaker_enabled=nz.get("tiebreaker_enabled", True))
+    else:
+        from living_evidence.agent.openrouter_normalizer import OpenRouterFieldNormalizer
+        base = OpenRouterFieldNormalizer(api_key, nz.get("model", "anthropic/claude-sonnet-4.6"))
+    if nz.get("bioportal_first"):
+        bp_key = cfg.get("bioportal_api_key")
+        if not bp_key:
+            print(json.dumps({"warning": "normalize.bioportal_first set but "
+                              "bioportal_api_key missing — running LLM-only"}))
+            return base
+        from living_evidence.agent.bioportal import BioPortalCrosswalkClient
+        from living_evidence.agent.bioportal_normalizer import BioPortalFirstNormalizer
+        from living_evidence.tools.normalize.crosswalk import DEFAULT_ONTOLOGIES
+        onts = nz.get("bioportal_ontologies") or DEFAULT_ONTOLOGIES
+        return BioPortalFirstNormalizer(BioPortalCrosswalkClient(bp_key), base, ontologies=onts)
+    return base
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="living-evidence")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p_validate = sub.add_parser("validate", help="validate a store .md file")
+    p_validate.add_argument("path")
+
+    p_read = sub.add_parser("read", help="read a store .md file as JSON")
+    p_read.add_argument("path")
+
+    p_find = sub.add_parser("find", help="run FIND+DIGEST for a query into the store")
+    p_find.add_argument("query")
+    p_find.add_argument("--store", default="store")
+    p_find.add_argument("--retmax", type=int, default=25)
+    p_find.add_argument("--config", default="config.json")
+    p_find.add_argument("--scope", default=None,
+                        help="topic/scope string the relevance judge screens against")
+    p_find.add_argument("--focus", choices=["rwd", "all"], default=None,
+                        help="design focus preset (default: config design_screen.focus, else rwd)")
+
+    p_init = sub.add_parser("init", help="create a new state.json ledger in the store")
+    p_init.add_argument("store")
+    p_init.add_argument("--query", default=None)
+
+    p_intent = sub.add_parser("intent", help="set/update the screening protocol")
+    p_intent.add_argument("--store", required=True)
+    p_intent.add_argument("--from", dest="from_path", required=True,
+                          help="path to a protocol.json")
+
+    p_status = sub.add_parser("status", help="render workflow state + next action")
+    p_status.add_argument("--store", required=True)
+    p_status.add_argument("--format", choices=["json", "text"], default="json")
+
+    p_decide = sub.add_parser("decide", help="append a dated decision to the ledger")
+    p_decide.add_argument("--store", required=True)
+    p_decide.add_argument("note")
+    p_decide.add_argument("--actor", default="user")
+
+    p_extract = sub.add_parser("extract", help="extract claims from accepted studies")
+    p_extract.add_argument("--store", required=True)
+    p_extract.add_argument("--config", default="config.json")
+    p_extract.add_argument("--quiet", action="store_true", help="suppress stderr progress (heartbeat still written)")
+
+    p_normalize = sub.add_parser("normalize", help="assign canonical codes to claim facets")
+    p_normalize.add_argument("--store", required=True)
+    p_normalize.add_argument("--config", default="config.json")
+    p_normalize.add_argument("--quiet", action="store_true", help="suppress stderr progress (heartbeat still written)")
+    p_normalize.add_argument("--bioportal", action="store_true",
+                             help="force BioPortal-first grounding for this run "
+                                  "(overrides config normalize.bioportal_first)")
+
+    p_canon = sub.add_parser("canonicalize", help="roll coded claims into CanonicalQuestions")
+    p_canon.add_argument("--store", required=True)
+    p_canon.add_argument("--hierarchical", action="store_true")
+
+    p_mm = sub.add_parser("mismatch", help="compute question distance map + same-question clusters")
+    p_mm.add_argument("--store", required=True)
+    p_mm.add_argument("--threshold", type=float, default=0.25)
+
+    p_fid = sub.add_parser("fidelity", help="audit headline (title+abstract) vs full-text claims")
+    p_fid.add_argument("--store", required=True)
+    p_fid.add_argument("--config", default="config.json")
+    p_fid.add_argument("--quiet", action="store_true", help="suppress stderr progress (heartbeat still written)")
+
+    p_dash = sub.add_parser("dashboard", help="build the self-contained dashboard.html")
+    p_dash.add_argument("--store", required=True)
+    p_dash.add_argument("--out", default=None)
+
+    p_refresh = sub.add_parser("refresh", help="incremental living refresh: find->...->dashboard (P5)")
+    p_refresh.add_argument("--store", required=True)
+    p_refresh.add_argument("--config", default="config.json")
+    p_refresh.add_argument("--quiet", action="store_true", help="suppress stderr progress (heartbeat still written)")
+    p_refresh.add_argument("--retmax", type=int, default=25)
+    p_refresh.add_argument("--since", default=None, help="override mindate (YYYY-MM-DD)")
+    p_refresh.add_argument("--full", action="store_true", help="ignore watermark; full pull")
+    p_refresh.add_argument("--force-extract", action="store_true", help="re-extract every study")
+
+    p_rescreen = sub.add_parser("rescreen",
+        help="eject stored studies now in a focus-excluded tier + cascade-delete their claims")
+    p_rescreen.add_argument("--store", required=True)
+    p_rescreen.add_argument("--config", default="config.json")
+    p_rescreen.add_argument("--focus", choices=["rwd", "all"], default=None,
+                            help="design focus preset (default: config design_screen.focus, else rwd)")
+
+    p_xwalk = sub.add_parser("crosswalk", help="backfill vocab crosswalk ids via BioPortal (verified)")
+    p_xwalk.add_argument("--vocab", required=True, help="dimension, e.g. interventions/outcomes")
+    p_xwalk.add_argument("--config", default="config.json")
+    p_xwalk.add_argument("--ontologies", default=None, help="csv of BioPortal acronyms")
+    p_xwalk.add_argument("--overwrite", action="store_true")
+
+    p_ingest = sub.add_parser("ingest",
+                              help="convert dropped PDFs in fulltext/ingest/ and match to studies")
+    p_ingest.add_argument("--store", required=True)
+    p_ingest.add_argument("--dry-run", action="store_true")
+
+    p_reviewui = sub.add_parser("review-ui", help="generate the review HTML for the store")
+    p_reviewui.add_argument("--store", required=True)
+
+    p_rqueue = sub.add_parser("review-queue",
+                              help="emit the ordered in-session review queue (tiers/groups)")
+    p_rqueue.add_argument("--store", required=True)
+
+    p_vocab = sub.add_parser("vocab", help="curate the central canonical vocab")
+    vsub = p_vocab.add_subparsers(dest="vocab_cmd", required=True)
+    p_vpromote = vsub.add_parser("promote", help="apply reviewer vocab edits (dry-run unless --apply)")
+    p_vpromote.add_argument("file", help="vocab-edits-<slug>.json from the review UI")
+    p_vpromote.add_argument("--apply", action="store_true", help="write changes (default: dry-run)")
+    p_vpromote.add_argument("--store", default=None, help="store dir to record the ledger phase")
+    p_vpromote.add_argument("--vocab-root", default=None,
+                            help="override vocab directory (default: built-in VOCAB_ROOT)")
+
+    p_reviews = sub.add_parser("reviews", help="reviews overlay operations")
+    reviews_sub = p_reviews.add_subparsers(dest="reviews_cmd", required=True)
+    p_rimport = reviews_sub.add_parser("import", help="merge an exported reviews file")
+    p_rimport.add_argument("file")
+    p_rimport.add_argument("--store", required=True)
+
+    p_rrecord = reviews_sub.add_parser("record", help="record one human verdict into the overlay")
+    p_rrecord.add_argument("content_key")
+    p_rrecord.add_argument("verdict", choices=["approve", "reject", "flag"])
+    p_rrecord.add_argument("--store", required=True)
+    p_rrecord.add_argument("--kind", choices=["claim", "study"], default="claim")
+    p_rrecord.add_argument("--note", default="")
+    p_rrecord.add_argument("--correct", action="append", default=[],
+                           metavar="PATH=RAW", help="repeatable; split on the first '='")
+
+    args = parser.parse_args(argv)
+
+    if args.command == "validate":
+        try:
+            errors = validate_file(args.path)
+        except (FileNotFoundError, IsADirectoryError, PermissionError) as exc:
+            print(json.dumps({"valid": False, "errors": [f"cannot read file: {exc}"]}))
+            return 1
+        print(json.dumps({"valid": not errors, "errors": errors}))
+        return 0 if not errors else 1
+
+    if args.command == "read":
+        try:
+            obj = read_node(args.path)
+        except (FileNotFoundError, IsADirectoryError, PermissionError, ValueError) as exc:
+            print(json.dumps({"error": str(exc)}))
+            return 1
+        from living_evidence.tools.review.overlay import Overlay, apply_to_study, apply_to_claim
+        from living_evidence.tools.review.reviews_io import reviews_path
+        from living_evidence.tools.schema.models import Study, Claim
+        node_path = Path(args.path)
+        store = node_path.parent.parent           # studies|claims/<file>.json -> store dir
+        rp = reviews_path(store, store.name)
+        if rp.exists():
+            ov = Overlay.load(rp)
+            if isinstance(obj, Study):
+                obj, _ = apply_to_study(obj, ov)
+            elif isinstance(obj, Claim):
+                obj, _ = apply_to_claim(obj, ov)
+        print(json.dumps(obj.model_dump(mode="json")))
+        return 0
+
+    if args.command == "init":
+        from living_evidence.tools.state.ledger import new_state
+        from living_evidence.tools.state.io import save_state, state_path
+        if state_path(args.store).exists():
+            print(json.dumps({"error": f"state.json already exists in {args.store}"}))
+            return 1
+        save_state(new_state(args.store, now=_now(), query=args.query), args.store)
+        print(json.dumps({"created": True, "store": args.store}))
+        return 0
+
+    if args.command == "intent":
+        from living_evidence.tools.state.ledger import Protocol, set_protocol
+        from living_evidence.tools.state.io import load_state, save_state
+        try:
+            state = load_state(args.store)
+        except FileNotFoundError:
+            print(json.dumps({"error": f"no state.json in {args.store}; run `init` first"}))
+            return 1
+        try:
+            raw = json.loads(Path(args.from_path).read_text())
+            protocol = Protocol.model_validate(raw)
+        except (FileNotFoundError, json.JSONDecodeError, ValueError) as exc:
+            print(json.dumps({"error": f"bad protocol file: {exc}"}))
+            return 1
+        p = set_protocol(state, protocol, now=_now())
+        save_state(state, args.store)
+        print(json.dumps({"version": p.version, "scope_string": p.scope_string}))
+        return 0
+
+    if args.command == "status":
+        from living_evidence.tools.state.ledger import next_action
+        from living_evidence.tools.state.io import load_state
+        try:
+            state = load_state(args.store)
+        except FileNotFoundError:
+            print(json.dumps({"error": f"no state.json in {args.store}; run `init` first"}))
+            return 1
+        except ValueError as exc:
+            print(json.dumps({"error": f"corrupt state.json in {args.store}: {exc}"}))
+            return 1
+        nxt = next_action(state)
+        if args.format == "json":
+            doc = state.model_dump(mode="json")
+            doc["next_action"] = nxt
+            print(json.dumps(doc))
+            return 0
+        lines = [f"store: {state.store_path}", f"query: {state.query or '-'}"]
+        if state.protocol:
+            lines.append(f"protocol: v{state.protocol.version} - {state.protocol.scope_string}")
+        else:
+            lines.append("protocol: (none)")
+        prog_path = Path(args.store) / ".progress.json"
+        if prog_path.exists():
+            try:
+                pg = json.loads(prog_path.read_text())
+            except (OSError, ValueError):
+                pg = None
+            if pg and not pg.get("done"):
+                bits = f"{pg.get('phase')} {pg.get('i')}/{pg.get('n')}"
+                if pg.get("pct") is not None:
+                    bits += f" ({pg['pct']}%)"
+                ago = ""
+                try:
+                    from datetime import datetime
+                    delta = datetime.fromisoformat(_now()) - datetime.fromisoformat(pg["updated"])
+                    ago = f", updated {int(delta.total_seconds())}s ago"
+                except (ValueError, KeyError, TypeError):
+                    pass
+                lines.append(f"running: {bits}{ago}")
+        lines.append("phases:")
+        for name, ph in state.phases.items():
+            counts = ", ".join(f"{k}={v}" for k, v in ph.counts.items())
+            lines.append(f"  {name}: {ph.status.value}" + (f" ({counts})" if counts else ""))
+        if state.decisions:
+            lines.append(f"decisions: {len(state.decisions)} (latest: {state.decisions[-1].note})")
+        rv = state.phases.get("review")
+        if rv and rv.counts:
+            lines.append("review: " + ", ".join(f"{k}={v}" for k, v in rv.counts.items()))
+        lines.append(f"next: {nxt}")
+        print("\n".join(lines))
+        return 0
+
+    if args.command == "decide":
+        from living_evidence.tools.state.ledger import add_decision
+        from living_evidence.tools.state.io import load_state, save_state
+        try:
+            state = load_state(args.store)
+        except FileNotFoundError:
+            print(json.dumps({"error": f"no state.json in {args.store}; run `init` first"}))
+            return 1
+        except ValueError as exc:
+            print(json.dumps({"error": f"corrupt state.json in {args.store}: {exc}"}))
+            return 1
+        add_decision(state, note=args.note, actor=args.actor, now=_now())
+        save_state(state, args.store)
+        print(json.dumps({"decisions": len(state.decisions)}))
+        return 0
+
+    if args.command == "find":
+        from living_evidence.tools.sources import pubmed, clinicaltrials
+        from living_evidence.tools.digest.gate import SubprocessGate
+        from living_evidence.tools.pipeline import find_digest as _find_digest
+
+        cfg = {}
+        cfg_path = Path(args.config)
+        if cfg_path.exists():
+            try:
+                cfg = json.loads(cfg_path.read_text())
+            except json.JSONDecodeError as exc:
+                print(json.dumps({"error": f"{args.config} is not valid JSON: {exc}"}))
+                return 1
+        api_key = cfg.get("ncbi_api_key")
+        gate_cmd = cfg.get("citation_verify_cmd")
+        if not gate_cmd:
+            print(json.dumps({"error": "citation_verify_cmd not set in config.json (gate is mandatory)"}))
+            return 1
+
+        # Resolve screening intent: explicit --scope wins (plain string); else
+        # build a full ScreeningProtocol from the persisted protocol so the
+        # judge sees the WHOLE intent (PICOS + inclusion/exclusion), not just
+        # the scope summary. state.json is the single source of truth.
+        from living_evidence.tools.find.relevance import ScreeningProtocol
+        from living_evidence.tools.state.io import state_path, load_state, save_state
+        from living_evidence.tools.state.ledger import record_run
+        scope: "ScreeningProtocol | str | None" = args.scope
+        state = None
+        if state_path(args.store).exists():
+            try:
+                state = load_state(args.store)
+            except ValueError as exc:
+                print(json.dumps({"error": f"corrupt state.json: {exc}"}))
+                return 1
+            if scope is None and state.protocol is not None:
+                p = state.protocol
+                scope = ScreeningProtocol(
+                    research_question=p.research_question,
+                    population=p.picos.population,
+                    intervention=p.picos.intervention,
+                    comparator=p.picos.comparator,
+                    outcome=p.picos.outcome,
+                    study_design=p.picos.study_design,
+                    inclusion=list(p.inclusion),
+                    exclusion=list(p.exclusion),
+                    scope_string=p.scope_string,
+                )
+
+        # Design-tier screening policy is configurable; an explicit
+        # excluded_tiers set wins, else the named focus preset (--focus
+        # overrides config design_screen.focus), else DEFAULT_FOCUS. The
+        # effective focus also decides whether to fetch the CT.gov trial
+        # stream: under "rwd" trials are skipped (passed as []).
+        from living_evidence.tools.sources.design import (
+            resolve_excluded_tiers, resolve_focus_name)
+        ds = cfg.get("design_screen", {})
+        explicit = set(ds["excluded_tiers"]) if "excluded_tiers" in ds else None
+        focus = args.focus or ds.get("focus")
+        excluded_tiers = resolve_excluded_tiers(focus, explicit)
+        fetch_trials = resolve_focus_name(focus, explicit) != "rwd"
+
+        records = pubmed.search_pubmed(args.query, retmax=args.retmax, api_key=api_key)
+        trials = (clinicaltrials.search_clinicaltrials(args.query, page_size=args.retmax)
+                  if fetch_trials else [])
+        gate = SubprocessGate(gate_cmd if isinstance(gate_cmd, list) else [gate_cmd])
+
+        judge = None
+        or_key = cfg.get("openrouter_api_key")
+        if or_key:
+            from living_evidence.agent.dual_reviewer_judge import DualReviewerRelevanceJudge
+            rj = cfg.get("relevance_judge", {})
+            judge = DualReviewerRelevanceJudge(
+                api_key=or_key,
+                reviewer_a_model=rj.get("reviewer_a_model", "anthropic/claude-haiku-4.5"),
+                reviewer_b_model=rj.get("reviewer_b_model", "google/gemini-3-flash-preview"),
+                tiebreaker_model=rj.get("tiebreaker_model", "anthropic/claude-sonnet-4.6"),
+                tiebreaker_enabled=rj.get("tiebreaker_enabled", True),
+            )
+
+        # Manual-review flagging threshold (accepted-but-uncertain); configurable.
+        rf = cfg.get("review_flag", {})
+        review_min_conf = rf.get("min_confidence", _find_digest.DEFAULT_REVIEW_MIN_CONFIDENCE)
+
+        result = _find_digest.run_find_digest(records, trials, gate=gate, store_dir=args.store,
+                                              judge=judge, query=args.query, scope=scope,
+                                              excluded_tiers=excluded_tiers,
+                                              review_min_confidence=review_min_conf)
+
+        if state is not None:
+            record_run(state, result, now=_now())
+            save_state(state, args.store)
+
+        print(json.dumps(result))
+        return 0
+
+    if args.command == "extract":
+        from living_evidence.tools.pipeline.extract_run import run_extract
+        from living_evidence.tools.state.io import state_path, load_state, save_state
+        from living_evidence.tools.state.ledger import record_extract
+        from living_evidence.tools.sources import pubmed
+
+        cfg = {}
+        cfg_path = Path(args.config)
+        if cfg_path.exists():
+            try:
+                cfg = json.loads(cfg_path.read_text())
+            except json.JSONDecodeError as exc:
+                print(json.dumps({"error": f"{args.config} is not valid JSON: {exc}"}))
+                return 1
+        api_key = cfg.get("ncbi_api_key")
+        or_key = cfg.get("openrouter_api_key")
+        if not or_key:
+            print(json.dumps({"error": "openrouter_api_key not set; extraction needs an LLM backend"}))
+            return 1
+
+        state = None
+        scope = None
+        if state_path(args.store).exists():
+            try:
+                state = load_state(args.store)
+            except ValueError as exc:
+                print(json.dumps({"error": f"corrupt state.json: {exc}"}))
+                return 1
+            if state.protocol is not None:
+                scope = state.protocol.scope_string
+
+        from living_evidence.agent.dual_extractor import DualExtractorReconciler
+        ex = cfg.get("extract", {})
+        extractor = DualExtractorReconciler(
+            api_key=or_key,
+            a_model=ex.get("extractor_a_model", "anthropic/claude-haiku-4.5"),
+            b_model=ex.get("extractor_b_model", "google/gemini-3-flash-preview"),
+            judge_model=ex.get("judge_model", "anthropic/claude-sonnet-4.6"),
+        )
+
+        # Verification folded into extract (dual verifier + judge); per-key
+        # fallback to the extract trio. Skipped only if explicitly disabled.
+        from living_evidence.agent.dual_verifier import DualVerifier
+        vf = cfg.get("verify", {})
+        verifier = None if vf.get("enabled") is False else DualVerifier(
+            api_key=or_key,
+            verifier_a_model=vf.get("verifier_a_model", ex.get("extractor_a_model", "anthropic/claude-haiku-4.5")),
+            verifier_b_model=vf.get("verifier_b_model", ex.get("extractor_b_model", "google/gemini-3-flash-preview")),
+            judge_model=vf.get("judge_model", ex.get("judge_model", "anthropic/claude-sonnet-4.6")),
+        )
+
+        from living_evidence.tools.progress import make_emitter, finalize_progress
+        on_progress = make_emitter(args.store, quiet=args.quiet)
+        result = run_extract(args.store, extractor, scope=scope,
+                             fetch=pubmed._default_fetch, api_key=api_key, verifier=verifier,
+                             on_progress=on_progress)
+        finalize_progress(args.store, "extract")
+
+        if state is not None:
+            record_extract(state, result, now=_now())
+            save_state(state, args.store)
+
+        print(json.dumps(result))
+        return 0
+
+    if args.command == "normalize":
+        from living_evidence.tools.pipeline.normalize_run import run_normalize
+        from living_evidence.tools.state.io import state_path, load_state, save_state
+        from living_evidence.tools.state.ledger import record_normalize
+        cfg = json.loads(Path(args.config).read_text(encoding="utf-8")) if Path(args.config).exists() else {}
+        if getattr(args, "bioportal", False):
+            cfg.setdefault("normalize", {})["bioportal_first"] = True
+        api_key = cfg.get("openrouter_api_key")
+        if not api_key:
+            print(json.dumps({"error": "openrouter_api_key not set; normalization needs an LLM backend"}))
+            return 1
+        normalizer = _build_normalizer(cfg, api_key)
+        from living_evidence.tools.progress import make_emitter, finalize_progress
+        on_progress = make_emitter(args.store, quiet=args.quiet)
+        result = run_normalize(args.store, normalizer, on_progress=on_progress)
+        finalize_progress(args.store, "normalize")
+        if state_path(args.store).exists():
+            state = load_state(args.store)
+            record_normalize(state, result, now=_now())
+            save_state(state, args.store)
+        print(json.dumps(result))
+        return 0
+
+    if args.command == "crosswalk":
+        from living_evidence.tools.normalize.vocab import Vocab
+        from living_evidence.tools.normalize.crosswalk import crosswalk_vocab, DEFAULT_ONTOLOGIES
+        cfg = json.loads(Path(args.config).read_text(encoding="utf-8")) if Path(args.config).exists() else {}
+        key = cfg.get("bioportal_api_key")
+        if not key:
+            print(json.dumps({"error": "bioportal_api_key not set in config.json "
+                                       "(crosswalk needs verified ontology lookups)"}))
+            return 1
+        from living_evidence.agent.bioportal import BioPortalCrosswalkClient
+        client = BioPortalCrosswalkClient(key)
+        onts = tuple(args.ontologies.split(",")) if args.ontologies else DEFAULT_ONTOLOGIES
+        vocab = Vocab.load(args.vocab)
+        result = crosswalk_vocab(vocab, client, ontologies=onts, overwrite=args.overwrite)
+        result["vocab"] = args.vocab
+        print(json.dumps(result))
+        return 0
+
+    if args.command == "canonicalize":
+        from living_evidence.tools.canonical.rollup import build_canonical_questions
+        from living_evidence.tools.state.io import state_path, load_state, save_state
+        from living_evidence.tools.state.ledger import record_aggregate
+        result = build_canonical_questions(args.store, hierarchical=args.hierarchical)
+        if state_path(args.store).exists():
+            state = load_state(args.store)
+            record_aggregate(state, result, now=_now())
+            save_state(state, args.store)
+        print(json.dumps(result))
+        return 0
+
+    if args.command == "mismatch":
+        from living_evidence.tools.mismatch.compute import build_distance_map
+        from living_evidence.tools.mismatch.cluster import build_clusters
+        from living_evidence.tools.state.io import state_path, load_state, save_state
+        from living_evidence.tools.state.ledger import record_mismatch
+        dmap = build_distance_map(args.store)
+        clus = build_clusters(args.store, threshold=args.threshold)
+        out = {"pairs": dmap["pairs"], "clusters": clus["clusters"], "threshold": clus["threshold"]}
+        mm_dir = Path(args.store) / "mismatch"
+        mm_dir.mkdir(parents=True, exist_ok=True)
+        (mm_dir / "map.json").write_text(json.dumps(out, indent=2, ensure_ascii=False) + "\n",
+                                         encoding="utf-8")
+        conflicting = sum(1 for c in clus["clusters"]
+                          if c.get("agreement", {}).get("verdict") == "conflicting")
+        result = {"pairs": len(dmap["pairs"]), "clusters": len(clus["clusters"]),
+                  "conflicting_clusters": conflicting}
+        if state_path(args.store).exists():
+            state = load_state(args.store)
+            record_mismatch(state, result, now=_now())
+            save_state(state, args.store)
+        print(json.dumps(result))
+        return 0
+
+    if args.command == "fidelity":
+        from living_evidence.tools.fidelity.run import run_fidelity
+        from living_evidence.tools.fidelity.judge import FakeFidelityJudge
+        from living_evidence.tools.state.io import state_path, load_state, save_state
+        from living_evidence.tools.state.ledger import record_fidelity
+        cfg = {}
+        cfg_path = Path(args.config)
+        if cfg_path.exists():
+            try:
+                cfg = json.loads(cfg_path.read_text())
+            except json.JSONDecodeError as exc:
+                print(json.dumps({"error": f"{args.config} is not valid JSON: {exc}"}))
+                return 1
+        or_key = cfg.get("openrouter_api_key")
+        judge_state = "on"
+        if or_key:
+            from living_evidence.agent.openrouter_fidelity import OpenRouterFidelityJudge
+            fc = cfg.get("fidelity_judge", {})
+            judge = OpenRouterFidelityJudge(
+                or_key, fc.get("model", "anthropic/claude-sonnet-4.6"))
+        else:
+            judge = FakeFidelityJudge()      # all-unjudged; warn the judge is off
+            judge_state = "off"
+        from living_evidence.tools.progress import make_emitter, finalize_progress
+        on_progress = make_emitter(args.store, quiet=args.quiet)
+        result = run_fidelity(args.store, judge, now=_now(), on_progress=on_progress)
+        finalize_progress(args.store, "fidelity")
+        if state_path(args.store).exists():
+            state = load_state(args.store)
+            record_fidelity(state, result, now=_now())
+            save_state(state, args.store)
+        result["judge"] = judge_state
+        print(json.dumps(result))
+        return 0
+
+    if args.command == "dashboard":
+        from living_evidence.tools.dashboard.build import build_dashboard
+        result = build_dashboard(args.store, out_path=args.out)
+        print(json.dumps(result))
+        return 0
+
+    if args.command == "refresh":
+        from living_evidence.tools.pipeline.refresh import run_refresh
+        from living_evidence.tools.pipeline import find_digest as _find_digest
+        from living_evidence.tools.pipeline.extract_run import run_extract
+        from living_evidence.tools.pipeline.normalize_run import run_normalize
+        from living_evidence.tools.canonical.rollup import build_canonical_questions
+        from living_evidence.tools.fidelity.run import run_fidelity
+        from living_evidence.tools.fidelity.judge import FakeFidelityJudge
+        from living_evidence.tools.mismatch.compute import build_distance_map
+        from living_evidence.tools.mismatch.cluster import build_clusters
+        from living_evidence.tools.dashboard.build import build_dashboard
+        from living_evidence.tools.sources import pubmed, clinicaltrials
+        from living_evidence.tools.digest.gate import SubprocessGate
+        from living_evidence.tools.find.relevance import ScreeningProtocol
+        from living_evidence.tools.sources.design import (
+            resolve_excluded_tiers, resolve_focus_name)
+        from living_evidence.tools.state.io import state_path, load_state, save_state
+        from living_evidence.tools.state.ledger import (
+            record_run, record_extract, record_fidelity, record_normalize,
+            record_aggregate, record_mismatch)
+
+        cfg = {}
+        cfg_path = Path(args.config)
+        if cfg_path.exists():
+            try:
+                cfg = json.loads(cfg_path.read_text())
+            except json.JSONDecodeError as exc:
+                print(json.dumps({"error": f"{args.config} is not valid JSON: {exc}"}))
+                return 1
+        if not state_path(args.store).exists():
+            print(json.dumps({"error": f"no state.json in {args.store}; run `init`+`intent` first"}))
+            return 1
+        gate_cmd = cfg.get("citation_verify_cmd")
+        if not gate_cmd:
+            print(json.dumps({"error": "citation_verify_cmd not set (gate is mandatory)"}))
+            return 1
+        ncbi_key = cfg.get("ncbi_api_key")
+        or_key = cfg.get("openrouter_api_key")
+        from living_evidence.tools.progress import make_emitter, finalize_progress
+        on_progress = make_emitter(args.store, quiet=args.quiet)
+
+        def _state():
+            return load_state(args.store)
+
+        def find_fn(mindate):
+            state = _state()
+            if state.protocol is None:
+                raise RuntimeError("no protocol; run `intent` first")
+            p = state.protocol
+            scope = ScreeningProtocol(
+                research_question=p.research_question, population=p.picos.population,
+                intervention=p.picos.intervention, comparator=p.picos.comparator,
+                outcome=p.picos.outcome, study_design=p.picos.study_design,
+                inclusion=list(p.inclusion), exclusion=list(p.exclusion),
+                scope_string=p.scope_string)
+            ds = cfg.get("design_screen", {})
+            explicit = set(ds["excluded_tiers"]) if "excluded_tiers" in ds else None
+            focus = ds.get("focus")
+            excluded = resolve_excluded_tiers(focus, explicit)
+            fetch_trials = resolve_focus_name(focus, explicit) != "rwd"
+            query = state.query or p.scope_string
+            records = pubmed.search_pubmed(query, retmax=args.retmax, api_key=ncbi_key,
+                                           mindate=mindate)
+            trials = (clinicaltrials.search_clinicaltrials(query, page_size=args.retmax)
+                      if fetch_trials else [])
+            gate = SubprocessGate(gate_cmd if isinstance(gate_cmd, list) else [gate_cmd])
+            judge = None
+            if or_key:
+                from living_evidence.agent.dual_reviewer_judge import DualReviewerRelevanceJudge
+                rj = cfg.get("relevance_judge", {})
+                judge = DualReviewerRelevanceJudge(
+                    api_key=or_key,
+                    reviewer_a_model=rj.get("reviewer_a_model", "anthropic/claude-haiku-4.5"),
+                    reviewer_b_model=rj.get("reviewer_b_model", "google/gemini-3-flash-preview"),
+                    tiebreaker_model=rj.get("tiebreaker_model", "anthropic/claude-sonnet-4.6"),
+                    tiebreaker_enabled=rj.get("tiebreaker_enabled", True))
+            rf = cfg.get("review_flag", {})
+            result = _find_digest.run_find_digest(
+                records, trials, gate=gate, store_dir=args.store, judge=judge,
+                query=query, scope=scope, excluded_tiers=excluded,
+                review_min_confidence=rf.get("min_confidence",
+                                             _find_digest.DEFAULT_REVIEW_MIN_CONFIDENCE))
+            st = _state(); record_run(st, result, now=_now()); save_state(st, args.store)
+            return result
+
+        def _extract():
+            if not or_key:
+                return {"skipped_all": "no openrouter_api_key"}
+            from living_evidence.agent.dual_extractor import DualExtractorReconciler
+            from living_evidence.agent.dual_verifier import DualVerifier
+            ex = cfg.get("extract", {})
+            extractor = DualExtractorReconciler(
+                api_key=or_key,
+                a_model=ex.get("extractor_a_model", "anthropic/claude-haiku-4.5"),
+                b_model=ex.get("extractor_b_model", "google/gemini-3-flash-preview"),
+                judge_model=ex.get("judge_model", "anthropic/claude-sonnet-4.6"))
+            vf = cfg.get("verify", {})
+            verifier = None if vf.get("enabled") is False else DualVerifier(
+                api_key=or_key,
+                verifier_a_model=vf.get("verifier_a_model", ex.get("extractor_a_model", "anthropic/claude-haiku-4.5")),
+                verifier_b_model=vf.get("verifier_b_model", ex.get("extractor_b_model", "google/gemini-3-flash-preview")),
+                judge_model=vf.get("judge_model", ex.get("judge_model", "anthropic/claude-sonnet-4.6")))
+            res = run_extract(args.store, extractor, scope=None, fetch=pubmed._default_fetch,
+                              api_key=ncbi_key, verifier=verifier,
+                              force_extract=args.force_extract, on_progress=on_progress)
+            st = _state(); record_extract(st, res, now=_now()); save_state(st, args.store)
+            return res
+
+        def _fidelity():
+            if or_key:
+                from living_evidence.agent.openrouter_fidelity import OpenRouterFidelityJudge
+                fc = cfg.get("fidelity_judge", {})
+                judge = OpenRouterFidelityJudge(or_key, fc.get("model", "anthropic/claude-sonnet-4.6"))
+            else:
+                judge = FakeFidelityJudge()
+            res = run_fidelity(args.store, judge, now=_now(), on_progress=on_progress)
+            st = _state(); record_fidelity(st, res, now=_now()); save_state(st, args.store)
+            return res
+
+        def _normalize():
+            if not or_key:
+                return {"skipped_all": "no openrouter_api_key"}
+            normalizer = _build_normalizer(cfg, or_key)
+            res = run_normalize(args.store, normalizer, on_progress=on_progress)
+            st = _state(); record_normalize(st, res, now=_now()); save_state(st, args.store)
+            return res
+
+        def _canonicalize():
+            res = build_canonical_questions(args.store)
+            st = _state(); record_aggregate(st, res, now=_now()); save_state(st, args.store)
+            return res
+
+        def _mismatch():
+            dmap = build_distance_map(args.store)
+            clus = build_clusters(args.store)
+            out = {"pairs": dmap["pairs"], "clusters": clus["clusters"],
+                   "threshold": clus["threshold"]}
+            mm_dir = Path(args.store) / "mismatch"; mm_dir.mkdir(parents=True, exist_ok=True)
+            (mm_dir / "map.json").write_text(json.dumps(out, indent=2, ensure_ascii=False) + "\n",
+                                             encoding="utf-8")
+            conflicting = sum(1 for c in clus["clusters"]
+                              if c.get("agreement", {}).get("verdict") == "conflicting")
+            res = {"pairs": len(dmap["pairs"]), "clusters": len(clus["clusters"]),
+                   "conflicting_clusters": conflicting}
+            st = _state(); record_mismatch(st, res, now=_now()); save_state(st, args.store)
+            return res
+
+        def _dashboard():
+            return build_dashboard(args.store)
+
+        def _rescreen():
+            # Eject stored studies whose class was changed since intake into a
+            # focus-excluded tier (FIND's watermark would never revisit them),
+            # cascading to their claims — BEFORE extract/analysis so a re-tiered
+            # study is neither re-extracted nor left polluting the synthesis.
+            from living_evidence.tools.pipeline.rescreen import rescreen_store
+            st = _state()
+            ds = cfg.get("design_screen", {})
+            explicit = set(ds["excluded_tiers"]) if "excluded_tiers" in ds else None
+            excluded = resolve_excluded_tiers(ds.get("focus"), explicit)
+            label = (st.protocol.scope_string if st.protocol else None) or st.query or ""
+            return rescreen_store(args.store, excluded, scope_label=label)
+
+        tail = [("rescreen", _rescreen, False),
+                ("extract", _extract, True), ("fidelity", _fidelity, False),
+                ("normalize", _normalize, False), ("canonicalize", _canonicalize, False),
+                ("mismatch", _mismatch, False), ("dashboard", _dashboard, False)]
+        result = run_refresh(args.store, now=_now(), find_fn=find_fn, tail_stages=tail,
+                             since=args.since, full=args.full, on_progress=on_progress)
+        finalize_progress(args.store, "refresh")
+        print(json.dumps(result))
+        return 0
+
+    if args.command == "rescreen":
+        from living_evidence.tools.pipeline.rescreen import rescreen_store
+        from living_evidence.tools.sources.design import resolve_excluded_tiers
+        from living_evidence.tools.state.io import state_path, load_state
+        cfg = {}
+        cfg_path = Path(args.config)
+        if cfg_path.exists():
+            try:
+                cfg = json.loads(cfg_path.read_text())
+            except json.JSONDecodeError as exc:
+                print(json.dumps({"error": f"{args.config} is not valid JSON: {exc}"}))
+                return 1
+        ds = cfg.get("design_screen", {})
+        explicit = set(ds["excluded_tiers"]) if "excluded_tiers" in ds else None
+        excluded = resolve_excluded_tiers(args.focus or ds.get("focus"), explicit)
+        label = ""
+        if state_path(args.store).exists():
+            st = load_state(args.store)
+            label = (st.protocol.scope_string if st.protocol else None) or st.query or ""
+        result = rescreen_store(args.store, excluded, scope_label=label)
+        print(json.dumps(result))
+        return 0
+
+    if args.command == "ingest":
+        from living_evidence.tools.ingest.run import run_ingest
+        result = run_ingest(args.store, dry_run=args.dry_run)
+        print(json.dumps(result))
+        return 0
+
+    if args.command == "review-ui":
+        from living_evidence.tools.review.generate import generate_review_html
+        slug = Path(args.store).name
+        out = generate_review_html(args.store, slug=slug)
+        print(json.dumps({"html": str(out), "slug": slug}))
+        return 0
+
+    if args.command == "review-queue":
+        from living_evidence.tools.review.queue import build_queue
+        slug = Path(args.store).name
+        try:
+            q = build_queue(args.store, slug=slug)
+        except (FileNotFoundError, NotADirectoryError, ValueError, json.JSONDecodeError) as exc:
+            print(json.dumps({"error": f"cannot build review queue: {exc}"}))
+            return 1
+        print(json.dumps(q))
+        return 0
+
+    if args.command == "vocab" and args.vocab_cmd == "promote":
+        from living_evidence.tools.normalize.promote import apply_vocab_edits
+        try:
+            edits = json.loads(Path(args.file).read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            print(json.dumps({"error": f"cannot read edits file: {exc}"}))
+            return 1
+        ts = _now()
+        vroot = Path(args.vocab_root) if args.vocab_root else None
+        result = apply_vocab_edits(edits, vocab_root=vroot, apply=args.apply, now=ts)
+        result["applied"] = bool(args.apply)
+        if args.apply and args.store:
+            from living_evidence.tools.state.io import state_path, load_state, save_state
+            from living_evidence.tools.state.ledger import record_vocab_promote
+            if state_path(args.store).exists():
+                state = load_state(args.store)
+                record_vocab_promote(state, result, now=ts)
+                save_state(state, args.store)
+        print(json.dumps(result))
+        return 0
+
+    if args.command == "reviews" and args.reviews_cmd == "import":
+        from living_evidence.tools.review.reviews_io import import_reviews, reviews_path
+        from living_evidence.tools.review.overlay import Overlay
+        from living_evidence.tools.state.io import state_path, load_state, save_state
+        from living_evidence.tools.state.ledger import record_review
+        slug = Path(args.store).name
+        try:
+            counts = import_reviews(args.store, args.file, slug=slug)
+        except (OSError, json.JSONDecodeError) as exc:
+            print(json.dumps({"error": f"cannot import reviews: {exc}"}))
+            return 1
+        present = set()
+        for cf in (Path(args.store) / "claims").glob("c_*.json"):
+            present.add(read_node(cf).content_key)
+        present.discard(None)
+        ov = Overlay.load(reviews_path(args.store, slug))
+        rollup = ov.rollup(present)
+        if state_path(args.store).exists():
+            state = load_state(args.store)
+            record_review(state, rollup, now=_now())
+            save_state(state, args.store)
+        print(json.dumps({"imported": counts, "rollup": rollup}))
+        return 0
+
+    if args.command == "reviews" and args.reviews_cmd == "record":
+        from living_evidence.tools.review.reviews_io import record_verdict, reviews_path
+        from living_evidence.tools.review.overlay import Overlay
+        from living_evidence.tools.state.io import state_path, load_state, save_state
+        from living_evidence.tools.state.ledger import record_review
+        slug = Path(args.store).name
+        corrections = {}
+        for item in args.correct:
+            if "=" not in item:
+                print(json.dumps({"error": f"--correct must be PATH=RAW, got: {item!r}"}))
+                return 1
+            path, raw = item.split("=", 1)
+            corrections[path] = raw
+        try:
+            rollup = record_verdict(args.store, slug, args.content_key, args.verdict,
+                                    kind=args.kind, note=args.note,
+                                    corrections=corrections or None)
+        except (ValueError, OSError, json.JSONDecodeError) as exc:
+            print(json.dumps({"error": f"cannot record verdict: {exc}"}))
+            return 1
+        if state_path(args.store).exists():
+            state = load_state(args.store)
+            record_review(state, rollup, now=_now())
+            save_state(state, args.store)
+        print(json.dumps({"recorded": args.content_key, "rollup": rollup}))
+        return 0
+
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

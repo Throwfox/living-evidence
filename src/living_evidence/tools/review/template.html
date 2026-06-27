@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Living Evidence — Review</title>
+<style>
+ body{font:14px/1.5 system-ui,sans-serif;margin:0;color:#1a1a1a}
+ header{position:sticky;top:0;z-index:2;background:#0f172a;color:#fff;padding:10px 16px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+ header b{font-size:15px} .counts{opacity:.85;font-size:12px} button{cursor:pointer}
+ #export{margin-left:auto;background:#22c55e;border:0;color:#06280f;font-weight:700;padding:8px 14px;border-radius:6px}
+ #exportVocab{background:#6366f1;border:0;color:#fff;font-weight:700;padding:8px 14px;border-radius:6px}
+ #vocabBtn{background:#334155;border:0;color:#fff;padding:8px 14px;border-radius:6px}
+ .nav{background:#1e293b;color:#fff;padding:8px 16px;display:flex;gap:10px;align-items:center;position:sticky;top:48px;z-index:1}
+ .nav select{max-width:60ch} .nav button{background:#334155;color:#fff;border:0;border-radius:5px;padding:5px 10px}
+ .nav .pos{opacity:.8;font-size:12px}
+ .study{padding:12px 16px}
+ .study h2{font-size:16px;margin:.2em 0} .links a{margin-right:12px;font-size:12px}
+ .svrow{margin:6px 0;font-size:13px}
+ .claim{border:1px solid #e5e7eb;border-radius:8px;margin:12px 0;background:#fafafa}
+ .claim h3{font-size:13px;margin:0;padding:8px 10px;background:#eef2f7;border-bottom:1px solid #e5e7eb}
+ .claim .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:10px}
+ .field{margin:3px 0} .field .q{color:#64748b;font-size:12px;display:block}
+ .evidence{background:#fff;border:1px solid #eee;padding:8px;max-height:360px;overflow:auto;white-space:pre-wrap;font-size:13px}
+ .evhdr{font-size:11px;color:#64748b;text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px}
+ .verdict{border-top:1px dashed #ddd;padding:8px 10px;font-size:13px}
+ .verdict label{margin-right:8px} mark{background:#fde68a} input[type=text]{width:48%}
+ .flagged{outline:2px solid #f59e0b} .done{opacity:.55}
+ .codechip{margin-left:6px;font-size:12px} .codechip .muted{color:#94a3b8}
+ .badge{font-size:11px;padding:0 4px;border-radius:3px} .badge.ok{background:#dcfce7} .badge.warn{background:#fef3c7}
+ .hint{font-size:12px;color:#475569;padding:0 16px}
+ #locator{position:absolute;z-index:3;background:#fff;border:1px solid #cbd5e1;max-width:80ch;max-height:50vh;overflow:auto}
+ .hit{padding:4px 8px;cursor:pointer;border-bottom:1px solid #eee}
+ #vocabPanel{position:fixed;top:96px;right:0;width:340px;max-height:calc(100vh - 100px);overflow:auto;background:#fff;border:1px solid #cbd5e1;border-radius:8px 0 0 8px;z-index:10;padding:0;box-shadow:-2px 2px 12px rgba(0,0,0,.12)}
+ .vphdr{padding:8px 10px;border-bottom:1px solid #e5e7eb;display:flex;gap:8px;align-items:center;background:#f8fafc}
+ .vphdr input{flex:1;padding:3px 6px;border:1px solid #cbd5e1;border-radius:4px;font-size:12px}
+ .vpdim{padding:6px 10px} .vpdim h4{font-size:12px;text-transform:uppercase;color:#64748b;margin:4px 0 2px}
+ .vrow{font-size:12px;padding:2px 0;border-bottom:1px solid #f1f5f9} .vrow a{font-size:11px;margin-left:4px}
+ .muted{color:#94a3b8}
+ .promote{display:inline-flex;gap:4px;align-items:center;font-size:11px;flex-wrap:wrap;margin-top:2px;background:#fffbeb;border:1px solid #fde68a;border-radius:4px;padding:2px 5px}
+ .promote input[type=checkbox]{margin:0} .promote input.pl{width:80px;padding:1px 3px;font-size:11px} .promote select.pm{font-size:11px}
+</style></head><body>
+<header>
+ <b>Review: <span id="slug"></span></b>
+ <span class="counts" id="counts"></span>
+ <input type="text" id="search" placeholder="search claims across all studies…">
+ <div id="locator"></div>
+ <button id="vocabBtn">Vocab</button>
+ <button id="exportVocab">Export vocab edits</button>
+ <button id="export">Export reviews</button>
+</header>
+<aside id="vocabPanel" hidden></aside>
+<div class="nav">
+ <button id="prev">◀ Prev</button>
+ <select id="studysel"></select>
+ <button id="next">Next ▶</button>
+ <span class="pos" id="pos"></span>
+</div>
+<p class="hint">Review one study at a time. For each claim below, check the extracted fields (left) against the source evidence (right), then set a verdict. Correct a wrong finding inline; open the source links for figures/tables.</p>
+<main id="app"></main>
+<script id="data" type="application/json">__DATA__</script>
+<script>
+const DATA = JSON.parse(document.getElementById('data').textContent);
+const LS = 'le-review-' + DATA.slug;
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+const RESOLVERS = {
+  NCIT:   id=>`https://bioportal.bioontology.org/ontologies/NCIT/?p=classes&conceptid=${encodeURIComponent(id)}`,
+  SNOMEDCT:id=>`https://bioportal.bioontology.org/ontologies/SNOMEDCT/?p=classes&conceptid=${encodeURIComponent(id)}`,
+  MESH:   id=>`https://meshb.nlm.nih.gov/record/ui?ui=${encodeURIComponent(id)}`,
+  MSH:    id=>`https://meshb.nlm.nih.gov/record/ui?ui=${encodeURIComponent(id)}`,
+  MEDDRA: id=>`https://bioportal.bioontology.org/ontologies/MEDDRA/?p=classes&conceptid=${encodeURIComponent(id)}`,
+  ICD10CM:id=>`https://bioportal.bioontology.org/ontologies/ICD10CM/?p=classes&conceptid=${encodeURIComponent(id)}`,
+  RXNORM: id=>`https://mor.nlm.nih.gov/RxNav/search?searchBy=RXCUI&searchTerm=${encodeURIComponent(id)}`,
+  ATC:    id=>`https://www.whocc.no/atc_ddd_index/?code=${encodeURIComponent(id)}`,
+};
+
+// vocab edits state
+const marks = JSON.parse(localStorage.getItem(LS) || '{"studies":{},"claims":{}}');
+marks.vocab = marks.vocab || {};
+
+function promoteControl(dim, code){
+  const v=(marks.vocab[dim]||{})[code]||{};
+  const opts=(DATA.vocab[dim]||[]).filter(e=>e.code!==code).map(e=>`<option value="${esc(e.code)}" ${v.merge_into===e.code?'selected':''}>${esc(e.label)} (${esc(e.code)})</option>`).join('');
+  return `<span class="promote" data-dim="${esc(dim)}" data-code="${esc(code)}">`+
+    `<label><input type="checkbox" class="pp" ${v.promote?'checked':''}> validate</label> `+
+    `<input class="pl" placeholder="relabel…" value="${esc(v.label||'')}"> `+
+    `merge→<select class="pm"><option value="">—</option>${opts}</select></span>`;
+}
+
+function codeChip(f, dim){
+  if(!f || !f.code) return `<span class="codechip muted">(uncoded)</span>`;
+  const meta=f.code_meta;
+  const grounded = meta && meta.crosswalk && Object.values(meta.crosswalk).some(Boolean);
+  let links='';
+  if(grounded){
+    links=' '+Object.entries(meta.crosswalk).filter(([,v])=>v).map(([sys,id])=>{
+      const resolver=RESOLVERS[sys];
+      return resolver
+        ? `<a href="${resolver(id)}" target="_blank">${esc(sys)}:${esc(id)}</a>`
+        : `<span>${esc(sys)}:${esc(id)}</span>`;
+    }).join(' ');
+  }
+  const isProvisional = meta && meta.status==='provisional' && !grounded;
+  const badge = grounded ? ''
+    : (meta && meta.status==='validated')
+      ? ` <span class="badge ok">✓validated</span>`
+      : isProvisional
+        ? ` <span class="badge warn">⚠provisional</span>`
+        : '';
+  const promote = (isProvisional && dim) ? promoteControl(dim, f.code) : '';
+  return `<span class="codechip"><span class="muted">code:</span> ${esc(f.code)}${badge}${links}</span>${promote}`;
+}
+
+let active = 0;
+document.getElementById('slug').textContent = DATA.slug;
+
+function save(){localStorage.setItem(LS, JSON.stringify(marks)); renderCounts();}
+function renderCounts(){
+  const c = Object.values(marks.claims);
+  const n = v => c.filter(x=>x.verdict===v).length;
+  const claims = DATA.studies.reduce((a,s)=>a+s.claims.length,0);
+  const reviewed = DATA.studies.reduce((a,s)=>a+s.claims.filter(cl=>marks.claims[cl.content_key]&&marks.claims[cl.content_key].verdict).length,0);
+  document.getElementById('counts').textContent =
+    `${DATA.studies.length} studies · ${reviewed}/${claims} claims reviewed · ${n('approve')} approved · ${n('reject')} rejected · ${n('flag')} flagged`;
+}
+function studyDone(s){return s.claims.every(cl=>marks.claims[cl.content_key]&&marks.claims[cl.content_key].verdict);}
+function renderNav(){
+  const sel=document.getElementById('studysel'); sel.innerHTML='';
+  DATA.studies.forEach((s,i)=>{
+    const o=document.createElement('option'); o.value=i;
+    const done=studyDone(s)?'✓ ':''; o.textContent=`${done}${i+1}. ${s.title||s.content_key} (${s.claims.length})`;
+    if(i===active) o.selected=true; sel.appendChild(o);
+  });
+  document.getElementById('pos').textContent=`study ${active+1} of ${DATA.studies.length}`;
+}
+function hl(text, quotes){
+  let out = esc(text);
+  (quotes||[]).filter(Boolean).forEach(q=>{
+    const eq = esc(q);
+    const idx = out.toLowerCase().indexOf(eq.toLowerCase().slice(0,40));
+    if(idx>=0){const seg=out.substr(idx, eq.length); out = out.replace(seg, '<mark>'+seg+'</mark>');}
+  });
+  return out;
+}
+function field(label, f, facetName, dim){
+  const chip = facetName ? ' '+codeChip(f, dim) : '';
+  if(!f) return `<div class="field"><b>${esc(label)}:</b> —${chip}</div>`;
+  const q = f.quote ? `<span class="q">"${esc(f.quote)}"</span>` : '';
+  return `<div class="field"><b>${esc(label)}:</b> ${esc(f.label ?? '')} ${f.confidence!=null?`(conf ${esc(String(f.confidence))})`:''}${chip}${q}</div>`;
+}
+function findingStr(fn){
+  if(!fn) return '—';
+  return esc(`${fn.effect||''} ${fn.value??''} ${fn.ci?JSON.stringify(fn.ci):''}`.trim() || '—');
+}
+function render(){
+  renderNav();
+  const app=document.getElementById('app'); app.innerHTML='';
+  const s=DATA.studies[active];
+  if(!s){app.innerHTML='<p class="hint">No studies with extracted claims.</p>'; return;}
+  const sm=marks.studies[s.content_key]||{};
+  const div=document.createElement('div'); div.className='study';
+  div.innerHTML=`<h2>${esc(s.title||'')} <small>· ${esc(s.study_type||'')} · <code>${esc(s.study_id||'')}</code></small></h2>
+    <div class="links">${s.links.map(l=>`<a href="${esc(l.url)}" target="_blank">${esc(l.label)} ↗</a>`).join('')}</div>
+    <div class="svrow">whole-study verdict (optional):
+      <select data-sk="${esc(s.content_key)}" class="sv">
+        <option value="">—</option>
+        <option ${sm.verdict==='approve'?'selected':''}>approve</option>
+        <option ${sm.verdict==='reject'?'selected':''}>reject</option></select></div>`;
+  s.claims.forEach((c,idx)=>{
+    const cm=marks.claims[c.content_key]||{};
+    const ev=hl(s.fulltext||'(no full text — open the source links)', [c.outcome&&c.outcome.quote, c.intervention&&c.intervention.quote, c.finding&&c.finding.quote]);
+    const head=`Claim ${idx+1}: ${esc((c.intervention&&c.intervention.label)||'?')} → ${esc((c.outcome&&c.outcome.label)||'?')}  ·  ${findingStr(c.finding)}`;
+    const cl=document.createElement('div'); cl.className='claim'+(cm.verdict==='flag'?' flagged':'')+(cm.verdict?' done':'');
+    cl.id='claim-'+c.claim_id;
+    cl.innerHTML=`<h3>${head}</h3>
+      <div class="grid">
+        <div>
+          <div class="evhdr">Extracted — does this match the source?</div>
+          ${field('Population', c.population, 'population', 'populations')}${field('Intervention', c.intervention, 'intervention', 'interventions')}${field('Comparator', c.comparator, 'comparator', 'comparators')}${field('Outcome', c.outcome, 'outcome', 'outcomes')}
+          <div class="field"><b>Finding:</b> ${findingStr(c.finding)}<span class="q">"${esc((c.finding&&c.finding.quote)||'')}"</span></div>
+        </div>
+        <div><div class="evhdr">Source evidence (quotes highlighted)</div><div class="evidence">${ev}</div></div>
+      </div>
+      <div class="verdict">
+        verdict:
+        <label><input type="radio" name="v_${c.content_key}" value="approve" ${cm.verdict==='approve'?'checked':''}> approve</label>
+        <label><input type="radio" name="v_${c.content_key}" value="reject" ${cm.verdict==='reject'?'checked':''}> reject</label>
+        <label><input type="radio" name="v_${c.content_key}" value="flag" ${cm.verdict==='flag'?'checked':''}> flag</label>
+        &nbsp; correct finding: <input type="text" class="fc" data-ck="${c.content_key}" placeholder="e.g. 2.50 ci 0.49-12.86 — per Table 3" value="${esc(cm._fc_raw||'')}">
+        &nbsp; note: <input type="text" class="nt" data-ck="${c.content_key}" value="${esc(cm.note||'')}">
+      </div>`;
+    // --- GRADE (per-outcome certainty) ---
+    if (c.grade && c.grade.overall_certainty) {
+      const g = c.grade;
+      const domains = ["risk_of_bias","inconsistency","indirectness","imprecision",
+                       "publication_bias","large_effect","dose_response","plausible_confounding"]
+        .filter(k => g[k] && g[k].level)
+        .map(k => `${esc(k.replace(/_/g," "))}: ${esc(g[k].level)}${g[k].reason ? " ("+esc(g[k].reason)+")" : ""}`)
+        .join("; ");
+      const abs = g.absolute_effect;
+      const absTxt = abs ? ` | absolute: ${esc(String(abs.risk_difference))} ${esc(abs.unit||"")}` : "";
+      const gradeDiv = document.createElement("div");
+      gradeDiv.className = "grade";
+      gradeDiv.style = "padding:4px 10px;font-size:12px;border-top:1px dashed #e5e7eb";
+      gradeDiv.innerHTML = `<b>GRADE:</b> ${esc(g.overall_certainty)}` +
+        (g.n_studies ? ` (${esc(String(g.n_studies))} studies, ${esc(String(g.n_participants||"?"))} pts)` : "") +
+        (domains ? `<br><span style="color:#64748b">${domains}</span>` : "") + absTxt;
+      cl.appendChild(gradeDiv);
+    }
+    // --- RWE methods ---
+    if (c.rwe) {
+      const r = c.rwe, cnt = r.counts;
+      const bits = [];
+      if (r.data_source_name) bits.push(`source: ${esc(r.data_source_name)}`);
+      if (r.comparator_type) bits.push(`comparator: ${esc(r.comparator_type)}`);
+      if (r.confounding_adjustment_method) bits.push(`adjustment: ${esc(r.confounding_adjustment_method)}`);
+      if (cnt && (cnt.n_exposed||cnt.n_comparator||cnt.n_events))
+        bits.push(`n: ${esc(String(cnt.n_exposed||"?"))}/${esc(String(cnt.n_comparator||"?"))} events ${esc(String(cnt.n_events||"?"))}`);
+      if (bits.length) {
+        const rweDiv = document.createElement("div");
+        rweDiv.className = "rwe";
+        rweDiv.style = "padding:4px 10px;font-size:12px;border-top:1px dashed #e5e7eb";
+        rweDiv.innerHTML = `<b>RWE:</b> <span style="color:#64748b">${bits.join(" · ")}</span>`;
+        cl.appendChild(rweDiv);
+      }
+    }
+    div.appendChild(cl);
+  });
+  // --- Synthesis (study-level) ---
+  if (s.synthesis) {
+    const sy = s.synthesis;
+    const synDiv = document.createElement("div");
+    synDiv.className = "synthesis";
+    synDiv.style = "font-size:12px;color:#64748b;padding:2px 16px 6px";
+    synDiv.textContent = `Synthesis: ${sy.n_studies||"?"} studies, ` +
+      `${sy.n_participants||"?"} pts; ${(sy.databases||[]).join(", ")}; ` +
+      `${sy.model||""}${sy.heterogeneity_i2!=null ? "; I²="+sy.heterogeneity_i2+"%" : ""}` +
+      `${sy.registration_id ? "; reg "+sy.registration_id : ""}`;
+    div.insertBefore(synDiv, div.querySelector('.svrow'));
+  }
+  app.appendChild(div);
+  bind();
+}
+function go(i){active=Math.max(0,Math.min(DATA.studies.length-1,i)); render(); window.scrollTo(0,0);}
+function bind(){
+  document.querySelectorAll('input[type=radio]').forEach(r=>r.onchange=e=>{
+    const ck=e.target.name.slice(2); marks.claims[ck]=marks.claims[ck]||{}; marks.claims[ck].verdict=e.target.value; save(); render();});
+  document.querySelectorAll('.nt').forEach(i=>i.onchange=e=>{
+    const ck=e.target.dataset.ck; marks.claims[ck]=marks.claims[ck]||{}; marks.claims[ck].note=e.target.value; save();});
+  document.querySelectorAll('.fc').forEach(i=>i.onchange=e=>{
+    const ck=e.target.dataset.ck; marks.claims[ck]=marks.claims[ck]||{}; marks.claims[ck]._fc_raw=e.target.value; save();});
+  document.querySelectorAll('.sv').forEach(s=>s.onchange=e=>{
+    const sk=e.target.dataset.sk; marks.studies[sk]=marks.studies[sk]||{}; marks.studies[sk].verdict=e.target.value||undefined; save();});
+  // promote controls
+  document.querySelectorAll('.promote').forEach(span=>{
+    const dim=span.dataset.dim;
+    const code=span.dataset.code;
+    const pp=span.querySelector('.pp');
+    const pl=span.querySelector('.pl');
+    const pm=span.querySelector('.pm');
+    function saveVocab(){
+      marks.vocab[dim]=marks.vocab[dim]||{};
+      marks.vocab[dim][code]={
+        promote:pp?pp.checked:false,
+        label:pl?pl.value:'',
+        merge_into:pm?pm.value:''
+      };
+      save();
+    }
+    if(pp) pp.onchange=saveVocab;
+    if(pl) pl.onchange=saveVocab;
+    if(pm) pm.onchange=saveVocab;
+  });
+}
+document.getElementById('studysel').onchange=e=>go(+e.target.value);
+document.getElementById('prev').onclick=()=>go(active-1);
+document.getElementById('next').onclick=()=>go(active+1);
+// Global claim locator — searches all studies by intervention/outcome label
+// + full text. Debounced (200ms) so a large corpus isn't re-scanned per keystroke;
+// fulltext is lowercased once per study, not once per claim.
+let _locTimer;
+function runLocator(q){
+  const box=document.getElementById('locator');
+  if(!q){box.style.display='none'; box.innerHTML=''; return;}
+  const hits=[];
+  DATA.studies.forEach((s,si)=>{
+    const ft=(s.fulltext||'').toLowerCase();
+    s.claims.forEach(c=>{
+      const iv=((c.intervention&&c.intervention.label)||'').toLowerCase();
+      const ov=((c.outcome&&c.outcome.label)||'').toLowerCase();
+      if(iv.includes(q)||ov.includes(q)||ft.includes(q))
+        hits.push({si,s,c});
+    });
+  });
+  box.style.display=hits.length?'block':'none';
+  box.innerHTML=hits.map(h=>`<div class="hit" data-si="${h.si}" data-ck="${esc(h.c.claim_id)}">`+
+    `<b>${esc(h.s.title||h.s.study_id)}</b> &nbsp;`+
+    `${esc((h.c.intervention&&h.c.intervention.label)||'?')} → ${esc((h.c.outcome&&h.c.outcome.label)||'?')}</div>`
+  ).join('')||'<div class="muted" style="padding:4px 8px">no match</div>';
+  box.querySelectorAll('.hit').forEach(d=>d.onclick=()=>{
+    go(+d.dataset.si); box.style.display='none';
+    const el=document.getElementById('claim-'+d.dataset.ck);
+    if(el){el.scrollIntoView({behavior:'smooth'}); el.style.outline='3px solid #2563eb';}
+  });
+}
+document.getElementById('search').oninput=e=>{
+  const q=(e.target.value||'').trim().toLowerCase();
+  clearTimeout(_locTimer);
+  _locTimer=setTimeout(()=>runLocator(q), 200);
+};
+const CLAIM_BY_KEY={};
+DATA.studies.forEach(s=>s.claims.forEach(c=>{CLAIM_BY_KEY[c.content_key]=c;}));
+function buildExport(){
+  const out={studies:{},claims:{}};
+  for(const [k,v] of Object.entries(marks.studies)) if(v.verdict) out.studies[k]={verdict:v.verdict,note:v.note||''};
+  for(const [k,v] of Object.entries(marks.claims)){
+    const e={}; if(v.verdict) e.verdict=v.verdict; if(v.note) e.note=v.note;
+    if(v._fc_raw && v._fc_raw.trim()) e.field_corrections={'finding.value':{raw:v._fc_raw.trim()}};
+    if(Object.keys(e).length) out.claims[k]=e;
+  }
+  return out;
+}
+document.getElementById('export').onclick=()=>{
+  const blob=new Blob([JSON.stringify(buildExport(),null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='reviews-'+DATA.slug+'.json'; a.click();
+};
+// Vocab panel
+function renderVocabPanel(){
+  const el=document.getElementById('vocabPanel');
+  const q=(document.getElementById('vocabFilter')||{}).value||'';
+  const dims=Object.keys(DATA.vocab||{});
+  el.innerHTML=`<div class="vphdr"><b>Canonical vocab</b> <input id="vocabFilter" placeholder="filter…" value="${esc(q)}"></div>`+
+    dims.map(d=>`<div class="vpdim"><h4>${esc(d)}</h4>`+
+      (DATA.vocab[d]||[]).filter(e=>!q||`${e.label} ${e.code}`.toLowerCase().includes(q.toLowerCase()))
+       .map(e=>{
+         const grounded=e.crosswalk&&Object.values(e.crosswalk).some(Boolean);
+         const links=grounded?' '+Object.entries(e.crosswalk).filter(([,v])=>v).map(([s,id])=>{const u=RESOLVERS[s];return u?`<a href="${esc(u(id))}" target="_blank">${esc(s)}↗</a>`:esc(s+':'+id);}).join(' '):'';
+         const badge=grounded?'':(e.status==='validated'?'<span class="badge ok">✓</span>':'<span class="badge warn">⚠</span>');
+         return `<div class="vrow">${esc(e.label)} <span class="muted">${esc(e.code)}</span> ${badge}${links}</div>`;
+       }).join('')+`</div>`).join('');
+  const f=document.getElementById('vocabFilter'); if(f) f.oninput=renderVocabPanel;
+}
+document.getElementById('vocabBtn').onclick=()=>{const p=document.getElementById('vocabPanel');p.hidden=!p.hidden;if(!p.hidden)renderVocabPanel();};
+// Vocab edits export
+function buildVocabEdits(){
+  const out={};
+  for(const [dim,codes] of Object.entries(marks.vocab||{})){
+    for(const [code,v] of Object.entries(codes)){
+      const e={}; if(v.promote)e.promote=true; if(v.label&&v.label.trim())e.label=v.label.trim(); if(v.merge_into)e.merge_into=v.merge_into;
+      if(Object.keys(e).length){out[dim]=out[dim]||{};out[dim][code]=e;}
+    }
+  }
+  return out;
+}
+document.getElementById('exportVocab').onclick=()=>{
+  const blob=new Blob([JSON.stringify(buildVocabEdits(),null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='vocab-edits-'+DATA.slug+'.json';a.click();
+};
+render(); renderCounts();
+</script></body></html>

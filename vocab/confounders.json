@@ -1,0 +1,1049 @@
+[
+  {
+    "code": "age",
+    "label": "age",
+    "definition": null,
+    "synonyms": [
+      "age at index",
+      "baseline age",
+      "patient age"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated"
+  },
+  {
+    "code": "sex",
+    "label": "sex",
+    "definition": null,
+    "synonyms": [
+      "gender",
+      "sex/gender"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated"
+  },
+  {
+    "code": "bmi",
+    "label": "body mass index",
+    "definition": null,
+    "synonyms": [
+      "bmi",
+      "body-mass index",
+      "baseline bmi",
+      "obesity"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated"
+  },
+  {
+    "code": "race-ethnicity",
+    "label": "race/ethnicity",
+    "definition": null,
+    "synonyms": [
+      "race",
+      "ethnicity",
+      "race and ethnicity"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated"
+  },
+  {
+    "code": "smoking",
+    "label": "smoking status",
+    "definition": null,
+    "synonyms": [
+      "smoking",
+      "tobacco use",
+      "smoking history"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated"
+  },
+  {
+    "code": "diabetes-duration",
+    "label": "diabetes duration",
+    "definition": null,
+    "synonyms": [
+      "duration of diabetes",
+      "t2d duration",
+      "time since diabetes diagnosis"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated"
+  },
+  {
+    "code": "hba1c",
+    "label": "baseline HbA1c",
+    "definition": null,
+    "synonyms": [
+      "hba1c",
+      "glycated hemoglobin",
+      "a1c",
+      "baseline glycemic control"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated"
+  },
+  {
+    "code": "egfr",
+    "label": "baseline renal function (eGFR)",
+    "definition": null,
+    "synonyms": [
+      "egfr",
+      "renal function",
+      "kidney function",
+      "ckd stage"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated"
+  },
+  {
+    "code": "comorbidity-index",
+    "label": "comorbidity index",
+    "definition": null,
+    "synonyms": [
+      "charlson comorbidity index",
+      "cci",
+      "comorbidity burden",
+      "elixhauser"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated"
+  },
+  {
+    "code": "prior-cancer",
+    "label": "prior cancer history",
+    "definition": null,
+    "synonyms": [
+      "history of cancer",
+      "prior malignancy",
+      "baseline cancer"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated"
+  },
+  {
+    "code": "concomitant-antidiabetics",
+    "label": "concomitant antidiabetic medication",
+    "definition": null,
+    "synonyms": [
+      "metformin use",
+      "insulin use",
+      "sglt2i use",
+      "other glucose-lowering drugs",
+      "baseline medications"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated"
+  },
+  {
+    "code": "socioeconomic-status",
+    "label": "socioeconomic status",
+    "definition": null,
+    "synonyms": [
+      "ses",
+      "income",
+      "deprivation index",
+      "insurance type"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated"
+  },
+  {
+    "code": "calendar-time",
+    "label": "calendar time",
+    "definition": null,
+    "synonyms": [
+      "calendar year",
+      "index year",
+      "secular trend"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated"
+  },
+  {
+    "code": "healthcare-utilization",
+    "label": "baseline healthcare utilization",
+    "definition": null,
+    "synonyms": [
+      "number of visits",
+      "prior hospitalizations",
+      "healthcare use"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated"
+  },
+  {
+    "code": "cardiovascular-risk-factors",
+    "label": "pre-existing cardiovascular risk factors",
+    "definition": null,
+    "synonyms": [
+      "cardiovascular risk",
+      "pre-existing CVD",
+      "baseline cardiovascular disease",
+      "history of cardiovascular disease",
+      "CVD history",
+      "cardiac history",
+      "atherosclerotic cardiovascular disease",
+      "ASCVD"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "glp1ra-duration",
+    "label": "GLP-1 RA treatment duration",
+    "definition": null,
+    "synonyms": [
+      "duration of GLP-1 RA use",
+      "GLP-1 RA exposure duration",
+      "time on GLP-1 RA",
+      "length of GLP-1 RA therapy"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "prior-adt-use",
+    "label": "prior androgen deprivation therapy use",
+    "definition": null,
+    "synonyms": [
+      "pre-ARPI ADT use",
+      "prior ADT",
+      "baseline androgen deprivation therapy",
+      "prior hormonal therapy",
+      "prior castration therapy",
+      "prior LHRH agonist use"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "diabetes-status",
+    "label": "diabetes mellitus status",
+    "definition": null,
+    "synonyms": [
+      "diabetes mellitus",
+      "T2D status",
+      "type 2 diabetes",
+      "diabetic status",
+      "presence of diabetes",
+      "diabetes diagnosis"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "sleep-apnea",
+    "label": "sleep apnea",
+    "definition": null,
+    "synonyms": [
+      "obstructive sleep apnea",
+      "OSA",
+      "sleep-disordered breathing",
+      "sleep apnoea"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "dyslipidemia",
+    "label": "dyslipidemia / disorders of lipoprotein metabolism",
+    "definition": null,
+    "synonyms": [
+      "dyslipidemia",
+      "hyperlipidemia",
+      "hypercholesterolemia",
+      "disorders of lipoprotein metabolism",
+      "lipid disorders",
+      "hypertriglyceridemia",
+      "baseline lipid profile"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "fatty-liver",
+    "label": "fatty liver disease",
+    "definition": null,
+    "synonyms": [
+      "fatty liver",
+      "non-alcoholic fatty liver disease",
+      "NAFLD",
+      "NASH",
+      "non-alcoholic steatohepatitis",
+      "hepatic steatosis",
+      "steatotic liver disease",
+      "metabolic-associated fatty liver disease",
+      "MAFLD"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "metabolic-syndrome",
+    "label": "metabolic syndrome",
+    "definition": null,
+    "synonyms": [
+      "metabolic syndrome",
+      "MetS",
+      "insulin resistance syndrome",
+      "syndrome X",
+      "cardiometabolic syndrome",
+      "baseline metabolic syndrome"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "gerd",
+    "label": "gastroesophageal reflux disease",
+    "definition": null,
+    "synonyms": [
+      "GERD",
+      "gastro-oesophageal reflux disease",
+      "GORD",
+      "acid reflux disease",
+      "reflux esophagitis",
+      "gastroesophageal reflux"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "alcohol-use",
+    "label": "alcohol use / alcohol-related disorders",
+    "definition": null,
+    "synonyms": [
+      "alcohol use",
+      "alcohol consumption",
+      "alcohol-related disorders",
+      "alcoholism",
+      "alcohol use disorder",
+      "AUD",
+      "alcohol abuse",
+      "heavy drinking",
+      "alcohol dependence"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "proton-pump-inhibitor-use",
+    "label": "proton pump inhibitor use",
+    "definition": null,
+    "synonyms": [
+      "PPI use",
+      "omeprazole",
+      "pantoprazole",
+      "lansoprazole",
+      "esomeprazole",
+      "rabeprazole",
+      "proton pump inhibitors",
+      "acid suppression therapy",
+      "baseline PPI use"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "glp1ra-type-dulaglutide",
+    "label": "dulaglutide (specific GLP-1 RA agent)",
+    "definition": null,
+    "synonyms": [
+      "dulaglutide",
+      "Trulicity",
+      "specific GLP-1 RA type",
+      "GLP-1 RA agent type",
+      "type of GLP-1 RA"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "glp1ra-type-semaglutide",
+    "label": "semaglutide (specific GLP-1 RA agent)",
+    "definition": null,
+    "synonyms": [
+      "semaglutide",
+      "Ozempic",
+      "Wegovy",
+      "Rybelsus",
+      "specific GLP-1 RA type",
+      "GLP-1 RA agent type",
+      "type of GLP-1 RA"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "glp1ra-type-lixisenatide",
+    "label": "lixisenatide (specific GLP-1 RA agent)",
+    "definition": null,
+    "synonyms": [
+      "lixisenatide",
+      "Adlyxin",
+      "Lyxumia",
+      "specific GLP-1 RA type",
+      "GLP-1 RA agent type",
+      "type of GLP-1 RA"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "glp1ra-type-tirzepatide",
+    "label": "tirzepatide (specific GLP-1 RA / GIP-GLP-1 dual agonist agent)",
+    "definition": null,
+    "synonyms": [
+      "tirzepatide",
+      "Mounjaro",
+      "Zepbound",
+      "GIP/GLP-1 receptor agonist",
+      "dual GIP and GLP-1 receptor agonist",
+      "specific GLP-1 RA type",
+      "GLP-1 RA agent type",
+      "type of GLP-1 RA"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "glp1ra-type-exenatide",
+    "label": "exenatide (specific GLP-1 RA agent)",
+    "definition": null,
+    "synonyms": [
+      "exenatide",
+      "Byetta",
+      "Bydureon",
+      "exenatide extended-release",
+      "specific GLP-1 RA type",
+      "GLP-1 RA agent type",
+      "type of GLP-1 RA"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "breast-density",
+    "label": "breast density",
+    "definition": null,
+    "synonyms": [
+      "mammographic density",
+      "breast tissue density",
+      "BI-RADS density",
+      "fibroglandular density",
+      "dense breasts",
+      "baseline breast density"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "procedure-utilization",
+    "label": "procedure utilization (top procedures)",
+    "definition": null,
+    "synonyms": [
+      "250 most frequently performed procedures",
+      "most common procedures",
+      "procedure frequency",
+      "baseline procedure utilization",
+      "healthcare procedure count",
+      "number of procedures performed"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "demographics",
+    "label": "Demographics",
+    "definition": null,
+    "synonyms": [
+      "demographic characteristics",
+      "baseline demographics",
+      "sociodemographic factors",
+      "demographic variables",
+      "patient demographics",
+      "demographic covariates"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "cancer-type",
+    "label": "types of malignancies / cancer type",
+    "definition": null,
+    "synonyms": [
+      "types of malignancies",
+      "cancer type",
+      "malignancy type",
+      "tumor type",
+      "cancer site",
+      "type of cancer",
+      "cancer diagnosis type",
+      "baseline cancer type",
+      "prior cancer type",
+      "cancer histology",
+      "cancer subtype"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "meld-score",
+    "label": "MELD score",
+    "definition": null,
+    "synonyms": [
+      "Model for End-Stage Liver Disease score",
+      "MELD",
+      "MELD-Na",
+      "liver disease severity score",
+      "hepatic function score",
+      "end-stage liver disease score"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "liver-cancer",
+    "label": "liver cancer",
+    "definition": null,
+    "synonyms": [
+      "hepatocellular carcinoma",
+      "HCC",
+      "hepatic cancer",
+      "liver malignancy",
+      "intrahepatic cholangiocarcinoma",
+      "primary liver cancer",
+      "liver tumor",
+      "hepatic malignancy"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "sarcopenia-nutritional-deficiency",
+    "label": "sarcopenia or nutritional deficiency",
+    "definition": null,
+    "synonyms": [
+      "sarcopenia",
+      "muscle wasting",
+      "cachexia",
+      "malnutrition",
+      "nutritional deficiency",
+      "undernutrition",
+      "protein-energy malnutrition",
+      "frailty",
+      "low muscle mass",
+      "nutritional status"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "liver-disease-etiology",
+    "label": "liver disease etiology",
+    "definition": null,
+    "synonyms": [
+      "etiology of liver disease",
+      "cause of liver disease",
+      "liver disease cause",
+      "hepatic disease etiology",
+      "underlying liver disease",
+      "liver disease aetiology",
+      "viral hepatitis etiology",
+      "alcoholic liver disease etiology",
+      "NAFLD etiology",
+      "cirrhosis etiology",
+      "liver disease underlying cause"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "asthma",
+    "label": "asthma",
+    "definition": null,
+    "synonyms": [
+      "asthma diagnosis",
+      "bronchial asthma",
+      "reactive airway disease",
+      "asthma history",
+      "baseline asthma",
+      "asthma comorbidity"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "copd",
+    "label": "chronic obstructive pulmonary disease",
+    "definition": null,
+    "synonyms": [
+      "COPD",
+      "chronic obstructive pulmonary disease",
+      "chronic obstructive lung disease",
+      "COLD",
+      "emphysema",
+      "chronic bronchitis",
+      "obstructive airway disease",
+      "baseline COPD",
+      "COPD history",
+      "COPD comorbidity"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "hiv-status",
+    "label": "HIV status / HIV infection",
+    "definition": null,
+    "synonyms": [
+      "HIV",
+      "human immunodeficiency virus",
+      "HIV infection",
+      "HIV-positive",
+      "HIV-negative",
+      "HIV status",
+      "HIV diagnosis",
+      "HIV comorbidity",
+      "AIDS",
+      "acquired immunodeficiency syndrome",
+      "HIV/AIDS",
+      "baseline HIV status"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "hypertension",
+    "label": "hypertension",
+    "definition": null,
+    "synonyms": [
+      "hypertension",
+      "high blood pressure",
+      "arterial hypertension",
+      "baseline hypertension",
+      "hypertension history",
+      "hypertension comorbidity",
+      "elevated blood pressure",
+      "HTN"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "depression",
+    "label": "depression / depressive disorders",
+    "definition": null,
+    "synonyms": [
+      "depression",
+      "depressive disorder",
+      "major depressive disorder",
+      "MDD",
+      "depressive symptoms",
+      "baseline depression",
+      "depression history",
+      "depression comorbidity",
+      "mood disorder",
+      "affective disorder",
+      "antidepressant use"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "long-term-drug-use",
+    "label": "history of long-term drug use",
+    "definition": null,
+    "synonyms": [
+      "long-term drug use",
+      "chronic medication use",
+      "polypharmacy",
+      "long-term medication history",
+      "chronic drug exposure",
+      "baseline long-term drug use",
+      "history of chronic medication use",
+      "long-term pharmacotherapy"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "genetic-susceptibility-cancer",
+    "label": "genetic susceptibility to cancer",
+    "definition": null,
+    "synonyms": [
+      "genetic predisposition to cancer",
+      "cancer genetic risk",
+      "hereditary cancer risk",
+      "germline mutation",
+      "BRCA mutation",
+      "familial cancer syndrome",
+      "genetic cancer susceptibility",
+      "polygenic risk score for cancer",
+      "hereditary cancer predisposition",
+      "cancer susceptibility genes",
+      "genetic risk factors for cancer"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "smoking-alcohol-use",
+    "label": "smoking and alcohol use",
+    "definition": null,
+    "synonyms": [
+      "smoking/alcohol use",
+      "tobacco and alcohol use",
+      "smoking and drinking",
+      "tobacco use and alcohol consumption",
+      "smoking and alcohol consumption",
+      "cigarette and alcohol use",
+      "tobacco and alcohol history",
+      "smoking status and alcohol use"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "psychosocial-circumstances",
+    "label": "psychosocial circumstances",
+    "definition": null,
+    "synonyms": [
+      "psychosocial factors",
+      "psychosocial status",
+      "social circumstances",
+      "psychosocial conditions",
+      "social determinants",
+      "psychosocial history",
+      "psychosocial comorbidities",
+      "social factors",
+      "psychological and social circumstances",
+      "psychosocial covariates"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "bariatric-surgery-history",
+    "label": "history of bariatric surgery",
+    "definition": null,
+    "synonyms": [
+      "bariatric surgery history",
+      "prior bariatric surgery",
+      "weight loss surgery",
+      "gastric bypass history",
+      "sleeve gastrectomy history",
+      "metabolic surgery",
+      "prior obesity surgery",
+      "baseline bariatric surgery",
+      "bariatric procedure history"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "meld-percent-change",
+    "label": "MELD score percent change",
+    "definition": null,
+    "synonyms": [
+      "MELD percent change",
+      "percent change in MELD score",
+      "MELD score change",
+      "change in MELD",
+      "delta MELD",
+      "MELD score improvement",
+      "MELD score worsening",
+      "relative change in MELD score",
+      "MELD score variation"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "cancer-screening-history",
+    "label": "history of cancer screening",
+    "definition": null,
+    "synonyms": [
+      "cancer screening history",
+      "prior cancer screening",
+      "baseline cancer screening",
+      "history of screening for cancer",
+      "cancer screening utilization",
+      "prior screening mammography",
+      "prior colonoscopy",
+      "prior PSA screening",
+      "screening history",
+      "cancer surveillance history"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "tumor-stage",
+    "label": "tumor stage",
+    "definition": null,
+    "synonyms": [
+      "cancer stage",
+      "tumor staging",
+      "disease stage",
+      "clinical stage",
+      "pathological stage",
+      "TNM stage",
+      "AJCC stage",
+      "baseline tumor stage",
+      "cancer staging",
+      "stage at diagnosis",
+      "tumor stage at baseline"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "receptor-status",
+    "label": "receptor status",
+    "definition": null,
+    "synonyms": [
+      "hormone receptor status",
+      "ER status",
+      "PR status",
+      "HER2 status",
+      "estrogen receptor status",
+      "progesterone receptor status",
+      "HER2/neu status",
+      "ER/PR/HER2 status",
+      "tumor receptor status",
+      "hormone receptor positivity",
+      "triple-negative status",
+      "luminal subtype",
+      "receptor expression status"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "adjuvant-therapy",
+    "label": "adjuvant therapy",
+    "definition": null,
+    "synonyms": [
+      "adjuvant treatment",
+      "adjuvant chemotherapy",
+      "adjuvant radiotherapy",
+      "adjuvant hormonal therapy",
+      "adjuvant systemic therapy",
+      "post-operative adjuvant therapy",
+      "adjuvant cancer therapy",
+      "baseline adjuvant therapy",
+      "prior adjuvant therapy",
+      "adjuvant therapy history"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "breast-surgery-type",
+    "label": "type of breast surgery",
+    "definition": null,
+    "synonyms": [
+      "breast surgery type",
+      "mastectomy vs lumpectomy",
+      "breast-conserving surgery",
+      "mastectomy type",
+      "surgical procedure for breast cancer",
+      "breast cancer surgery type",
+      "type of breast cancer surgery",
+      "breast surgical procedure",
+      "lumpectomy",
+      "mastectomy",
+      "breast surgery history",
+      "breast operative procedure"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "genetic-carrier-status",
+    "label": "genetic carrier status",
+    "definition": null,
+    "synonyms": [
+      "carrier status",
+      "genetic carrier",
+      "BRCA carrier",
+      "hereditary mutation carrier",
+      "germline carrier status",
+      "pathogenic variant carrier",
+      "carrier of genetic mutation",
+      "genetic variant carrier status",
+      "hereditary cancer gene carrier",
+      "carrier testing result"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  }
+]

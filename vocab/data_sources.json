@@ -1,0 +1,297 @@
+[
+  {
+    "code": "trinetx",
+    "label": "TriNetX",
+    "definition": null,
+    "synonyms": [
+      "trinetx network",
+      "trinetx research network",
+      "trinetx global"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated"
+  },
+  {
+    "code": "medicare",
+    "label": "US Medicare claims",
+    "definition": null,
+    "synonyms": [
+      "medicare",
+      "cms medicare",
+      "medicare fee-for-service",
+      "seer-medicare"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated"
+  },
+  {
+    "code": "optum-clinformatics",
+    "label": "Optum Clinformatics Data Mart",
+    "definition": null,
+    "synonyms": [
+      "optum",
+      "clinformatics",
+      "optum clinformatics",
+      "optum dod"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated"
+  },
+  {
+    "code": "optum-ehr",
+    "label": "Optum de-identified EHR",
+    "definition": null,
+    "synonyms": [
+      "optum ehr",
+      "optum electronic health record"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated"
+  },
+  {
+    "code": "marketscan",
+    "label": "Merative MarketScan",
+    "definition": null,
+    "synonyms": [
+      "marketscan",
+      "ibm marketscan",
+      "truven marketscan"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated"
+  },
+  {
+    "code": "cprd",
+    "label": "Clinical Practice Research Datalink (UK)",
+    "definition": null,
+    "synonyms": [
+      "cprd",
+      "clinical practice research datalink",
+      "cprd aurum",
+      "cprd gold"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated"
+  },
+  {
+    "code": "danish-registries",
+    "label": "Danish national health registries",
+    "definition": null,
+    "synonyms": [
+      "danish national registries",
+      "danish registers",
+      "danish national patient registry",
+      "danish prescription registry"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated"
+  },
+  {
+    "code": "uk-biobank",
+    "label": "UK Biobank",
+    "definition": null,
+    "synonyms": [
+      "uk biobank",
+      "ukb"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated"
+  },
+  {
+    "code": "va-cdw",
+    "label": "US Veterans Affairs Corporate Data Warehouse",
+    "definition": null,
+    "synonyms": [
+      "va",
+      "veterans affairs",
+      "vha",
+      "va cdw",
+      "corporate data warehouse"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated"
+  },
+  {
+    "code": "pharmetrics",
+    "label": "IQVIA PharMetrics Plus",
+    "definition": null,
+    "synonyms": [
+      "pharmetrics",
+      "iqvia pharmetrics",
+      "pharmetrics plus"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated"
+  },
+  {
+    "code": "faers",
+    "label": "FDA Adverse Event Reporting System",
+    "definition": null,
+    "synonyms": [
+      "faers",
+      "fda faers",
+      "fda adverse event reporting system"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated"
+  },
+  {
+    "code": "eudravigilance",
+    "label": "EudraVigilance (EMA pharmacovigilance)",
+    "definition": null,
+    "synonyms": [
+      "eudravigilance",
+      "ema pharmacovigilance database",
+      "european pharmacovigilance database"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated"
+  },
+  {
+    "code": "vigibase",
+    "label": "WHO VigiBase",
+    "definition": null,
+    "synonyms": [
+      "vigibase",
+      "who vigibase",
+      "who global pharmacovigilance database"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated"
+  },
+  {
+    "code": "timer2",
+    "label": "TIMER2.0 database",
+    "definition": null,
+    "synonyms": [
+      "TIMER2.0",
+      "Tumor IMmune Estimation Resource 2.0",
+      "TIMER2"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "tcga",
+    "label": "The Cancer Genome Atlas (TCGA)",
+    "definition": null,
+    "synonyms": [
+      "TCGA",
+      "The Cancer Genome Atlas",
+      "NCI TCGA",
+      "cancer genome atlas"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "northwell-health-biobank",
+    "label": "Northwell Health patient tumor specimens",
+    "definition": null,
+    "synonyms": [
+      "Northwell Health biobank",
+      "Northwell Health tumor biorepository",
+      "Northwell Health tissue specimens",
+      "Northwell Health cancer specimens"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "upenn-ehr",
+    "label": "University of Pennsylvania Health System EHR",
+    "definition": null,
+    "synonyms": [
+      "Penn Medicine EHR",
+      "UPHS EHR",
+      "University of Pennsylvania Health System electronic health records",
+      "Penn Medicine electronic health records"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "clalit-health-services",
+    "label": "Clalit Health Services (Israel)",
+    "definition": null,
+    "synonyms": [
+      "Clalit Health Services",
+      "CHS",
+      "Clalit",
+      "Clalit Health Services database",
+      "Israeli Clalit Health Services"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "cedars-sinai-ehr",
+    "label": "Cedars-Sinai Medical Center",
+    "definition": null,
+    "synonyms": [
+      "Cedars-Sinai",
+      "Cedars-Sinai Health System",
+      "Cedars-Sinai Medical Center EHR",
+      "Cedars-Sinai electronic health records"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  }
+]

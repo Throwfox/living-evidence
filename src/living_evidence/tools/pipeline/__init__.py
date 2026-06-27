@@ -1,0 +1,1 @@
+"""Deterministic orchestration runners (find -> dedup -> digest -> gate -> write)."""

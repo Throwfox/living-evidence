@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE BookDocument PUBLIC "-//NLM//DTD BookDocument, 14 November 2013//EN" "https://www.ncbi.nlm.nih.gov/books/NBK202108/">
+<BookDocument>
+  <PMID Version="1">164863</PMID>
+  <BookDocumentId>
+    <BookAccession>NBK202108</BookAccession>
+  </BookDocumentId>
+  <Book>
+    <Publisher>
+      <PublisherName>National Academies Press (US)</PublisherName>
+      <PublisherLocation>Washington (DC)</PublisherLocation>
+    </Publisher>
+    <BookTitle>Implementing a National Cancer Clinical Trials System for the 21st Century: Second Workshop Summary</BookTitle>
+    <PubDate>
+      <Year>2013</Year>
+      <Month>Nov</Month>
+      <Day>21</Day>
+    </PubDate>
+    <AuthorList Type="authors">
+      <Author>
+        <CollectiveName>Institute of Medicine</CollectiveName>
+      </Author>
+    </AuthorList>
+    <Medium>Internet</Medium>
+    <ReportNumber/>
+    <Isbn>9780309287241</Isbn>
+  </Book>
+  <Language>eng</Language>
+  <Abstract>
+    <AbstractText>This workshop summary describes a workshop held by the Institute of Medicine on the National Cancer Institute's National Clinical Trials Network.</AbstractText>
+  </Abstract>
+</BookDocument>

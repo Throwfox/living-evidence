@@ -1,0 +1,252 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Living Evidence Dashboard</title>
+<style>
+:root{--bg:#0f1115;--card:#181b22;--ink:#e7e9ee;--mut:#9aa3b2;--line:#262b35;
+--green:#2ea043;--amber:#d29922;--red:#da3633;--dred:#a01a17;--blue:#388bfd;--grey:#6e7681;}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);
+font:14px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{padding:18px 22px;border-bottom:1px solid var(--line);display:flex;
+align-items:baseline;gap:14px;flex-wrap:wrap}
+h1{font-size:18px;margin:0;font-weight:650}
+.sub{color:var(--mut);font-size:12px}
+nav{display:flex;gap:4px;padding:10px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+nav button{background:transparent;border:1px solid transparent;color:var(--mut);
+padding:7px 13px;border-radius:7px;cursor:pointer;font-size:13px}
+nav button.on{background:var(--card);color:var(--ink);border-color:var(--line)}
+main{padding:18px 22px;max-width:1200px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;
+padding:14px 16px;margin:0 0 14px}
+.card h3{margin:0 0 8px;font-size:15px}
+.row{display:flex;align-items:center;gap:10px;padding:5px 0;border-top:1px solid var(--line)}
+.badge{font-size:11px;font-weight:650;padding:2px 8px;border-radius:20px;color:#fff;white-space:nowrap}
+.b-concordant,.b-supported{background:var(--green)}
+.b-mixed,.b-caveat_omitted{background:var(--amber);color:#1a1300}
+.b-conflicting,.b-overclaim{background:var(--red)}
+.b-unsupported{background:var(--dred)}
+.b-unjudged{background:var(--grey)}
+.pill{font-size:10px;padding:1px 7px;border-radius:20px;border:1px solid var(--line);color:var(--mut)}
+.chip-warn{font-size:11px;font-weight:650;padding:2px 8px;border-radius:6px;background:var(--red);color:#fff}
+.chip-mix{font-size:11px;font-weight:650;padding:2px 8px;border-radius:6px;background:var(--amber);color:#1a1300}
+.muted{color:var(--mut)}.small{font-size:12px}
+.forest{position:relative;height:16px;flex:1;min-width:120px;max-width:340px;
+background:linear-gradient(var(--line),var(--line)) center/100% 1px no-repeat}
+.null{position:absolute;top:0;bottom:0;width:1px;background:var(--mut)}
+.ci{position:absolute;top:6px;height:4px;border-radius:3px;background:var(--blue)}
+.pt{position:absolute;top:3px;width:9px;height:9px;border-radius:50%;
+background:var(--ink);transform:translateX(-4px)}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{text-align:left;padding:6px 9px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mut);font-weight:600;cursor:pointer}
+input,select{background:#0c0e12;color:var(--ink);border:1px solid var(--line);
+border-radius:6px;padding:6px 9px;font-size:13px}
+.filters{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.matrix{overflow:auto}.matrix table{font-size:11px}
+.matrix td.cell{width:26px;height:26px;text-align:center;cursor:pointer;color:#0008}
+.notice{color:var(--mut);padding:30px;text-align:center;border:1px dashed var(--line);border-radius:10px}
+.hl{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.hl .col h4{margin:0 0 6px;font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+.fnote{font-size:12px;color:var(--mut);margin-top:6px}
+.kv{font-size:12px;color:var(--mut)}
+</style>
+<body>
+<header>
+  <h1>Living Evidence</h1>
+  <span class="sub" id="hsub"></span>
+</header>
+<nav id="nav"></nav>
+<main id="main"></main>
+
+<script type="application/json" id="data">
+<!--__DATA_START__-->__DATA__<!--__DATA_END__-->
+</script>
+<script>
+const RAW = document.getElementById("data").textContent
+  .replace("<!--__DATA_START__-->","").replace("<!--__DATA_END__-->","");
+const D = JSON.parse(RAW);
+const L = D.study_labels || {};
+const label = id => L[id] || id || "—";
+const el = (t,c,txt)=>{const e=document.createElement(t);if(c)e.className=c;
+  if(txt!=null)e.textContent=txt;return e;};
+const badge = (v)=>el("span","badge b-"+(v||"unjudged"),v||"unjudged");
+
+// effect null point: ratio measures -> 1, difference measures -> 0
+const DIFF=["difference","diff","md","rd","beta","change"];
+function nullPoint(eff){eff=(eff||"").toLowerCase();
+  return DIFF.some(t=>eff.includes(t))?0:1;}
+function forest(eff,val,ci){
+  const np=nullPoint(eff);
+  const lo=ci&&ci[0]!=null?ci[0]:val, hi=ci&&ci[1]!=null?ci[1]:val;
+  if(val==null&&!(ci&&ci[0]!=null))return el("span","muted small","no estimate");
+  const vals=[lo,hi,val,np].filter(x=>x!=null);
+  let mn=Math.min(...vals), mx=Math.max(...vals);
+  const pad=(mx-mn)*0.15||0.5; mn-=pad; mx+=pad;
+  const x=v=>((v-mn)/(mx-mn))*100;
+  const f=el("div","forest");
+  const n=el("div","null");n.style.left=x(np)+"%";f.appendChild(n);
+  if(ci&&ci[0]!=null&&ci[1]!=null){const c=el("div","ci");
+    c.style.left=x(lo)+"%";c.style.width=Math.max(2,x(hi)-x(lo))+"%";f.appendChild(c);}
+  if(val!=null){const p=el("div","pt");p.style.left=x(val)+"%";f.appendChild(p);}
+  return f;
+}
+
+// ---- Tab 1: Clusters ----
+function tabClusters(root){
+  if(!D.present.mismatch){root.appendChild(el("div","notice",
+    "Mismatch map not built yet — run `mismatch --store …`."));return;}
+  const cl=(D.mismatch.clusters||[]).slice()
+    .sort((a,b)=>(b.size||1)-(a.size||1)||(a.cluster_id-b.cluster_id));
+  if(!cl.length){root.appendChild(el("div","notice","No clusters."));return;}
+  cl.forEach(c=>{
+    const card=el("div","card");
+    const h=el("h3");
+    const qlabels=(c.question_ids||[]).map(qid=>{
+      const q=(D.questions||[]).find(x=>x.question_id===qid);return q?q.label:qid;});
+    h.textContent=qlabels.join("  ·  ")||("cluster "+c.cluster_id);
+    const ag=c.agreement||{};
+    h.appendChild(document.createTextNode("  "));h.appendChild(badge(ag.verdict));
+    const hl=c.headline||{};
+    if(hl.overclaim_on_concordant){const w=el("span","chip-warn","⚠ headline oversells");
+      h.appendChild(document.createTextNode(" "));h.appendChild(w);}
+    else if(hl.divergent){const w=el("span","chip-mix","headlines diverge");
+      h.appendChild(document.createTextNode(" "));h.appendChild(w);}
+    card.appendChild(h);
+    const meta=el("div","kv",(ag.n_studies||0)+" studies · "+(ag.n_claims||0)+" claims"+
+      " · full-text "+(ag.verdict||"?")+" vs headlines "+
+      (hl.divergent?"divergent":(Object.keys(hl.verdicts||{}).join("/")||"—")));
+    card.appendChild(meta);
+    const hlBy=hl.by_study||{};
+    (c.comparison||[]).forEach(r=>{
+      const row=el("div","row");
+      const nm=el("div","small",label(r.study_id));
+      if(r.study_title&&!L[r.study_id])nm.textContent=r.study_title;
+      nm.style.flex="0 0 240px";
+      row.appendChild(nm);
+      const est=el("div","small");est.style.flex="0 0 130px";
+      est.textContent=(r.effect||"?")+" "+(r.value!=null?r.value:"–")+
+        (r.ci?" ["+r.ci[0]+", "+r.ci[1]+"]":"");
+      row.appendChild(est);
+      row.appendChild(forest(r.effect,r.value,r.ci));
+      row.appendChild(el("span","pill",r.code_status||"—"));
+      const hv=hlBy[r.study_id];
+      if(hv){const hb=badge(hv);hb.title="headline fidelity";row.appendChild(hb);}
+      card.appendChild(row);
+    });
+    root.appendChild(card);
+  });
+}
+
+// ---- Tab 2: Questions ----
+function tabQuestions(root){
+  const qs=D.questions||[];
+  if(!qs.length){root.appendChild(el("div","notice","No canonical questions."));return;}
+  const f=el("div","filters");
+  const fText=el("input");fText.placeholder="filter facet code…";
+  const fStatus=el("select");["","validated","provisional"].forEach(o=>{
+    const op=el("option",null,o||"any status");op.value=o;fStatus.appendChild(op);});
+  f.appendChild(fText);f.appendChild(fStatus);root.appendChild(f);
+  const wrap=el("div");root.appendChild(wrap);
+  let sortKey="n_studies",sortDir=-1;
+  function draw(){
+    wrap.innerHTML="";
+    const t=el("table");const thead=el("tr");
+    [["label","Question"],["population","P"],["intervention","I"],
+     ["comparator","C"],["outcome","O"],["study_system","Sys"],
+     ["status","Status"],["n_studies","#St"],["n_claims","#Cl"]].forEach(([k,h])=>{
+      const th=el("th",null,h);th.onclick=()=>{sortDir=sortKey===k?-sortDir:1;sortKey=k;draw();};
+      thead.appendChild(th);});
+    t.appendChild(thead);
+    const term=fText.value.toLowerCase(),st=fStatus.value;
+    let rows=qs.filter(q=>{
+      const hay=JSON.stringify(q.key).toLowerCase();
+      return (!term||hay.includes(term))&&(!st||q.status===st);});
+    rows.sort((a,b)=>{const av=a[sortKey]??a.key?.[sortKey]??"",bv=b[sortKey]??b.key?.[sortKey]??"";
+      return (av>bv?1:av<bv?-1:0)*sortDir;});
+    rows.forEach(q=>{const tr=el("tr");
+      tr.appendChild(el("td",null,q.label));
+      ["population","intervention","comparator","outcome","study_system"].forEach(k=>
+        tr.appendChild(el("td","small",q.key[k]||"—")));
+      const stc=el("td");stc.appendChild(el("span","pill",q.status));tr.appendChild(stc);
+      tr.appendChild(el("td",null,q.n_studies));
+      tr.appendChild(el("td",null,q.n_claims));
+      t.appendChild(tr);});
+    wrap.appendChild(t);
+  }
+  fText.oninput=draw;fStatus.onchange=draw;draw();
+}
+
+// ---- Tab 3: Distance map ----
+function tabDistance(root){
+  if(!D.present.mismatch){root.appendChild(el("div","notice",
+    "Mismatch map not built yet."));return;}
+  const pairs=D.mismatch.pairs||[];
+  const ids=Array.from(new Set(pairs.flatMap(p=>[p.q_a,p.q_b])));
+  if(!ids.length){root.appendChild(el("div","notice","No pairs."));return;}
+  root.appendChild(el("div","kv","cluster threshold: "+(D.mismatch.threshold??"—")+
+    " · cell = mean facet distance (dark=near, light=far, grey=uncoded)"));
+  const m={};pairs.forEach(p=>{m[p.q_a+"|"+p.q_b]=p;m[p.q_b+"|"+p.q_a]=p;});
+  const qlab=qid=>{const q=(D.questions||[]).find(x=>x.question_id===qid);
+    return q?q.label.slice(0,18):qid;};
+  const box=el("div","matrix");const t=el("table");
+  const head=el("tr");head.appendChild(el("th",null,""));
+  ids.forEach((id,i)=>head.appendChild(el("th",null,String(i+1))));
+  t.appendChild(head);
+  ids.forEach((ra,i)=>{const tr=el("tr");
+    tr.appendChild(el("th",null,(i+1)+". "+qlab(ra)));
+    ids.forEach(rb=>{
+      const td=el("td","cell");
+      if(ra===rb){td.style.background="#222832";}
+      else{const p=m[ra+"|"+rb];const v=p?p.total:null;
+        if(v==null){td.style.background="#2a2f3a";}
+        else{const g=Math.round(40+v*150);td.style.background="rgb("+g+","+(190-g/2)+",90)";
+          td.textContent=v.toFixed(2);
+          td.title=p.flags&&p.flags.length?p.flags.join("; "):JSON.stringify(p.axes);}
+      }
+      tr.appendChild(td);});
+    t.appendChild(tr);});
+  box.appendChild(t);root.appendChild(box);
+}
+
+// ---- Tab 4: Headline fidelity ----
+function tabFidelity(root){
+  if(!D.present.fidelity){root.appendChild(el("div","notice",
+    "Headline fidelity not built yet — run `fidelity --store …`."));return;}
+  const studies=D.fidelity.studies||[];
+  if(!studies.length){root.appendChild(el("div","notice","No studies."));return;}
+  studies.forEach(s=>{
+    const card=el("div","card");
+    const h=el("h3",null,s.title||label(s.study_id));
+    h.appendChild(document.createTextNode("  "));h.appendChild(badge(s.verdict));
+    card.appendChild(h);
+    if(s.note||s.fetched)card.appendChild(el("div","fnote",
+      [s.fetched?("source: "+s.fetched):"",s.note||""].filter(Boolean).join(" · ")));
+    (s.headline_claims||[]).forEach(hc=>{
+      const g=el("div","hl");
+      const left=el("div","col");left.appendChild(el("h4",null,"Headline"));
+      left.appendChild(el("div",null,hc.text));
+      const v=el("div");v.style.marginTop="6px";v.appendChild(badge(hc.verdict));left.appendChild(v);
+      if(hc.rationale)left.appendChild(el("div","fnote",hc.rationale));
+      const right=el("div","col");right.appendChild(el("h4",null,"Mapped full-text claims"));
+      if((hc.mapped_claim_ids||[]).length)
+        hc.mapped_claim_ids.forEach(cid=>right.appendChild(el("div","small",cid)));
+      else right.appendChild(el("div","muted small","none"));
+      g.appendChild(left);g.appendChild(right);
+      card.appendChild(g);
+    });
+    root.appendChild(card);
+  });
+}
+
+const TABS=[["Clusters",tabClusters],["Questions",tabQuestions],
+  ["Distance",tabDistance],["Fidelity",tabFidelity]];
+const nav=document.getElementById("nav"),main=document.getElementById("main");
+document.getElementById("hsub").textContent=
+  D.store+" · "+D.counts.questions+" questions · "+D.counts.clusters+" clusters · "+
+  D.counts.fidelity_studies+" fidelity · "+D.generated_label;
+function show(i){main.innerHTML="";TABS[i][1](main);
+  [...nav.children].forEach((b,j)=>b.className=j===i?"on":"");}
+TABS.forEach(([name],i)=>{const b=el("button",null,name);b.onclick=()=>show(i);nav.appendChild(b);});
+show(0);
+</script>
+</body>
