@@ -1,12 +1,6 @@
-# Slide deck outline — Living Evidence kickoff (Thursday 9am)
+# Slide deck outline — Living Evidence kickoff 
 
-_Personal working notes, not part of the shared repo docs (gitignored)._
 
-Each `##` is one slide. Speaker notes/talking points are the bullets under
-each. Trim to fit the time slot — this is deliberately over-full so cutting
-is easier than scrambling to add.
-
----
 
 ## 1. What is Living Evidence?
 
