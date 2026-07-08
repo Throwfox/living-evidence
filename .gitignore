@@ -11,3 +11,4 @@ config.json
 .cache/
 stores/*
 !stores/.gitkeep
+/glp1-tte
