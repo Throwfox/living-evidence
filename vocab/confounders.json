@@ -1045,5 +1045,93 @@
     "broader": [],
     "narrower": [],
     "status": "provisional"
+  },
+  {
+    "code": "anticoagulant-use",
+    "label": "anticoagulant use",
+    "definition": null,
+    "synonyms": [
+      "anticoagulants",
+      "anticoagulant therapy",
+      "anticoagulant medication",
+      "baseline anticoagulant use",
+      "warfarin use",
+      "direct oral anticoagulants",
+      "DOAC use",
+      "heparin use",
+      "anticoagulation therapy",
+      "blood thinner use",
+      "anticoagulant history"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "diuretic-use",
+    "label": "diuretic use",
+    "definition": null,
+    "synonyms": [
+      "diuretics",
+      "diuretic therapy",
+      "diuretic medication",
+      "baseline diuretic use",
+      "loop diuretics",
+      "thiazide diuretics",
+      "potassium-sparing diuretics",
+      "furosemide use",
+      "hydrochlorothiazide use",
+      "diuretic history",
+      "diuretic drug use"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "crp",
+    "label": "C-reactive protein (CRP)",
+    "definition": null,
+    "synonyms": [
+      "CRP",
+      "C-reactive protein",
+      "high-sensitivity CRP",
+      "hsCRP",
+      "baseline CRP",
+      "inflammatory marker CRP",
+      "serum CRP",
+      "CRP level",
+      "baseline inflammatory marker"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "cardiac-troponin-i",
+    "label": "cardiac troponin I (cTnI)",
+    "definition": null,
+    "synonyms": [
+      "cardiac troponin I",
+      "cTnI",
+      "troponin I",
+      "high-sensitivity troponin I",
+      "hs-cTnI",
+      "baseline troponin I",
+      "serum troponin I",
+      "cardiac biomarker troponin I",
+      "myocardial injury marker troponin I"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
   }
 ]
