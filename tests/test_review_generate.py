@@ -74,7 +74,7 @@ def test_source_panel_uses_txt_fulltext_not_abstract(tmp_path):
 
 
 def test_template_is_static_committed_file():
-    tpl = Path("src/living_evidence/tools/review/template.html").read_text()
+    tpl = Path("src/living_evidence/tools/review/template.html").read_text(encoding="utf-8")
     assert "__DATA__" in tpl and '<script id="data"' in tpl and "buildExport" in tpl
 
 
@@ -88,7 +88,7 @@ def test_claimless_studies_excluded(tmp_path):
                      identifiers={"pmid": "99999999"}, title="No-claims study", study_type="primary"),
                tmp_path / "studies" / "s_2.json")
     out = generate_review_html(tmp_path, slug="glp1-cancer")
-    h = out.read_text()
+    h = out.read_text(encoding="utf-8")
     s = h.index('<script id="data"'); payload = h[h.index('>', s)+1: h.index('</script>', s)]
     data = _json.loads(payload.replace('<\\/', '</'))
     keys = {x["content_key"] for x in data["studies"]}
@@ -98,7 +98,7 @@ def test_claimless_studies_excluded(tmp_path):
 
 def test_template_has_study_navigator():
     from pathlib import Path
-    tpl = Path("src/living_evidence/tools/review/template.html").read_text()
+    tpl = Path("src/living_evidence/tools/review/template.html").read_text(encoding="utf-8")
     assert "studysel" in tpl and "Prev" in tpl and "Next" in tpl
 
 

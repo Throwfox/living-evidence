@@ -664,5 +664,59 @@
     "broader": [],
     "narrower": [],
     "status": "provisional"
+  },
+  {
+    "code": "prediabetes",
+    "label": "Adults with prediabetes",
+    "definition": null,
+    "synonyms": [
+      "prediabetes patients",
+      "adults with prediabetes",
+      "individuals with prediabetes",
+      "prediabetic adults",
+      "impaired fasting glucose or impaired glucose tolerance population",
+      "prediabetes cohort"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "t1d",
+    "label": "Type 1 diabetes",
+    "definition": null,
+    "synonyms": [
+      "T1D",
+      "type 1 diabetes",
+      "type 1 diabetes mellitus",
+      "T1DM",
+      "adults with type 1 diabetes",
+      "insulin-dependent diabetes mellitus"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "t2d-normal-bmi",
+    "label": "Adults with type 2 diabetes with normal BMI (BMI <30 kg/m²)",
+    "definition": null,
+    "synonyms": [
+      "type 2 diabetes patients with BMI below 30",
+      "T2D patients without obesity",
+      "type 2 diabetes normal weight subgroup",
+      "T2DM BMI <30",
+      "non-obese type 2 diabetes patients",
+      "type 2 diabetes nonobese subgroup"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
   }
 ]

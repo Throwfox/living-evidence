@@ -31,9 +31,9 @@ def test_reviews_import_merges_and_records_phase(tmp_path):
     exp.write_text(json.dumps({"claims": {"ck_xyz": {"verdict": "approve"}}}))
     rc = main(["reviews", "import", str(exp), "--store", str(store)])
     assert rc == 0
-    saved = json.loads((store / "reviews" / "store.json").read_text())
+    saved = json.loads((store / "reviews" / "store.json").read_text(encoding="utf-8"))
     assert saved["claims"]["ck_xyz"]["verdict"] == "approve"
-    state = json.loads((store / "state.json").read_text())
+    state = json.loads((store / "state.json").read_text(encoding="utf-8"))
     assert state["phases"]["review"]["status"] == "done"
     assert state["phases"]["review"]["counts"]["approved"] == 1
 

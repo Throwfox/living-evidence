@@ -1045,5 +1045,95 @@
     "broader": [],
     "narrower": [],
     "status": "provisional"
+  },
+  {
+    "code": "diuretic-use",
+    "label": "diuretic use",
+    "definition": null,
+    "synonyms": [
+      "diuretics",
+      "diuretic therapy",
+      "baseline diuretic use",
+      "loop diuretics",
+      "thiazide diuretics",
+      "potassium-sparing diuretics",
+      "diuretic medication use",
+      "diuretic drug use",
+      "history of diuretic use"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "crp",
+    "label": "C-reactive protein (CRP)",
+    "definition": null,
+    "synonyms": [
+      "CRP",
+      "C-reactive protein",
+      "baseline CRP",
+      "high-sensitivity CRP",
+      "hsCRP",
+      "inflammatory marker",
+      "systemic inflammation marker",
+      "serum CRP",
+      "CRP level"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "cardiac-troponin",
+    "label": "cardiac troponin (cTnI / cTnT)",
+    "definition": null,
+    "synonyms": [
+      "cardiac troponin I",
+      "cardiac troponin T",
+      "cTnI",
+      "cTnT",
+      "high-sensitivity troponin",
+      "hs-cTnI",
+      "hs-cTnT",
+      "troponin I",
+      "troponin T",
+      "serum troponin",
+      "baseline troponin",
+      "myocardial injury marker",
+      "cardiac biomarker troponin"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "anticoagulant-use",
+    "label": "anticoagulant use",
+    "definition": null,
+    "synonyms": [
+      "anticoagulants",
+      "anticoagulant therapy",
+      "anticoagulant medication use",
+      "baseline anticoagulant use",
+      "oral anticoagulants",
+      "warfarin use",
+      "direct oral anticoagulants",
+      "DOACs",
+      "heparin use",
+      "anticoagulation therapy",
+      "history of anticoagulant use"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
   }
 ]

@@ -228,7 +228,7 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps({"error": f"no state.json in {args.store}; run `init` first"}))
             return 1
         try:
-            raw = json.loads(Path(args.from_path).read_text())
+            raw = json.loads(Path(args.from_path).read_text(encoding="utf-8"))
             protocol = Protocol.model_validate(raw)
         except (FileNotFoundError, json.JSONDecodeError, ValueError) as exc:
             print(json.dumps({"error": f"bad protocol file: {exc}"}))
@@ -263,7 +263,7 @@ def main(argv: list[str] | None = None) -> int:
         prog_path = Path(args.store) / ".progress.json"
         if prog_path.exists():
             try:
-                pg = json.loads(prog_path.read_text())
+                pg = json.loads(prog_path.read_text(encoding="utf-8"))
             except (OSError, ValueError):
                 pg = None
             if pg and not pg.get("done"):
@@ -316,7 +316,7 @@ def main(argv: list[str] | None = None) -> int:
         cfg_path = Path(args.config)
         if cfg_path.exists():
             try:
-                cfg = json.loads(cfg_path.read_text())
+                cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
             except json.JSONDecodeError as exc:
                 print(json.dumps({"error": f"{args.config} is not valid JSON: {exc}"}))
                 return 1
@@ -412,7 +412,7 @@ def main(argv: list[str] | None = None) -> int:
         cfg_path = Path(args.config)
         if cfg_path.exists():
             try:
-                cfg = json.loads(cfg_path.read_text())
+                cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
             except json.JSONDecodeError as exc:
                 print(json.dumps({"error": f"{args.config} is not valid JSON: {exc}"}))
                 return 1
@@ -552,7 +552,7 @@ def main(argv: list[str] | None = None) -> int:
         cfg_path = Path(args.config)
         if cfg_path.exists():
             try:
-                cfg = json.loads(cfg_path.read_text())
+                cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
             except json.JSONDecodeError as exc:
                 print(json.dumps({"error": f"{args.config} is not valid JSON: {exc}"}))
                 return 1
@@ -609,7 +609,7 @@ def main(argv: list[str] | None = None) -> int:
         cfg_path = Path(args.config)
         if cfg_path.exists():
             try:
-                cfg = json.loads(cfg_path.read_text())
+                cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
             except json.JSONDecodeError as exc:
                 print(json.dumps({"error": f"{args.config} is not valid JSON: {exc}"}))
                 return 1
@@ -765,7 +765,7 @@ def main(argv: list[str] | None = None) -> int:
         cfg_path = Path(args.config)
         if cfg_path.exists():
             try:
-                cfg = json.loads(cfg_path.read_text())
+                cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
             except json.JSONDecodeError as exc:
                 print(json.dumps({"error": f"{args.config} is not valid JSON: {exc}"}))
                 return 1

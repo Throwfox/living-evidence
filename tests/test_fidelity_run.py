@@ -73,7 +73,7 @@ def test_verdict_rollup_and_artifact(tmp_path):
     assert s.headline_fidelity.verdict == "overclaim"          # worst of the two
     assert len(s.headline_fidelity.headline_claims) == 2
     assert summary["overclaim"] == 1 and summary["studies"] == 1
-    art = json.loads((store / "fidelity" / "map.json").read_text())
+    art = json.loads((store / "fidelity" / "map.json").read_text(encoding="utf-8"))
     assert art["studies"][0]["study_id"] == "s_1"
     assert art["counts"]["overclaim"] == 1
 

@@ -38,7 +38,7 @@ def test_matches_by_doi_writes_txt_and_moves_pdf(tmp_path):
     _drop(st, "a.pdf")
     res = run_ingest(st, pdf_to_text=_fake({"a.pdf": _DOI_TEXT}))
     assert res["matched"] == [{"pdf": "a.pdf", "study_id": "s_1", "method": "doi", "score": 1.0}]
-    assert (st / "fulltext" / "s_1.txt").read_text() == _DOI_TEXT
+    assert (st / "fulltext" / "s_1.txt").read_text(encoding="utf-8") == _DOI_TEXT
     assert (st / "fulltext" / "ingest" / "processed" / "s_1.pdf").exists()
     assert not (st / "fulltext" / "ingest" / "a.pdf").exists()
 

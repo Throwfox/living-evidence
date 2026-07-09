@@ -29,7 +29,7 @@ def test_import_into_empty(tmp_path):
     export = tmp_path / "reviews-export.json"
     export.write_text(json.dumps({"claims": {"ck_a": {"verdict": "approve"}}}))
     out = import_reviews(tmp_path, export, slug="glp1-cancer")
-    saved = json.loads(reviews_path(tmp_path, "glp1-cancer").read_text())
+    saved = json.loads(reviews_path(tmp_path, "glp1-cancer").read_text(encoding="utf-8"))
     assert saved["claims"]["ck_a"]["verdict"] == "approve"
     assert out["claims"] == 1 and out["studies"] == 0
 
@@ -42,7 +42,7 @@ def test_import_merges_without_clobber(tmp_path):
     export = tmp_path / "e.json"
     export.write_text(json.dumps({"claims": {"ck_b": {"verdict": "flag"}}}))
     import_reviews(tmp_path, export, slug="glp1-cancer")
-    saved = json.loads(rp.read_text())
+    saved = json.loads(rp.read_text(encoding="utf-8"))
     assert set(saved["claims"]) == {"ck_a", "ck_b"}
     assert saved["studies"]["pmid:1"]["verdict"] == "reject"
 
@@ -52,7 +52,7 @@ def test_reimport_updates_entry(tmp_path):
     e2 = tmp_path / "e2.json"; e2.write_text(json.dumps({"claims": {"ck_a": {"verdict": "approve"}}}))
     import_reviews(tmp_path, e1, slug="glp1-cancer")
     import_reviews(tmp_path, e2, slug="glp1-cancer")
-    saved = json.loads(reviews_path(tmp_path, "glp1-cancer").read_text())
+    saved = json.loads(reviews_path(tmp_path, "glp1-cancer").read_text(encoding="utf-8"))
     assert saved["claims"]["ck_a"]["verdict"] == "approve"
 
 
@@ -62,7 +62,7 @@ def test_import_parses_raw_correction_to_structured(tmp_path):
         "verdict": "approve",
         "field_corrections": {"finding.value": {"raw": "2.50 ci 0.49-12.86 — per Table 3"}}}}}))
     import_reviews(tmp_path, export, slug="glp1-cancer")
-    saved = json.loads(reviews_path(tmp_path, "glp1-cancer").read_text())
+    saved = json.loads(reviews_path(tmp_path, "glp1-cancer").read_text(encoding="utf-8"))
     corr = saved["claims"]["ck_a"]["field_corrections"]["finding.value"]
     assert corr == {"value": 2.5, "ci": [0.49, 12.86], "text": "2.50 ci 0.49-12.86", "note": "per Table 3"}
     assert "raw" not in corr
@@ -80,7 +80,7 @@ def test_import_stamps_was_for_text_correction(tmp_path):
         "verdict": "approve",
         "field_corrections": {"outcome.label": {"raw": "decreased — per Fig 2B"}}}}}))
     import_reviews(tmp_path, export, slug="glp1-cancer")
-    saved = json.loads(reviews_path(tmp_path, "glp1-cancer").read_text())
+    saved = json.loads(reviews_path(tmp_path, "glp1-cancer").read_text(encoding="utf-8"))
     corr = saved["claims"]["ck_a"]["field_corrections"]["outcome.label"]
     assert corr["text"] == "decreased"
     assert corr["was"] == "enrichment"

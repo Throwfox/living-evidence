@@ -41,7 +41,7 @@ def test_reviews_record_writes_and_rolls_up(tmp_path, capsys):
     assert rc == 0
     assert out["recorded"] == "ck_1"
     assert out["rollup"]["rejected"] == 1
-    data = json.loads((store / "reviews" / f"{store.name}.json").read_text())
+    data = json.loads((store / "reviews" / f"{store.name}.json").read_text(encoding="utf-8"))
     fc = data["claims"]["ck_1"]["field_corrections"]["finding.value"]
     assert fc == {"value": 2.50, "ci": [0.49, 12.86], "text": "2.50 ci 0.49-12.86", "note": "Table 3"}
 

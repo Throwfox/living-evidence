@@ -20,7 +20,7 @@ def test_html_has_vocab_panel_and_vocab_edits_export(tmp_path, monkeypatch):
                      intervention=Facet(label="i"), outcome=Facet(label="o", code="p1"),
                      population=Facet(label="p"), content_key="ck_1"),
                tmp_path / "claims" / "c_1.json")
-    html = Path(generate_review_html(tmp_path, slug="glp1-cancer")).read_text()
+    html = Path(generate_review_html(tmp_path, slug="glp1-cancer")).read_text(encoding="utf-8")
     assert "vocab-edits-" in html                    # second export artifact
     assert "vocabPanel" in html or "vocab-panel" in html
     assert "field_corrections" in html               # still emitted for finding.value/labels

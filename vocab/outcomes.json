@@ -1936,5 +1936,63 @@
     "broader": [],
     "narrower": [],
     "status": "provisional"
+  },
+  {
+    "code": "hyperthyroidism",
+    "label": "Hyperthyroidism",
+    "definition": null,
+    "synonyms": [
+      "hyperthyroidism incidence",
+      "hyperthyroidism diagnosis",
+      "overactive thyroid",
+      "thyroid overactivity",
+      "hyperthyroid condition",
+      "hyperthyroidism occurrence"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "nontoxic-goiter",
+    "label": "Nontoxic goiter",
+    "definition": null,
+    "synonyms": [
+      "non-toxic goiter",
+      "nontoxic goitre",
+      "simple goiter",
+      "euthyroid goiter",
+      "benign thyroid enlargement",
+      "nontoxic thyroid goiter",
+      "non-toxic thyroid enlargement",
+      "simple nontoxic goiter"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "autoimmune-thyroiditis",
+    "label": "Autoimmune thyroiditis",
+    "definition": null,
+    "synonyms": [
+      "Hashimoto's thyroiditis",
+      "Hashimoto thyroiditis",
+      "chronic lymphocytic thyroiditis",
+      "autoimmune thyroid disease",
+      "thyroiditis autoimmune",
+      "autoimmune thyroiditis incidence",
+      "autoimmune thyroiditis diagnosis",
+      "autoimmune thyroiditis occurrence"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
   }
 ]
