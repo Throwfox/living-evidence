@@ -14,7 +14,8 @@
       "ATC": "A10BJ",
       "MEDDRA": "10083778",
       "SNOMEDCT": "229047005",
-      "RXNORM": "1424174"
+      "RXNORM": "1424174",
+      "ICD10CM": "T44.4X6"
     },
     "composite": [],
     "broader": [],

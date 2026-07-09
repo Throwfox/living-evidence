@@ -718,5 +718,92 @@
     "broader": [],
     "narrower": [],
     "status": "provisional"
+  },
+  {
+    "code": "t2d-no-hypertension",
+    "label": "Adults with type 2 diabetes without hypertension",
+    "definition": null,
+    "synonyms": [
+      "type 2 diabetes patients without hypertension",
+      "T2D without hypertension",
+      "T2DM no hypertension subgroup",
+      "type 2 diabetes normotensive subgroup",
+      "adults with T2D excluding hypertension"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "t2d-obesity",
+    "label": "Adults with type 2 diabetes with obesity (BMI ≥30 kg/m²)",
+    "definition": null,
+    "synonyms": [
+      "type 2 diabetes patients with obesity",
+      "T2D with obesity",
+      "T2DM BMI ≥30",
+      "obese type 2 diabetes patients",
+      "type 2 diabetes obese subgroup",
+      "adults with T2D and BMI ≥30"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "t2d-hypertension",
+    "label": "Adults with type 2 diabetes with hypertension",
+    "definition": null,
+    "synonyms": [
+      "type 2 diabetes patients with hypertension",
+      "T2D with hypertension",
+      "T2DM hypertension subgroup",
+      "type 2 diabetes hypertensive subgroup",
+      "adults with T2D and hypertension",
+      "T2D hypertension comorbidity"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "t2d-metformin-sulfonylurea",
+    "label": "Patients with type 2 diabetes receiving metformin plus sulfonylurea",
+    "definition": null,
+    "synonyms": [
+      "type 2 diabetes patients on metformin and sulfonylurea",
+      "T2D metformin plus sulfonylurea users",
+      "T2DM patients receiving metformin and sulfonylurea combination",
+      "adults with type 2 diabetes on metformin plus sulfonylurea therapy",
+      "metformin sulfonylurea combination T2D cohort"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "cushings-syndrome-endogenous-no-prior-malignancy",
+    "label": "Patients with endogenous Cushing's syndrome without prior malignancy",
+    "definition": null,
+    "synonyms": [
+      "endogenous Cushing's syndrome patients without prior cancer",
+      "Cushing's syndrome endogenous no malignancy history",
+      "hypercortisolism endogenous without prior malignancy",
+      "patients with endogenous hypercortisolism no cancer history",
+      "Cushing's disease patients without prior malignancy"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
   }
 ]

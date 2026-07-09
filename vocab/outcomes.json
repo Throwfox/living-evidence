@@ -1994,5 +1994,198 @@
     "broader": [],
     "narrower": [],
     "status": "provisional"
+  },
+  {
+    "code": "allergic-reaction",
+    "label": "Allergic reaction",
+    "definition": null,
+    "synonyms": [
+      "allergic reaction",
+      "hypersensitivity reaction",
+      "allergic response",
+      "drug hypersensitivity",
+      "allergic adverse event",
+      "hypersensitivity adverse event",
+      "allergic event"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "other-thyroid-disorders",
+    "label": "Other disorders of thyroid",
+    "definition": null,
+    "synonyms": [
+      "other thyroid disorders",
+      "miscellaneous thyroid disorders",
+      "thyroid disorders not elsewhere classified",
+      "other thyroid conditions",
+      "thyroid disease other",
+      "unspecified thyroid disorder"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "hypothyroidism",
+    "label": "Hypothyroidism",
+    "definition": null,
+    "synonyms": [
+      "hypothyroidism incidence",
+      "hypothyroidism diagnosis",
+      "underactive thyroid",
+      "thyroid underactivity",
+      "hypothyroid condition",
+      "hypothyroidism occurrence",
+      "primary hypothyroidism",
+      "subclinical hypothyroidism"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "vomiting",
+    "label": "Vomiting",
+    "definition": null,
+    "synonyms": [
+      "vomiting adverse event",
+      "emesis",
+      "vomiting incidence",
+      "vomiting occurrence",
+      "nausea and vomiting",
+      "vomiting adverse effect"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "liver-injury",
+    "label": "Liver injury",
+    "definition": null,
+    "synonyms": [
+      "hepatotoxicity",
+      "drug-induced liver injury",
+      "DILI",
+      "hepatic injury",
+      "liver damage",
+      "hepatic toxicity",
+      "liver toxicity",
+      "hepatic adverse event",
+      "liver injury adverse event"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "hypoglycemia",
+    "label": "Hypoglycemia",
+    "definition": null,
+    "synonyms": [
+      "hypoglycaemia",
+      "low blood glucose",
+      "hypoglycemic episode",
+      "hypoglycaemic episode",
+      "hypoglycemia incidence",
+      "hypoglycemia occurrence",
+      "hypoglycemia adverse event",
+      "low blood sugar event",
+      "hypoglycemia adverse effect"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "gallbladder-cancer-incidence",
+    "label": "Gallbladder cancer incidence",
+    "definition": null,
+    "synonyms": [
+      "incident gallbladder cancer",
+      "gallbladder cancer occurrence",
+      "incidence of gallbladder cancer",
+      "gallbladder malignancy incidence",
+      "new gallbladder cancer cases",
+      "gallbladder cancer diagnosis rate",
+      "gallbladder carcinoma incidence"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "incident-malignancy-no-prior-cancer-history",
+    "label": "Incident malignancy in patients without prior cancer history",
+    "definition": null,
+    "synonyms": [
+      "new malignancy in patients without prior cancer",
+      "incident cancer in cancer-naive patients",
+      "new cancer diagnosis in patients without prior malignancy",
+      "incident malignancy no prior cancer history",
+      "cancer incidence in patients without previous cancer diagnosis",
+      "new-onset malignancy in cancer-free patients at baseline"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "incident-pancreatic-cancer",
+    "label": "Incident pancreatic cancer",
+    "definition": null,
+    "synonyms": [
+      "new-onset pancreatic cancer",
+      "pancreatic cancer incidence",
+      "incident pancreatic malignancy",
+      "new pancreatic cancer diagnosis",
+      "pancreatic cancer occurrence",
+      "pancreatic cancer diagnosis rate",
+      "incidence of pancreatic cancer"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "incident-bile-duct-cancer",
+    "label": "Incident bile duct cancer",
+    "definition": null,
+    "synonyms": [
+      "new-onset bile duct cancer",
+      "bile duct cancer incidence",
+      "incident cholangiocarcinoma",
+      "new bile duct cancer diagnosis",
+      "bile duct malignancy incidence",
+      "cholangiocarcinoma incidence",
+      "bile duct cancer occurrence",
+      "incidence of bile duct cancer"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
   }
 ]

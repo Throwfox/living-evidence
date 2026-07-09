@@ -1135,5 +1135,71 @@
     "broader": [],
     "narrower": [],
     "status": "provisional"
+  },
+  {
+    "code": "physical-activity",
+    "label": "physical activity",
+    "definition": null,
+    "synonyms": [
+      "regular physical activity",
+      "exercise",
+      "physical exercise",
+      "baseline physical activity",
+      "exercise habits",
+      "sedentary behavior",
+      "activity level",
+      "leisure-time physical activity",
+      "physical inactivity",
+      "exercise frequency",
+      "physical fitness",
+      "sport activity"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "waist-circumference",
+    "label": "waist circumference",
+    "definition": null,
+    "synonyms": [
+      "waist circumference",
+      "abdominal circumference",
+      "waist measurement",
+      "central obesity measure",
+      "abdominal obesity",
+      "waist girth",
+      "baseline waist circumference",
+      "WC"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "fasting-glucose",
+    "label": "fasting glucose level",
+    "definition": null,
+    "synonyms": [
+      "fasting blood glucose",
+      "fasting plasma glucose",
+      "FPG",
+      "FBG",
+      "baseline fasting glucose",
+      "fasting glucose",
+      "fasting glycemia",
+      "fasting serum glucose",
+      "fasting blood sugar",
+      "FBS"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
   }
 ]
