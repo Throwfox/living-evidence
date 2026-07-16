@@ -80,6 +80,15 @@ def main(argv: list[str] | None = None) -> int:
     p_intent.add_argument("--from", dest="from_path", required=True,
                           help="path to a protocol.json")
 
+    p_refine = sub.add_parser("intent-refine",
+                              help="advisory: clarifying questions + sharper PICOS "
+                                   "wording for a vague protocol (read-only)")
+    p_refine.add_argument("--store", required=True)
+    p_refine.add_argument("--config", default="config.json")
+    p_refine.add_argument("--from", dest="from_path", default=None,
+                          help="draft protocol.json to refine "
+                               "(default: the store's current protocol)")
+
     p_status = sub.add_parser("status", help="render workflow state + next action")
     p_status.add_argument("--store", required=True)
     p_status.add_argument("--format", choices=["json", "text"], default="json")
@@ -105,6 +114,11 @@ def main(argv: list[str] | None = None) -> int:
     p_canon = sub.add_parser("canonicalize", help="roll coded claims into CanonicalQuestions")
     p_canon.add_argument("--store", required=True)
     p_canon.add_argument("--hierarchical", action="store_true")
+    p_canon.add_argument("--outcomes", default=None,
+                         help="focus filter: comma-separated claim roles "
+                              "(primary,secondary,subgroup,sensitivity), 'main' "
+                              "(=primary,secondary), or 'all' (default). Drops "
+                              "out-of-scope sub-results; propagates to mismatch/dashboard.")
 
     p_mm = sub.add_parser("mismatch", help="compute question distance map + same-question clusters")
     p_mm.add_argument("--store", required=True)
@@ -152,6 +166,10 @@ def main(argv: list[str] | None = None) -> int:
     p_rqueue = sub.add_parser("review-queue",
                               help="emit the ordered in-session review queue (tiers/groups)")
     p_rqueue.add_argument("--store", required=True)
+    p_rqueue.add_argument("--outcomes", default=None,
+                          help="focus filter: comma-separated claim roles "
+                               "(primary,secondary,subgroup,sensitivity), 'main', or "
+                               "'all' (default). Drops out-of-scope sub-results.")
 
     p_vocab = sub.add_parser("vocab", help="curate the central canonical vocab")
     vsub = p_vocab.add_subparsers(dest="vocab_cmd", required=True)
@@ -236,6 +254,54 @@ def main(argv: list[str] | None = None) -> int:
         p = set_protocol(state, protocol, now=_now())
         save_state(state, args.store)
         print(json.dumps({"version": p.version, "scope_string": p.scope_string}))
+        return 0
+
+    if args.command == "intent-refine":
+        from living_evidence.tools.intent.refine import refine_picos
+        cfg = {}
+        cfg_path = Path(args.config)
+        if cfg_path.exists():
+            try:
+                cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
+            except json.JSONDecodeError as exc:
+                print(json.dumps({"error": f"{args.config} is not valid JSON: {exc}"}))
+                return 1
+        picos: dict = {}
+        research_question = ""
+        if args.from_path:
+            try:
+                raw = json.loads(Path(args.from_path).read_text(encoding="utf-8"))
+            except (FileNotFoundError, json.JSONDecodeError) as exc:
+                print(json.dumps({"error": f"bad draft file: {exc}"}))
+                return 1
+            picos = raw.get("picos") or {}
+            research_question = raw.get("research_question") or ""
+        else:
+            from living_evidence.tools.state.io import load_state
+            try:
+                state = load_state(args.store)
+            except FileNotFoundError:
+                print(json.dumps({"error": f"no state.json in {args.store}; run "
+                                           "`init`/`intent` first, or pass --from a draft"}))
+                return 1
+            except ValueError as exc:
+                print(json.dumps({"error": f"corrupt state.json: {exc}"}))
+                return 1
+            if state.protocol is None:
+                print(json.dumps({"error": "no protocol set; pass --from a draft protocol.json"}))
+                return 1
+            picos = state.protocol.picos.model_dump()
+            research_question = state.protocol.research_question
+
+        agent = None
+        or_key = cfg.get("openrouter_api_key")
+        if or_key:
+            from living_evidence.agent.openrouter_intent import OpenRouterIntentRefiner
+            mc = cfg.get("models", {})
+            model = mc.get("intent") or mc.get("classify") or "anthropic/claude-sonnet-4.6"
+            agent = OpenRouterIntentRefiner(or_key, model)
+        result = refine_picos(picos, research_question, agent=agent)
+        print(json.dumps(result))
         return 0
 
     if args.command == "status":
@@ -510,9 +576,16 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "canonicalize":
         from living_evidence.tools.canonical.rollup import build_canonical_questions
+        from living_evidence.tools.claims.role import parse_roles
         from living_evidence.tools.state.io import state_path, load_state, save_state
         from living_evidence.tools.state.ledger import record_aggregate
-        result = build_canonical_questions(args.store, hierarchical=args.hierarchical)
+        try:
+            roles = parse_roles(args.outcomes)
+        except ValueError as exc:
+            print(json.dumps({"error": str(exc)}))
+            return 1
+        result = build_canonical_questions(args.store, hierarchical=args.hierarchical,
+                                           roles=roles)
         if state_path(args.store).exists():
             state = load_state(args.store)
             record_aggregate(state, result, now=_now())
@@ -795,9 +868,15 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "review-queue":
         from living_evidence.tools.review.queue import build_queue
+        from living_evidence.tools.claims.role import parse_roles
         slug = Path(args.store).name
         try:
-            q = build_queue(args.store, slug=slug)
+            roles = parse_roles(args.outcomes)
+        except ValueError as exc:
+            print(json.dumps({"error": str(exc)}))
+            return 1
+        try:
+            q = build_queue(args.store, slug=slug, roles=roles)
         except (FileNotFoundError, NotADirectoryError, ValueError, json.JSONDecodeError) as exc:
             print(json.dumps({"error": f"cannot build review queue: {exc}"}))
             return 1

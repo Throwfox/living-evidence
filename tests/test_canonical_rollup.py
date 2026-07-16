@@ -1,8 +1,9 @@
 import json
 from pathlib import Path
 from living_evidence.tools.canonical.rollup import build_canonical_questions
+from living_evidence.tools.claims.role import parse_roles
 from living_evidence.tools.schema.mdio import read_node, write_node
-from living_evidence.tools.schema.models import Claim, Facet, Study, VenueType
+from living_evidence.tools.schema.models import Claim, Facet, RWEMethods, Study, VenueType
 
 
 def _setup(tmp_path):
@@ -60,6 +61,32 @@ def test_hierarchical_rollup_unions_narrower(tmp_path):
     broad = next(q for q in qs if q.key.outcome == "ctcae-cardiac-ge2")
     # broader question's answered_by unions its own claim + MACE (a narrower code)
     assert sorted(broad.answered_by) == ["c_1", "c_2"]
+
+
+def _role_claim(cid, *, is_primary=None, olabel="o", subgroup=None):
+    rwe = RWEMethods(subgroup_analyses=list(subgroup or [])) if subgroup else None
+    return Claim(claim_id=cid, study_id="s_1", frame="PICO",
+                 intervention=Facet(label="GLP-1 RA", code="glp1-ra"),
+                 outcome=Facet(label=olabel, code="MACE", is_primary=is_primary),
+                 population=Facet(label="T2D", code="t2d"),
+                 comparator=Facet(label="non-user", code="non-user"),
+                 code_status="validated", content_key="ck_" + cid, rwe=rwe)
+
+
+def test_roles_filter_excludes_subgroup_claims(tmp_path):
+    store, vroot = _setup(tmp_path)
+    write_node(_role_claim("c_p", is_primary=True), store / "claims" / "c_p.json")
+    write_node(_role_claim("c_s", is_primary=False), store / "claims" / "c_s.json")
+    write_node(_role_claim("c_g", is_primary=False, olabel="MACE in BMI 30-40 kg/m²",
+                           subgroup=["BMI 30-40 kg/m²"]), store / "claims" / "c_g.json")
+    # no filter: all three share the MACE code -> one question with all three
+    build_canonical_questions(store, vocab_root=vroot)
+    mace = next(read_node(p) for p in (store / "canonical_question").glob("q_*.json"))
+    assert sorted(mace.answered_by) == ["c_g", "c_p", "c_s"]
+    # focus main (primary+secondary): the subgroup claim drops out
+    build_canonical_questions(store, vocab_root=vroot, roles=parse_roles("main"))
+    mace = next(read_node(p) for p in (store / "canonical_question").glob("q_*.json"))
+    assert sorted(mace.answered_by) == ["c_p", "c_s"]
 
 
 def test_broadened_status_reflects_own_provisional_claim(tmp_path):

@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from living_evidence.tools.claims.role import include_claim
 from living_evidence.tools.review.generate import _claim_payload, _links
 from living_evidence.tools.review.reviews_io import reviews_path
 from living_evidence.tools.schema.mdio import read_node
@@ -27,7 +28,11 @@ def _bundle(claim, study) -> dict:
     return b
 
 
-def build_queue(store_dir: str | Path, slug: str) -> dict:
+def build_queue(store_dir: str | Path, slug: str,
+                roles: set[str] | None = None) -> dict:
+    """`roles` (from `--outcomes`) focuses the queue on claims of the given
+    derived roles (None = all); subgroup/sensitivity sub-results are dropped from
+    both the tiers and the `flagged` count when out of scope."""
     store = Path(store_dir)
     studies = {}
     for sf in sorted((store / "studies").glob("s_*.json")):
@@ -45,6 +50,8 @@ def build_queue(store_dir: str | Path, slug: str) -> dict:
     rest = []
     for cf in sorted((store / "claims").glob("c_*.json")):
         c = read_node(cf)
+        if not include_claim(c, roles):
+            continue
         if not c.needs_review:
             continue
         flagged += 1

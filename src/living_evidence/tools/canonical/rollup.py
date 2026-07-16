@@ -13,6 +13,7 @@ import hashlib
 from collections import defaultdict
 from pathlib import Path
 
+from living_evidence.tools.claims.role import include_claim
 from living_evidence.tools.normalize.vocab import Vocab
 from living_evidence.tools.schema.mdio import read_node, write_node
 from living_evidence.tools.schema.models import CanonicalQuestion, QuestionKey, StudySystem
@@ -24,7 +25,13 @@ def _qid(pop, intv, comp, outcome, system) -> str:
 
 
 def build_canonical_questions(store_dir, vocab_root: Path | None = None,
-                              hierarchical: bool = False) -> dict:
+                              hierarchical: bool = False,
+                              roles: set[str] | None = None) -> dict:
+    """`roles` (from `--outcomes`) filters which claims aggregate into questions:
+    None keeps every claim; a role set keeps only claims whose derived
+    `claim_role` is in it (e.g. focus on primary+secondary, drop subgroups).
+    Downstream mismatch/dashboard read the questions written here, so the focus
+    propagates without needing its own flag."""
     store = Path(store_dir)
     out_dir = store / "canonical_question"
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -44,6 +51,8 @@ def build_canonical_questions(store_dir, vocab_root: Path | None = None,
 
     for cf in sorted((store / "claims").glob("c_*.json")):
         c = read_node(cf)
+        if not include_claim(c, roles):
+            continue
         ocode = c.outcome.code if c.outcome else None
         if not ocode:
             continue
