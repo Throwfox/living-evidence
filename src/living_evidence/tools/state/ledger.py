@@ -74,6 +74,15 @@ class LineageEvent(BaseModel):
     detail: str
 
 
+class Checkpoint(BaseModel):
+    phase: str
+    version: int
+    timestamp: str
+    config: dict[str, object] = Field(default_factory=dict)
+    counts: dict[str, object] = Field(default_factory=dict)
+    note: str | None = None
+
+
 class ProjectState(BaseModel):
     store_path: str
     query: str | None = None
@@ -84,6 +93,7 @@ class ProjectState(BaseModel):
     decisions: list[Decision] = Field(default_factory=list)
     lineage: list[LineageEvent] = Field(default_factory=list)
     watermarks: dict[str, str] = Field(default_factory=dict)  # source -> last-pull UTC date (P5)
+    checkpoints: list[Checkpoint] = Field(default_factory=list)
 
 
 def new_state(store_path: str, now: str, query: str | None = None) -> ProjectState:
@@ -231,6 +241,27 @@ def record_review(state: ProjectState, rollup: dict, now: str) -> None:
         last_run=now)
     state.lineage.append(LineageEvent(date=now, kind="review", detail=json.dumps(rollup)))
     state.updated = now
+
+
+def next_checkpoint_version(state: ProjectState, phase: str) -> int:
+    """1-based, per-phase, monotonic version number for the next checkpoint."""
+    existing = [c.version for c in state.checkpoints if c.phase == phase]
+    return max(existing, default=0) + 1
+
+
+def record_checkpoint(state: ProjectState, phase: str, config: dict, counts: dict,
+                       now: str, note: str | None = None) -> Checkpoint:
+    """Record that a store snapshot was taken for `phase`. Does not touch
+    state.phases (the phase's own record_<phase> call already did that);
+    this only logs the fact that a versioned snapshot now exists on disk."""
+    version = next_checkpoint_version(state, phase)
+    checkpoint = Checkpoint(phase=phase, version=version, timestamp=now,
+                             config=dict(config), counts=dict(counts), note=note)
+    state.checkpoints.append(checkpoint)
+    state.lineage.append(LineageEvent(date=now, kind="checkpoint",
+                                       detail=json.dumps({"phase": phase, "version": version})))
+    state.updated = now
+    return checkpoint
 
 
 def next_action(state: ProjectState) -> str:

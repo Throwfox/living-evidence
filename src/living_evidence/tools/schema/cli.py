@@ -51,6 +51,20 @@ def _build_normalizer(cfg: dict, api_key: str):
     return base
 
 
+def checkpoint_after(state, store_dir, phase: str, config: dict, counts: dict, now: str) -> int:
+    """Snapshot the store + record a Checkpoint entry for `phase`. Call right
+    after a phase handler's existing record_<phase>(...) + save_state(...)
+    pair, inside whatever `state is not None`/state.json-exists guard is
+    already there. Returns the new version number."""
+    from living_evidence.tools.state.checkpoint import snapshot_store
+    from living_evidence.tools.state.io import save_state
+    from living_evidence.tools.state.ledger import record_checkpoint
+    checkpoint = record_checkpoint(state, phase, config=config, counts=counts, now=now)
+    snapshot_store(store_dir, phase, checkpoint.version)
+    save_state(state, store_dir)
+    return checkpoint.version
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="living-evidence")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -176,6 +190,19 @@ def main(argv: list[str] | None = None) -> int:
     p_rrecord.add_argument("--note", default="")
     p_rrecord.add_argument("--correct", action="append", default=[],
                            metavar="PATH=RAW", help="repeatable; split on the first '='")
+
+    p_ckpts = sub.add_parser("checkpoints", help="list checkpoints recorded for a store")
+    p_ckpts.add_argument("--store", required=True)
+    p_ckpts.add_argument("--phase", default=None,
+                         help="filter to one phase (e.g. extract, mismatch)")
+    p_ckpts.add_argument("--format", choices=["json", "text"], default="json")
+
+    p_ckrestore = sub.add_parser("checkpoint-restore",
+                                 help="restore the live store to a prior checkpoint "
+                                      "(takes a safety-net checkpoint first)")
+    p_ckrestore.add_argument("--store", required=True)
+    p_ckrestore.add_argument("--phase", required=True)
+    p_ckrestore.add_argument("--version", type=int, required=True)
 
     args = parser.parse_args(argv)
 
@@ -398,6 +425,10 @@ def main(argv: list[str] | None = None) -> int:
         if state is not None:
             record_run(state, result, now=_now())
             save_state(state, args.store)
+            checkpoint_after(state, args.store, "find",
+                             config={"retmax": args.retmax, "focus": focus,
+                                     "relevance_judge": cfg.get("relevance_judge") if or_key else None},
+                             counts=result, now=_now())
 
         print(json.dumps(result))
         return 0
@@ -463,6 +494,12 @@ def main(argv: list[str] | None = None) -> int:
         if state is not None:
             record_extract(state, result, now=_now())
             save_state(state, args.store)
+            checkpoint_after(state, args.store, "extract",
+                             config={"extractor_a_model": ex.get("extractor_a_model", "anthropic/claude-haiku-4.5"),
+                                     "extractor_b_model": ex.get("extractor_b_model", "google/gemini-3-flash-preview"),
+                                     "judge_model": ex.get("judge_model", "anthropic/claude-sonnet-4.6"),
+                                     "verify_enabled": vf.get("enabled") is not False},
+                             counts=result, now=_now())
 
         print(json.dumps(result))
         return 0
@@ -487,6 +524,12 @@ def main(argv: list[str] | None = None) -> int:
             state = load_state(args.store)
             record_normalize(state, result, now=_now())
             save_state(state, args.store)
+            nz = cfg.get("normalize", {})
+            checkpoint_after(state, args.store, "normalize",
+                             config={"dual": bool(nz.get("dual")), "model": nz.get("model"),
+                                     "a_model": nz.get("a_model"), "b_model": nz.get("b_model"),
+                                     "bioportal_first": bool(nz.get("bioportal_first"))},
+                             counts=result, now=_now())
         print(json.dumps(result))
         return 0
 
@@ -517,6 +560,9 @@ def main(argv: list[str] | None = None) -> int:
             state = load_state(args.store)
             record_aggregate(state, result, now=_now())
             save_state(state, args.store)
+            checkpoint_after(state, args.store, "canonicalize",
+                             config={"hierarchical": args.hierarchical},
+                             counts=result, now=_now())
         print(json.dumps(result))
         return 0
 
@@ -540,6 +586,9 @@ def main(argv: list[str] | None = None) -> int:
             state = load_state(args.store)
             record_mismatch(state, result, now=_now())
             save_state(state, args.store)
+            checkpoint_after(state, args.store, "mismatch",
+                             config={"threshold": args.threshold},
+                             counts=result, now=_now())
         print(json.dumps(result))
         return 0
 
@@ -574,6 +623,10 @@ def main(argv: list[str] | None = None) -> int:
             state = load_state(args.store)
             record_fidelity(state, result, now=_now())
             save_state(state, args.store)
+            checkpoint_after(state, args.store, "fidelity",
+                             config={"judge": judge_state,
+                                     "model": fc.get("model") if or_key else None},
+                             counts=result, now=_now())
         result["judge"] = judge_state
         print(json.dumps(result))
         return 0
@@ -667,6 +720,10 @@ def main(argv: list[str] | None = None) -> int:
                 review_min_confidence=rf.get("min_confidence",
                                              _find_digest.DEFAULT_REVIEW_MIN_CONFIDENCE))
             st = _state(); record_run(st, result, now=_now()); save_state(st, args.store)
+            checkpoint_after(st, args.store, "find",
+                             config={"retmax": args.retmax, "focus": ds.get("focus"),
+                                     "relevance_judge": cfg.get("relevance_judge") if or_key else None},
+                             counts=result, now=_now())
             return result
 
         def _extract():
@@ -690,6 +747,12 @@ def main(argv: list[str] | None = None) -> int:
                               api_key=ncbi_key, verifier=verifier,
                               force_extract=args.force_extract, on_progress=on_progress)
             st = _state(); record_extract(st, res, now=_now()); save_state(st, args.store)
+            checkpoint_after(st, args.store, "extract",
+                             config={"extractor_a_model": ex.get("extractor_a_model", "anthropic/claude-haiku-4.5"),
+                                     "extractor_b_model": ex.get("extractor_b_model", "google/gemini-3-flash-preview"),
+                                     "judge_model": ex.get("judge_model", "anthropic/claude-sonnet-4.6"),
+                                     "verify_enabled": vf.get("enabled") is not False},
+                             counts=res, now=_now())
             return res
 
         def _fidelity():
@@ -701,6 +764,9 @@ def main(argv: list[str] | None = None) -> int:
                 judge = FakeFidelityJudge()
             res = run_fidelity(args.store, judge, now=_now(), on_progress=on_progress)
             st = _state(); record_fidelity(st, res, now=_now()); save_state(st, args.store)
+            checkpoint_after(st, args.store, "fidelity",
+                             config={"model": fc.get("model") if or_key else None},
+                             counts=res, now=_now())
             return res
 
         def _normalize():
@@ -709,11 +775,18 @@ def main(argv: list[str] | None = None) -> int:
             normalizer = _build_normalizer(cfg, or_key)
             res = run_normalize(args.store, normalizer, on_progress=on_progress)
             st = _state(); record_normalize(st, res, now=_now()); save_state(st, args.store)
+            nz = cfg.get("normalize", {})
+            checkpoint_after(st, args.store, "normalize",
+                             config={"dual": bool(nz.get("dual")), "model": nz.get("model"),
+                                     "a_model": nz.get("a_model"), "b_model": nz.get("b_model"),
+                                     "bioportal_first": bool(nz.get("bioportal_first"))},
+                             counts=res, now=_now())
             return res
 
         def _canonicalize():
             res = build_canonical_questions(args.store)
             st = _state(); record_aggregate(st, res, now=_now()); save_state(st, args.store)
+            checkpoint_after(st, args.store, "canonicalize", config={}, counts=res, now=_now())
             return res
 
         def _mismatch():
@@ -729,6 +802,8 @@ def main(argv: list[str] | None = None) -> int:
             res = {"pairs": len(dmap["pairs"]), "clusters": len(clus["clusters"]),
                    "conflicting_clusters": conflicting}
             st = _state(); record_mismatch(st, res, now=_now()); save_state(st, args.store)
+            checkpoint_after(st, args.store, "mismatch",
+                             config={"threshold": clus["threshold"]}, counts=res, now=_now())
             return res
 
         def _dashboard():
@@ -782,7 +857,14 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "ingest":
         from living_evidence.tools.ingest.run import run_ingest
+        from living_evidence.tools.state.io import state_path, load_state, save_state
         result = run_ingest(args.store, dry_run=args.dry_run)
+        if not args.dry_run and state_path(args.store).exists():
+            state = load_state(args.store)
+            save_state(state, args.store)
+            counts = {k: len(v) for k, v in result.items() if isinstance(v, list)}
+            checkpoint_after(state, args.store, "ingest",
+                             config={"dry_run": args.dry_run}, counts=counts, now=_now())
         print(json.dumps(result))
         return 0
 
@@ -846,6 +928,8 @@ def main(argv: list[str] | None = None) -> int:
             state = load_state(args.store)
             record_review(state, rollup, now=_now())
             save_state(state, args.store)
+            checkpoint_after(state, args.store, "reviews-import",
+                             config={"file": args.file}, counts=rollup, now=_now())
         print(json.dumps({"imported": counts, "rollup": rollup}))
         return 0
 
@@ -874,6 +958,68 @@ def main(argv: list[str] | None = None) -> int:
             record_review(state, rollup, now=_now())
             save_state(state, args.store)
         print(json.dumps({"recorded": args.content_key, "rollup": rollup}))
+        return 0
+
+    if args.command == "checkpoints":
+        from living_evidence.tools.state.io import state_path, load_state
+        if not state_path(args.store).exists():
+            print(json.dumps({"error": f"no state.json in {args.store}; run `init` first"}))
+            return 1
+        state = load_state(args.store)
+        cps = sorted((c for c in state.checkpoints if args.phase is None or c.phase == args.phase),
+                     key=lambda c: (c.phase, c.version))
+        if args.format == "json":
+            print(json.dumps([c.model_dump(mode="json") for c in cps]))
+            return 0
+        if not cps:
+            print("(no checkpoints)")
+            return 0
+        for c in cps:
+            bits = ", ".join(f"{k}={v}" for k, v in c.config.items())
+            counts = ", ".join(f"{k}={v}" for k, v in c.counts.items())
+            print(f"{c.phase} v{c.version}  {c.timestamp}"
+                  + (f"  [{bits}]" if bits else "") + (f"  ({counts})" if counts else ""))
+        return 0
+
+    if args.command == "checkpoint-restore":
+        from living_evidence.tools.state.io import state_path, load_state, save_state
+        from living_evidence.tools.state.ledger import next_checkpoint_version, record_checkpoint
+        from living_evidence.tools.state.checkpoint import (
+            checkpoint_dir, snapshot_store, restore_checkpoint)
+        if not state_path(args.store).exists():
+            print(json.dumps({"error": f"no state.json in {args.store}; run `init` first"}))
+            return 1
+        state = load_state(args.store)
+        src = checkpoint_dir(args.store, args.phase, args.version)
+        if not src.is_dir():
+            print(json.dumps({"error": f"no checkpoint {args.phase} v{args.version} in {args.store}"}))
+            return 1
+        warning = None
+        try:
+            snap_state = load_state(src)
+            if (state.protocol and snap_state.protocol
+                    and snap_state.protocol.version < state.protocol.version):
+                warning = (f"restoring will roll back protocol v{state.protocol.version} "
+                          f"to v{snap_state.protocol.version}")
+        except (FileNotFoundError, ValueError):
+            pass
+        now = _now()
+        # Safety net: always snapshot the live store under the SAME phase
+        # before overwriting it, so an accidental restore is itself
+        # recoverable via `checkpoint-restore --phase <phase> --version <this one>`.
+        safety_version = next_checkpoint_version(state, args.phase)
+        snapshot_store(args.store, args.phase, safety_version)
+        prior_counts = dict(state.phases[args.phase].counts) if args.phase in state.phases else {}
+        record_checkpoint(state, args.phase,
+                          config={"reason": "pre-restore-safety-net", "restoring_to": args.version},
+                          counts=prior_counts, now=now)
+        save_state(state, args.store)
+        restore_checkpoint(args.store, args.phase, args.version)
+        result = {"restored": {"phase": args.phase, "version": args.version},
+                  "safety_checkpoint": {"phase": args.phase, "version": safety_version}}
+        if warning:
+            result["warning"] = warning
+        print(json.dumps(result))
         return 0
 
     return 2
