@@ -1,7 +1,8 @@
 {% extends "base.html" %}
 {% block content %}
 <div class="card">
-  <h3>Mismatch <span class="muted small">distance map + same-question clusters</span></h3>
+  <h3>Mismatch</h3>
+  <p class="muted small">{{ description }}</p>
   {% if phase %}<span class="badge b-{{ phase.status }}">{{ phase.status }}</span>{% endif %}
   <form method="post" action="/store/{{ slug }}/mismatch">
     <label>Cluster threshold</label>
@@ -9,7 +10,9 @@
     <div class="actions"><button type="submit">Run mismatch</button></div>
   </form>
 </div>
+{% include "_version_panel.html" %}
 {% if result %}
 <div class="card"><h3>Result</h3><pre>{{ result | tojson(indent=2) }}</pre></div>
+{% include "_next_stage.html" %}
 {% endif %}
 {% endblock %}

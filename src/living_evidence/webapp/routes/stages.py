@@ -14,7 +14,9 @@ from fastapi import APIRouter, Form, HTTPException, Request, UploadFile
 from fastapi.responses import RedirectResponse
 
 from living_evidence.tools.schema.cli import _build_normalizer, checkpoint_after
+from living_evidence.tools.schema.mdio import read_node
 from living_evidence.tools.state.io import load_state, save_state, state_path
+from living_evidence.webapp.versioning import version_rows as _version_rows
 
 router = APIRouter()
 
@@ -38,20 +40,60 @@ def _config(request: Request) -> dict:
 
 
 def _render(request: Request, slug: str, active: str, template: str, ctx: dict):
-    base_ctx = {"slug": slug, "active": active}
+    base_ctx = {"slug": slug, "active": active, "current_path": str(request.url.path)}
     base_ctx.update(ctx)
     return request.app.state.templates.TemplateResponse(request, template, base_ctx)
 
 
+def _versions(state, rows: list[tuple[str, str]]) -> list[dict]:
+    return _version_rows(state, rows)
+
+
+def _papers(store: Path, dirname: str) -> list[dict]:
+    """List every study under `<store>/<dirname>/` for display: id, title,
+    abstract text (`body`), and verification note -- lets a human see with
+    their own eyes whether what was found is an abstract or a full paper."""
+    out = []
+    d = store / dirname
+    if not d.is_dir():
+        return out
+    for f in sorted(d.glob("*.json")):
+        try:
+            study = read_node(f)
+        except (ValueError, OSError):
+            continue
+        out.append({
+            "study_id": study.study_id, "title": study.title or "(untitled)",
+            "body": study.body or "(no abstract text captured)",
+            "verification_note": study.verification.note if study.verification else None,
+            "needs_review": study.needs_review, "review_reasons": study.review_reasons,
+        })
+    return out
+
+
 # ---- find -----------------------------------------------------------------
 
+FIND_DESCRIPTION = ("Searches PubMed + ClinicalTrials.gov for your query, screens every result "
+                    "against your protocol with an AI relevance judge, and citation-gates each "
+                    "one. Only title + abstract are looked at here -- full text is fetched later, "
+                    "during Extract, and only for studies that end up accepted.")
+
+
+def _find_context(request: Request, store: Path, state, default_query: str, result, warning=None):
+    return {"phase": state.phases.get("find"), "default_query": default_query, "result": result,
+            "description": FIND_DESCRIPTION, "warning": warning,
+            "version_rows": _versions(state, [("Find (this stage)", "find")]),
+            "accepted": _papers(store, "studies"), "queued": _papers(store, "_queue"),
+            "rejected": _papers(store, "_rejected")}
+
+
 @router.get("/store/{slug}/find")
-def find_page(request: Request, slug: str):
+def find_page(request: Request, slug: str, warning: str | None = None):
     store = _store_dir(request, slug)
     state = load_state(store)
     default_query = state.query or (state.protocol.scope_string if state.protocol else "")
     return _render(request, slug, "find", "stages/find.html",
-                   {"phase": state.phases.get("find"), "default_query": default_query, "result": None})
+                   _find_context(request, store, state, default_query, None, warning))
 
 
 @router.post("/store/{slug}/find")
@@ -113,18 +155,57 @@ def find_run(request: Request, slug: str, query: str = Form(...), retmax: int = 
                      config={"retmax": retmax, "focus": focus,
                              "relevance_judge": cfg.get("relevance_judge") if or_key else None},
                      counts=result, now=_now())
-    return _render(request, slug, "find", "stages/find.html",
-                   {"phase": state.phases.get("find"), "default_query": query, "result": result})
+    ctx = _find_context(request, store, state, query, result)
+    if result.get("queued", 0):
+        ctx["next_stage"] = {
+            "message": (f"{result['queued']} paper(s) are queued below with an unverifiable "
+                        "citation -- accept or reject them before moving on, or move on now and "
+                        "come back later."),
+            "links": [("Go to Extract anyway", f"/store/{slug}/extract")]}
+    else:
+        ctx["next_stage"] = {"message": "Find is done. Move on to pull claims out of what was accepted.",
+                             "links": [("Go to Extract", f"/store/{slug}/extract")]}
+    return _render(request, slug, "find", "stages/find.html", ctx)
+
+
+@router.post("/store/{slug}/find/queue/accept")
+def find_queue_accept(request: Request, slug: str, study_id: str = Form(...)):
+    from living_evidence.tools.pipeline.queue_review import accept_queued_study
+    store = _store_dir(request, slug)
+    try:
+        accept_queued_study(store, study_id, now=_now())
+    except FileNotFoundError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    return RedirectResponse(f"/store/{slug}/find", status_code=303)
+
+
+@router.post("/store/{slug}/find/queue/reject")
+def find_queue_reject(request: Request, slug: str, study_id: str = Form(...)):
+    from living_evidence.tools.pipeline.queue_review import reject_queued_study
+    store = _store_dir(request, slug)
+    try:
+        reject_queued_study(store, study_id, now=_now())
+    except FileNotFoundError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    return RedirectResponse(f"/store/{slug}/find", status_code=303)
 
 
 # ---- extract (+ manual PDF drop-in workflow) -------------------------------
 
+EXTRACT_DESCRIPTION = ("Reads every accepted study and pulls out its individual findings as "
+                      "structured claims, using two LLM extractors reconciled by a judge, then "
+                      "verifies each claim against the source text.")
+
+
 @router.get("/store/{slug}/extract")
-def extract_page(request: Request, slug: str):
+def extract_page(request: Request, slug: str, warning: str | None = None):
     store = _store_dir(request, slug)
     state = load_state(store)
     return _render(request, slug, "extract", "stages/extract.html",
-                   {"phase": state.phases.get("extract"), "result": None})
+                   {"phase": state.phases.get("extract"), "result": None, "warning": warning,
+                    "description": EXTRACT_DESCRIPTION,
+                    "version_rows": _versions(state, [("Extract (this stage)", "extract"),
+                                                       ("Find (upstream)", "find")])})
 
 
 def _run_extract(request: Request, store: Path):
@@ -169,12 +250,27 @@ def _run_extract(request: Request, store: Path):
     return state, result
 
 
+def _extract_next_stage(slug: str, result: dict) -> dict:
+    if result.get("needs_fulltext"):
+        return {"message": (f"{len(result['needs_fulltext'])} studies need full text -- drop PDFs "
+                            "below, or move on and come back later."),
+                "links": [("Review (optional)", f"/store/{slug}/review"),
+                         ("Normalize", f"/store/{slug}/normalize")]}
+    return {"message": "Extract is done. Optionally review the claims, or move straight to Normalize.",
+           "links": [("Review (optional)", f"/store/{slug}/review"),
+                     ("Normalize", f"/store/{slug}/normalize")]}
+
+
 @router.post("/store/{slug}/extract")
 def extract_run(request: Request, slug: str):
     store = _store_dir(request, slug)
     state, result = _run_extract(request, store)
     return _render(request, slug, "extract", "stages/extract.html",
-                   {"phase": state.phases.get("extract"), "result": result})
+                   {"phase": state.phases.get("extract"), "result": result,
+                    "description": EXTRACT_DESCRIPTION,
+                    "version_rows": _versions(state, [("Extract (this stage)", "extract"),
+                                                       ("Find (upstream)", "find")]),
+                    "next_stage": _extract_next_stage(slug, result)})
 
 
 @router.post("/store/{slug}/extract/ingest")
@@ -199,17 +295,26 @@ async def extract_ingest_and_rerun(request: Request, slug: str, files: list[Uplo
     state, extract_result = _run_extract(request, store)
     return _render(request, slug, "extract", "stages/extract.html",
                    {"phase": state.phases.get("extract"), "result": extract_result,
-                    "ingest_result": ingest_result})
+                    "ingest_result": ingest_result, "description": EXTRACT_DESCRIPTION,
+                    "version_rows": _versions(state, [("Extract (this stage)", "extract"),
+                                                       ("Find (upstream)", "find")]),
+                    "next_stage": _extract_next_stage(slug, extract_result)})
 
 
 # ---- review -----------------------------------------------------------------
+
+REVIEW_DESCRIPTION = ("Optional human check of what Extract pulled out. Generate a review page, "
+                     "mark claims there, export, and import the results back -- or skip this "
+                     "entirely and go straight to Normalize.")
+
 
 @router.get("/store/{slug}/review")
 def review_page(request: Request, slug: str):
     store = _store_dir(request, slug)
     review_files = sorted(store.glob("review-*.html"))
     return _render(request, slug, "review", "stages/review.html",
-                   {"review_html": review_files[0].name if review_files else None, "imported": None})
+                   {"review_html": review_files[0].name if review_files else None, "imported": None,
+                    "description": REVIEW_DESCRIPTION})
 
 
 @router.post("/store/{slug}/review/generate")
@@ -250,17 +355,27 @@ async def review_import(request: Request, slug: str, file: UploadFile):
     review_files = sorted(store.glob("review-*.html"))
     return _render(request, slug, "review", "stages/review.html",
                    {"review_html": review_files[0].name if review_files else None,
-                    "imported": {"counts": counts, "rollup": rollup}})
+                    "imported": {"counts": counts, "rollup": rollup}, "description": REVIEW_DESCRIPTION,
+                    "next_stage": {"message": "Reviews imported. Move on to Normalize.",
+                                   "links": [("Normalize", f"/store/{slug}/normalize")]}})
 
 
 # ---- normalize / canonicalize / mismatch / fidelity / dashboard -----------
 
+NORMALIZE_DESCRIPTION = ("Maps each claim's facets (population/intervention/comparator/outcome) to "
+                        "canonical vocabulary codes, so claims that used different wording for the "
+                        "same concept can be compared like-for-like.")
+
+
 @router.get("/store/{slug}/normalize")
-def normalize_page(request: Request, slug: str):
+def normalize_page(request: Request, slug: str, warning: str | None = None):
     store = _store_dir(request, slug)
     state = load_state(store)
     return _render(request, slug, "normalize", "stages/normalize.html",
-                   {"phase": state.phases.get("normalize"), "result": None})
+                   {"phase": state.phases.get("normalize"), "result": None, "warning": warning,
+                    "description": NORMALIZE_DESCRIPTION,
+                    "version_rows": _versions(state, [("Normalize (this stage)", "normalize"),
+                                                       ("Extract (upstream)", "extract")])})
 
 
 @router.post("/store/{slug}/normalize")
@@ -288,15 +403,27 @@ def normalize_run(request: Request, slug: str, bioportal: bool = Form(False)):
                              "bioportal_first": bool(nz.get("bioportal_first"))},
                      counts=result, now=_now())
     return _render(request, slug, "normalize", "stages/normalize.html",
-                   {"phase": state.phases.get("normalize"), "result": result})
+                   {"phase": state.phases.get("normalize"), "result": result,
+                    "description": NORMALIZE_DESCRIPTION,
+                    "version_rows": _versions(state, [("Normalize (this stage)", "normalize"),
+                                                       ("Extract (upstream)", "extract")]),
+                    "next_stage": {"message": "Normalize is done. Move on to Canonicalize.",
+                                   "links": [("Canonicalize", f"/store/{slug}/canonicalize")]}})
+
+
+CANONICALIZE_DESCRIPTION = ("Merges claims that are identical on every coded facet into a single "
+                           "CanonicalQuestion, so downstream steps compare questions, not raw claims.")
 
 
 @router.get("/store/{slug}/canonicalize")
-def canonicalize_page(request: Request, slug: str):
+def canonicalize_page(request: Request, slug: str, warning: str | None = None):
     store = _store_dir(request, slug)
     state = load_state(store)
     return _render(request, slug, "canonicalize", "stages/canonicalize.html",
-                   {"phase": state.phases.get("aggregate"), "result": None})
+                   {"phase": state.phases.get("aggregate"), "result": None, "warning": warning,
+                    "description": CANONICALIZE_DESCRIPTION,
+                    "version_rows": _versions(state, [("Canonicalize (this stage)", "canonicalize"),
+                                                       ("Normalize (upstream)", "normalize")])})
 
 
 @router.post("/store/{slug}/canonicalize")
@@ -312,15 +439,29 @@ def canonicalize_run(request: Request, slug: str, hierarchical: bool = Form(Fals
     checkpoint_after(state, store, "canonicalize", config={"hierarchical": hierarchical},
                      counts=result, now=_now())
     return _render(request, slug, "canonicalize", "stages/canonicalize.html",
-                   {"phase": state.phases.get("aggregate"), "result": result})
+                   {"phase": state.phases.get("aggregate"), "result": result,
+                    "description": CANONICALIZE_DESCRIPTION,
+                    "version_rows": _versions(state, [("Canonicalize (this stage)", "canonicalize"),
+                                                       ("Normalize (upstream)", "normalize")]),
+                    "next_stage": {"message": "Canonicalize is done. Move on to Mismatch.",
+                                   "links": [("Mismatch", f"/store/{slug}/mismatch")]}})
+
+
+MISMATCH_DESCRIPTION = ("Computes a facet-by-facet distance between every pair of CanonicalQuestions "
+                       "and groups the close ones into same-question clusters, so you can see where "
+                       "studies agree or disagree. Lower threshold = stricter about what counts as "
+                       "\"the same question\".")
 
 
 @router.get("/store/{slug}/mismatch")
-def mismatch_page(request: Request, slug: str):
+def mismatch_page(request: Request, slug: str, warning: str | None = None):
     store = _store_dir(request, slug)
     state = load_state(store)
     return _render(request, slug, "mismatch", "stages/mismatch.html",
-                   {"phase": state.phases.get("mismatch"), "result": None})
+                   {"phase": state.phases.get("mismatch"), "result": None, "warning": warning,
+                    "description": MISMATCH_DESCRIPTION,
+                    "version_rows": _versions(state, [("Mismatch (this stage)", "mismatch"),
+                                                       ("Canonicalize (upstream)", "canonicalize")])})
 
 
 @router.post("/store/{slug}/mismatch")
@@ -344,15 +485,28 @@ def mismatch_run(request: Request, slug: str, threshold: float = Form(0.25)):
     save_state(state, store)
     checkpoint_after(state, store, "mismatch", config={"threshold": threshold}, counts=result, now=_now())
     return _render(request, slug, "mismatch", "stages/mismatch.html",
-                   {"phase": state.phases.get("mismatch"), "result": result})
+                   {"phase": state.phases.get("mismatch"), "result": result,
+                    "description": MISMATCH_DESCRIPTION,
+                    "version_rows": _versions(state, [("Mismatch (this stage)", "mismatch"),
+                                                       ("Canonicalize (upstream)", "canonicalize")]),
+                    "next_stage": {"message": "Mismatch is done. Move on to Fidelity.",
+                                   "links": [("Fidelity", f"/store/{slug}/fidelity")]}})
+
+
+FIDELITY_DESCRIPTION = ("Compares each paper's headline (title + abstract) against what the full-text "
+                       "claims actually support, and flags overclaiming, unsupported assertions, or "
+                       "dropped caveats.")
 
 
 @router.get("/store/{slug}/fidelity")
-def fidelity_page(request: Request, slug: str):
+def fidelity_page(request: Request, slug: str, warning: str | None = None):
     store = _store_dir(request, slug)
     state = load_state(store)
     return _render(request, slug, "fidelity", "stages/fidelity.html",
-                   {"phase": state.phases.get("fidelity"), "result": None})
+                   {"phase": state.phases.get("fidelity"), "result": None, "warning": warning,
+                    "description": FIDELITY_DESCRIPTION,
+                    "version_rows": _versions(state, [("Fidelity (this stage)", "fidelity"),
+                                                       ("Extract (upstream)", "extract")])})
 
 
 @router.post("/store/{slug}/fidelity")
@@ -383,7 +537,15 @@ def fidelity_run(request: Request, slug: str):
                      counts=result, now=_now())
     result["judge"] = judge_state
     return _render(request, slug, "fidelity", "stages/fidelity.html",
-                   {"phase": state.phases.get("fidelity"), "result": result})
+                   {"phase": state.phases.get("fidelity"), "result": result,
+                    "description": FIDELITY_DESCRIPTION,
+                    "version_rows": _versions(state, [("Fidelity (this stage)", "fidelity"),
+                                                       ("Extract (upstream)", "extract")]),
+                    "next_stage": {"message": "Fidelity is done. Move on to build the Dashboard.",
+                                   "links": [("Dashboard", f"/store/{slug}/dashboard")]}})
+
+
+DASHBOARD_DESCRIPTION = "Builds the final self-contained dashboard.html summarizing everything above."
 
 
 @router.get("/store/{slug}/dashboard")
@@ -391,7 +553,7 @@ def dashboard_page(request: Request, slug: str):
     store = _store_dir(request, slug)
     has_dashboard = (store / "dashboard.html").exists()
     return _render(request, slug, "dashboard", "stages/dashboard.html",
-                   {"has_dashboard": has_dashboard, "result": None})
+                   {"has_dashboard": has_dashboard, "result": None, "description": DASHBOARD_DESCRIPTION})
 
 
 @router.post("/store/{slug}/dashboard")
@@ -400,4 +562,7 @@ def dashboard_run(request: Request, slug: str):
     store = _store_dir(request, slug)
     result = build_dashboard(str(store))
     return _render(request, slug, "dashboard", "stages/dashboard.html",
-                   {"has_dashboard": True, "result": result})
+                   {"has_dashboard": True, "result": result, "description": DASHBOARD_DESCRIPTION,
+                    "next_stage": {"message": "This is the end of the pipeline for this run. Open "
+                                              "the dashboard above, or check the Overview page.",
+                                   "links": [("Overview", f"/store/{slug}")]}})

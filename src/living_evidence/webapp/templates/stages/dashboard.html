@@ -1,7 +1,8 @@
 {% extends "base.html" %}
 {% block content %}
 <div class="card">
-  <h3>Dashboard <span class="muted small">build the self-contained dashboard.html</span></h3>
+  <h3>Dashboard</h3>
+  <p class="muted small">{{ description }}</p>
   <form method="post" action="/store/{{ slug }}/dashboard">
     <div class="actions"><button type="submit">Build dashboard</button></div>
   </form>
@@ -11,5 +12,6 @@
 </div>
 {% if result %}
 <div class="card"><h3>Result</h3><pre>{{ result | tojson(indent=2) }}</pre></div>
+{% include "_next_stage.html" %}
 {% endif %}
 {% endblock %}

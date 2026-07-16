@@ -1,14 +1,17 @@
 {% extends "base.html" %}
 {% block content %}
 <div class="card">
-  <h3>Canonicalize <span class="muted small">roll coded claims into CanonicalQuestions</span></h3>
+  <h3>Canonicalize</h3>
+  <p class="muted small">{{ description }}</p>
   {% if phase %}<span class="badge b-{{ phase.status }}">{{ phase.status }}</span>{% endif %}
   <form method="post" action="/store/{{ slug }}/canonicalize">
     <label><input type="checkbox" name="hierarchical" value="true" style="width:auto;display:inline"> Hierarchical rollup</label>
     <div class="actions"><button type="submit">Run canonicalize</button></div>
   </form>
 </div>
+{% include "_version_panel.html" %}
 {% if result %}
 <div class="card"><h3>Result</h3><pre>{{ result | tojson(indent=2) }}</pre></div>
+{% include "_next_stage.html" %}
 {% endif %}
 {% endblock %}

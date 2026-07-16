@@ -1,12 +1,14 @@
 {% extends "base.html" %}
 {% block content %}
 <div class="card">
-  <h3>Extract <span class="muted small">pull claims from accepted studies</span></h3>
+  <h3>Extract</h3>
+  <p class="muted small">{{ description }}</p>
   {% if phase %}<span class="badge b-{{ phase.status }}">{{ phase.status }}</span>{% endif %}
   <form method="post" action="/store/{{ slug }}/extract">
     <div class="actions"><button type="submit">Run extract</button></div>
   </form>
 </div>
+{% include "_version_panel.html" %}
 
 {% if ingest_result %}
 <div class="card">
@@ -23,6 +25,7 @@
   <p class="muted small">{{ result.needs_fulltext | length }} studies need full text -- drop PDFs below and re-run.</p>
   {% endif %}
 </div>
+{% include "_next_stage.html" %}
 {% endif %}
 
 <div class="card">

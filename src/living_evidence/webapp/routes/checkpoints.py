@@ -33,7 +33,8 @@ def checkpoints_page(request: Request, slug: str, warning: str | None = None):
 
 
 @router.post("/store/{slug}/checkpoints/restore")
-def checkpoints_restore(request: Request, slug: str, phase: str = Form(...), version: int = Form(...)):
+def checkpoints_restore(request: Request, slug: str, phase: str = Form(...), version: int = Form(...),
+                        next_url: str = Form("", alias="next")):
     store = _store_dir(request, slug)
     state = load_state(store)
     src = checkpoint_dir(store, phase, version)
@@ -59,5 +60,7 @@ def checkpoints_restore(request: Request, slug: str, phase: str = Form(...), ver
     save_state(state, store)
     restore_checkpoint(store, phase, version)
 
-    suffix = f"?warning={quote(warning)}" if warning else ""
-    return RedirectResponse(f"/store/{slug}/checkpoints{suffix}", status_code=303)
+    target = next_url or f"/store/{slug}/checkpoints"
+    sep = "&" if "?" in target else "?"
+    suffix = f"{sep}warning={quote(warning)}" if warning else ""
+    return RedirectResponse(f"{target}{suffix}", status_code=303)

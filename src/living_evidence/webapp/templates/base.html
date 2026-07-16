@@ -70,6 +70,7 @@ ul.plain li{padding:4px 0}
 </nav>
 {% endif %}
 <main>
+{% if warning %}<div class="card" style="border-color:var(--amber)">{{ warning }}</div>{% endif %}
 {% block content %}{% endblock %}
 </main>
 </body>
