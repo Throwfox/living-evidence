@@ -19,10 +19,12 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8.0"]
+dev = ["pytest>=8.0", "httpx"]
+ui = ["fastapi", "uvicorn", "jinja2", "python-multipart"]
 
 [project.scripts]
 living-evidence = "living_evidence.tools.schema.cli:main"
+living-evidence-ui = "living_evidence.webapp.app:run"
 
 [tool.setuptools.packages.find]
 where = ["src"]

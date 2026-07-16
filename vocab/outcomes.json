@@ -1936,5 +1936,186 @@
     "broader": [],
     "narrower": [],
     "status": "provisional"
+  },
+  {
+    "code": "autoimmune-thyroiditis",
+    "label": "Autoimmune thyroiditis",
+    "definition": null,
+    "synonyms": [
+      "Hashimoto's thyroiditis",
+      "autoimmune thyroid disease",
+      "lymphocytic thyroiditis",
+      "chronic autoimmune thyroiditis",
+      "Hashimoto thyroiditis",
+      "autoimmune thyroiditis diagnosis",
+      "autoimmune thyroiditis incidence"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "allergic-reaction",
+    "label": "Allergic reaction",
+    "definition": null,
+    "synonyms": [
+      "allergic response",
+      "hypersensitivity reaction",
+      "allergic adverse event",
+      "allergy",
+      "hypersensitivity adverse event",
+      "allergic event",
+      "drug hypersensitivity reaction",
+      "allergic side effect"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "vomiting",
+    "label": "Vomiting",
+    "definition": null,
+    "synonyms": [
+      "emesis",
+      "vomiting adverse event",
+      "vomiting incidence",
+      "vomiting occurrence",
+      "nausea and vomiting",
+      "vomiting side effect",
+      "vomiting adverse effect"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "liver-injury",
+    "label": "Liver injury",
+    "definition": null,
+    "synonyms": [
+      "hepatic injury",
+      "liver damage",
+      "hepatotoxicity",
+      "drug-induced liver injury",
+      "DILI",
+      "liver adverse event",
+      "hepatic adverse event",
+      "liver toxicity",
+      "hepatic toxicity",
+      "liver injury incidence"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "nontoxic-goiter",
+    "label": "Nontoxic goiter",
+    "definition": null,
+    "synonyms": [
+      "non-toxic goiter",
+      "nontoxic goitre",
+      "simple goiter",
+      "euthyroid goiter",
+      "benign thyroid enlargement",
+      "nontoxic thyroid goiter",
+      "non-toxic thyroid enlargement",
+      "simple nontoxic goiter",
+      "nontoxic goiter diagnosis",
+      "nontoxic goiter incidence"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "other-thyroid-disorders",
+    "label": "Other disorders of thyroid",
+    "definition": null,
+    "synonyms": [
+      "other thyroid disorders",
+      "miscellaneous thyroid disorders",
+      "thyroid disorders not elsewhere classified",
+      "other thyroid conditions",
+      "thyroid disease other",
+      "unspecified thyroid disorders",
+      "other thyroid gland disorders"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "hyperthyroidism",
+    "label": "Hyperthyroidism",
+    "definition": null,
+    "synonyms": [
+      "hyperthyroidism diagnosis",
+      "hyperthyroidism incidence",
+      "overactive thyroid",
+      "thyrotoxicosis",
+      "hyperthyroid disorder",
+      "hyperthyroidism occurrence",
+      "new-onset hyperthyroidism"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "hypothyroidism",
+    "label": "Hypothyroidism",
+    "definition": null,
+    "synonyms": [
+      "hypothyroidism diagnosis",
+      "hypothyroidism incidence",
+      "underactive thyroid",
+      "hypothyroid disorder",
+      "hypothyroidism occurrence",
+      "new-onset hypothyroidism",
+      "thyroid insufficiency",
+      "primary hypothyroidism"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "hypoglycemia",
+    "label": "Hypoglycemia",
+    "definition": null,
+    "synonyms": [
+      "hypoglycaemia",
+      "low blood glucose",
+      "hypoglycemic episode",
+      "hypoglycaemic episode",
+      "hypoglycemia incidence",
+      "hypoglycemia adverse event",
+      "hypoglycemia occurrence",
+      "low blood sugar event",
+      "hypoglycemia side effect"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
   }
 ]

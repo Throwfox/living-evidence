@@ -1,0 +1,140 @@
+"""One test per thin wrapper stage page: GET renders the form, POST runs the
+stage and records a checkpoint. LLM/network-backed stages (find, extract,
+normalize, fidelity) monkeypatch the underlying run_* function exactly the
+way tests/test_cli_state.py does for the CLI, since neither this page nor
+that one should need real network/LLM access to prove the wiring works."""
+import json
+
+from tests.webapp.conftest import seed_store
+
+
+def _seed(stores_root, slug="demo"):
+    store = stores_root / slug
+    seed_store(store)
+    return store
+
+
+def _state(store):
+    return json.loads((store / "state.json").read_text(encoding="utf-8"))
+
+
+def test_mismatch_page_get_and_post(app_client):
+    client, stores_root, config_path = app_client
+    store = _seed(stores_root)
+
+    r = client.get("/store/demo/mismatch")
+    assert r.status_code == 200 and "Run mismatch" in r.text
+
+    r = client.post("/store/demo/mismatch", data={"threshold": "0.25"})
+    assert r.status_code == 200
+    assert (store / "mismatch" / "map.json").exists()
+    assert _state(store)["phases"]["mismatch"]["status"] == "done"
+    assert len(_state(store)["checkpoints"]) == 1
+
+
+def test_canonicalize_page_get_and_post(app_client):
+    client, stores_root, config_path = app_client
+    store = _seed(stores_root)
+
+    r = client.get("/store/demo/canonicalize")
+    assert r.status_code == 200
+
+    r = client.post("/store/demo/canonicalize", data={})
+    assert r.status_code == 200
+    assert _state(store)["phases"]["aggregate"]["status"] == "done"
+
+
+def test_dashboard_page_get_and_post(app_client):
+    client, stores_root, config_path = app_client
+    store = _seed(stores_root)
+
+    r = client.get("/store/demo/dashboard")
+    assert r.status_code == 200
+
+    r = client.post("/store/demo/dashboard", data={})
+    assert r.status_code == 200
+    assert (store / "dashboard.html").exists()
+
+
+def test_find_page_get_and_post(app_client, monkeypatch):
+    client, stores_root, config_path = app_client
+    store = _seed(stores_root)
+    config_path.write_text(json.dumps({"citation_verify_cmd": ["true"]}), encoding="utf-8")
+
+    import living_evidence.tools.sources.pubmed as pm
+    import living_evidence.tools.sources.clinicaltrials as ct
+    import living_evidence.tools.pipeline.find_digest as fd
+    monkeypatch.setattr(pm, "search_pubmed", lambda *a, **k: [])
+    monkeypatch.setattr(ct, "search_clinicaltrials", lambda *a, **k: [])
+    fake = {"accepted": 0, "queued": 0, "rejected": 0, "flagged": 0, "total": 0, "trials": 0}
+    monkeypatch.setattr(fd, "run_find_digest", lambda *a, **k: fake)
+
+    r = client.get("/store/demo/find")
+    assert r.status_code == 200
+
+    r = client.post("/store/demo/find", data={"query": "glp-1 cancer", "retmax": "25"})
+    assert r.status_code == 200
+    assert _state(store)["phases"]["find"]["status"] == "done"
+
+
+def test_extract_page_get_and_post(app_client, monkeypatch):
+    client, stores_root, config_path = app_client
+    store = _seed(stores_root)
+    config_path.write_text(json.dumps({"openrouter_api_key": "k", "ncbi_api_key": "n"}), encoding="utf-8")
+
+    import living_evidence.tools.pipeline.extract_run as er
+    fake = {"studies_extracted": 1, "claims": 2, "flagged_claims": 0, "needs_fulltext": []}
+    monkeypatch.setattr(er, "run_extract", lambda *a, **k: fake)
+
+    r = client.get("/store/demo/extract")
+    assert r.status_code == 200
+
+    r = client.post("/store/demo/extract", data={})
+    assert r.status_code == 200
+    assert _state(store)["phases"]["extract"]["counts"]["claims"] == 2
+
+
+def test_normalize_page_get_and_post(app_client, monkeypatch):
+    client, stores_root, config_path = app_client
+    store = _seed(stores_root)
+    config_path.write_text(json.dumps({"openrouter_api_key": "k"}), encoding="utf-8")
+
+    import living_evidence.tools.pipeline.normalize_run as nr
+    fake = {"claims_coded": 1, "fields_coded": 1, "proposed_new": 0, "unmapped": 0, "needs_review": 0}
+    monkeypatch.setattr(nr, "run_normalize", lambda *a, **k: fake)
+
+    r = client.get("/store/demo/normalize")
+    assert r.status_code == 200
+
+    r = client.post("/store/demo/normalize", data={})
+    assert r.status_code == 200
+    assert _state(store)["phases"]["normalize"]["counts"]["claims_coded"] == 1
+
+
+def test_fidelity_page_get_and_post(app_client, monkeypatch):
+    client, stores_root, config_path = app_client
+    store = _seed(stores_root)
+
+    import living_evidence.tools.fidelity.run as fr
+    fake = {"studies": 1, "supported": 1, "overclaim": 0, "unsupported": 0,
+            "caveat_omitted": 0, "unjudged": 0}
+    monkeypatch.setattr(fr, "run_fidelity", lambda *a, **k: fake)
+
+    r = client.get("/store/demo/fidelity")
+    assert r.status_code == 200
+
+    r = client.post("/store/demo/fidelity", data={})
+    assert r.status_code == 200
+    assert _state(store)["phases"]["fidelity"]["counts"]["studies"] == 1
+
+
+def test_review_page_generate_and_import(app_client):
+    client, stores_root, config_path = app_client
+    store = _seed(stores_root)
+
+    r = client.get("/store/demo/review")
+    assert r.status_code == 200
+
+    r = client.post("/store/demo/review/generate", follow_redirects=False)
+    assert r.status_code == 303
+    assert list(store.glob("review-*.html"))

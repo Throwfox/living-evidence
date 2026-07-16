@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="step">Step {{ step_no }} of {{ total_steps }} &middot; Protocol setup</div>
+<div class="card">
+  <h3>Review &amp; confirm</h3>
+  <table>
+    <tr><th>Research question</th><td>{{ answers.get("research_question") }}</td></tr>
+    <tr><th>Population</th><td>{{ answers.get("population") }}</td></tr>
+    <tr><th>Intervention</th><td>{{ answers.get("intervention") }}</td></tr>
+    <tr><th>Comparator</th><td>{{ answers.get("comparator") }}</td></tr>
+    <tr><th>Outcome</th><td>{{ answers.get("outcome") }}</td></tr>
+    <tr><th>Study design</th><td>{{ answers.get("study_design") }}</td></tr>
+    <tr><th>Search query</th><td><pre>{{ answers.get("query_text") }}</pre></td></tr>
+    <tr><th>Inclusion</th><td><pre>{{ answers.get("inclusion") }}</pre></td></tr>
+    <tr><th>Exclusion</th><td><pre>{{ answers.get("exclusion") }}</pre></td></tr>
+    <tr><th>Scope</th><td>{{ answers.get("scope_string") }}</td></tr>
+  </table>
+  <form method="post" action="/store/{{ slug }}/protocol/confirm">
+    {% for k, v in answers.items() %}
+    <input type="hidden" name="{{ k }}" value="{{ v }}">
+    {% endfor %}
+    <div class="actions"><button type="submit">Confirm &amp; save protocol</button></div>
+  </form>
+</div>
+{% endblock %}

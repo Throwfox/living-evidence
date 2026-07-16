@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <h3>Checkpoints</h3>
+  <p class="muted small">Every stage run is snapshotted here. Restoring takes a safety-net
+    checkpoint of the current state first, so a restore is itself always recoverable.</p>
+  {% if checkpoints %}
+  <table>
+    <tr><th>Phase</th><th>Version</th><th>Timestamp</th><th>Config</th><th>Counts</th><th></th></tr>
+    {% for c in checkpoints %}
+    <tr>
+      <td>{{ c.phase }}</td>
+      <td>v{{ c.version }}</td>
+      <td class="small muted">{{ c.timestamp }}</td>
+      <td class="small">{{ c.config }}</td>
+      <td class="small">{{ c.counts }}</td>
+      <td>
+        <form method="post" action="/store/{{ slug }}/checkpoints/restore">
+          <input type="hidden" name="phase" value="{{ c.phase }}">
+          <input type="hidden" name="version" value="{{ c.version }}">
+          <button type="submit" class="secondary">Restore</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <div class="notice">No checkpoints yet -- run a stage to create one.</div>
+  {% endif %}
+</div>
+{% endblock %}

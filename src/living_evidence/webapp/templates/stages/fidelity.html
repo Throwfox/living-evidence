@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <h3>Fidelity</h3>
+  <p class="muted small">{{ description }}</p>
+  {% if phase %}<span class="badge b-{{ phase.status }}">{{ phase.status }}</span>{% endif %}
+  <form method="post" action="/store/{{ slug }}/fidelity">
+    <div class="actions"><button type="submit">Run fidelity</button></div>
+  </form>
+</div>
+{% include "_version_panel.html" %}
+{% if result %}
+<div class="card"><h3>Result</h3><pre>{{ result | tojson(indent=2) }}</pre></div>
+{% include "_next_stage.html" %}
+{% endif %}
+{% endblock %}

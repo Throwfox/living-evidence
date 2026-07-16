@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <h3>Find</h3>
+  <p class="muted small">{{ description }}</p>
+  {% if phase %}<span class="badge b-{{ phase.status }}">{{ phase.status }}</span>{% endif %}
+  <form method="post" action="/store/{{ slug }}/find">
+    <label>Query</label>
+    <textarea name="query" required>{{ default_query }}</textarea>
+    <label>Max results</label>
+    <input type="number" name="retmax" value="25">
+    <label>Design focus</label>
+    <select name="focus">
+      <option value="">(default)</option>
+      <option value="rwd">rwd</option>
+      <option value="all">all</option>
+    </select>
+    <div class="actions"><button type="submit">Run find</button></div>
+  </form>
+</div>
+{% include "_version_panel.html" %}
+
+{% if result %}
+<div class="card">
+  <h3>Result</h3>
+  <p>Found {{ result.total }} paper(s){% if result.trials %} + {{ result.trials }} trial(s){% endif %}:
+    <strong>{{ result.accepted }}</strong> accepted,
+    <strong>{{ result.queued }}</strong> queued for review,
+    <strong>{{ result.rejected }}</strong> rejected
+    {% if result.flagged %}, <strong>{{ result.flagged }}</strong> flagged{% endif %}.</p>
+  <details><summary>Raw result</summary><pre>{{ result | tojson(indent=2) }}</pre></details>
+</div>
+{% include "_next_stage.html" %}
+{% endif %}
+
+<div class="card">
+  <h3>Queued <span class="muted small">citation could not be verified -- needs a human decision</span></h3>
+  {% if queued %}
+  {% for p in queued %}
+  <div class="row" style="flex-direction:column;align-items:stretch">
+    <strong>{{ p.title }}</strong>
+    {% if p.verification_note %}<span class="muted small">{{ p.verification_note }}</span>{% endif %}
+    <details><summary>Show abstract</summary><p class="small">{{ p.body }}</p></details>
+    <div class="actions">
+      <form method="post" action="/store/{{ slug }}/find/queue/accept" style="margin:0">
+        <input type="hidden" name="study_id" value="{{ p.study_id }}">
+        <button type="submit">Accept</button>
+      </form>
+      <form method="post" action="/store/{{ slug }}/find/queue/reject" style="margin:0">
+        <input type="hidden" name="study_id" value="{{ p.study_id }}">
+        <button type="submit" class="secondary">Reject</button>
+      </form>
+    </div>
+  </div>
+  {% endfor %}
+  {% else %}
+  <div class="notice">Nothing queued right now.</div>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h3>Accepted <span class="muted small">optional -- see what the AI accepted; reject if it got one wrong</span></h3>
+  {% if accepted %}
+  {% for p in accepted %}
+  <div class="row" style="flex-direction:column;align-items:stretch">
+    <strong>{{ p.title }}</strong>
+    {% if p.needs_review %}<span class="chip-warn" style="font-size:11px;padding:2px 8px;border-radius:6px;background:var(--amber);color:#1a1300">flagged: {{ p.review_reasons | join(", ") }}</span>{% endif %}
+    <details><summary>Show abstract</summary><p class="small">{{ p.body }}</p></details>
+  </div>
+  {% endfor %}
+  {% else %}
+  <div class="notice">Nothing accepted yet.</div>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h3>Rejected <span class="muted small">read-only</span></h3>
+  {% if rejected %}
+  {% for p in rejected %}
+  <div class="row" style="flex-direction:column;align-items:stretch">
+    <strong>{{ p.title }}</strong>
+    <details><summary>Show abstract</summary><p class="small">{{ p.body }}</p></details>
+  </div>
+  {% endfor %}
+  {% else %}
+  <div class="notice">Nothing rejected yet.</div>
+  {% endif %}
+</div>
+{% endblock %}

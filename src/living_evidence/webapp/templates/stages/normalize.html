@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <h3>Normalize</h3>
+  <p class="muted small">{{ description }}</p>
+  {% if phase %}<span class="badge b-{{ phase.status }}">{{ phase.status }}</span>{% endif %}
+  <form method="post" action="/store/{{ slug }}/normalize">
+    <label><input type="checkbox" name="bioportal" value="true" style="width:auto;display:inline"> Ground with BioPortal first</label>
+    <div class="actions"><button type="submit">Run normalize</button></div>
+  </form>
+</div>
+{% include "_version_panel.html" %}
+{% if result %}
+<div class="card"><h3>Result</h3><pre>{{ result | tojson(indent=2) }}</pre></div>
+{% include "_next_stage.html" %}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <h3>Dashboard</h3>
+  <p class="muted small">{{ description }}</p>
+  <form method="post" action="/store/{{ slug }}/dashboard">
+    <div class="actions"><button type="submit">Build dashboard</button></div>
+  </form>
+  {% if has_dashboard %}
+  <p class="small"><a href="/store/{{ slug }}/files/dashboard.html" target="_blank">Open dashboard.html</a></p>
+  {% endif %}
+</div>
+{% if result %}
+<div class="card"><h3>Result</h3><pre>{{ result | tojson(indent=2) }}</pre></div>
+{% include "_next_stage.html" %}
+{% endif %}
+{% endblock %}

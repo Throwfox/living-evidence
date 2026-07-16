@@ -1,0 +1,11 @@
+{% if next_stage %}
+<div class="card" style="border-color:var(--green)">
+  <h3>What's next</h3>
+  <p>{{ next_stage.message }}</p>
+  <div class="actions">
+    {% for label, path in next_stage.links %}
+    <a class="btn" href="{{ path }}">{{ label }}</a>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}

@@ -664,5 +664,93 @@
     "broader": [],
     "narrower": [],
     "status": "provisional"
+  },
+  {
+    "code": "t1d",
+    "label": "Type 1 diabetes",
+    "definition": null,
+    "synonyms": [
+      "T1D",
+      "type 1 diabetes",
+      "type 1 diabetes mellitus",
+      "T1DM",
+      "adults with type 1 diabetes",
+      "patients with type 1 diabetes"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "prediabetes",
+    "label": "Adults with prediabetes",
+    "definition": null,
+    "synonyms": [
+      "prediabetes patients",
+      "individuals with prediabetes",
+      "adults with impaired fasting glucose",
+      "adults with impaired glucose tolerance",
+      "prediabetic adults",
+      "prediabetes cohort"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "t2d-normal-bmi",
+    "label": "Adults with type 2 diabetes and BMI <30 kg/m²",
+    "definition": null,
+    "synonyms": [
+      "type 2 diabetes patients with normal BMI",
+      "T2D patients with BMI below 30",
+      "type 2 diabetes non-obese subgroup",
+      "T2DM patients BMI <30",
+      "adults with type 2 diabetes without obesity",
+      "type 2 diabetes normal weight subgroup"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "t2d-no-hypertension",
+    "label": "Adults with type 2 diabetes without hypertension",
+    "definition": null,
+    "synonyms": [
+      "type 2 diabetes patients without hypertension",
+      "T2D patients no hypertension",
+      "type 2 diabetes normotensive subgroup",
+      "T2DM without hypertension",
+      "adults with type 2 diabetes and no hypertension history"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "t2d-hypertension",
+    "label": "Adults with type 2 diabetes with hypertension",
+    "definition": null,
+    "synonyms": [
+      "type 2 diabetes patients with hypertension",
+      "T2D patients with hypertension",
+      "type 2 diabetes hypertensive subgroup",
+      "T2DM with hypertension",
+      "adults with type 2 diabetes and hypertension"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
   }
 ]

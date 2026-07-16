@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <h3>Extract</h3>
+  <p class="muted small">{{ description }}</p>
+  {% if phase %}<span class="badge b-{{ phase.status }}">{{ phase.status }}</span>{% endif %}
+  <form method="post" action="/store/{{ slug }}/extract">
+    <div class="actions"><button type="submit">Run extract</button></div>
+  </form>
+</div>
+{% include "_version_panel.html" %}
+
+{% if ingest_result %}
+<div class="card">
+  <h3>Ingest result</h3>
+  <pre>{{ ingest_result | tojson(indent=2) }}</pre>
+</div>
+{% endif %}
+
+{% if result %}
+<div class="card">
+  <h3>Extract result</h3>
+  <pre>{{ result | tojson(indent=2) }}</pre>
+  {% if result.needs_fulltext %}
+  <p class="muted small">{{ result.needs_fulltext | length }} studies need full text -- drop PDFs below and re-run.</p>
+  {% endif %}
+</div>
+{% include "_next_stage.html" %}
+{% endif %}
+
+<div class="card">
+  <h3>Manual PDF drop-in</h3>
+  <p class="muted small">Upload full-text PDFs for studies flagged <code>needs_fulltext</code>.
+    They'll be converted, matched to studies, and extract will run again automatically.</p>
+  <form method="post" action="/store/{{ slug }}/extract/ingest" enctype="multipart/form-data">
+    <input type="file" name="files" multiple accept="application/pdf" required>
+    <div class="actions"><button type="submit">Ingest &amp; re-run extract</button></div>
+  </form>
+</div>
+{% endblock %}
