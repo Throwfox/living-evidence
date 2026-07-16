@@ -12,6 +12,7 @@ from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import RedirectResponse
+from pydantic import ValidationError
 
 from living_evidence.tools.state.io import load_state, save_state, state_path
 from living_evidence.tools.state.ledger import Picos, Protocol, set_protocol
@@ -55,11 +56,11 @@ def _config(request: Request) -> dict:
     return {}
 
 
-def _render_step(request: Request, slug: str, step: str, answers: dict):
+def _render_step(request: Request, slug: str, step: str, answers: dict, error: str | None = None):
     template = "protocol/pico_field.html" if step in FIELD_META else f"protocol/{step}.html"
     ctx = {"slug": slug, "active": "protocol", "step": step, "steps": STEPS,
            "step_no": STEPS.index(step) + 1, "total_steps": len(STEPS), "answers": answers,
-           "field": FIELD_META.get(step)}
+           "field": FIELD_META.get(step), "import_error": error}
     return request.app.state.templates.TemplateResponse(request, template, ctx)
 
 
@@ -115,15 +116,50 @@ async def protocol_step(request: Request, slug: str):
 
     picos = {f: answers.get(f) for f in PICO_FIELDS}
     research_question = answers.get("research_question", "")
-    if next_step == "query":
+    # Only auto-draft when the field isn't already filled in -- an imported
+    # protocol.json (see protocol_import below) already carries real
+    # inclusion/exclusion/scope_string, and drafting would clobber it.
+    if next_step == "query" and not answers.get("query_text"):
         answers["query_text"] = _draft_query(request, research_question, picos)
-    elif next_step == "criteria":
+    elif next_step == "criteria" and not answers.get("inclusion"):
         criteria = _draft_criteria(request, research_question, picos)
         answers["inclusion"] = "\n".join(criteria["inclusion"])
         answers["exclusion"] = "\n".join(criteria["exclusion"])
         answers["scope_string"] = criteria["scope_string"]
 
     return _render_step(request, slug, next_step, answers)
+
+
+@router.post("/store/{slug}/protocol/import")
+async def protocol_import(request: Request, slug: str):
+    """Skip the guided walk: paste or upload a full protocol.json (the same
+    shape `LE intent --from` takes) and jump straight to the query step with
+    everything else already filled in, ready to review."""
+    _store_dir(request, slug)  # 404s if the store doesn't exist
+    form = await request.form()
+    upload = form.get("file")
+    raw = None
+    if upload is not None and getattr(upload, "filename", ""):
+        raw = (await upload.read()).decode("utf-8", errors="replace")
+    else:
+        raw = (form.get("json_text") or "").strip() or None
+
+    if not raw:
+        return _render_step(request, slug, "research_question", {},
+                            error="Paste protocol JSON or choose a file to import.")
+    try:
+        protocol = Protocol.model_validate(json.loads(raw))
+    except (json.JSONDecodeError, ValidationError) as exc:
+        return _render_step(request, slug, "research_question", {},
+                            error=f"Could not parse that as a protocol.json: {exc}")
+
+    picos = {f: (getattr(protocol.picos, f) or "") for f in PICO_FIELDS}
+    answers = {"research_question": protocol.research_question, **picos,
+              "inclusion": "\n".join(protocol.inclusion),
+              "exclusion": "\n".join(protocol.exclusion),
+              "scope_string": protocol.scope_string,
+              "query_text": _draft_query(request, protocol.research_question, picos)}
+    return _render_step(request, slug, "query", answers)
 
 
 @router.post("/store/{slug}/protocol/confirm")
