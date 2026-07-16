@@ -67,12 +67,36 @@ Goal: turn a vague topic into a structured screening protocol the judge can appl
 
 ## Phase 1 — Find + Screen
 
-Run the pipeline (search → dedup → relevance judge → citation gate → store). The scope comes from the protocol automatically; pass `--retmax` to size the batch.
+Run the pipeline (search → dedup → relevance judge → citation gate → store). The relevance scope comes from the protocol automatically — but note it drives the **judge**, not the PubMed retrieval string (see the decomposition below); pass `--retmax` to size the batch.
 
 > **Design focus (default RWD).** FIND screens to real-world-data observational studies by default (`--focus rwd`): interventional trials (RCTs), meta-analyses, and systematic reviews are excluded before judging, and the ClinicalTrials.gov trial stream is not fetched. Tell the user this at the start of FIND. To widen, pass `--focus all` (or set `design_screen.focus: "all"` in config.json) — that re-admits RCTs/synthesis and fetches trials. An explicit `design_screen.excluded_tiers` list overrides the preset entirely.
 
+### Show the query — and decompose it — before searching
+
+Mirror the `tte-paper-search` protocol gate (show the query + a PICO block, let the user review before running). Pull the structured pieces from `LE status --store "$STORE" --format json` (`.query`, `.protocol.picos`, `.protocol.inclusion`/`.exclusion`) and present the search as **three parts**, then get an explicit OK (lit-search style — confirm before searching):
+
+1. **Query → PubMed (verbatim).** For `find`, the **positional `<query>` you pass IS the esearch term**, sent to PubMed as-is; the protocol scope does *not* alter what is retrieved. Show the exact string. Caveat: PubMed applies server-side Automatic Term Mapping, so the effective search is broader than the literal words. (On `refresh` the term instead comes from `state.query` — set at `init` — else the `scope_string`, plus a per-source date watermark.)
+
+2. **PICO parts — what the relevance judge screens on** (from `protocol.picos`). Annotate which query words map to each facet; mark the facets the free-text query leaves implicit:
+
+   | Facet | Protocol PICOS | Present in the query string? |
+   |---|---|---|
+   | Population | `picos.population` | e.g. implicit / a named cohort |
+   | Intervention | `picos.intervention` | e.g. "GLP-1 receptor agonist" |
+   | Comparator | `picos.comparator` | usually implicit |
+   | Outcome | `picos.outcome` | e.g. "cancer" |
+   | Study design | `picos.study_design` | via `--focus`, not the string |
+
+3. **Other parts — retrieval + screening knobs (not PICO).**
+   - **Design focus** — `--focus rwd` (default) vs `--focus all` (re-admits RCTs/synthesis, fetches CT.gov).
+   - **Batch size** — `--retmax`.
+   - **Date window** — none on the first `find`; `refresh` adds a per-source watermark (`mindate`).
+   - **Sources** — PubMed (+ ClinicalTrials.gov when focus = all).
+   - **Screening criteria** — the protocol `inclusion`/`exclusion` rules (applied by the judge, fail-open), distinct from the retrieval string above.
+
 ```bash
 LE find "<query>" --store "$STORE" --config "$CFG" --retmax 25 --focus rwd
+# "<query>" is the literal PubMed esearch term (part 1 above), NOT the PICOS scope.
 ```
 
 - This prints `{"accepted","queued","rejected","total","trials"}` and updates the ledger.
