@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <h3>Find <span class="muted small">search PubMed + ClinicalTrials.gov, screen, and gate</span></h3>
+  {% if phase %}<span class="badge b-{{ phase.status }}">{{ phase.status }}</span>{% endif %}
+  <form method="post" action="/store/{{ slug }}/find">
+    <label>Query</label>
+    <textarea name="query" required>{{ default_query }}</textarea>
+    <label>Max results</label>
+    <input type="number" name="retmax" value="25">
+    <label>Design focus</label>
+    <select name="focus">
+      <option value="">(default)</option>
+      <option value="rwd">rwd</option>
+      <option value="all">all</option>
+    </select>
+    <div class="actions"><button type="submit">Run find</button></div>
+  </form>
+</div>
+{% if result %}
+<div class="card">
+  <h3>Result</h3>
+  <pre>{{ result | tojson(indent=2) }}</pre>
+</div>
+{% endif %}
+{% endblock %}

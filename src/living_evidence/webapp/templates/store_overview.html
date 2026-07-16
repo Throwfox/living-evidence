@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <h3>Next action</h3>
+  <p>{{ next_action }}</p>
+</div>
+
+<div class="card">
+  <h3>Protocol</h3>
+  {% if protocol %}
+  <p><strong>{{ protocol.research_question }}</strong></p>
+  <p class="muted small">v{{ protocol.version }} &middot; {{ protocol.scope_string }}</p>
+  {% else %}
+  <div class="notice">No protocol yet.</div>
+  {% endif %}
+  <div class="actions"><a class="btn" href="/store/{{ slug }}/protocol">{{ 'Edit protocol' if protocol else 'Set up protocol' }}</a></div>
+</div>
+
+<div class="card">
+  <h3>Pipeline status</h3>
+  {% for p in phases %}
+  <div class="row">
+    <span class="badge b-{{ p.status }}">{{ p.status }}</span>
+    <strong>{{ p.name }}</strong>
+    <span class="muted small">{{ p.counts }}</span>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="card">
+  <h3>Artifacts</h3>
+  <ul class="plain">
+    {% if has_dashboard %}<li><a href="/store/{{ slug }}/files/dashboard.html" target="_blank">Open dashboard.html</a></li>{% endif %}
+    {% if review_html %}<li><a href="/store/{{ slug }}/files/{{ review_html }}" target="_blank">Open {{ review_html }}</a></li>{% endif %}
+  </ul>
+  <p class="muted small">{{ checkpoint_count }} checkpoint(s) recorded &middot; <a href="/store/{{ slug }}/checkpoints">view</a></p>
+</div>
+{% endblock %}

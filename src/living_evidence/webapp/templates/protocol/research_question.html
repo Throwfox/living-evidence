@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="step">Step {{ step_no }} of {{ total_steps }} &middot; Protocol setup</div>
+<div class="card">
+  <h3>What's your research question?</h3>
+  <p class="muted small">e.g. "Among adults eligible for GLP-1 receptor agonist therapy, does GLP-1
+    receptor agonist use affect cancer risk, incidence, or outcomes, as estimated from real-world data?"</p>
+  <form method="post" action="/store/{{ slug }}/protocol">
+    <input type="hidden" name="step" value="research_question">
+    {% for k, v in answers.items() if k != "research_question" %}
+    <input type="hidden" name="{{ k }}" value="{{ v }}">
+    {% endfor %}
+    <textarea name="research_question" required>{{ answers.get("research_question", "") }}</textarea>
+    <div class="actions"><button type="submit">Next: Population</button></div>
+  </form>
+</div>
+{% endblock %}

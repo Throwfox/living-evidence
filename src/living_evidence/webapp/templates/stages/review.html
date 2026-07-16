@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <h3>Review <span class="muted small">human screening of extracted claims</span></h3>
+  <p class="muted small">Optional -- you can skip straight to normalize if you trust the extraction as-is.</p>
+  <form method="post" action="/store/{{ slug }}/review/generate">
+    <div class="actions"><button type="submit">Generate review page</button></div>
+  </form>
+  {% if review_html %}
+  <p class="small"><a href="/store/{{ slug }}/files/{{ review_html }}" target="_blank">Open {{ review_html }}</a>
+    -- mark claims there, export, then import the reviews file below.</p>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h3>Import reviews</h3>
+  <form method="post" action="/store/{{ slug }}/review/import" enctype="multipart/form-data">
+    <input type="file" name="file" accept="application/json" required>
+    <div class="actions"><button type="submit">Import</button></div>
+  </form>
+</div>
+
+{% if imported %}
+<div class="card">
+  <h3>Import result</h3>
+  <pre>{{ imported | tojson(indent=2) }}</pre>
+</div>
+{% endif %}
+{% endblock %}
