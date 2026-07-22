@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="step">Step {{ step_no }} of {{ total_steps }} &middot; Protocol setup &middot; PICO</div>
+<div class="card">
+  <form method="post" action="/store/{{ slug }}/protocol">
+    <input type="hidden" name="step" value="pico">
+    {% for k, v in answers.items() if k not in pico_fields %}
+    <input type="hidden" name="{{ k }}" value="{{ v }}">
+    {% endfor %}
+    {% for f in pico_fields %}
+    <div class="row" style="flex-direction:column;align-items:stretch;padding:12px 0">
+      <h3>{{ loop.index }}. {{ field_meta[f].label }}</h3>
+      <p class="muted small">{{ field_meta[f].hint }}</p>
+      <textarea name="{{ f }}">{{ answers.get(f, "") }}</textarea>
+    </div>
+    {% endfor %}
+    <div class="actions">
+      <button type="submit">Next: Search query</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

@@ -10,10 +10,17 @@ ANSWERS = {
     "study_design": "RCT",
 }
 
+PICO_FIELDS = ["population", "intervention", "comparator", "outcome", "study_design"]
+
 
 def _extract_textarea(html: str, name: str) -> str:
     m = re.search(rf'name="{name}">([^<]*)</textarea>', html)
     return m.group(1) if m else ""
+
+
+def _pico_answers() -> dict:
+    return {"step": "pico", "research_question": ANSWERS["research_question"],
+            **{f: ANSWERS[f] for f in PICO_FIELDS}}
 
 
 def test_wizard_walks_all_steps_and_persists_protocol_fallback_path(app_client):
@@ -24,20 +31,16 @@ def test_wizard_walks_all_steps_and_persists_protocol_fallback_path(app_client):
 
     r = client.post("/store/demo/protocol",
                     data={"step": "research_question", "research_question": ANSWERS["research_question"]})
-    assert r.status_code == 200 and "Population" in r.text
+    assert r.status_code == 200 and "PICO" in r.text
 
-    accumulated = {"research_question": ANSWERS["research_question"]}
-    pico_order = ["population", "intervention", "comparator", "outcome", "study_design"]
-    for field in pico_order:
-        accumulated[field] = ANSWERS[field]
-        r = client.post("/store/demo/protocol", data={"step": field, **accumulated})
-        assert r.status_code == 200
-
-    assert "Search query" in r.text  # now on the query step
+    pico_answers = _pico_answers()
+    r = client.post("/store/demo/protocol", data=pico_answers)
+    assert r.status_code == 200 and "Search query" in r.text
     query_text = _extract_textarea(r.text, "query_text")
     assert query_text  # fallback drafted something non-empty
-    accumulated["query_text"] = query_text
 
+    accumulated = {k: v for k, v in pico_answers.items() if k != "step"}
+    accumulated["query_text"] = query_text
     r = client.post("/store/demo/protocol", data={"step": "query", **accumulated})
     assert r.status_code == 200 and "Inclusion" in r.text
     inclusion = _extract_textarea(r.text, "inclusion")
@@ -81,10 +84,11 @@ def test_wizard_uses_llm_drafter_when_openrouter_key_configured(app_client, monk
     import living_evidence.webapp.routes.protocol as protocol_mod
     monkeypatch.setattr(protocol_mod, "OpenRouterProtocolDrafter", FakeDrafter)
 
-    accumulated = dict(ANSWERS)
-    r = client.post("/store/demo/protocol", data={"step": "study_design", **accumulated})
+    pico_answers = _pico_answers()
+    r = client.post("/store/demo/protocol", data=pico_answers)
     assert "LLM DRAFTED QUERY" in r.text
 
+    accumulated = {k: v for k, v in pico_answers.items() if k != "step"}
     accumulated["query_text"] = "LLM DRAFTED QUERY"
     r = client.post("/store/demo/protocol", data={"step": "query", **accumulated})
     assert "llm rule 1" in r.text and "llm scope" in r.text
@@ -93,12 +97,10 @@ def test_wizard_uses_llm_drafter_when_openrouter_key_configured(app_client, monk
 def test_wizard_prefills_from_existing_protocol_on_edit(app_client):
     client, stores_root, config_path = app_client
     client.post("/stores", data={"slug": "demo"})
-    accumulated = {"research_question": ANSWERS["research_question"]}
-    for field in ["population", "intervention", "comparator", "outcome", "study_design"]:
-        accumulated[field] = ANSWERS[field]
-        r = client.post("/store/demo/protocol", data={"step": field, **accumulated})
-    query_text = _extract_textarea(r.text, "query_text")
-    accumulated["query_text"] = query_text
+    pico_answers = _pico_answers()
+    r = client.post("/store/demo/protocol", data=pico_answers)
+    accumulated = {k: v for k, v in pico_answers.items() if k != "step"}
+    accumulated["query_text"] = _extract_textarea(r.text, "query_text")
     r = client.post("/store/demo/protocol", data={"step": "query", **accumulated})
     accumulated["inclusion"] = _extract_textarea(r.text, "inclusion")
     accumulated["exclusion"] = _extract_textarea(r.text, "exclusion")

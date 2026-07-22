@@ -23,7 +23,7 @@ from living_evidence.webapp.drafting import (
 router = APIRouter()
 
 PICO_FIELDS = ["population", "intervention", "comparator", "outcome", "study_design"]
-STEPS = ["research_question", *PICO_FIELDS, "query", "criteria", "confirm"]
+STEPS = ["research_question", "pico", "query", "criteria", "confirm"]
 
 FIELD_META = {
     "population": {"label": "Population",
@@ -57,11 +57,10 @@ def _config(request: Request) -> dict:
 
 
 def _render_step(request: Request, slug: str, step: str, answers: dict, error: str | None = None):
-    template = "protocol/pico_field.html" if step in FIELD_META else f"protocol/{step}.html"
     ctx = {"slug": slug, "active": "protocol", "step": step, "steps": STEPS,
            "step_no": STEPS.index(step) + 1, "total_steps": len(STEPS), "answers": answers,
-           "field": FIELD_META.get(step), "import_error": error}
-    return request.app.state.templates.TemplateResponse(request, template, ctx)
+           "pico_fields": PICO_FIELDS, "field_meta": FIELD_META, "import_error": error}
+    return request.app.state.templates.TemplateResponse(request, f"protocol/{step}.html", ctx)
 
 
 def _drafter(request: Request) -> tuple[OpenRouterProtocolDrafter | None, dict]:
