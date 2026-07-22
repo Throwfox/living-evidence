@@ -43,14 +43,16 @@ FIELD_META = {
                              'real-world evidence studies"'},
 }
 
-_PICO_SCRATCH_PREFIX = "orig_"
+_PICO_SCRATCH_PREFIXES = ("orig_", "suggestion_")
+_PICO_SCRATCH_KEYS = ("narrow_note", "narrow_question", "field", "return_to")
 
 
 def _drop_pico_scratch(answers: dict) -> dict:
     """Strip the pico page's own bookkeeping fields before they leak into
     later wizard steps (query/criteria/confirm carry every unrecognized
     answer forward as a hidden field)."""
-    return {k: v for k, v in answers.items() if not k.startswith(_PICO_SCRATCH_PREFIX)}
+    return {k: v for k, v in answers.items()
+            if not k.startswith(_PICO_SCRATCH_PREFIXES) and k not in _PICO_SCRATCH_KEYS}
 
 
 def _store_dir(request: Request, slug: str) -> Path:
@@ -98,6 +100,17 @@ def _refiner(request: Request) -> tuple[OpenRouterIntentRefiner | None, dict]:
 def _refine(request: Request, picos: dict, research_question: str) -> dict:
     agent, _ = _refiner(request)
     return refine_picos(picos, research_question, agent=agent)
+
+
+def _narrow_from_form(form) -> dict | None:
+    """Reconstruct a narrow-result dict from the hidden fields pico.html
+    carries between submits, without re-calling the LLM."""
+    questions = form.getlist("narrow_question")
+    suggestions = {f: form.get(f"suggestion_{f}") for f in PICO_FIELDS if form.get(f"suggestion_{f}")}
+    note = form.get("narrow_note") or None
+    if not questions and not suggestions and not note:
+        return None
+    return {"clarifying_questions": list(questions), "suggestions": suggestions, "note": note}
 
 
 def _draft_query(request: Request, research_question: str, picos: dict) -> str:
@@ -163,6 +176,32 @@ async def protocol_step(request: Request, slug: str):
         answers["scope_string"] = criteria["scope_string"]
 
     return _render_step(request, slug, next_step, answers)
+
+
+@router.post("/store/{slug}/protocol/narrow")
+async def protocol_narrow(request: Request, slug: str):
+    _store_dir(request, slug)
+    form = await request.form()
+    answers = {k: v for k, v in form.items()}
+    research_question = answers.get("research_question", "")
+    picos = {f: answers.get(f, "") for f in PICO_FIELDS}
+    narrow_result = _refine(request, picos, research_question)
+    return _render_step(request, slug, "pico", answers, narrow_result=narrow_result)
+
+
+@router.post("/store/{slug}/protocol/pico/apply")
+async def protocol_pico_apply(request: Request, slug: str):
+    _store_dir(request, slug)
+    form = await request.form()
+    field = form.get("field")
+    if field not in PICO_FIELDS:
+        raise HTTPException(400, f"unknown PICO field {field!r}")
+    suggestion = form.get(f"suggestion_{field}", "")
+    answers = {k: v for k, v in form.items() if k != "field"}
+    answers[field] = suggestion
+    answers[f"orig_{field}"] = suggestion
+    narrow_result = _narrow_from_form(form)
+    return _render_step(request, slug, "pico", answers, narrow_result=narrow_result)
 
 
 @router.post("/store/{slug}/protocol/import")

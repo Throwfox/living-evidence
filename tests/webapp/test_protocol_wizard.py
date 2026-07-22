@@ -178,3 +178,44 @@ def test_pico_scratch_fields_do_not_leak_into_query_step(app_client):
     r = client.post("/store/demo/protocol", data=pico_answers)
     assert r.status_code == 200 and "Search query" in r.text
     assert 'name="orig_population"' not in r.text
+
+
+def test_narrow_with_ai_shows_suggestions_and_apply_updates_one_field(app_client, monkeypatch):
+    client, stores_root, config_path = app_client
+    client.post("/stores", data={"slug": "demo"})
+    config_path.write_text(json.dumps({"openrouter_api_key": "k"}), encoding="utf-8")
+
+    class FakeRefiner:
+        def __init__(self, api_key, model, post=None):
+            pass
+
+        def refine_picos(self, picos, research_question):
+            return {"clarifying_questions": ["Which comparator?"],
+                    "suggestions": {"comparator": "non-use or usual care"}}
+
+    import living_evidence.webapp.routes.protocol as protocol_mod
+    monkeypatch.setattr(protocol_mod, "OpenRouterIntentRefiner", FakeRefiner)
+
+    base = {"return_to": "forward", "research_question": ANSWERS["research_question"],
+            "population": ANSWERS["population"], "intervention": ANSWERS["intervention"],
+            "comparator": "any", "outcome": ANSWERS["outcome"], "study_design": ANSWERS["study_design"]}
+
+    r = client.post("/store/demo/protocol/narrow", data=base)
+    assert r.status_code == 200
+    assert "Which comparator?" in r.text
+    assert "non-use or usual care" in r.text
+    assert "Use this wording" in r.text
+
+    r = client.post("/store/demo/protocol/pico/apply", data={
+        **base, "field": "comparator", "suggestion_comparator": "non-use or usual care",
+    })
+    assert r.status_code == 200
+    assert "AI suggested" in r.text
+    assert _extract_textarea(r.text, "comparator") == "non-use or usual care"
+
+
+def test_pico_apply_rejects_unknown_field(app_client):
+    client, stores_root, config_path = app_client
+    client.post("/stores", data={"slug": "demo"})
+    r = client.post("/store/demo/protocol/pico/apply", data={"field": "not_a_field"})
+    assert r.status_code == 400

@@ -22,12 +22,21 @@
   {% endif %}
   <form method="post" action="/store/{{ slug }}/protocol">
     <input type="hidden" name="step" value="pico">
-    {% for k, v in answers.items() if k not in pico_fields and not k.startswith('orig_') %}
+    <input type="hidden" name="return_to" value="{{ answers.get('return_to', 'forward') }}">
+    {% for k, v in answers.items() if k not in pico_fields
+        and not k.startswith('orig_') and not k.startswith('suggestion_')
+        and k not in ['return_to', 'narrow_note', 'narrow_question'] %}
     <input type="hidden" name="{{ k }}" value="{{ v }}">
     {% endfor %}
     {% for f in pico_fields %}
     <input type="hidden" name="orig_{{ f }}" value="{{ answers.get('orig_' + f, '') }}">
     {% endfor %}
+    {% if narrow %}
+    <input type="hidden" name="narrow_note" value="{{ narrow.note or '' }}">
+    {% for q in narrow.clarifying_questions %}
+    <input type="hidden" name="narrow_question" value="{{ q }}">
+    {% endfor %}
+    {% endif %}
     {% for f in pico_fields %}
     <div class="row" style="flex-direction:column;align-items:stretch;padding:12px 0">
       <h3>{{ loop.index }}. {{ field_meta[f].label }}</h3>
@@ -35,11 +44,24 @@
       {% if answers.get(f) and answers.get(f) == answers.get('orig_' + f) %}
       <span class="badge b-done" style="align-self:flex-start">AI suggested</span>
       {% endif %}
+      {% if narrow and narrow.suggestions.get(f) and narrow.suggestions.get(f) != answers.get(f) %}
+      <div class="notice" style="text-align:left;padding:10px">
+        <p class="small">Suggested: {{ narrow.suggestions[f] }}</p>
+        <input type="hidden" name="suggestion_{{ f }}" value="{{ narrow.suggestions[f] }}">
+        <button type="submit" name="field" value="{{ f }}" class="secondary"
+                formaction="/store/{{ slug }}/protocol/pico/apply">Use this wording</button>
+      </div>
+      {% endif %}
       <textarea name="{{ f }}">{{ answers.get(f, "") }}</textarea>
     </div>
     {% endfor %}
     <div class="actions">
+      <button type="submit" class="secondary" formaction="/store/{{ slug }}/protocol/narrow">Narrow with AI</button>
+      {% if answers.get('return_to') == 'confirm' %}
+      <button type="submit" formaction="/store/{{ slug }}/protocol/pico/refine-done">Save &amp; update query/criteria</button>
+      {% else %}
       <button type="submit">Next: Search query</button>
+      {% endif %}
     </div>
   </form>
 </div>
