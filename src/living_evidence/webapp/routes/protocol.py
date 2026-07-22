@@ -44,7 +44,7 @@ FIELD_META = {
 }
 
 _PICO_SCRATCH_PREFIXES = ("orig_", "suggestion_")
-_PICO_SCRATCH_KEYS = ("narrow_note", "narrow_question", "field", "return_to")
+_PICO_SCRATCH_KEYS = ("narrow_note", "narrow_question", "field", "return_to", "step")
 
 
 def _drop_pico_scratch(answers: dict) -> dict:
