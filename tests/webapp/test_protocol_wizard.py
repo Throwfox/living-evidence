@@ -295,6 +295,39 @@ def test_refine_pico_at_confirm_regenerates_query_and_criteria(app_client, monke
     assert "old query" not in r.text
 
 
+def test_pico_step_renders_without_api_key_configured(app_client):
+    client, stores_root, config_path = app_client
+    client.post("/stores", data={"slug": "demo"})
+    r = client.post("/store/demo/protocol",
+                    data={"step": "research_question", "research_question": ANSWERS["research_question"]})
+    assert r.status_code == 200
+    assert "AI suggested" not in r.text
+    assert "LLM refiner off" in r.text
+
+
+def test_pico_step_fails_open_when_refiner_unreachable(app_client, monkeypatch):
+    client, stores_root, config_path = app_client
+    client.post("/stores", data={"slug": "demo"})
+    config_path.write_text(json.dumps({"openrouter_api_key": "k"}), encoding="utf-8")
+
+    from living_evidence.tools.intent.refine import RefineUnreachable
+
+    class FailingRefiner:
+        def __init__(self, api_key, model, post=None):
+            pass
+
+        def refine_picos(self, picos, research_question):
+            raise RefineUnreachable("network error: boom")
+
+    import living_evidence.webapp.routes.protocol as protocol_mod
+    monkeypatch.setattr(protocol_mod, "OpenRouterIntentRefiner", FailingRefiner)
+
+    r = client.post("/store/demo/protocol",
+                    data={"step": "research_question", "research_question": ANSWERS["research_question"]})
+    assert r.status_code == 200
+    assert "unreachable" in r.text
+
+
 def test_confirm_page_has_refine_pico_button(app_client):
     client, stores_root, config_path = app_client
     client.post("/stores", data={"slug": "demo"})
