@@ -14,6 +14,8 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import RedirectResponse
 from pydantic import ValidationError
 
+from living_evidence.agent.openrouter_intent import OpenRouterIntentRefiner
+from living_evidence.tools.intent.refine import refine_picos
 from living_evidence.tools.state.io import load_state, save_state, state_path
 from living_evidence.tools.state.ledger import Picos, Protocol, set_protocol
 from living_evidence.webapp.drafting import (
@@ -41,6 +43,17 @@ FIELD_META = {
                              'real-world evidence studies"'},
 }
 
+_PICO_SCRATCH_PREFIXES = ("orig_",)
+_PICO_SCRATCH_KEYS: tuple[str, ...] = ()
+
+
+def _drop_pico_scratch(answers: dict) -> dict:
+    """Strip the pico page's own bookkeeping fields before they leak into
+    later wizard steps (query/criteria/confirm carry every unrecognized
+    answer forward as a hidden field)."""
+    return {k: v for k, v in answers.items()
+            if not k.startswith(_PICO_SCRATCH_PREFIXES) and k not in _PICO_SCRATCH_KEYS}
+
 
 def _store_dir(request: Request, slug: str) -> Path:
     store = request.app.state.stores_root / slug
@@ -56,10 +69,12 @@ def _config(request: Request) -> dict:
     return {}
 
 
-def _render_step(request: Request, slug: str, step: str, answers: dict, error: str | None = None):
+def _render_step(request: Request, slug: str, step: str, answers: dict,
+                  error: str | None = None, narrow_result: dict | None = None):
     ctx = {"slug": slug, "active": "protocol", "step": step, "steps": STEPS,
            "step_no": STEPS.index(step) + 1, "total_steps": len(STEPS), "answers": answers,
-           "pico_fields": PICO_FIELDS, "field_meta": FIELD_META, "import_error": error}
+           "pico_fields": PICO_FIELDS, "field_meta": FIELD_META,
+           "narrow": narrow_result, "import_error": error}
     return request.app.state.templates.TemplateResponse(request, f"protocol/{step}.html", ctx)
 
 
@@ -70,6 +85,21 @@ def _drafter(request: Request) -> tuple[OpenRouterProtocolDrafter | None, dict]:
         return None, cfg
     pd_cfg = cfg.get("protocol_draft", {})
     return OpenRouterProtocolDrafter(api_key, pd_cfg.get("model", "anthropic/claude-sonnet-4.6")), cfg
+
+
+def _refiner(request: Request) -> tuple[OpenRouterIntentRefiner | None, dict]:
+    cfg = _config(request)
+    api_key = cfg.get("openrouter_api_key")
+    if not api_key:
+        return None, cfg
+    models_cfg = cfg.get("models", {})
+    model = models_cfg.get("intent") or models_cfg.get("classify") or "anthropic/claude-sonnet-4.6"
+    return OpenRouterIntentRefiner(api_key, model), cfg
+
+
+def _refine(request: Request, picos: dict, research_question: str) -> dict:
+    agent, _ = _refiner(request)
+    return refine_picos(picos, research_question, agent=agent)
 
 
 def _draft_query(request: Request, research_question: str, picos: dict) -> str:
@@ -111,10 +141,18 @@ async def protocol_step(request: Request, slug: str):
     form = await request.form()
     current = form.get("step", "research_question")
     answers = {k: v for k, v in form.items() if k != "step"}
+    if current == "pico":
+        answers = _drop_pico_scratch(answers)
     next_step = STEPS[STEPS.index(current) + 1]
 
     picos = {f: answers.get(f) for f in PICO_FIELDS}
     research_question = answers.get("research_question", "")
+    if next_step == "pico" and research_question and not any(picos.values()):
+        narrow_result = _refine(request, {}, research_question)
+        for field, suggestion in narrow_result.get("suggestions", {}).items():
+            answers[field] = suggestion
+            answers[f"orig_{field}"] = suggestion
+        return _render_step(request, slug, next_step, answers, narrow_result=narrow_result)
     # Only auto-draft when the field isn't already filled in -- an imported
     # protocol.json (see protocol_import below) already carries real
     # inclusion/exclusion/scope_string, and drafting would clobber it.

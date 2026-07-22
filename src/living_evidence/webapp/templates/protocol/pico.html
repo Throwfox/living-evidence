@@ -2,15 +2,39 @@
 {% block content %}
 <div class="step">Step {{ step_no }} of {{ total_steps }} &middot; Protocol setup &middot; PICO</div>
 <div class="card">
+  {% set ns = namespace(any_ai=false) %}
+  {% for f in pico_fields %}
+    {% if answers.get(f) and answers.get(f) == answers.get('orig_' + f) %}{% set ns.any_ai = true %}{% endif %}
+  {% endfor %}
+  {% if ns.any_ai %}
+  <p class="muted small">&#10024; AI-drafted from your research question &mdash; review and edit before continuing.</p>
+  {% endif %}
+  {% if narrow and narrow.note %}
+  <p class="muted small">{{ narrow.note }}</p>
+  {% endif %}
+  {% if narrow and narrow.clarifying_questions %}
+  <p class="small"><strong>Clarifying questions:</strong></p>
+  <ul class="plain small">
+    {% for q in narrow.clarifying_questions %}
+    <li>&bull; {{ q }}</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
   <form method="post" action="/store/{{ slug }}/protocol">
     <input type="hidden" name="step" value="pico">
-    {% for k, v in answers.items() if k not in pico_fields %}
+    {% for k, v in answers.items() if k not in pico_fields and not k.startswith('orig_') %}
     <input type="hidden" name="{{ k }}" value="{{ v }}">
+    {% endfor %}
+    {% for f in pico_fields %}
+    <input type="hidden" name="orig_{{ f }}" value="{{ answers.get('orig_' + f, '') }}">
     {% endfor %}
     {% for f in pico_fields %}
     <div class="row" style="flex-direction:column;align-items:stretch;padding:12px 0">
       <h3>{{ loop.index }}. {{ field_meta[f].label }}</h3>
       <p class="muted small">{{ field_meta[f].hint }}</p>
+      {% if answers.get(f) and answers.get(f) == answers.get('orig_' + f) %}
+      <span class="badge b-done" style="align-self:flex-start">AI suggested</span>
+      {% endif %}
       <textarea name="{{ f }}">{{ answers.get(f, "") }}</textarea>
     </div>
     {% endfor %}

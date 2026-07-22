@@ -109,3 +109,56 @@ def test_wizard_prefills_from_existing_protocol_on_edit(app_client):
 
     r = client.get("/store/demo/protocol")
     assert ANSWERS["research_question"] in r.text
+
+
+def test_pico_step_auto_prefills_from_llm_when_key_configured(app_client, monkeypatch):
+    client, stores_root, config_path = app_client
+    client.post("/stores", data={"slug": "demo"})
+    config_path.write_text(json.dumps({"openrouter_api_key": "k"}), encoding="utf-8")
+
+    class FakeRefiner:
+        def __init__(self, api_key, model, post=None):
+            pass
+
+        def refine_picos(self, picos, research_question):
+            return {"clarifying_questions": ["Which agent class?"],
+                    "suggestions": {"population": "adults with type 2 diabetes",
+                                    "intervention": "GLP-1 receptor agonist use"}}
+
+    import living_evidence.webapp.routes.protocol as protocol_mod
+    monkeypatch.setattr(protocol_mod, "OpenRouterIntentRefiner", FakeRefiner)
+
+    r = client.post("/store/demo/protocol",
+                    data={"step": "research_question", "research_question": ANSWERS["research_question"]})
+    assert r.status_code == 200
+    assert "adults with type 2 diabetes" in r.text
+    assert "GLP-1 receptor agonist use" in r.text
+    assert "AI suggested" in r.text
+    assert "AI-drafted" in r.text
+    assert "Which agent class?" in r.text
+
+
+def test_pico_step_skips_auto_prefill_when_picos_already_set(app_client, monkeypatch):
+    client, stores_root, config_path = app_client
+    client.post("/stores", data={"slug": "demo"})
+    config_path.write_text(json.dumps({"openrouter_api_key": "k"}), encoding="utf-8")
+
+    calls = []
+
+    class FakeRefiner:
+        def __init__(self, api_key, model, post=None):
+            pass
+
+        def refine_picos(self, picos, research_question):
+            calls.append((picos, research_question))
+            return {"clarifying_questions": [], "suggestions": {}}
+
+    import living_evidence.webapp.routes.protocol as protocol_mod
+    monkeypatch.setattr(protocol_mod, "OpenRouterIntentRefiner", FakeRefiner)
+
+    r = client.post("/store/demo/protocol", data={
+        "step": "research_question", "research_question": ANSWERS["research_question"],
+        **{f: ANSWERS[f] for f in PICO_FIELDS},
+    })
+    assert r.status_code == 200
+    assert not calls  # refiner never called -- PICOS already filled in
