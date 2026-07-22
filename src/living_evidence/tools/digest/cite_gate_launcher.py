@@ -49,11 +49,17 @@ def _skill_home() -> Path | None:
         if not cfg.exists():
             continue
         try:
-            val = json.loads(cfg.read_text()).get("cite_verify_home")
+            val = json.loads(cfg.read_text(encoding="utf-8")).get("cite_verify_home")
         except json.JSONDecodeError:
             continue
         if val:
-            return Path(val).expanduser()
+            p = Path(val).expanduser()
+            # A relative cite_verify_home is anchored to the config file's dir,
+            # not the process cwd — the gate subprocess runs from arbitrary cwds
+            # (e.g. the vault), so a cwd-relative value would not resolve.
+            if not p.is_absolute():
+                p = cfg.resolve().parent / p
+            return p
     return None
 
 
@@ -70,7 +76,13 @@ def main(argv: list[str]) -> int:
     if home is None:
         return _fail("cite_verify_home not set (env CITE_VERIFY_HOME or config.json)")
 
-    py = home / ".venv" / "bin" / "python"
+    # Venv interpreter layout differs by OS: Scripts/python.exe on Windows,
+    # bin/python elsewhere. The wrapper is a python script run via that
+    # interpreter (below), so its shebang is irrelevant cross-platform.
+    if os.name == "nt":
+        py = home / ".venv" / "Scripts" / "python.exe"
+    else:
+        py = home / ".venv" / "bin" / "python"
     wrapper = home / "scripts" / "cite-verify"
     if not py.exists() or not wrapper.exists():
         return _fail(f"cite-verify not found under {home}")

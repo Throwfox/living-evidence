@@ -76,10 +76,33 @@ cd ../..
 export OBSIDIAN_VAULT="$(pwd)"
 ```
 
+**Windows (PowerShell):** the venv puts executables in `Scripts\` (not `bin/`), `&&` is not a valid separator in Windows PowerShell 5.1, and `export` becomes `$env:`:
+
+```powershell
+# 1. Build the citation-verify tool's own venv (it is a separate package)
+cd skills\citation-verify
+python -m venv .venv
+.venv\Scripts\python.exe -m pip install -e .
+cd ..\..
+
+# 2. Point the gate at it (already set in config.example.json)
+#    config.json: "cite_verify_home": "./skills/citation-verify"
+
+# 3. The tool reads the NCBI key from <OBSIDIAN_VAULT>/config.json.
+#    With no Obsidian vault, point it at THIS repo (where config.json lives):
+$env:OBSIDIAN_VAULT = $PWD.Path
+```
+
 Smoke-test the gate standalone:
 
 ```bash
 skills/citation-verify/.venv/bin/cite-verify "PMID:38564681"
+```
+
+**Windows (PowerShell):**
+
+```powershell
+skills\citation-verify\.venv\Scripts\cite-verify.exe "PMID:38564681"
 ```
 
 If you want to run the rest of the pipeline without the gate while developing, you can stub `citation_verify_cmd` to a command that emits a passing JSON verdict — but never ship results produced with the gate stubbed.
@@ -127,6 +150,41 @@ LE dashboard     --store "$STORE" && open "$STORE/dashboard.html"
 LE refresh --store "$STORE" --config config.json            # incremental; --full forces all phases
 
 LE status --store "$STORE" --format text                    # where are we / next action (any time)
+```
+
+**Windows (PowerShell):** activate script lives in `Scripts\`, define `LE` as a function, and use `Invoke-Item` instead of `open`:
+
+```powershell
+.venv\Scripts\Activate.ps1
+function LE { python -m living_evidence.tools.schema.cli @args }
+
+$SLUG = "glp1-cancer"
+$STORE = "stores/$SLUG"
+New-Item -ItemType Directory -Force -Path $STORE | Out-Null
+
+# Phase 0–1: intent + find/screen
+LE init $STORE --query "glp-1 cancer"
+LE intent --store $STORE --from "$env:TEMP\le-protocol.json"   # protocol JSON w/ scope_string
+LE find "glp-1 cancer" --store $STORE --config config.json --retmax 25
+
+# Phase 2–3: extract + review
+LE extract --store $STORE --config config.json
+LE review-ui --store $STORE
+Invoke-Item "$STORE\review-$SLUG.html"
+LE reviews import reviews-$SLUG.json --store $STORE
+
+# Phase 4: synthesize
+LE normalize     --store $STORE --config config.json --bioportal
+LE canonicalize  --store $STORE
+LE mismatch      --store $STORE
+LE fidelity      --store $STORE --config config.json
+LE dashboard     --store $STORE
+Invoke-Item "$STORE\dashboard.html"
+
+# Phase 5: living refresh (steady state)
+LE refresh --store $STORE --config config.json              # incremental; --full forces all phases
+
+LE status --store $STORE --format text                      # where are we / next action (any time)
 ```
 
 - Accepted (gate-verified, judge-relevant) studies land in `stores/<slug>/studies/`; off-topic in `_rejected/` (with a `relevance.reason`); citation-unverifiable in `_queue/`.

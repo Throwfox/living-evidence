@@ -41,7 +41,7 @@ def test_llm_proposes_new_entry_appended_to_vocab(tmp_path):
         "proposed_new": {"code": "crc-incidence", "label": "Colorectal cancer incidence",
                          "synonyms": ["incident colorectal cancer"]}}})
     run_normalize(store, fn, vocab_root=vroot)
-    outcomes = json.loads((vroot / "outcomes.json").read_text())
+    outcomes = json.loads((vroot / "outcomes.json").read_text(encoding="utf-8"))
     assert any(e["code"] == "crc-incidence" and e["status"] == "provisional" for e in outcomes)
 
 

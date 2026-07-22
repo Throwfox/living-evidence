@@ -27,7 +27,7 @@ CFG="$REPO/config.json"
 LE() { "$PY" -m living_evidence.tools.schema.cli "$@"; }
 ```
 
-- Verify availability: `LE --help` should list `init intent status decide find extract normalize canonicalize mismatch fidelity dashboard refresh review-ui review-queue reviews crosswalk`.
+- Verify availability: `LE --help` should list `init intent intent-refine status decide find extract normalize canonicalize mismatch fidelity dashboard refresh review-ui review-queue reviews crosswalk`.
 - A **store** is one project's data directory: `STORE="$REPO/stores/<slug>"` where `<slug>` is a hyphenated topic name (e.g. `glp1-cancer`). All commands take `--store "$STORE"`.
 - Always pass `--config "$CFG"` to `find` (it carries the NCBI key, the citation gate, and the OpenRouter judge model). The state commands (`init`/`intent`/`status`/`decide`) do not need `--config`.
 - Every command prints one JSON object (status also supports `--format text`). Parse it; surface errors to the user verbatim.
@@ -43,6 +43,14 @@ Goal: turn a vague topic into a structured screening protocol the judge can appl
    - Comparator — any/none, or a specific comparator.
    - Outcome — for the GLP-1 prototype default: **any outcome** (cancer-specific AND non-cancer: cardiovascular, surgical, mortality, QoL). Confirm or narrow.
    - Study design — human studies (RCT, cohort, case-control, registry); include/exclude preclinical.
+
+   The rubric behind these questions (what "specific enough" means per component, and how to sharpen a generic population) lives in one place — [`agent/prompts/picos.py`](../../src/living_evidence/agent/prompts/picos.py) (`PICOS_CRITERIA`) — so the interview and the AI-assist below share it.
+
+   **AI-assist (optional, when a PICOS answer stays vague).** If the user's wording is a bare generic ("patients", "any drug", "outcomes"), get concrete suggestions + clarifying questions instead of guessing:
+   ```bash
+   LE intent-refine --store "$STORE" --config "$CFG" --from /tmp/le-draft.json   # or omit --from to refine the store's persisted protocol
+   ```
+   It prints `{vague_fields, clarifying_questions, suggestions, llm, note}` and is **read-only** — it never changes the protocol. Present the `clarifying_questions` and each `suggestions.<field>` (e.g. population → "adults with type 2 diabetes or obesity eligible for GLP-1 RA therapy"), let the user accept/adjust, then persist the chosen wording via `intent` in step 5. `vague_fields` is a deterministic offline pre-check; the richer `suggestions`/`clarifying_questions` need `openrouter_api_key` — with no key (or on outage) it **fails open**, returning just the vagueness flags plus a `note` (tell the user the LLM assist is off).
 3. **Inclusion / exclusion criteria** — turn the PICOS into a few numbered, checkable rules (e.g. inclusion: "human study of a GLP-1 RA reporting any outcome in a cancer-relevant population"; exclusion: "non-GLP-1 intervention", "non-human/preclinical only").
 4. **Author the `scope_string`.** YOU (the host) compose a rich, multi-criterion paragraph from the confirmed PICOS + criteria — this is what the relevance judge screens against. Make the population and outcome boundaries explicit (a one-line scope silently picks one boundary; spell out the Union when that is the intent).
 5. **Confirm, then persist.** Show the user the full protocol (PICOS + criteria + scope_string) and get an explicit OK (lit-search style — confirm before searching). Then:
@@ -59,12 +67,36 @@ Goal: turn a vague topic into a structured screening protocol the judge can appl
 
 ## Phase 1 — Find + Screen
 
-Run the pipeline (search → dedup → relevance judge → citation gate → store). The scope comes from the protocol automatically; pass `--retmax` to size the batch.
+Run the pipeline (search → dedup → relevance judge → citation gate → store). The relevance scope comes from the protocol automatically — but note it drives the **judge**, not the PubMed retrieval string (see the decomposition below); pass `--retmax` to size the batch.
 
 > **Design focus (default RWD).** FIND screens to real-world-data observational studies by default (`--focus rwd`): interventional trials (RCTs), meta-analyses, and systematic reviews are excluded before judging, and the ClinicalTrials.gov trial stream is not fetched. Tell the user this at the start of FIND. To widen, pass `--focus all` (or set `design_screen.focus: "all"` in config.json) — that re-admits RCTs/synthesis and fetches trials. An explicit `design_screen.excluded_tiers` list overrides the preset entirely.
 
+### Show the query — and decompose it — before searching
+
+Mirror the `tte-paper-search` protocol gate (show the query + a PICO block, let the user review before running). Pull the structured pieces from `LE status --store "$STORE" --format json` (`.query`, `.protocol.picos`, `.protocol.inclusion`/`.exclusion`) and present the search as **three parts**, then get an explicit OK (lit-search style — confirm before searching):
+
+1. **Query → PubMed (verbatim).** For `find`, the **positional `<query>` you pass IS the esearch term**, sent to PubMed as-is; the protocol scope does *not* alter what is retrieved. Show the exact string. Caveat: PubMed applies server-side Automatic Term Mapping, so the effective search is broader than the literal words. (On `refresh` the term instead comes from `state.query` — set at `init` — else the `scope_string`, plus a per-source date watermark.)
+
+2. **PICO parts — what the relevance judge screens on** (from `protocol.picos`). Annotate which query words map to each facet; mark the facets the free-text query leaves implicit:
+
+   | Facet | Protocol PICOS | Present in the query string? |
+   |---|---|---|
+   | Population | `picos.population` | e.g. implicit / a named cohort |
+   | Intervention | `picos.intervention` | e.g. "GLP-1 receptor agonist" |
+   | Comparator | `picos.comparator` | usually implicit |
+   | Outcome | `picos.outcome` | e.g. "cancer" |
+   | Study design | `picos.study_design` | via `--focus`, not the string |
+
+3. **Other parts — retrieval + screening knobs (not PICO).**
+   - **Design focus** — `--focus rwd` (default) vs `--focus all` (re-admits RCTs/synthesis, fetches CT.gov).
+   - **Batch size** — `--retmax`.
+   - **Date window** — none on the first `find`; `refresh` adds a per-source watermark (`mindate`).
+   - **Sources** — PubMed (+ ClinicalTrials.gov when focus = all).
+   - **Screening criteria** — the protocol `inclusion`/`exclusion` rules (applied by the judge, fail-open), distinct from the retrieval string above.
+
 ```bash
 LE find "<query>" --store "$STORE" --config "$CFG" --retmax 25 --focus rwd
+# "<query>" is the literal PubMed esearch term (part 1 above), NOT the PICOS scope.
 ```
 
 - This prints `{"accepted","queued","rejected","total","trials"}` and updates the ledger.
@@ -112,6 +144,7 @@ The user drives by intent; map keywords to CLI calls and ALWAYS open with the cu
 | User says | Run | Then tell the user |
 |---|---|---|
 | "review in session / let's review the claims here / interactive review / drive the review" | `LE review-queue --store "$STORE"` then walk the tiers (loop below) | present each item with its evidence; capture the verdict; `LE reviews record …` per claim/group; show the running rollup |
+| "only review the main outcomes / skip the subgroups" | `LE review-queue --store "$STORE" --outcomes main` | same loop, but subgroup/sensitivity sub-results are dropped from the tiers and the `flagged` count (roles derived at read time; `--outcomes` tokens as in Phase 4) |
 | "review / validate / check the claims / open the UI" | `LE review-ui --store "$STORE"` then **auto-open it**: `open "$STORE/review-<slug>.html"` | "Opened `review-<slug>.html` in your browser — mark each claim against the evidence panel, click **Export**, and hand me the downloaded `reviews-<slug>.json`." (Always auto-open; don't make the user open it.) |
 | (hands back the exported file, or "import my review") | `LE reviews import <file> --store "$STORE"` | report `imported` + `rollup` (approved/rejected/flagged/corrected/stale); call out any `stale` entries (a prior decision lost its anchor — extraction reworded it). |
 | "where are we / status" | `LE status --store "$STORE" --format text` | show the phase table incl. the `review:` rollup + the `next:` line. |
@@ -140,6 +173,7 @@ LE dashboard     --store "$STORE"                                # build the sel
 
 - **`normalize`** assigns canonical codes to the 4 PICO facets (+ confounders/data-source lists). `--bioportal` grounds codes in verified BioPortal ontology ids (crosswalk overlap) BEFORE the LLM fallback — deterministic, never invents ids; needs `bioportal_api_key` in config (without it, `--bioportal` degrades to LLM-only with a warning). Prints counts incl. `bioportal_grounded`/`crosswalk_backfilled`. Unmatched labels get LLM-proposed **provisional** vocab entries — promote them in the review UI. (One-time/bulk crosswalk backfill of the whole vocab: `LE crosswalk --config "$CFG"`.)
 - **`canonicalize`** groups coded claims into `CanonicalQuestion` nodes keyed on codes (label-based claim grain is unchanged). `--hierarchical` adds the broader/narrower roll-up view.
+  - **Outcome focus (`--outcomes`).** Pass `--outcomes main` (= `primary,secondary`) to synthesize only the study-designated primary/secondary outcomes and **drop subgroup and sensitivity sub-results**; the accepted tokens are `primary,secondary,subgroup,sensitivity`, `main`, or `all` (default = all). The role is *derived at read time* from stored extractor signals (`outcome.is_primary`; a claim whose outcome/population names a declared `rwe.subgroup_analyses`/`sensitivity_analyses` stratum) — no re-extraction. Because `mismatch` and `dashboard` read the questions `canonicalize` writes, the focus **propagates to them automatically**; re-running `canonicalize` without `--outcomes` restores the full set. Tell the user when a focus is active (the dashboard reflects the filtered set, not all claims).
 - **`mismatch`** writes `mismatch/map.json`: pairwise translational-distance across questions + connected-component clusters of same-question studies + per-cluster finding comparison with a numbers-derived agreement verdict (concordant/conflicting/mixed). This is the "crux" surface. `--threshold` tunes clustering (default 0.25).
 - **`fidelity`** decomposes each study's title+abstract headline and maps each assertion to its full-text claims, verdict per assertion (supported / overclaim / unsupported / caveat_omitted); study rollup = worst. Surfaces "read the abstract, miss the caveats."
 - **`dashboard`** emits a single self-contained `$STORE/dashboard.html` (inline CSS/JS, no network) — 4 tabs (Clusters / Questions / Distance matrix / Fidelity). **Auto-open it:** `open "$STORE/dashboard.html"`.

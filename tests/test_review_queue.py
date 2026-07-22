@@ -1,8 +1,11 @@
 import json
 from pathlib import Path
+from living_evidence.tools.claims.role import parse_roles
 from living_evidence.tools.review.queue import build_queue
 from living_evidence.tools.schema.mdio import write_node
-from living_evidence.tools.schema.models import Claim, Facet, Study, Verification, VenueType
+from living_evidence.tools.schema.models import (
+    Claim, Facet, RWEMethods, Study, Verification, VenueType,
+)
 
 
 def _store(tmp_path):
@@ -104,6 +107,33 @@ def test_singleton_study_lands_in_misc_last(tmp_path):
     groups = q["tiers"][1]["groups"]
     assert groups[-1]["group_key"] == "misc"
     assert [i["content_key"] for i in groups[-1]["items"]] == ["ck_lone"]
+
+
+def _role_claim(cid, sid, *, ck, is_primary=None, olabel="out", subgroup=None):
+    rwe = RWEMethods(subgroup_analyses=list(subgroup or [])) if subgroup else None
+    return Claim(claim_id=cid, study_id=sid, frame="PICO",
+                 intervention=Facet(label="GLP-1 RA"),
+                 outcome=Facet(label=olabel, is_primary=is_primary),
+                 population=Facet(label="pop"), content_key=ck,
+                 needs_review=True, review_reasons=["finding"], rwe=rwe)
+
+
+def test_roles_filter_drops_subgroup_from_queue(tmp_path):
+    store = _store(tmp_path)
+    write_node(_study("s_1", "Study One", "111"), store / "studies" / "s_1.json")
+    write_node(_role_claim("c_p", "s_1", ck="ck_p", is_primary=True),
+               store / "claims" / "c_p.json")
+    write_node(_role_claim("c_s", "s_1", ck="ck_s", is_primary=False),
+               store / "claims" / "c_s.json")
+    write_node(_role_claim("c_g", "s_1", ck="ck_g", is_primary=False,
+                           olabel="cancer in BMI 30-40 kg/m²", subgroup=["BMI 30-40 kg/m²"]),
+               store / "claims" / "c_g.json")
+    full = build_queue(store, "slugx")
+    assert full["counts"]["flagged"] == 3
+    focused = build_queue(store, "slugx", roles=parse_roles("main"))
+    assert focused["counts"]["flagged"] == 2
+    keys = [i["content_key"] for g in focused["tiers"][1]["groups"] for i in g["items"]]
+    assert set(keys) == {"ck_p", "ck_s"}
 
 
 def test_missing_study_file_failsoft(tmp_path):

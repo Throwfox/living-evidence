@@ -37,7 +37,7 @@ def test_run_normalize_surfaces_bioportal_counts(tmp_path):
     result = run_normalize(store, nz, vocab_root=vroot)
     assert result["bioportal_grounded"] == 1
     assert result["crosswalk_backfilled"] == 1            # ATC filled onto the entry
-    coded = json.loads((store / "claims" / "c_1.json").read_text())
+    coded = json.loads((store / "claims" / "c_1.json").read_text(encoding="utf-8"))
     assert coded["intervention"]["code"] == "sema"
 
 

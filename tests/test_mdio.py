@@ -47,7 +47,7 @@ def test_written_file_is_json(tmp_path):
                           label="x")
     path = tmp_path / "q_ab12.json"
     write_md(q, path)
-    data = json.loads(path.read_text())  # valid JSON
+    data = json.loads(path.read_text(encoding="utf-8"))  # valid JSON
     assert data["node_type"] == "canonical_question"
     assert data["question_id"] == "q_ab12"
 

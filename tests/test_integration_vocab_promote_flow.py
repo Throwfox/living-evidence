@@ -54,6 +54,6 @@ def test_merge_then_renormalize_recodes_and_no_orphan(tmp_path):
     build_canonical_questions(tmp_path)                       # clean rebuild
     c = read_node(tmp_path / "claims" / "c_1.json")
     assert c.outcome.code == "tgt"                            # label folded into tgt -> re-coded
-    qids = [json.loads(q.read_text())["key"]["outcome"]
+    qids = [json.loads(q.read_text(encoding="utf-8"))["key"]["outcome"]
             for q in (tmp_path / "canonical_question").glob("q_*.json")]
     assert "p-out" not in qids and "tgt" in qids              # no orphan; question re-keyed

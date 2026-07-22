@@ -16,7 +16,7 @@ def test_init_creates_state(tmp_path):
     assert res.returncode == 0
     out = json.loads(res.stdout)
     assert out["created"] is True
-    state = json.loads((store / "state.json").read_text())
+    state = json.loads((store / "state.json").read_text(encoding="utf-8"))
     assert state["query"] == "glp-1 cancer"
     assert state["phases"]["extract"]["status"] == "blocked"
 
@@ -53,7 +53,7 @@ def test_intent_sets_protocol_and_echoes_scope(tmp_path):
     out = json.loads(res.stdout)
     assert out["version"] == 1
     assert out["scope_string"] == "GLP-1 and cancer (union)"
-    state = json.loads((store / "state.json").read_text())
+    state = json.loads((store / "state.json").read_text(encoding="utf-8"))
     assert state["protocol"]["scope_string"] == "GLP-1 and cancer (union)"
 
 
@@ -64,7 +64,7 @@ def test_intent_second_time_bumps_version(tmp_path):
     res = _run("intent", "--store", str(store), "--from", str(_protocol_file(tmp_path, "v2")))
     out = json.loads(res.stdout)
     assert out["version"] == 2
-    state = json.loads((store / "state.json").read_text())
+    state = json.loads((store / "state.json").read_text(encoding="utf-8"))
     assert state["protocol"]["scope_string"] == "v2"
     assert len(state["protocol"]["history"]) == 1
 
@@ -122,7 +122,7 @@ def test_decide_appends_decision(tmp_path):
     assert res.returncode == 0
     out = json.loads(res.stdout)
     assert out["decisions"] == 1
-    state = json.loads((store / "state.json").read_text())
+    state = json.loads((store / "state.json").read_text(encoding="utf-8"))
     assert state["decisions"][0]["note"] == "relaxed population to union"
     assert state["decisions"][0]["actor"] == "user"
 
@@ -170,7 +170,7 @@ def test_find_updates_ledger_and_uses_protocol_scope(tmp_path, monkeypatch):
     assert "human GLP-1 RA studies related to cancer" in rendered
     assert "non-GLP-1 interventions" in rendered
 
-    state = json.loads((store / "state.json").read_text())
+    state = json.loads((store / "state.json").read_text(encoding="utf-8"))
     assert state["phases"]["find"]["status"] == "done"
     assert state["phases"]["find"]["last_run"] is not None
 
@@ -189,6 +189,6 @@ def test_extract_unblocks_and_records(tmp_path, monkeypatch):
     from living_evidence.tools.schema.cli import main
     rc = main(["extract", "--store", str(store), "--config", str(cfg)])
     assert rc == 0
-    state = json.loads((store / "state.json").read_text())
+    state = json.loads((store / "state.json").read_text(encoding="utf-8"))
     assert state["phases"]["extract"]["status"] == "done"
     assert state["phases"]["extract"]["counts"]["claims"] == 2
