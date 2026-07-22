@@ -260,3 +260,51 @@ def test_pico_apply_rejects_missing_suggestion(app_client):
     client.post("/stores", data={"slug": "demo"})
     r = client.post("/store/demo/protocol/pico/apply", data={"field": "population"})
     assert r.status_code == 400
+
+
+def test_refine_pico_at_confirm_regenerates_query_and_criteria(app_client, monkeypatch):
+    client, stores_root, config_path = app_client
+    client.post("/stores", data={"slug": "demo"})
+    config_path.write_text(json.dumps({"openrouter_api_key": "k"}), encoding="utf-8")
+
+    class FakeDrafter:
+        def __init__(self, api_key, model, post=None):
+            pass
+
+        def draft_query(self, research_question, picos):
+            return "REGENERATED QUERY"
+
+        def draft_criteria(self, research_question, picos):
+            return {"inclusion": ["regenerated rule"], "exclusion": ["regenerated exclusion"],
+                    "scope_string": "regenerated scope"}
+
+    import living_evidence.webapp.routes.protocol as protocol_mod
+    monkeypatch.setattr(protocol_mod, "OpenRouterProtocolDrafter", FakeDrafter)
+
+    r = client.post("/store/demo/protocol/pico/refine-done", data={
+        "research_question": ANSWERS["research_question"],
+        **{f: ANSWERS[f] for f in PICO_FIELDS},
+        "query_text": "old query", "inclusion": "old inclusion",
+        "exclusion": "old exclusion", "scope_string": "old scope",
+        "return_to": "confirm",
+    })
+    assert r.status_code == 200
+    assert "REGENERATED QUERY" in r.text
+    assert "regenerated rule" in r.text
+    assert "regenerated scope" in r.text
+    assert "old query" not in r.text
+
+
+def test_confirm_page_has_refine_pico_button(app_client):
+    client, stores_root, config_path = app_client
+    client.post("/stores", data={"slug": "demo"})
+    pico_answers = _pico_answers()
+    r = client.post("/store/demo/protocol", data=pico_answers)
+    accumulated = {k: v for k, v in pico_answers.items() if k != "step"}
+    accumulated["query_text"] = _extract_textarea(r.text, "query_text")
+    r = client.post("/store/demo/protocol", data={"step": "query", **accumulated})
+    accumulated["inclusion"] = _extract_textarea(r.text, "inclusion")
+    accumulated["exclusion"] = _extract_textarea(r.text, "exclusion")
+    accumulated["scope_string"] = "scope"
+    r = client.post("/store/demo/protocol", data={"step": "criteria", **accumulated})
+    assert "Refine PICO with AI" in r.text

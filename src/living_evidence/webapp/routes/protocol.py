@@ -206,6 +206,21 @@ async def protocol_pico_apply(request: Request, slug: str):
     return _render_step(request, slug, "pico", answers, narrow_result=narrow_result)
 
 
+@router.post("/store/{slug}/protocol/pico/refine-done")
+async def protocol_pico_refine_done(request: Request, slug: str):
+    _store_dir(request, slug)
+    form = await request.form()
+    answers = _drop_pico_scratch({k: v for k, v in form.items()})
+    research_question = answers.get("research_question", "")
+    picos = {f: answers.get(f) for f in PICO_FIELDS}
+    answers["query_text"] = _draft_query(request, research_question, picos)
+    criteria = _draft_criteria(request, research_question, picos)
+    answers["inclusion"] = "\n".join(criteria["inclusion"])
+    answers["exclusion"] = "\n".join(criteria["exclusion"])
+    answers["scope_string"] = criteria["scope_string"]
+    return _render_step(request, slug, "confirm", answers)
+
+
 @router.post("/store/{slug}/protocol/import")
 async def protocol_import(request: Request, slug: str):
     """Skip the guided walk: paste or upload a full protocol.json (the same
