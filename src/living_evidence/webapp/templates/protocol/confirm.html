@@ -15,18 +15,15 @@
     <tr><th>Exclusion</th><td><pre>{{ answers.get("exclusion") }}</pre></td></tr>
     <tr><th>Scope</th><td>{{ answers.get("scope_string") }}</td></tr>
   </table>
-  <form method="post" action="/store/{{ slug }}/protocol/narrow">
+  <form method="post" action="/store/{{ slug }}/protocol/confirm">
     <input type="hidden" name="return_to" value="confirm">
     {% for k, v in answers.items() %}
     <input type="hidden" name="{{ k }}" value="{{ v }}">
     {% endfor %}
-    <div class="actions"><button type="submit" class="secondary">Refine PICO with AI</button></div>
-  </form>
-  <form method="post" action="/store/{{ slug }}/protocol/confirm">
-    {% for k, v in answers.items() %}
-    <input type="hidden" name="{{ k }}" value="{{ v }}">
-    {% endfor %}
-    <div class="actions"><button type="submit">Confirm &amp; save protocol</button></div>
+    <div class="actions">
+      <button type="submit" class="secondary" formaction="/store/{{ slug }}/protocol/narrow">Refine PICO with AI</button>
+      <button type="submit" formaction="/store/{{ slug }}/protocol/confirm">Confirm &amp; save protocol</button>
+    </div>
   </form>
 </div>
 {% endblock %}

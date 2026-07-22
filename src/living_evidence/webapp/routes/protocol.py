@@ -208,6 +208,9 @@ async def protocol_pico_apply(request: Request, slug: str):
 
 @router.post("/store/{slug}/protocol/pico/refine-done")
 async def protocol_pico_refine_done(request: Request, slug: str):
+    # Unlike protocol_step's query/criteria drafting, this always regenerates --
+    # the user just changed PICO from the confirm page, so the previously-drafted
+    # query/criteria are stale and must be resynced, not preserved.
     _store_dir(request, slug)
     form = await request.form()
     answers = _drop_pico_scratch({k: v for k, v in form.items()})
