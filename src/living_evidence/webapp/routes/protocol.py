@@ -197,6 +197,8 @@ async def protocol_pico_apply(request: Request, slug: str):
     if field not in PICO_FIELDS:
         raise HTTPException(400, f"unknown PICO field {field!r}")
     suggestion = form.get(f"suggestion_{field}", "")
+    if not suggestion:
+        raise HTTPException(400, f"no suggestion submitted for field {field!r}")
     answers = {k: v for k, v in form.items() if k != "field"}
     answers[field] = suggestion
     answers[f"orig_{field}"] = suggestion

@@ -18,6 +18,11 @@ def _extract_textarea(html: str, name: str) -> str:
     return m.group(1) if m else ""
 
 
+def _extract_hidden(html: str, name: str) -> str:
+    m = re.search(rf'name="{name}" value="([^"]*)"', html)
+    return m.group(1) if m else ""
+
+
 def _pico_answers() -> dict:
     return {"step": "pico", "research_question": ANSWERS["research_question"],
             **{f: ANSWERS[f] for f in PICO_FIELDS}}
@@ -181,6 +186,12 @@ def test_pico_scratch_fields_do_not_leak_into_query_step(app_client):
 
 
 def test_narrow_with_ai_shows_suggestions_and_apply_updates_one_field(app_client, monkeypatch):
+    """Two pending suggestions (comparator + outcome) come back from /narrow.
+    Applying the comparator one must (a) actually wire through the real
+    suggestion_comparator hidden input the pico.html response rendered --
+    not a hand-written value -- and (b) leave the still-pending outcome
+    suggestion visible, proving _narrow_from_form reconstructs the whole
+    panel rather than the apply step silently dropping it."""
     client, stores_root, config_path = app_client
     client.post("/stores", data={"slug": "demo"})
     config_path.write_text(json.dumps({"openrouter_api_key": "k"}), encoding="utf-8")
@@ -190,32 +201,62 @@ def test_narrow_with_ai_shows_suggestions_and_apply_updates_one_field(app_client
             pass
 
         def refine_picos(self, picos, research_question):
-            return {"clarifying_questions": ["Which comparator?"],
-                    "suggestions": {"comparator": "non-use or usual care"}}
+            return {"clarifying_questions": ["Which comparator and outcome?"],
+                    "suggestions": {"comparator": "non-use or usual care",
+                                    "outcome": "incidence of pancreatic cancer"}}
 
     import living_evidence.webapp.routes.protocol as protocol_mod
     monkeypatch.setattr(protocol_mod, "OpenRouterIntentRefiner", FakeRefiner)
 
     base = {"return_to": "forward", "research_question": ANSWERS["research_question"],
             "population": ANSWERS["population"], "intervention": ANSWERS["intervention"],
-            "comparator": "any", "outcome": ANSWERS["outcome"], "study_design": ANSWERS["study_design"]}
+            "comparator": "any", "outcome": "any outcome", "study_design": ANSWERS["study_design"]}
 
     r = client.post("/store/demo/protocol/narrow", data=base)
     assert r.status_code == 200
-    assert "Which comparator?" in r.text
+    assert "Which comparator and outcome?" in r.text
     assert "non-use or usual care" in r.text
+    assert "incidence of pancreatic cancer" in r.text
     assert "Use this wording" in r.text
 
-    r = client.post("/store/demo/protocol/pico/apply", data={
-        **base, "field": "comparator", "suggestion_comparator": "non-use or usual care",
+    # Pull the real hidden-input value the /narrow response wired up, rather
+    # than hand-writing it -- this is what would catch a name-attribute typo
+    # in pico.html's suggestion_<field> input.
+    suggestion_comparator = _extract_hidden(r.text, "suggestion_comparator")
+    assert suggestion_comparator == "non-use or usual care"
+    suggestion_outcome = _extract_hidden(r.text, "suggestion_outcome")
+    assert suggestion_outcome == "incidence of pancreatic cancer"
+
+    r2 = client.post("/store/demo/protocol/pico/apply", data={
+        **base, "field": "comparator",
+        "suggestion_comparator": suggestion_comparator,
+        # The rest of the hidden fields the real "Use this wording" button's
+        # enclosing <form> would also carry along for this submission.
+        "suggestion_outcome": suggestion_outcome,
+        "narrow_question": "Which comparator and outcome?",
     })
-    assert r.status_code == 200
-    assert "AI suggested" in r.text
-    assert _extract_textarea(r.text, "comparator") == "non-use or usual care"
+    assert r2.status_code == 200
+    assert "AI suggested" in r2.text
+    assert _extract_textarea(r2.text, "comparator") == suggestion_comparator
+
+    # The outcome suggestion was never applied -- it must still be pending
+    # and rendered, i.e. the panel did not collapse after applying comparator.
+    assert "incidence of pancreatic cancer" in r2.text
+    assert _extract_hidden(r2.text, "suggestion_outcome") == suggestion_outcome
+    assert _extract_textarea(r2.text, "outcome") == "any outcome"
 
 
 def test_pico_apply_rejects_unknown_field(app_client):
     client, stores_root, config_path = app_client
     client.post("/stores", data={"slug": "demo"})
     r = client.post("/store/demo/protocol/pico/apply", data={"field": "not_a_field"})
+    assert r.status_code == 400
+
+
+def test_pico_apply_rejects_missing_suggestion(app_client):
+    """A valid `field` with no paired suggestion_<field> in the POST body must
+    400, not silently blank that PICO field with a 200 response."""
+    client, stores_root, config_path = app_client
+    client.post("/stores", data={"slug": "demo"})
+    r = client.post("/store/demo/protocol/pico/apply", data={"field": "population"})
     assert r.status_code == 400
