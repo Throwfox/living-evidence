@@ -162,3 +162,19 @@ def test_pico_step_skips_auto_prefill_when_picos_already_set(app_client, monkeyp
     })
     assert r.status_code == 200
     assert not calls  # refiner never called -- PICOS already filled in
+
+
+def test_pico_scratch_fields_do_not_leak_into_query_step(app_client):
+    """The pico page stashes an orig_<field> hidden field per AI-suggested
+    PICO field to render the "AI suggested" badge. When advancing from pico
+    to query, _drop_pico_scratch must strip those before they get carried
+    forward as hidden fields on the query page (and, eventually, into
+    Picos/Protocol on confirm)."""
+    client, stores_root, config_path = app_client
+    client.post("/stores", data={"slug": "demo"})
+
+    pico_answers = _pico_answers()
+    pico_answers["orig_population"] = "adults with condition Z"  # simulates an AI-badge page
+    r = client.post("/store/demo/protocol", data=pico_answers)
+    assert r.status_code == 200 and "Search query" in r.text
+    assert 'name="orig_population"' not in r.text

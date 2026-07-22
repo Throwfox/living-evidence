@@ -43,16 +43,14 @@ FIELD_META = {
                              'real-world evidence studies"'},
 }
 
-_PICO_SCRATCH_PREFIXES = ("orig_",)
-_PICO_SCRATCH_KEYS: tuple[str, ...] = ()
+_PICO_SCRATCH_PREFIX = "orig_"
 
 
 def _drop_pico_scratch(answers: dict) -> dict:
     """Strip the pico page's own bookkeeping fields before they leak into
     later wizard steps (query/criteria/confirm carry every unrecognized
     answer forward as a hidden field)."""
-    return {k: v for k, v in answers.items()
-            if not k.startswith(_PICO_SCRATCH_PREFIXES) and k not in _PICO_SCRATCH_KEYS}
+    return {k: v for k, v in answers.items() if not k.startswith(_PICO_SCRATCH_PREFIX)}
 
 
 def _store_dir(request: Request, slug: str) -> Path:
@@ -148,7 +146,7 @@ async def protocol_step(request: Request, slug: str):
     picos = {f: answers.get(f) for f in PICO_FIELDS}
     research_question = answers.get("research_question", "")
     if next_step == "pico" and research_question and not any(picos.values()):
-        narrow_result = _refine(request, {}, research_question)
+        narrow_result = _refine(request, picos, research_question)
         for field, suggestion in narrow_result.get("suggestions", {}).items():
             answers[field] = suggestion
             answers[f"orig_{field}"] = suggestion
