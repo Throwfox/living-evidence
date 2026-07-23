@@ -1,7 +1,8 @@
 """OpenRouter-backed PICOS refiner (agent/ layer).
 
-One bounded LLM call that turns a vague PICOS into clarifying questions + concrete
-wording suggestions, using the shared PICOS criteria in `agent/prompts/picos.py`
+One bounded LLM call that turns a vague PICOS into clarifying questions + up to
+3 candidate wordings (each with reasoning) per component, using the shared
+PICOS criteria in `agent/prompts/picos.py`
 (same rubric as the skill's Phase-0 interview — reused, not re-authored). Network
 access is via an injected `post` callable so the refiner is testable offline. Any
 failure (network, non-2xx, unparseable) raises `RefineUnreachable` so the caller
