@@ -77,5 +77,5 @@ class OpenRouterIntentRefiner:
             raise RefineUnreachable(f"refine response was not a JSON object: {out!r}")
         return {
             "clarifying_questions": out.get("clarifying_questions", []),
-            "suggestions": out.get("suggestions", {}),
+            "options": out.get("options", {}),
         }

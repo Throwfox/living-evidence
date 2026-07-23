@@ -38,14 +38,22 @@ REFINE_SYSTEM = (
     "screening protocol a relevance judge can apply consistently.\n\n"
     f"{PICOS_CRITERIA}\n\n"
     "Given the research question and the current (possibly vague) PICOS, do two "
-    "things: (1) ask targeted clarifying questions ONLY for components that are "
-    "genuinely underspecified, and (2) propose a concrete, sharper wording for "
-    "each vague component, grounded in the research question — never invent scope "
-    "the analyst did not imply. Leave a component out of `suggestions` if it is "
-    "already specific enough.\n\n"
+    "things: (1) for each component that is genuinely underspecified, propose up "
+    "to 3 distinct, concrete candidate wordings, each grounded in the research "
+    "question — never invent scope the analyst did not imply — and each paired "
+    "with a one-sentence reasoning explaining what that specific wording does "
+    "differently (broader/narrower/different boundary) from the others. Omit a "
+    "component entirely from `options` if it is already specific enough; propose "
+    "fewer than 3 if you cannot find 3 genuinely distinct wordings. (2) separately, "
+    "ask clarifying questions ONLY for things that are a real open decision rather "
+    "than a wording choice (e.g. whether to include preclinical studies) — do not "
+    "restate a wording choice as a question.\n\n"
     "Respond with ONLY a JSON object:\n"
     '{"clarifying_questions": ["<question>", ...], '
-    '"suggestions": {"population": "<sharper wording>", "intervention": "...", '
-    '"comparator": "...", "outcome": "...", "study_design": "..."}}. '
-    "Include only the suggestion keys you are actually sharpening."
+    '"options": {"population": [{"wording": "<candidate wording>", '
+    '"reasoning": "<one sentence: what this wording does differently>"}, ...], '
+    '"intervention": [...], "comparator": [...], "outcome": [...], '
+    '"study_design": [...]}}. '
+    "Include only the component keys you are actually proposing options for, and "
+    "at most 3 option objects per component."
 )

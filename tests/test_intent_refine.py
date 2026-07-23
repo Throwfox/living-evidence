@@ -115,19 +115,21 @@ def _fake_post(content: str):
 def test_backend_parses_json_content():
     from living_evidence.agent.openrouter_intent import OpenRouterIntentRefiner
     body = json.dumps({"clarifying_questions": ["Q1"],
-                       "suggestions": {"outcome": "colorectal cancer incidence"}})
+                       "options": {"outcome": [{"wording": "colorectal cancer incidence",
+                                                "reasoning": "specific endpoint"}]}})
     r = OpenRouterIntentRefiner("k", "m", post=_fake_post(body))
     out = r.refine_picos({"population": "patients"}, "rq")
     assert out["clarifying_questions"] == ["Q1"]
-    assert out["suggestions"]["outcome"] == "colorectal cancer incidence"
+    assert out["options"]["outcome"] == [{"wording": "colorectal cancer incidence",
+                                          "reasoning": "specific endpoint"}]
 
 
 def test_backend_strips_code_fences():
     from living_evidence.agent.openrouter_intent import OpenRouterIntentRefiner
-    fenced = "```json\n" + json.dumps({"clarifying_questions": [], "suggestions": {}}) + "\n```"
+    fenced = "```json\n" + json.dumps({"clarifying_questions": [], "options": {}}) + "\n```"
     r = OpenRouterIntentRefiner("k", "m", post=_fake_post(fenced))
     out = r.refine_picos({}, "rq")
-    assert out == {"clarifying_questions": [], "suggestions": {}}
+    assert out == {"clarifying_questions": [], "options": {}}
 
 
 def test_backend_network_error_raises_unreachable():
