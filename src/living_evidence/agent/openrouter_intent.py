@@ -45,13 +45,22 @@ class OpenRouterIntentRefiner:
         self._model = model
         self._post = post
 
-    def refine_picos(self, picos: dict[str, Any],
-                     research_question: str) -> dict[str, Any]:
-        user = (
-            f"Research question: {research_question or '(none given)'}\n\n"
-            f"Current PICOS (JSON):\n{json.dumps(picos or {}, ensure_ascii=False)}\n\n"
-            "Sharpen the underspecified components."
-        )
+    def refine_picos(self, picos: dict[str, Any], research_question: str,
+                     field: str | None = None) -> dict[str, Any]:
+        if field:
+            user = (
+                f"Research question: {research_question or '(none given)'}\n\n"
+                f"Current PICOS (JSON):\n{json.dumps(picos or {}, ensure_ascii=False)}\n\n"
+                f"Focus ONLY on the '{field}' component -- propose options for it alone. "
+                "Do not include any other component in `options`, and only include a "
+                f"clarifying question if it is specifically about '{field}'."
+            )
+        else:
+            user = (
+                f"Research question: {research_question or '(none given)'}\n\n"
+                f"Current PICOS (JSON):\n{json.dumps(picos or {}, ensure_ascii=False)}\n\n"
+                "Sharpen the underspecified components."
+            )
         payload = json.dumps({
             "model": self._model,
             "messages": [

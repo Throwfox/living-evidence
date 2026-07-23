@@ -48,8 +48,10 @@ def test_no_agent_returns_deterministic_only():
 class _FakeAgent:
     def __init__(self, out=None, exc=None):
         self._out, self._exc = out, exc
+        self.received_field = "NOT_CALLED"
 
-    def refine_picos(self, picos, rq):
+    def refine_picos(self, picos, rq, field=None):
+        self.received_field = field
         if self._exc:
             raise self._exc
         return self._out
@@ -105,6 +107,31 @@ def test_agent_unreachable_falls_back_to_deterministic():
     assert "population" in r["vague_fields"]
 
 
+def test_field_scoped_call_forwards_field_and_filters_result():
+    agent = _FakeAgent(out={
+        "clarifying_questions": ["Ignored, not about population"],
+        "options": {
+            "population": [{"wording": "adults with T2D", "reasoning": "core condition"}],
+            "intervention": [{"wording": "should be dropped", "reasoning": "not asked about"}],
+        }})
+    r = refine_picos({"population": "patients"}, "rq", agent=agent, field="population")
+    assert agent.received_field == "population"
+    assert list(r["options"].keys()) == ["population"]
+    assert "intervention" not in r["options"]
+
+
+def test_field_scoped_call_with_no_matching_field_in_response_is_empty():
+    agent = _FakeAgent(out={"clarifying_questions": [], "options": {"intervention": [{"wording": "x"}]}})
+    r = refine_picos({}, "rq", agent=agent, field="population")
+    assert r["options"] == {}
+
+
+def test_unscoped_call_passes_field_none():
+    agent = _FakeAgent(out={"clarifying_questions": [], "options": {}})
+    refine_picos({}, "rq", agent=agent)
+    assert agent.received_field is None
+
+
 # --- OpenRouter backend (fake post) -----------------------------------------
 
 def _fake_post(content: str):
@@ -148,6 +175,38 @@ def test_backend_unparseable_raises_unreachable():
     r = OpenRouterIntentRefiner("k", "m", post=_fake_post("not json"))
     with pytest.raises(RefineUnreachable):
         r.refine_picos({}, "rq")
+
+
+def test_backend_field_scoped_message_includes_focus_instruction():
+    from living_evidence.agent.openrouter_intent import OpenRouterIntentRefiner
+    captured = {}
+
+    def capture_post(url, headers, body):
+        captured["body"] = json.loads(body)
+        payload = {"choices": [{"message": {"content": json.dumps(
+            {"clarifying_questions": [], "options": {}})}}]}
+        return json.dumps(payload).encode()
+
+    r = OpenRouterIntentRefiner("k", "m", post=capture_post)
+    r.refine_picos({"population": "patients"}, "rq", field="population")
+    user_message = captured["body"]["messages"][1]["content"]
+    assert "Focus ONLY on the 'population' component" in user_message
+
+
+def test_backend_unscoped_message_has_no_focus_instruction():
+    from living_evidence.agent.openrouter_intent import OpenRouterIntentRefiner
+    captured = {}
+
+    def capture_post(url, headers, body):
+        captured["body"] = json.loads(body)
+        payload = {"choices": [{"message": {"content": json.dumps(
+            {"clarifying_questions": [], "options": {}})}}]}
+        return json.dumps(payload).encode()
+
+    r = OpenRouterIntentRefiner("k", "m", post=capture_post)
+    r.refine_picos({}, "rq")
+    user_message = captured["body"]["messages"][1]["content"]
+    assert "Focus ONLY" not in user_message
 
 
 # --- CLI wiring (offline: no openrouter key -> deterministic fail-open) ------

@@ -73,8 +73,12 @@ def detect_vague_fields(picos: dict[str, Any]) -> dict[str, str]:
 
 
 def refine_picos(picos: dict[str, Any], research_question: str,
-                 agent: Any | None = None) -> dict[str, Any]:
+                 agent: Any | None = None, field: str | None = None) -> dict[str, Any]:
     """Advisory refine of a draft PICOS. Never writes; never raises for the caller.
+
+    When `field` is given, scopes the call to that one PICOS component -- the
+    agent is asked to focus on it, and the result's `options` is additionally
+    filtered to that field alone (defensive: don't trust the agent to comply).
 
     Returns:
       {
@@ -96,14 +100,17 @@ def refine_picos(picos: dict[str, Any], research_question: str,
                           "showing deterministic vagueness flags only")
         return result
     try:
-        out = agent.refine_picos(picos or {}, research_question or "")
+        out = agent.refine_picos(picos or {}, research_question or "", field=field)
     except RefineUnreachable as exc:
         result["note"] = f"LLM refiner unreachable ({exc}); deterministic flags only"
         return result
     cq = out.get("clarifying_questions") if isinstance(out, dict) else None
     opts = out.get("options") if isinstance(out, dict) else None
     result["clarifying_questions"] = [str(q) for q in cq] if isinstance(cq, list) else []
-    result["options"] = _sanitize_options(opts)
+    options = _sanitize_options(opts)
+    if field is not None:
+        options = {field: options[field]} if field in options else {}
+    result["options"] = options
     result["llm"] = True
     return result
 

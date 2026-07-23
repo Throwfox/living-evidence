@@ -129,7 +129,7 @@ def test_pico_step_shows_options_on_first_arrival_without_prefilling(app_client,
         def __init__(self, api_key, model, post=None):
             pass
 
-        def refine_picos(self, picos, research_question):
+        def refine_picos(self, picos, research_question, field=None):
             return {"clarifying_questions": ["Which agent class?"],
                     "options": {"population": [
                         {"wording": "adults with type 2 diabetes", "reasoning": "adds the core condition"},
@@ -163,7 +163,7 @@ def test_pico_step_skips_auto_prefill_when_picos_already_set(app_client, monkeyp
         def __init__(self, api_key, model, post=None):
             pass
 
-        def refine_picos(self, picos, research_question):
+        def refine_picos(self, picos, research_question, field=None):
             calls.append((picos, research_question))
             return {"clarifying_questions": [], "options": {}}
 
@@ -209,7 +209,7 @@ def test_narrow_with_ai_shows_multiple_options_and_apply_picks_one(app_client, m
         def __init__(self, api_key, model, post=None):
             pass
 
-        def refine_picos(self, picos, research_question):
+        def refine_picos(self, picos, research_question, field=None):
             return {"clarifying_questions": ["Which comparator and outcome?"],
                     "options": {
                         "comparator": [
@@ -340,7 +340,7 @@ def test_pico_step_fails_open_when_refiner_unreachable(app_client, monkeypatch):
         def __init__(self, api_key, model, post=None):
             pass
 
-        def refine_picos(self, picos, research_question):
+        def refine_picos(self, picos, research_question, field=None):
             raise RefineUnreachable("network error: boom")
 
     import living_evidence.webapp.routes.protocol as protocol_mod
