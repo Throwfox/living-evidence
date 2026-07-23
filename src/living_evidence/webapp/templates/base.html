@@ -29,9 +29,10 @@ padding:14px 16px;margin:0 0 14px}
 .b-done{background:var(--green)}.b-pending{background:var(--grey)}
 .b-blocked{background:var(--amber);color:#1a1300}.b-running{background:var(--blue)}
 .muted{color:var(--mut)}.small{font-size:12px}
-table{border-collapse:collapse;width:100%;font-size:13px}
-th,td{text-align:left;padding:6px 9px;border-bottom:1px solid var(--line);vertical-align:top}
-th{color:var(--mut);font-weight:600}
+table{border-collapse:collapse;width:100%;table-layout:fixed;font-size:13px}
+th,td{text-align:left;padding:6px 9px;border-bottom:1px solid var(--line);vertical-align:top;
+word-wrap:break-word;overflow-wrap:break-word}
+th{color:var(--mut);font-weight:600;width:140px}
 label{display:block;margin:10px 0 4px;font-size:13px;color:var(--mut)}
 input,select,textarea{background:#0c0e12;color:var(--ink);border:1px solid var(--line);
 border-radius:6px;padding:8px 10px;font-size:13px;width:100%;font-family:inherit}
@@ -42,7 +43,7 @@ button.secondary,.btn.secondary{background:var(--card);border:1px solid var(--li
 button:hover,.btn:hover{opacity:.9}
 .actions{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
 pre{background:#0c0e12;border:1px solid var(--line);border-radius:8px;padding:10px;
-overflow:auto;font-size:12px}
+overflow:auto;font-size:12px;white-space:pre-wrap;word-wrap:break-word;overflow-wrap:break-word}
 .notice{color:var(--mut);padding:20px;text-align:center;border:1px dashed var(--line);border-radius:10px}
 ul.plain{list-style:none;padding:0;margin:0}
 ul.plain li{padding:4px 0}
