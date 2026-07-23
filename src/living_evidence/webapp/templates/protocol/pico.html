@@ -38,7 +38,13 @@
     {% endfor %}
     {% endif %}
     {% for f in pico_fields %}
-    <div class="row" style="flex-direction:column;align-items:stretch;padding:12px 0">
+    {# Capture the outer field index into a plain variable before the nested
+       options loop below starts -- Jinja's `loop` always refers to the
+       innermost active `for`, so `loop.index0` inside that inner loop would
+       otherwise silently shadow this one. #}
+    {% set field_idx = loop.index0 %}
+    {% set next_anchor = 'section-' + pico_fields[field_idx + 1] if field_idx + 1 < pico_fields|length else 'pico-actions' %}
+    <div class="row" id="section-{{ f }}" style="flex-direction:column;align-items:stretch;padding:12px 0">
       <h3>{{ loop.index }}. {{ field_meta[f].label }}</h3>
       <p class="muted small">{{ field_meta[f].hint }}</p>
       {% if answers.get(f) and answers.get(f) == answers.get('orig_' + f) %}
@@ -52,15 +58,18 @@
         <input type="hidden" name="option_{{ f }}_{{ loop.index0 }}_wording" value="{{ opt.wording }}">
         <input type="hidden" name="option_{{ f }}_{{ loop.index0 }}_reasoning" value="{{ opt.reasoning }}">
         <button type="submit" name="apply" value="{{ f }}:{{ loop.index0 }}" class="secondary"
-                formaction="/store/{{ slug }}/protocol/pico/apply">Use this wording</button>
+                formaction="/store/{{ slug }}/protocol/pico/apply#{{ next_anchor }}">Use this wording</button>
       </div>
       {% endfor %}
       {% endif %}
       <textarea name="{{ f }}">{{ answers.get(f, "") }}</textarea>
+      <div class="actions">
+        <button type="submit" name="narrow_field" value="{{ f }}" class="secondary"
+                formaction="/store/{{ slug }}/protocol/narrow#section-{{ f }}">Narrow this with AI</button>
+      </div>
     </div>
     {% endfor %}
-    <div class="actions">
-      <button type="submit" class="secondary" formaction="/store/{{ slug }}/protocol/narrow">Narrow with AI</button>
+    <div class="actions" id="pico-actions">
       {% if answers.get('return_to') == 'confirm' %}
       <button type="submit" formaction="/store/{{ slug }}/protocol/pico/refine-done">Save &amp; update query/criteria</button>
       {% else %}

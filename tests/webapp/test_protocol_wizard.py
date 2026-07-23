@@ -511,3 +511,44 @@ def test_confirm_page_has_refine_pico_button(app_client):
     accumulated["scope_string"] = "scope"
     r = client.post("/store/demo/protocol", data={"step": "criteria", **accumulated})
     assert "Refine PICO with AI" in r.text
+
+
+def test_pico_page_has_per_field_narrow_buttons_and_section_anchors(app_client):
+    client, stores_root, config_path = app_client
+    client.post("/stores", data={"slug": "demo"})
+    r = client.post("/store/demo/protocol",
+                    data={"step": "research_question", "research_question": ANSWERS["research_question"]})
+    assert r.status_code == 200
+    for f in PICO_FIELDS:
+        assert f'id="section-{f}"' in r.text
+        assert f'name="narrow_field" value="{f}"' in r.text
+        assert f'formaction="/store/demo/protocol/narrow#section-{f}"' in r.text
+    assert 'id="pico-actions"' in r.text
+    assert ">Narrow with AI<" not in r.text  # the old whole-page button is gone
+    assert "Narrow this with AI" in r.text
+
+
+def test_apply_button_anchors_to_next_field_section(app_client, monkeypatch):
+    client, stores_root, config_path = app_client
+    client.post("/stores", data={"slug": "demo"})
+    config_path.write_text(json.dumps({"openrouter_api_key": "k"}), encoding="utf-8")
+
+    class FakeRefiner:
+        def __init__(self, api_key, model, post=None):
+            pass
+
+        def refine_picos(self, picos, research_question, field=None):
+            return {"clarifying_questions": [],
+                    "options": {"population": [{"wording": "adults with T2D", "reasoning": "r"}],
+                                "study_design": [{"wording": "RCT only", "reasoning": "r"}]}}
+
+    import living_evidence.webapp.routes.protocol as protocol_mod
+    monkeypatch.setattr(protocol_mod, "OpenRouterIntentRefiner", FakeRefiner)
+
+    r = client.post("/store/demo/protocol",
+                    data={"step": "research_question", "research_question": ANSWERS["research_question"]})
+    assert r.status_code == 200
+    # population's apply button points at the NEXT field (intervention).
+    assert 'formaction="/store/demo/protocol/pico/apply#section-intervention"' in r.text
+    # study_design is the LAST field -- its apply button points at the actions row.
+    assert 'formaction="/store/demo/protocol/pico/apply#pico-actions"' in r.text
