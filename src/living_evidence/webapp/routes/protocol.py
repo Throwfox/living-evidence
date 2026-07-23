@@ -218,7 +218,7 @@ async def protocol_narrow(request: Request, slug: str):
             if q not in merged_questions:
                 merged_questions.append(q)
         narrow_result = {"clarifying_questions": merged_questions, "options": merged_options,
-                         "note": fresh.get("note") or existing.get("note")}
+                         "note": fresh.get("note")}
     return _render_step(request, slug, "pico", answers, narrow_result=narrow_result)
 
 

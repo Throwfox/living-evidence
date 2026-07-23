@@ -420,6 +420,84 @@ def test_narrow_unscoped_still_replaces_whole_panel(app_client, monkeypatch):
     assert "stale, should be gone" not in r.text
 
 
+def test_narrow_scoped_removes_stale_options_when_fresh_result_is_empty(app_client, monkeypatch):
+    """A field with a pending option from an earlier narrow, re-narrowed with
+    a fresh call that returns nothing for it this time, must have that stale
+    option removed from the merged panel -- not left behind."""
+    client, stores_root, config_path = app_client
+    client.post("/stores", data={"slug": "demo"})
+    config_path.write_text(json.dumps({"openrouter_api_key": "k"}), encoding="utf-8")
+
+    class FakeRefiner:
+        def __init__(self, api_key, model, post=None):
+            pass
+
+        def refine_picos(self, picos, research_question, field=None):
+            return {"clarifying_questions": [], "options": {}}  # nothing for any field this time
+
+    import living_evidence.webapp.routes.protocol as protocol_mod
+    monkeypatch.setattr(protocol_mod, "OpenRouterIntentRefiner", FakeRefiner)
+
+    r = client.post("/store/demo/protocol/narrow", data={
+        "narrow_field": "population",
+        "research_question": ANSWERS["research_question"],
+        **{f: ANSWERS[f] for f in PICO_FIELDS},
+        "option_population_0_wording": "stale population option",
+        "option_population_0_reasoning": "should be dropped",
+    })
+    assert r.status_code == 200
+    assert "stale population option" not in r.text
+
+
+def test_narrow_scoped_note_does_not_stick_after_a_later_success(app_client, monkeypatch):
+    """A prior failed scoped narrow's note must not persist into a later
+    successful scoped narrow's rendered response."""
+    client, stores_root, config_path = app_client
+    client.post("/stores", data={"slug": "demo"})
+    config_path.write_text(json.dumps({"openrouter_api_key": "k"}), encoding="utf-8")
+
+    from living_evidence.tools.intent.refine import RefineUnreachable
+
+    class FailingRefiner:
+        def __init__(self, api_key, model, post=None):
+            pass
+
+        def refine_picos(self, picos, research_question, field=None):
+            raise RefineUnreachable("network error: boom")
+
+    import living_evidence.webapp.routes.protocol as protocol_mod
+    monkeypatch.setattr(protocol_mod, "OpenRouterIntentRefiner", FailingRefiner)
+
+    r1 = client.post("/store/demo/protocol/narrow", data={
+        "narrow_field": "population",
+        "research_question": ANSWERS["research_question"],
+        **{f: ANSWERS[f] for f in PICO_FIELDS},
+    })
+    assert "unreachable" in r1.text
+    narrow_note = _extract_hidden(r1.text, "narrow_note")
+    assert "unreachable" in narrow_note
+
+    class WorkingRefiner:
+        def __init__(self, api_key, model, post=None):
+            pass
+
+        def refine_picos(self, picos, research_question, field=None):
+            return {"clarifying_questions": [],
+                    "options": {"intervention": [{"wording": "semaglutide", "reasoning": "named agent"}]}}
+
+    monkeypatch.setattr(protocol_mod, "OpenRouterIntentRefiner", WorkingRefiner)
+
+    r2 = client.post("/store/demo/protocol/narrow", data={
+        "narrow_field": "intervention",
+        "research_question": ANSWERS["research_question"],
+        **{f: ANSWERS[f] for f in PICO_FIELDS},
+        "narrow_note": narrow_note,  # carried forward as a real browser would
+    })
+    assert r2.status_code == 200
+    assert "semaglutide" in r2.text
+    assert "unreachable" not in r2.text  # the stale note from r1 must not survive
+
+
 def test_confirm_page_has_refine_pico_button(app_client):
     client, stores_root, config_path = app_client
     client.post("/stores", data={"slug": "demo"})
