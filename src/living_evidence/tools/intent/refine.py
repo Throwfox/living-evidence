@@ -78,17 +78,17 @@ def refine_picos(picos: dict[str, Any], research_question: str,
 
     Returns:
       {
-        "vague_fields": {field: reason},        # deterministic pre-check
-        "clarifying_questions": [str, ...],     # from the agent (else [])
-        "suggestions": {field: sharper_wording},# from the agent (else {})
-        "llm": bool,                            # whether the LLM call ran
-        "note": str,                            # present when the LLM did not run
+        "vague_fields": {field: reason},         # deterministic pre-check
+        "clarifying_questions": [str, ...],      # open (non-wording) questions from the agent (else [])
+        "options": {field: [{"wording": str, "reasoning": str}, ...]},  # up to 3/field (else {})
+        "llm": bool,                             # whether the LLM call ran
+        "note": str,                             # present when the LLM did not run
       }
     """
     result: dict[str, Any] = {
         "vague_fields": detect_vague_fields(picos),
         "clarifying_questions": [],
-        "suggestions": {},
+        "options": {},
         "llm": False,
     }
     if agent is None:
@@ -101,9 +101,34 @@ def refine_picos(picos: dict[str, Any], research_question: str,
         result["note"] = f"LLM refiner unreachable ({exc}); deterministic flags only"
         return result
     cq = out.get("clarifying_questions") if isinstance(out, dict) else None
-    sg = out.get("suggestions") if isinstance(out, dict) else None
+    opts = out.get("options") if isinstance(out, dict) else None
     result["clarifying_questions"] = [str(q) for q in cq] if isinstance(cq, list) else []
-    result["suggestions"] = ({k: str(v) for k, v in sg.items() if k in PICOS_FIELDS}
-                             if isinstance(sg, dict) else {})
+    result["options"] = _sanitize_options(opts)
     result["llm"] = True
     return result
+
+
+def _sanitize_options(opts: Any) -> dict[str, list[dict[str, str]]]:
+    """Keep only well-shaped {field: [{"wording": str, "reasoning": str}, ...]}
+    entries from untrusted agent JSON, capped at 3 per field. Malformed items
+    (not a dict, or missing/empty `wording`) are dropped rather than raising --
+    this function fails open like the rest of refine_picos."""
+    if not isinstance(opts, dict):
+        return {}
+    out: dict[str, list[dict[str, str]]] = {}
+    for field, items in opts.items():
+        if field not in PICOS_FIELDS or not isinstance(items, list):
+            continue
+        cleaned: list[dict[str, str]] = []
+        for item in items:
+            if not isinstance(item, dict):
+                continue
+            wording = item.get("wording")
+            if not (isinstance(wording, str) and wording.strip()):
+                continue
+            cleaned.append({"wording": wording, "reasoning": str(item.get("reasoning") or "")})
+            if len(cleaned) == 3:
+                break
+        if cleaned:
+            out[field] = cleaned
+    return out

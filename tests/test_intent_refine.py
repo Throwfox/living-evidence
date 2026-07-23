@@ -41,7 +41,7 @@ def test_comparator_any_none_not_flagged_generic():
 def test_no_agent_returns_deterministic_only():
     r = refine_picos({"population": "patients"}, "does GLP-1 cause cancer?")
     assert r["llm"] is False
-    assert r["clarifying_questions"] == [] and r["suggestions"] == {}
+    assert r["clarifying_questions"] == [] and r["options"] == {}
     assert "population" in r["vague_fields"] and "note" in r
 
 
@@ -55,15 +55,47 @@ class _FakeAgent:
         return self._out
 
 
-def test_agent_success_merges_questions_and_suggestions():
+def test_agent_success_keeps_wellshaped_options_capped_at_three():
     agent = _FakeAgent(out={
         "clarifying_questions": ["Which cancer types?"],
-        "suggestions": {"population": "adults with type 2 diabetes or obesity",
-                        "bogus_key": "ignored"}})
+        "options": {
+            "population": [
+                {"wording": "adults with type 2 diabetes or obesity", "reasoning": "broadens to at-risk population"},
+                {"wording": "adults with type 2 diabetes and pre-existing hypertension", "reasoning": "narrows to hypertensive subgroup"},
+                {"wording": "adults aged 40-70 with type 2 diabetes", "reasoning": "adds an age boundary"},
+                {"wording": "a fourth option that should be dropped", "reasoning": "over the cap"},
+            ],
+            "bogus_key": [{"wording": "ignored", "reasoning": "ignored"}],
+        }})
     r = refine_picos({"population": "patients"}, "GLP-1 and cancer", agent=agent)
     assert r["llm"] is True
     assert r["clarifying_questions"] == ["Which cancer types?"]
-    assert r["suggestions"] == {"population": "adults with type 2 diabetes or obesity"}
+    assert list(r["options"].keys()) == ["population"]
+    assert len(r["options"]["population"]) == 3
+    assert r["options"]["population"][0] == {
+        "wording": "adults with type 2 diabetes or obesity",
+        "reasoning": "broadens to at-risk population"}
+
+
+def test_agent_options_with_malformed_entries_are_dropped():
+    agent = _FakeAgent(out={
+        "clarifying_questions": [],
+        "options": {
+            "population": "not a list",                       # whole field dropped
+            "intervention": [{"wording": ""}, "not a dict",     # both entries dropped
+                             {"wording": "GLP-1 RA use"}],       # kept, reasoning defaults to ""
+            "outcome": [],                                      # empty list -> field absent from result
+        }})
+    r = refine_picos({}, "rq", agent=agent)
+    assert "population" not in r["options"]
+    assert "outcome" not in r["options"]
+    assert r["options"]["intervention"] == [{"wording": "GLP-1 RA use", "reasoning": ""}]
+
+
+def test_agent_options_not_a_dict_is_empty():
+    agent = _FakeAgent(out={"clarifying_questions": [], "options": ["not", "a", "dict"]})
+    r = refine_picos({}, "rq", agent=agent)
+    assert r["options"] == {}
 
 
 def test_agent_unreachable_falls_back_to_deterministic():

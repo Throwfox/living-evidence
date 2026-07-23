@@ -29,8 +29,8 @@ class IntelligenceAgent(Protocol):
 
     def refine_picos(self, picos: dict[str, Any],
                      research_question: str) -> dict[str, Any]:
-        """Return {clarifying_questions: [...], suggestions: {facet: str}} to
-        sharpen a vague PICOS. Raise RefineUnreachable on failure (fail-open)."""
+        """Return {clarifying_questions: [...], options: {facet: [{wording, reasoning}, ...]}}
+        to sharpen a vague PICOS. Raise RefineUnreachable on failure (fail-open)."""
         ...
 
 
