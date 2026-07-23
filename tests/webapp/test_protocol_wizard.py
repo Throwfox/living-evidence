@@ -116,7 +116,11 @@ def test_wizard_prefills_from_existing_protocol_on_edit(app_client):
     assert ANSWERS["research_question"] in r.text
 
 
-def test_pico_step_auto_prefills_from_llm_when_key_configured(app_client, monkeypatch):
+def test_pico_step_shows_options_on_first_arrival_without_prefilling(app_client, monkeypatch):
+    """First arrival at pico (empty PICOS + a research question) now behaves
+    exactly like an explicit Narrow with AI: the LLM runs and options render,
+    but no field is silently pre-filled -- the user must click "Use this
+    wording" themselves."""
     client, stores_root, config_path = app_client
     client.post("/stores", data={"slug": "demo"})
     config_path.write_text(json.dumps({"openrouter_api_key": "k"}), encoding="utf-8")
@@ -127,8 +131,10 @@ def test_pico_step_auto_prefills_from_llm_when_key_configured(app_client, monkey
 
         def refine_picos(self, picos, research_question):
             return {"clarifying_questions": ["Which agent class?"],
-                    "suggestions": {"population": "adults with type 2 diabetes",
-                                    "intervention": "GLP-1 receptor agonist use"}}
+                    "options": {"population": [
+                        {"wording": "adults with type 2 diabetes", "reasoning": "adds the core condition"},
+                        {"wording": "adults with type 2 diabetes or obesity", "reasoning": "broadens to at-risk population"},
+                    ]}}
 
     import living_evidence.webapp.routes.protocol as protocol_mod
     monkeypatch.setattr(protocol_mod, "OpenRouterIntentRefiner", FakeRefiner)
@@ -137,10 +143,13 @@ def test_pico_step_auto_prefills_from_llm_when_key_configured(app_client, monkey
                     data={"step": "research_question", "research_question": ANSWERS["research_question"]})
     assert r.status_code == 200
     assert "adults with type 2 diabetes" in r.text
-    assert "GLP-1 receptor agonist use" in r.text
-    assert "AI suggested" in r.text
-    assert "AI-drafted" in r.text
+    assert "adults with type 2 diabetes or obesity" in r.text
+    assert "adds the core condition" in r.text
+    assert "broadens to at-risk population" in r.text
     assert "Which agent class?" in r.text
+    assert "Open questions:" in r.text
+    assert "AI suggested" not in r.text  # nothing was auto-applied
+    assert _extract_textarea(r.text, "population") == ""  # field is still empty
 
 
 def test_pico_step_skips_auto_prefill_when_picos_already_set(app_client, monkeypatch):
@@ -156,7 +165,7 @@ def test_pico_step_skips_auto_prefill_when_picos_already_set(app_client, monkeyp
 
         def refine_picos(self, picos, research_question):
             calls.append((picos, research_question))
-            return {"clarifying_questions": [], "suggestions": {}}
+            return {"clarifying_questions": [], "options": {}}
 
     import living_evidence.webapp.routes.protocol as protocol_mod
     monkeypatch.setattr(protocol_mod, "OpenRouterIntentRefiner", FakeRefiner)
@@ -185,13 +194,13 @@ def test_pico_scratch_fields_do_not_leak_into_query_step(app_client):
     assert 'name="orig_population"' not in r.text
 
 
-def test_narrow_with_ai_shows_suggestions_and_apply_updates_one_field(app_client, monkeypatch):
-    """Two pending suggestions (comparator + outcome) come back from /narrow.
-    Applying the comparator one must (a) actually wire through the real
-    suggestion_comparator hidden input the pico.html response rendered --
-    not a hand-written value -- and (b) leave the still-pending outcome
-    suggestion visible, proving _narrow_from_form reconstructs the whole
-    panel rather than the apply step silently dropping it."""
+def test_narrow_with_ai_shows_multiple_options_and_apply_picks_one(app_client, monkeypatch):
+    """Two fields (comparator, outcome) each get 2 candidate options back from
+    /narrow. Applying comparator's SECOND option must (a) pull the real
+    option_comparator_1_wording hidden input the pico.html response rendered
+    -- not a hand-written value -- (b) apply exactly that option, not option 0,
+    and (c) leave outcome's options (and comparator's OTHER option) intact,
+    proving _narrow_from_form reconstructs the whole panel."""
     client, stores_root, config_path = app_client
     client.post("/stores", data={"slug": "demo"})
     config_path.write_text(json.dumps({"openrouter_api_key": "k"}), encoding="utf-8")
@@ -202,8 +211,15 @@ def test_narrow_with_ai_shows_suggestions_and_apply_updates_one_field(app_client
 
         def refine_picos(self, picos, research_question):
             return {"clarifying_questions": ["Which comparator and outcome?"],
-                    "suggestions": {"comparator": "non-use or usual care",
-                                    "outcome": "incidence of pancreatic cancer"}}
+                    "options": {
+                        "comparator": [
+                            {"wording": "non-use", "reasoning": "cleanest contrast"},
+                            {"wording": "non-use or usual care", "reasoning": "broader, includes standard therapy"},
+                        ],
+                        "outcome": [
+                            {"wording": "incidence of pancreatic cancer", "reasoning": "specific cancer type"},
+                        ],
+                    }}
 
     import living_evidence.webapp.routes.protocol as protocol_mod
     monkeypatch.setattr(protocol_mod, "OpenRouterIntentRefiner", FakeRefiner)
@@ -215,50 +231,58 @@ def test_narrow_with_ai_shows_suggestions_and_apply_updates_one_field(app_client
     r = client.post("/store/demo/protocol/narrow", data=base)
     assert r.status_code == 200
     assert "Which comparator and outcome?" in r.text
-    assert "non-use or usual care" in r.text
+    assert "non-use" in r.text and "non-use or usual care" in r.text
+    assert "cleanest contrast" in r.text and "broader, includes standard therapy" in r.text
     assert "incidence of pancreatic cancer" in r.text
-    assert "Use this wording" in r.text
 
-    # Pull the real hidden-input value the /narrow response wired up, rather
-    # than hand-writing it -- this is what would catch a name-attribute typo
-    # in pico.html's suggestion_<field> input.
-    suggestion_comparator = _extract_hidden(r.text, "suggestion_comparator")
-    assert suggestion_comparator == "non-use or usual care"
-    suggestion_outcome = _extract_hidden(r.text, "suggestion_outcome")
-    assert suggestion_outcome == "incidence of pancreatic cancer"
+    # Pull the real hidden-input values the /narrow response wired up.
+    opt_comparator_0 = _extract_hidden(r.text, "option_comparator_0_wording")
+    opt_comparator_1 = _extract_hidden(r.text, "option_comparator_1_wording")
+    opt_comparator_1_reasoning = _extract_hidden(r.text, "option_comparator_1_reasoning")
+    opt_outcome_0 = _extract_hidden(r.text, "option_outcome_0_wording")
+    opt_outcome_0_reasoning = _extract_hidden(r.text, "option_outcome_0_reasoning")
+    assert opt_comparator_0 == "non-use"
+    assert opt_comparator_1 == "non-use or usual care"
+    assert opt_outcome_0 == "incidence of pancreatic cancer"
 
     r2 = client.post("/store/demo/protocol/pico/apply", data={
-        **base, "field": "comparator",
-        "suggestion_comparator": suggestion_comparator,
-        # The rest of the hidden fields the real "Use this wording" button's
-        # enclosing <form> would also carry along for this submission.
-        "suggestion_outcome": suggestion_outcome,
+        **base, "apply": "comparator:1",
+        "option_comparator_0_wording": opt_comparator_0,
+        "option_comparator_1_wording": opt_comparator_1,
+        "option_comparator_1_reasoning": opt_comparator_1_reasoning,
+        "option_outcome_0_wording": opt_outcome_0,
+        "option_outcome_0_reasoning": opt_outcome_0_reasoning,
         "narrow_question": "Which comparator and outcome?",
+        "open_question": "Which comparator and outcome?",
     })
     assert r2.status_code == 200
     assert "AI suggested" in r2.text
-    assert _extract_textarea(r2.text, "comparator") == suggestion_comparator
+    assert _extract_textarea(r2.text, "comparator") == "non-use or usual care"  # option index 1, not 0
 
-    # The outcome suggestion was never applied -- it must still be pending
-    # and rendered, i.e. the panel did not collapse after applying comparator.
-    assert "incidence of pancreatic cancer" in r2.text
-    assert _extract_hidden(r2.text, "suggestion_outcome") == suggestion_outcome
+    # comparator's option 0 and outcome's option are still pending -- the
+    # panel did not collapse after applying comparator's option 1.
+    assert _extract_hidden(r2.text, "option_comparator_0_wording") == opt_comparator_0
+    assert _extract_hidden(r2.text, "option_outcome_0_wording") == opt_outcome_0
     assert _extract_textarea(r2.text, "outcome") == "any outcome"
 
 
-def test_pico_apply_rejects_unknown_field(app_client):
+def test_pico_apply_rejects_invalid_apply_target(app_client):
     client, stores_root, config_path = app_client
     client.post("/stores", data={"slug": "demo"})
-    r = client.post("/store/demo/protocol/pico/apply", data={"field": "not_a_field"})
+    r = client.post("/store/demo/protocol/pico/apply", data={"apply": "not_a_field:0"})
+    assert r.status_code == 400
+    r = client.post("/store/demo/protocol/pico/apply", data={"apply": "population:5"})
+    assert r.status_code == 400
+    r = client.post("/store/demo/protocol/pico/apply", data={"apply": "population-no-colon"})
     assert r.status_code == 400
 
 
-def test_pico_apply_rejects_missing_suggestion(app_client):
-    """A valid `field` with no paired suggestion_<field> in the POST body must
-    400, not silently blank that PICO field with a 200 response."""
+def test_pico_apply_rejects_missing_option(app_client):
+    """A valid apply target with no paired option_<field>_<idx>_wording in the
+    POST body must 400, not silently blank that PICO field with a 200."""
     client, stores_root, config_path = app_client
     client.post("/stores", data={"slug": "demo"})
-    r = client.post("/store/demo/protocol/pico/apply", data={"field": "population"})
+    r = client.post("/store/demo/protocol/pico/apply", data={"apply": "population:0"})
     assert r.status_code == 400
 
 

@@ -43,8 +43,8 @@ FIELD_META = {
                              'real-world evidence studies"'},
 }
 
-_PICO_SCRATCH_PREFIXES = ("orig_", "suggestion_")
-_PICO_SCRATCH_KEYS = ("narrow_note", "narrow_question", "field", "return_to", "step")
+_PICO_SCRATCH_PREFIXES = ("orig_", "option_")
+_PICO_SCRATCH_KEYS = ("narrow_note", "open_question", "apply", "return_to", "step")
 
 
 def _drop_pico_scratch(answers: dict) -> dict:
@@ -104,13 +104,26 @@ def _refine(request: Request, picos: dict, research_question: str) -> dict:
 
 def _narrow_from_form(form) -> dict | None:
     """Reconstruct a narrow-result dict from the hidden fields pico.html
-    carries between submits, without re-calling the LLM."""
-    questions = form.getlist("narrow_question")
-    suggestions = {f: form.get(f"suggestion_{f}") for f in PICO_FIELDS if form.get(f"suggestion_{f}")}
+    carries between submits, without re-calling the LLM. Options are indexed
+    0..2 per field, contiguous from 0 -- pico.html always renders every option
+    it was given, so a gap means "no more options for this field", not "an
+    option was filtered out"."""
+    questions = form.getlist("open_question")
+    options: dict[str, list[dict[str, str]]] = {}
+    for f in PICO_FIELDS:
+        items = []
+        for idx in range(3):
+            wording = form.get(f"option_{f}_{idx}_wording")
+            if not wording:
+                break
+            items.append({"wording": wording,
+                         "reasoning": form.get(f"option_{f}_{idx}_reasoning") or ""})
+        if items:
+            options[f] = items
     note = form.get("narrow_note") or None
-    if not questions and not suggestions and not note:
+    if not questions and not options and not note:
         return None
-    return {"clarifying_questions": list(questions), "suggestions": suggestions, "note": note}
+    return {"clarifying_questions": list(questions), "options": options, "note": note}
 
 
 def _draft_query(request: Request, research_question: str, picos: dict) -> str:
@@ -159,10 +172,9 @@ async def protocol_step(request: Request, slug: str):
     picos = {f: answers.get(f) for f in PICO_FIELDS}
     research_question = answers.get("research_question", "")
     if next_step == "pico" and research_question and not any(picos.values()):
+        # No silent auto-apply -- render the same options panel Narrow with AI
+        # uses, and let the user pick, exactly like an explicit narrow would.
         narrow_result = _refine(request, picos, research_question)
-        for field, suggestion in narrow_result.get("suggestions", {}).items():
-            answers[field] = suggestion
-            answers[f"orig_{field}"] = suggestion
         return _render_step(request, slug, next_step, answers, narrow_result=narrow_result)
     # Only auto-draft when the field isn't already filled in -- an imported
     # protocol.json (see protocol_import below) already carries real
@@ -193,15 +205,16 @@ async def protocol_narrow(request: Request, slug: str):
 async def protocol_pico_apply(request: Request, slug: str):
     _store_dir(request, slug)
     form = await request.form()
-    field = form.get("field")
-    if field not in PICO_FIELDS:
-        raise HTTPException(400, f"unknown PICO field {field!r}")
-    suggestion = form.get(f"suggestion_{field}", "")
-    if not suggestion:
-        raise HTTPException(400, f"no suggestion submitted for field {field!r}")
-    answers = {k: v for k, v in form.items() if k != "field"}
-    answers[field] = suggestion
-    answers[f"orig_{field}"] = suggestion
+    apply_target = form.get("apply", "")
+    field, _, idx_str = apply_target.partition(":")
+    if field not in PICO_FIELDS or idx_str not in ("0", "1", "2"):
+        raise HTTPException(400, f"invalid apply target {apply_target!r}")
+    wording = form.get(f"option_{field}_{idx_str}_wording", "")
+    if not wording:
+        raise HTTPException(400, f"no option submitted for {apply_target!r}")
+    answers = {k: v for k, v in form.items() if k != "apply"}
+    answers[field] = wording
+    answers[f"orig_{field}"] = wording
     narrow_result = _narrow_from_form(form)
     return _render_step(request, slug, "pico", answers, narrow_result=narrow_result)
 

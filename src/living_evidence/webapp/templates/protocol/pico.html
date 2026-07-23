@@ -13,7 +13,7 @@
   <p class="muted small">{{ narrow.note }}</p>
   {% endif %}
   {% if narrow and narrow.clarifying_questions %}
-  <p class="small"><strong>Clarifying questions:</strong></p>
+  <p class="small"><strong>Open questions:</strong></p>
   <ul class="plain small">
     {% for q in narrow.clarifying_questions %}
     <li>&bull; {{ q }}</li>
@@ -24,8 +24,8 @@
     <input type="hidden" name="step" value="pico">
     <input type="hidden" name="return_to" value="{{ answers.get('return_to', 'forward') }}">
     {% for k, v in answers.items() if k not in pico_fields
-        and not k.startswith('orig_') and not k.startswith('suggestion_')
-        and k not in ['return_to', 'narrow_note', 'narrow_question'] %}
+        and not k.startswith('orig_') and not k.startswith('option_')
+        and k not in ['return_to', 'narrow_note', 'open_question'] %}
     <input type="hidden" name="{{ k }}" value="{{ v }}">
     {% endfor %}
     {% for f in pico_fields %}
@@ -34,7 +34,7 @@
     {% if narrow %}
     <input type="hidden" name="narrow_note" value="{{ narrow.note or '' }}">
     {% for q in narrow.clarifying_questions %}
-    <input type="hidden" name="narrow_question" value="{{ q }}">
+    <input type="hidden" name="open_question" value="{{ q }}">
     {% endfor %}
     {% endif %}
     {% for f in pico_fields %}
@@ -44,13 +44,17 @@
       {% if answers.get(f) and answers.get(f) == answers.get('orig_' + f) %}
       <span class="badge b-done" style="align-self:flex-start">AI suggested</span>
       {% endif %}
-      {% if narrow and narrow.suggestions.get(f) and narrow.suggestions.get(f) != answers.get(f) %}
+      {% if narrow and narrow.options.get(f) %}
+      {% for opt in narrow.options[f] %}
       <div class="notice" style="text-align:left;padding:10px">
-        <p class="small">Suggested: {{ narrow.suggestions[f] }}</p>
-        <input type="hidden" name="suggestion_{{ f }}" value="{{ narrow.suggestions[f] }}">
-        <button type="submit" name="field" value="{{ f }}" class="secondary"
+        <p class="small"><strong>Option:</strong> {{ opt.wording }}</p>
+        <p class="muted small">{{ opt.reasoning }}</p>
+        <input type="hidden" name="option_{{ f }}_{{ loop.index0 }}_wording" value="{{ opt.wording }}">
+        <input type="hidden" name="option_{{ f }}_{{ loop.index0 }}_reasoning" value="{{ opt.reasoning }}">
+        <button type="submit" name="apply" value="{{ f }}:{{ loop.index0 }}" class="secondary"
                 formaction="/store/{{ slug }}/protocol/pico/apply">Use this wording</button>
       </div>
+      {% endfor %}
       {% endif %}
       <textarea name="{{ f }}">{{ answers.get(f, "") }}</textarea>
     </div>
