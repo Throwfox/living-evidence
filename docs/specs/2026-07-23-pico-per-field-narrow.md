@@ -1,6 +1,6 @@
 # Web UI — Per-Field PICO Narrow + Auto-Scroll — Design
 
-> **Status (2026-07-23):** Design approved. NOT yet implemented. Revises `docs/specs/2026-07-23-pico-narrow-multi-option.md` decision 4 ("one unified panel, three entry points" — the whole-page "Narrow with AI" button) by splitting the mid-wizard narrow action into 5 per-field buttons, and adds anchor-based auto-scroll after applying an option. The automatic first-arrival whole-PICOS call and the confirm-page "Refine PICO with AI" entry point are both unchanged.
+> **Status (2026-07-23):** Implemented (3 tasks, all reviewed). Revises `docs/specs/2026-07-23-pico-narrow-multi-option.md` decision 4 ("one unified panel, three entry points" — the whole-page "Narrow with AI" button) by splitting the mid-wizard narrow action into 5 per-field buttons, and adds anchor-based auto-scroll after applying an option. The automatic first-arrival whole-PICOS call and the confirm-page "Refine PICO with AI" entry point are both unchanged.
 
 **Goal:** Let the user narrow one PICO component at a time instead of only ever narrowing all five at once, and have the page automatically scroll to the next section after picking an option, so working through all five fields reads as a natural top-to-bottom flow.
 

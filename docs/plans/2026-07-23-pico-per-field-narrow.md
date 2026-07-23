@@ -1,6 +1,6 @@
 # Per-Field PICO Narrow + Auto-Scroll Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Replace the wizard's single whole-page "Narrow with AI" button with one button per PICO field (scoping the LLM call itself to that one component), merge a per-field narrow's result into the existing pending panel instead of replacing it, and auto-scroll to the next field's section after applying an option — all via HTML anchor fragments, no JavaScript.
 
@@ -25,7 +25,7 @@
 
 **Why `tests/webapp/test_protocol_wizard.py` is touched in this "tools/agent layer" task:** `refine_picos` (tools layer) will unconditionally call `agent.refine_picos(picos, research_question, field=field)` — passing `field` as a keyword even when it's `None`. Every existing fake refiner class across BOTH test files implements `refine_picos` with the OLD two-positional-argument signature (no `field` parameter at all), which would raise `TypeError: refine_picos() got an unexpected keyword argument 'field'` the moment this task lands, breaking currently-passing webapp tests even though this task doesn't touch any webapp *route* code. This task fixes those fake signatures (mechanical `field=None` addition only, no behavior change) so the full suite stays green throughout. The actual webapp *route* behavior (accepting a `narrow_field` form value, merging results) is Task 2's job.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 In `tests/test_intent_refine.py`, first update the shared `_FakeAgent` class to accept and record `field`:
 
@@ -113,12 +113,12 @@ In `tests/webapp/test_protocol_wizard.py`, change the `refine_picos` signature i
 - `test_narrow_with_ai_shows_multiple_options_and_apply_picks_one`'s `FakeRefiner`
 - `test_pico_step_fails_open_when_refiner_unreachable`'s `FailingRefiner`
 
-- [ ] **Step 2: Run to verify failure**
+- [x] **Step 2: Run to verify failure**
 
 Run: `/c/Users/teddy/miniconda3/python.exe -m pytest tests/test_intent_refine.py -v`
 Expected: FAIL — `refine_picos`/`OpenRouterIntentRefiner.refine_picos` don't accept/forward `field` yet.
 
-- [ ] **Step 3: Update the `IntelligenceAgent` Protocol and `NotImplementedAgent`**
+- [x] **Step 3: Update the `IntelligenceAgent` Protocol and `NotImplementedAgent`**
 
 In `src/living_evidence/agent/interfaces.py`, replace:
 
@@ -157,7 +157,7 @@ with:
         raise NotImplementedError("refine_picos: implement in agent/<backend>/")
 ```
 
-- [ ] **Step 4: Update `OpenRouterIntentRefiner.refine_picos`**
+- [x] **Step 4: Update `OpenRouterIntentRefiner.refine_picos`**
 
 In `src/living_evidence/agent/openrouter_intent.py`, replace:
 
@@ -194,7 +194,7 @@ with:
 
 (Everything below the `user = ...` block — payload construction, headers, the `_post` call, response parsing, error handling, the final return statement — is unchanged.)
 
-- [ ] **Step 5: Update `refine_picos` (tools layer)**
+- [x] **Step 5: Update `refine_picos` (tools layer)**
 
 In `src/living_evidence/tools/intent/refine.py`, replace the `refine_picos` function:
 
@@ -283,7 +283,7 @@ def refine_picos(picos: dict[str, Any], research_question: str,
 
 (`_sanitize_options` itself is unchanged.)
 
-- [ ] **Step 6: Run to verify all tests pass**
+- [x] **Step 6: Run to verify all tests pass**
 
 Run: `/c/Users/teddy/miniconda3/python.exe -m pytest tests/test_intent_refine.py -v`
 Expected: PASS (all tests — the existing ones unaffected, plus the 5 new ones from Step 1).
@@ -291,7 +291,7 @@ Expected: PASS (all tests — the existing ones unaffected, plus the 5 new ones 
 Run: `/c/Users/teddy/miniconda3/python.exe -m pytest -q`
 Expected: PASS, 0 failures — the mechanical `field=None` additions to the webapp fakes keep the full suite green even though the webapp's *routes* haven't changed yet.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add src/living_evidence/agent/interfaces.py \
@@ -312,7 +312,7 @@ git commit -m "agent/tools: thread an optional field param through refine_picos 
 
 This task only changes the ROUTE layer, tested by POSTing directly to `/protocol/narrow` with a `narrow_field` form value — it does not require the template to have a per-field button yet (that's Task 3). The existing template already renders whatever `narrow.options[f]` it's given per field, so a field-scoped `narrow_result` displays correctly with zero template changes.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Append to `tests/webapp/test_protocol_wizard.py`:
 
@@ -385,12 +385,12 @@ def test_narrow_unscoped_still_replaces_whole_panel(app_client, monkeypatch):
     assert "stale, should be gone" not in r.text
 ```
 
-- [ ] **Step 2: Run to verify failure**
+- [x] **Step 2: Run to verify failure**
 
 Run: `/c/Users/teddy/miniconda3/python.exe -m pytest tests/webapp/test_protocol_wizard.py -v -k "narrow_scoped_to_one_field or narrow_unscoped_still_replaces"`
 Expected: FAIL — `protocol_narrow` doesn't read `narrow_field` yet, so the fake refiner's `field=None` assertion in the second test currently passes (no scoping exists yet) but the first test's `received == ["intervention"]` assertion fails, and the merge behavior doesn't exist.
 
-- [ ] **Step 3: Update `_refine` to accept `field`**
+- [x] **Step 3: Update `_refine` to accept `field`**
 
 In `src/living_evidence/webapp/routes/protocol.py`, replace:
 
@@ -409,7 +409,7 @@ def _refine(request: Request, picos: dict, research_question: str,
     return refine_picos(picos, research_question, agent=agent, field=field)
 ```
 
-- [ ] **Step 4: Rewrite `protocol_narrow`**
+- [x] **Step 4: Rewrite `protocol_narrow`**
 
 Replace:
 
@@ -459,7 +459,7 @@ async def protocol_narrow(request: Request, slug: str):
     return _render_step(request, slug, "pico", answers, narrow_result=narrow_result)
 ```
 
-- [ ] **Step 5: Run to verify these tests pass, then the full file**
+- [x] **Step 5: Run to verify these tests pass, then the full file**
 
 Run: `/c/Users/teddy/miniconda3/python.exe -m pytest tests/webapp/test_protocol_wizard.py -v`
 Expected: PASS (all tests, including the 2 new ones).
@@ -467,7 +467,7 @@ Expected: PASS (all tests, including the 2 new ones).
 Run: `/c/Users/teddy/miniconda3/python.exe -m pytest -q`
 Expected: PASS, 0 failures.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add src/living_evidence/webapp/routes/protocol.py tests/webapp/test_protocol_wizard.py
@@ -484,7 +484,7 @@ git commit -m "webapp: scope /protocol/narrow to one field, merging into existin
 
 **IMPORTANT:** Read the current content of `src/living_evidence/webapp/templates/protocol/pico.html` before editing — the code below replaces the whole file, so match against the actual current content precisely (whitespace may differ slightly).
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Append to `tests/webapp/test_protocol_wizard.py`:
 
@@ -530,12 +530,12 @@ def test_apply_button_anchors_to_next_field_section(app_client, monkeypatch):
     assert 'formaction="/store/demo/protocol/pico/apply#pico-actions"' in r.text
 ```
 
-- [ ] **Step 2: Run to verify failure**
+- [x] **Step 2: Run to verify failure**
 
 Run: `/c/Users/teddy/miniconda3/python.exe -m pytest tests/webapp/test_protocol_wizard.py -v -k "per_field_narrow_buttons or apply_button_anchors"`
 Expected: FAIL — the template doesn't have section ids, per-field buttons, or anchored `formaction`s yet.
 
-- [ ] **Step 3: Rewrite `pico.html`**
+- [x] **Step 3: Rewrite `pico.html`**
 
 Replace the entire file `src/living_evidence/webapp/templates/protocol/pico.html` with:
 
@@ -623,7 +623,7 @@ Replace the entire file `src/living_evidence/webapp/templates/protocol/pico.html
 {% endblock %}
 ```
 
-- [ ] **Step 4: Run the full test file, then the full suite**
+- [x] **Step 4: Run the full test file, then the full suite**
 
 Run: `/c/Users/teddy/miniconda3/python.exe -m pytest tests/webapp/test_protocol_wizard.py -v`
 Expected: PASS (all tests — the 2 new ones from Step 1, plus every existing test in the file. In particular, re-check `test_narrow_with_ai_shows_multiple_options_and_apply_picks_one` and `test_confirm_page_has_refine_pico_button` carefully: neither asserts on the OLD whole-page "Narrow with AI" button text, so removing it shouldn't break them — but if either fails, read the failure closely before assuming it's unrelated).
@@ -631,7 +631,7 @@ Expected: PASS (all tests — the 2 new ones from Step 1, plus every existing te
 Run: `/c/Users/teddy/miniconda3/python.exe -m pytest -q`
 Expected: PASS, 0 failures.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/living_evidence/webapp/templates/protocol/pico.html tests/webapp/test_protocol_wizard.py
