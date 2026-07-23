@@ -352,6 +352,74 @@ def test_pico_step_fails_open_when_refiner_unreachable(app_client, monkeypatch):
     assert "unreachable" in r.text
 
 
+def test_narrow_scoped_to_one_field_forwards_field_and_merges_with_pending(app_client, monkeypatch):
+    """Narrowing intervention while population already has a pending option
+    (carried as hidden fields, as a real browser submission would) must (a)
+    call the refiner with field='intervention', and (b) leave population's
+    pending option intact in the response -- merge, not replace."""
+    client, stores_root, config_path = app_client
+    client.post("/stores", data={"slug": "demo"})
+    config_path.write_text(json.dumps({"openrouter_api_key": "k"}), encoding="utf-8")
+
+    received = []
+
+    class FakeRefiner:
+        def __init__(self, api_key, model, post=None):
+            pass
+
+        def refine_picos(self, picos, research_question, field=None):
+            received.append(field)
+            if field == "intervention":
+                return {"clarifying_questions": [],
+                        "options": {"intervention": [
+                            {"wording": "semaglutide", "reasoning": "named agent"}]}}
+            return {"clarifying_questions": [], "options": {}}
+
+    import living_evidence.webapp.routes.protocol as protocol_mod
+    monkeypatch.setattr(protocol_mod, "OpenRouterIntentRefiner", FakeRefiner)
+
+    r = client.post("/store/demo/protocol/narrow", data={
+        "narrow_field": "intervention",
+        "research_question": ANSWERS["research_question"],
+        **{f: ANSWERS[f] for f in PICO_FIELDS},
+        "option_population_0_wording": "adults with type 2 diabetes",
+        "option_population_0_reasoning": "core condition",
+    })
+    assert r.status_code == 200
+    assert received == ["intervention"]
+    assert "semaglutide" in r.text
+    assert _extract_hidden(r.text, "option_population_0_wording") == "adults with type 2 diabetes"
+
+
+def test_narrow_unscoped_still_replaces_whole_panel(app_client, monkeypatch):
+    """No narrow_field (the confirm-page entry point's shape) behaves exactly
+    as before this change: a fresh whole-PICOS call replaces everything."""
+    client, stores_root, config_path = app_client
+    client.post("/stores", data={"slug": "demo"})
+    config_path.write_text(json.dumps({"openrouter_api_key": "k"}), encoding="utf-8")
+
+    class FakeRefiner:
+        def __init__(self, api_key, model, post=None):
+            pass
+
+        def refine_picos(self, picos, research_question, field=None):
+            assert field is None
+            return {"clarifying_questions": ["Fresh question"],
+                    "options": {"outcome": [{"wording": "fresh outcome", "reasoning": "r"}]}}
+
+    import living_evidence.webapp.routes.protocol as protocol_mod
+    monkeypatch.setattr(protocol_mod, "OpenRouterIntentRefiner", FakeRefiner)
+
+    r = client.post("/store/demo/protocol/narrow", data={
+        "research_question": ANSWERS["research_question"],
+        **{f: ANSWERS[f] for f in PICO_FIELDS},
+        "option_population_0_wording": "stale, should be gone",
+    })
+    assert r.status_code == 200
+    assert "fresh outcome" in r.text
+    assert "stale, should be gone" not in r.text
+
+
 def test_confirm_page_has_refine_pico_button(app_client):
     client, stores_root, config_path = app_client
     client.post("/stores", data={"slug": "demo"})

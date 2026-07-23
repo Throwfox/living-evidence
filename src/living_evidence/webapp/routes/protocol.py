@@ -97,9 +97,10 @@ def _refiner(request: Request) -> tuple[OpenRouterIntentRefiner | None, dict]:
     return OpenRouterIntentRefiner(api_key, model), cfg
 
 
-def _refine(request: Request, picos: dict, research_question: str) -> dict:
+def _refine(request: Request, picos: dict, research_question: str,
+            field: str | None = None) -> dict:
     agent, _ = _refiner(request)
-    return refine_picos(picos, research_question, agent=agent)
+    return refine_picos(picos, research_question, agent=agent, field=field)
 
 
 def _narrow_from_form(form) -> dict | None:
@@ -194,10 +195,30 @@ async def protocol_step(request: Request, slug: str):
 async def protocol_narrow(request: Request, slug: str):
     _store_dir(request, slug)
     form = await request.form()
-    answers = {k: v for k, v in form.items()}
+    narrow_field = form.get("narrow_field") or None
+    answers = {k: v for k, v in form.items() if k != "narrow_field"}
     research_question = answers.get("research_question", "")
     picos = {f: answers.get(f, "") for f in PICO_FIELDS}
-    narrow_result = _refine(request, picos, research_question)
+    if narrow_field is None:
+        # Whole-PICOS call (the confirm-page entry point, or any caller that
+        # doesn't scope to one field) -- fresh call, full replace, as before.
+        narrow_result = _refine(request, picos, research_question)
+    else:
+        # Scoped to one field -- merge into whatever was already pending for
+        # OTHER fields, rather than discarding it.
+        existing = _narrow_from_form(form) or {"clarifying_questions": [], "options": {}, "note": None}
+        fresh = _refine(request, picos, research_question, field=narrow_field)
+        merged_options = dict(existing["options"])
+        if narrow_field in fresh.get("options", {}):
+            merged_options[narrow_field] = fresh["options"][narrow_field]
+        else:
+            merged_options.pop(narrow_field, None)
+        merged_questions = list(existing["clarifying_questions"])
+        for q in fresh.get("clarifying_questions", []):
+            if q not in merged_questions:
+                merged_questions.append(q)
+        narrow_result = {"clarifying_questions": merged_questions, "options": merged_options,
+                         "note": fresh.get("note") or existing.get("note")}
     return _render_step(request, slug, "pico", answers, narrow_result=narrow_result)
 
 
