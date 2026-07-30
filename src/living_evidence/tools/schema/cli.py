@@ -22,15 +22,22 @@ def _now() -> str:
 
 _LLM_BACKEND_KEY_FIELD = {"openrouter": "openrouter_api_key", "openai": "openai_api_key",
                          "anthropic": "anthropic_api_key"}
+# claude-cli authenticates via the installed `claude` CLI's own login (a
+# Claude.ai subscription), not a config-held API key -- no key field to check.
+_KEYLESS_BACKENDS = {"claude-cli"}
 
 
 def _llm_backend_key(cfg: dict) -> tuple[str, str | None]:
     """Which LLM backend is configured (default: openrouter, the original/only
-    backend) and its resolved API key. Only the single (non-dual) normalizer
-    path honors this today -- the dual-reviewer stages (extract/fidelity/
-    relevance-judge) remain OpenRouter-only; making a 2-reviewer-consensus
-    class work across 3 providers is a separate, bigger piece of work."""
+    backend) and its resolved API key (a truthy placeholder for keyless
+    backends, so existing "key missing" checks at call sites need no special
+    case). Only the single (non-dual) normalizer path honors this today --
+    the dual-reviewer stages (extract/fidelity/relevance-judge) remain
+    OpenRouter-only; making a 2-reviewer-consensus class work across every
+    backend is a separate, bigger piece of work."""
     backend = cfg.get("llm_backend", "openrouter")
+    if backend in _KEYLESS_BACKENDS:
+        return backend, "cli"
     key_field = _LLM_BACKEND_KEY_FIELD.get(backend, "openrouter_api_key")
     return backend, cfg.get(key_field)
 
@@ -58,6 +65,10 @@ def _build_normalizer(cfg: dict, api_key: str):
         elif backend == "anthropic":
             from living_evidence.agent.anthropic_client import AnthropicFieldNormalizer
             base = AnthropicFieldNormalizer(api_key, nz.get("model", "claude-sonnet-4-6"))
+        elif backend == "claude-cli":
+            from living_evidence.agent.claude_cli_client import ClaudeCliFieldNormalizer
+            base = ClaudeCliFieldNormalizer(model=nz.get("model"),
+                                            cmd=nz.get("claude_cli_cmd", "claude"))
         else:
             from living_evidence.agent.openrouter_normalizer import OpenRouterFieldNormalizer
             base = OpenRouterFieldNormalizer(api_key, nz.get("model", "anthropic/claude-sonnet-4.6"))
