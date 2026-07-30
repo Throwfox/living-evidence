@@ -17,6 +17,35 @@ def checkpoint_dir(store_dir: str | Path, phase: str, version: int) -> Path:
     return Path(store_dir) / CHECKPOINTS_DIR / phase / f"v{version}"
 
 
+def existing_disk_versions(store_dir: str | Path, phase: str) -> list[int]:
+    """Version numbers that already physically exist under _checkpoints/<phase>/,
+    regardless of what state.json's checkpoint list currently believes."""
+    phase_dir = Path(store_dir) / CHECKPOINTS_DIR / phase
+    if not phase_dir.is_dir():
+        return []
+    out = []
+    for child in phase_dir.iterdir():
+        if child.is_dir() and child.name.startswith("v"):
+            try:
+                out.append(int(child.name[1:]))
+            except ValueError:
+                continue
+    return sorted(out)
+
+
+def next_safe_version(store_dir: str | Path, phase: str, ledger_version: int) -> int:
+    """The version to actually use for a new checkpoint: never less than what
+    the ledger computed, and never colliding with a directory that already
+    exists on disk. These two can diverge after a restore rolls state.json's
+    checkpoint history back to a point that predates a later snapshot for
+    this phase -- the snapshot directory survives the restore (only
+    _checkpoints/ itself is preserved), but the rolled-back ledger no longer
+    knows about it, so a naive next-version-per-ledger would collide."""
+    disk = existing_disk_versions(store_dir, phase)
+    disk_next = disk[-1] + 1 if disk else 1
+    return max(ledger_version, disk_next)
+
+
 def snapshot_store(store_dir: str | Path, phase: str, version: int) -> Path:
     """Copy the whole store into _checkpoints/<phase>/v<version>/, excluding
     _checkpoints/ itself. Versions are immutable once written."""

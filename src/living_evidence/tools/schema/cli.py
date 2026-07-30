@@ -20,11 +20,27 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+_LLM_BACKEND_KEY_FIELD = {"openrouter": "openrouter_api_key", "openai": "openai_api_key",
+                         "anthropic": "anthropic_api_key"}
+
+
+def _llm_backend_key(cfg: dict) -> tuple[str, str | None]:
+    """Which LLM backend is configured (default: openrouter, the original/only
+    backend) and its resolved API key. Only the single (non-dual) normalizer
+    path honors this today -- the dual-reviewer stages (extract/fidelity/
+    relevance-judge) remain OpenRouter-only; making a 2-reviewer-consensus
+    class work across 3 providers is a separate, bigger piece of work."""
+    backend = cfg.get("llm_backend", "openrouter")
+    key_field = _LLM_BACKEND_KEY_FIELD.get(backend, "openrouter_api_key")
+    return backend, cfg.get(key_field)
+
+
 def _build_normalizer(cfg: dict, api_key: str):
     """Single or dual-normalizer+judge by config. `normalize.dual: true` composes
-    two reviewers + a tiebreaker (the relevance-judge trio defaults); else one LLM.
-    When `normalize.bioportal_first` is set (and a bioportal_api_key exists), the
-    chosen normalizer is wrapped in a BioPortal-first grounding layer."""
+    two OpenRouter reviewers + a tiebreaker (the relevance-judge trio defaults);
+    else one LLM, backend selectable via `llm_backend` (openrouter/openai/
+    anthropic). When `normalize.bioportal_first` is set (and a bioportal_api_key
+    exists), the chosen normalizer is wrapped in a BioPortal-first grounding layer."""
     nz = cfg.get("normalize", {})
     if nz.get("dual"):
         from living_evidence.agent.dual_normalizer import DualFieldNormalizer
@@ -35,8 +51,16 @@ def _build_normalizer(cfg: dict, api_key: str):
             tiebreaker_model=nz.get("tiebreaker_model", "anthropic/claude-sonnet-4.6"),
             tiebreaker_enabled=nz.get("tiebreaker_enabled", True))
     else:
-        from living_evidence.agent.openrouter_normalizer import OpenRouterFieldNormalizer
-        base = OpenRouterFieldNormalizer(api_key, nz.get("model", "anthropic/claude-sonnet-4.6"))
+        backend, _ = _llm_backend_key(cfg)
+        if backend == "openai":
+            from living_evidence.agent.openai_client import OpenAIFieldNormalizer
+            base = OpenAIFieldNormalizer(api_key, nz.get("model", "gpt-4.1"))
+        elif backend == "anthropic":
+            from living_evidence.agent.anthropic_client import AnthropicFieldNormalizer
+            base = AnthropicFieldNormalizer(api_key, nz.get("model", "claude-sonnet-4-6"))
+        else:
+            from living_evidence.agent.openrouter_normalizer import OpenRouterFieldNormalizer
+            base = OpenRouterFieldNormalizer(api_key, nz.get("model", "anthropic/claude-sonnet-4.6"))
     if nz.get("bioportal_first"):
         bp_key = cfg.get("bioportal_api_key")
         if not bp_key:
@@ -56,10 +80,11 @@ def checkpoint_after(state, store_dir, phase: str, config: dict, counts: dict, n
     after a phase handler's existing record_<phase>(...) + save_state(...)
     pair, inside whatever `state is not None`/state.json-exists guard is
     already there. Returns the new version number."""
-    from living_evidence.tools.state.checkpoint import snapshot_store
+    from living_evidence.tools.state.checkpoint import snapshot_store, next_safe_version
     from living_evidence.tools.state.io import save_state
-    from living_evidence.tools.state.ledger import record_checkpoint
-    checkpoint = record_checkpoint(state, phase, config=config, counts=counts, now=now)
+    from living_evidence.tools.state.ledger import record_checkpoint, next_checkpoint_version
+    version = next_safe_version(store_dir, phase, next_checkpoint_version(state, phase))
+    checkpoint = record_checkpoint(state, phase, config=config, counts=counts, now=now, version=version)
     snapshot_store(store_dir, phase, checkpoint.version)
     save_state(state, store_dir)
     return checkpoint.version
@@ -577,9 +602,10 @@ def main(argv: list[str] | None = None) -> int:
         cfg = json.loads(Path(args.config).read_text(encoding="utf-8")) if Path(args.config).exists() else {}
         if getattr(args, "bioportal", False):
             cfg.setdefault("normalize", {})["bioportal_first"] = True
-        api_key = cfg.get("openrouter_api_key")
+        backend, api_key = _llm_backend_key(cfg)
         if not api_key:
-            print(json.dumps({"error": "openrouter_api_key not set; normalization needs an LLM backend"}))
+            key_field = _LLM_BACKEND_KEY_FIELD.get(backend, "openrouter_api_key")
+            print(json.dumps({"error": f"{key_field} not set; normalization needs an LLM backend"}))
             return 1
         normalizer = _build_normalizer(cfg, api_key)
         from living_evidence.tools.progress import make_emitter, finalize_progress
@@ -843,9 +869,11 @@ def main(argv: list[str] | None = None) -> int:
             return res
 
         def _normalize():
-            if not or_key:
-                return {"skipped_all": "no openrouter_api_key"}
-            normalizer = _build_normalizer(cfg, or_key)
+            backend, nz_key = _llm_backend_key(cfg)
+            if not nz_key:
+                key_field = _LLM_BACKEND_KEY_FIELD.get(backend, "openrouter_api_key")
+                return {"skipped_all": f"no {key_field}"}
+            normalizer = _build_normalizer(cfg, nz_key)
             res = run_normalize(args.store, normalizer, on_progress=on_progress)
             st = _state(); record_normalize(st, res, now=_now()); save_state(st, args.store)
             nz = cfg.get("normalize", {})
@@ -1064,7 +1092,7 @@ def main(argv: list[str] | None = None) -> int:
         from living_evidence.tools.state.io import state_path, load_state, save_state
         from living_evidence.tools.state.ledger import next_checkpoint_version, record_checkpoint
         from living_evidence.tools.state.checkpoint import (
-            checkpoint_dir, snapshot_store, restore_checkpoint)
+            checkpoint_dir, snapshot_store, restore_checkpoint, next_safe_version)
         if not state_path(args.store).exists():
             print(json.dumps({"error": f"no state.json in {args.store}; run `init` first"}))
             return 1
@@ -1086,12 +1114,13 @@ def main(argv: list[str] | None = None) -> int:
         # Safety net: always snapshot the live store under the SAME phase
         # before overwriting it, so an accidental restore is itself
         # recoverable via `checkpoint-restore --phase <phase> --version <this one>`.
-        safety_version = next_checkpoint_version(state, args.phase)
+        safety_version = next_safe_version(args.store, args.phase,
+                                           next_checkpoint_version(state, args.phase))
         snapshot_store(args.store, args.phase, safety_version)
         prior_counts = dict(state.phases[args.phase].counts) if args.phase in state.phases else {}
         record_checkpoint(state, args.phase,
                           config={"reason": "pre-restore-safety-net", "restoring_to": args.version},
-                          counts=prior_counts, now=now)
+                          counts=prior_counts, now=now, version=safety_version)
         save_state(state, args.store)
         restore_checkpoint(args.store, args.phase, args.version)
         result = {"restored": {"phase": args.phase, "version": args.version},

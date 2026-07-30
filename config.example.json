@@ -2,6 +2,10 @@
   "bioportal_api_key": "REPLACE_ME",
   "ncbi_api_key": "REPLACE_ME",
   "openrouter_api_key": "REPLACE_ME",
+  "_llm_backend_comment": "llm_backend picks which provider the single (non-dual) normalizer uses: 'openrouter' (default), 'openai', or 'anthropic'. Only normalize honors this today -- extract/fidelity/relevance-judge remain OpenRouter-only.",
+  "llm_backend": "openrouter",
+  "openai_api_key": "REPLACE_ME",
+  "anthropic_api_key": "REPLACE_ME",
   "citation_verify_cmd": ["python3", "-m", "living_evidence.tools.digest.cite_gate_launcher"],
   "cite_verify_home": "./skills/citation-verify",
   "relevance_judge": {
