@@ -1,0 +1,15 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "teddy-personal-skills",
+  "description": "Personal marketplace for skills shared across teddy's projects.",
+  "owner": {
+    "name": "teddy"
+  },
+  "plugins": [
+    {
+      "name": "literature-search",
+      "description": "Turn a research question into a screened literature corpus: PICOS/PICO intent, multi-source search, dedup, and LLM relevance screening.",
+      "source": "./skills/literature-search"
+    }
+  ]
+}

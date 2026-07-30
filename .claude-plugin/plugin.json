@@ -1,0 +1,16 @@
+{
+  "name": "literature-search",
+  "description": "Turn a research question into a screened literature corpus: PICOS/PICO intent, multi-source search (PubMed, MEDLINE, Embase, Web of Science, Scopus, Paperclip, CSV/database, web fallback), dedup, and LLM relevance screening. Auto-detects a tested citation-gated screening backend when present, else runs standalone.",
+  "author": {
+    "name": "teddy"
+  },
+  "keywords": [
+    "literature-review",
+    "systematic-review",
+    "pico",
+    "picos",
+    "screening",
+    "pubmed",
+    "evidence-synthesis"
+  ]
+}
