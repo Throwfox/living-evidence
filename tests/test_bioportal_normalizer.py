@@ -135,7 +135,7 @@ def test_backfill_fills_missing_id_and_saves(tmp_path):
     assert out["code"] == "sema"
     assert nz.backfilled == 1
     assert vocab.entries["sema"].crosswalk["ATC"] == "A10BJ06"   # filled
-    saved = json.loads((tmp_path / "interventions.json").read_text())
+    saved = json.loads((tmp_path / "interventions.json").read_text(encoding="utf-8"))
     assert saved[0]["crosswalk"]["ATC"] == "A10BJ06"             # persisted to disk
 
 

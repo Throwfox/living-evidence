@@ -42,5 +42,5 @@ def test_relabel_reprojects_and_recodes_from_corrected_label(tmp_path):
     assert c.outcome.label == "decreased"        # projection wrote the relabel onto pristine
     assert c.outcome.code == "C_dec"             # re-coded from the corrected label
     # overlay (the lineage record) is untouched by normalize
-    saved = json.loads(rp.read_text())
+    saved = json.loads(rp.read_text(encoding="utf-8"))
     assert saved["claims"]["ck_1"]["field_corrections"]["outcome.label"]["was"] == "enrichment"

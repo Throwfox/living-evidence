@@ -20,11 +20,34 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+_LLM_BACKEND_KEY_FIELD = {"openrouter": "openrouter_api_key", "openai": "openai_api_key",
+                         "anthropic": "anthropic_api_key"}
+# claude-cli authenticates via the installed `claude` CLI's own login (a
+# Claude.ai subscription), not a config-held API key -- no key field to check.
+_KEYLESS_BACKENDS = {"claude-cli"}
+
+
+def _llm_backend_key(cfg: dict) -> tuple[str, str | None]:
+    """Which LLM backend is configured (default: openrouter, the original/only
+    backend) and its resolved API key (a truthy placeholder for keyless
+    backends, so existing "key missing" checks at call sites need no special
+    case). Only the single (non-dual) normalizer path honors this today --
+    the dual-reviewer stages (extract/fidelity/relevance-judge) remain
+    OpenRouter-only; making a 2-reviewer-consensus class work across every
+    backend is a separate, bigger piece of work."""
+    backend = cfg.get("llm_backend", "openrouter")
+    if backend in _KEYLESS_BACKENDS:
+        return backend, "cli"
+    key_field = _LLM_BACKEND_KEY_FIELD.get(backend, "openrouter_api_key")
+    return backend, cfg.get(key_field)
+
+
 def _build_normalizer(cfg: dict, api_key: str):
     """Single or dual-normalizer+judge by config. `normalize.dual: true` composes
-    two reviewers + a tiebreaker (the relevance-judge trio defaults); else one LLM.
-    When `normalize.bioportal_first` is set (and a bioportal_api_key exists), the
-    chosen normalizer is wrapped in a BioPortal-first grounding layer."""
+    two OpenRouter reviewers + a tiebreaker (the relevance-judge trio defaults);
+    else one LLM, backend selectable via `llm_backend` (openrouter/openai/
+    anthropic). When `normalize.bioportal_first` is set (and a bioportal_api_key
+    exists), the chosen normalizer is wrapped in a BioPortal-first grounding layer."""
     nz = cfg.get("normalize", {})
     if nz.get("dual"):
         from living_evidence.agent.dual_normalizer import DualFieldNormalizer
@@ -35,8 +58,20 @@ def _build_normalizer(cfg: dict, api_key: str):
             tiebreaker_model=nz.get("tiebreaker_model", "anthropic/claude-sonnet-4.6"),
             tiebreaker_enabled=nz.get("tiebreaker_enabled", True))
     else:
-        from living_evidence.agent.openrouter_normalizer import OpenRouterFieldNormalizer
-        base = OpenRouterFieldNormalizer(api_key, nz.get("model", "anthropic/claude-sonnet-4.6"))
+        backend, _ = _llm_backend_key(cfg)
+        if backend == "openai":
+            from living_evidence.agent.openai_client import OpenAIFieldNormalizer
+            base = OpenAIFieldNormalizer(api_key, nz.get("model", "gpt-4.1"))
+        elif backend == "anthropic":
+            from living_evidence.agent.anthropic_client import AnthropicFieldNormalizer
+            base = AnthropicFieldNormalizer(api_key, nz.get("model", "claude-sonnet-4-6"))
+        elif backend == "claude-cli":
+            from living_evidence.agent.claude_cli_client import ClaudeCliFieldNormalizer
+            base = ClaudeCliFieldNormalizer(model=nz.get("model"),
+                                            cmd=nz.get("claude_cli_cmd", "claude"))
+        else:
+            from living_evidence.agent.openrouter_normalizer import OpenRouterFieldNormalizer
+            base = OpenRouterFieldNormalizer(api_key, nz.get("model", "anthropic/claude-sonnet-4.6"))
     if nz.get("bioportal_first"):
         bp_key = cfg.get("bioportal_api_key")
         if not bp_key:
@@ -56,10 +91,11 @@ def checkpoint_after(state, store_dir, phase: str, config: dict, counts: dict, n
     after a phase handler's existing record_<phase>(...) + save_state(...)
     pair, inside whatever `state is not None`/state.json-exists guard is
     already there. Returns the new version number."""
-    from living_evidence.tools.state.checkpoint import snapshot_store
+    from living_evidence.tools.state.checkpoint import snapshot_store, next_safe_version
     from living_evidence.tools.state.io import save_state
-    from living_evidence.tools.state.ledger import record_checkpoint
-    checkpoint = record_checkpoint(state, phase, config=config, counts=counts, now=now)
+    from living_evidence.tools.state.ledger import record_checkpoint, next_checkpoint_version
+    version = next_safe_version(store_dir, phase, next_checkpoint_version(state, phase))
+    checkpoint = record_checkpoint(state, phase, config=config, counts=counts, now=now, version=version)
     snapshot_store(store_dir, phase, checkpoint.version)
     save_state(state, store_dir)
     return checkpoint.version
@@ -94,6 +130,15 @@ def main(argv: list[str] | None = None) -> int:
     p_intent.add_argument("--from", dest="from_path", required=True,
                           help="path to a protocol.json")
 
+    p_refine = sub.add_parser("intent-refine",
+                              help="advisory: clarifying questions + sharper PICOS "
+                                   "wording for a vague protocol (read-only)")
+    p_refine.add_argument("--store", required=True)
+    p_refine.add_argument("--config", default="config.json")
+    p_refine.add_argument("--from", dest="from_path", default=None,
+                          help="draft protocol.json to refine "
+                               "(default: the store's current protocol)")
+
     p_status = sub.add_parser("status", help="render workflow state + next action")
     p_status.add_argument("--store", required=True)
     p_status.add_argument("--format", choices=["json", "text"], default="json")
@@ -119,6 +164,11 @@ def main(argv: list[str] | None = None) -> int:
     p_canon = sub.add_parser("canonicalize", help="roll coded claims into CanonicalQuestions")
     p_canon.add_argument("--store", required=True)
     p_canon.add_argument("--hierarchical", action="store_true")
+    p_canon.add_argument("--outcomes", default=None,
+                         help="focus filter: comma-separated claim roles "
+                              "(primary,secondary,subgroup,sensitivity), 'main' "
+                              "(=primary,secondary), or 'all' (default). Drops "
+                              "out-of-scope sub-results; propagates to mismatch/dashboard.")
 
     p_mm = sub.add_parser("mismatch", help="compute question distance map + same-question clusters")
     p_mm.add_argument("--store", required=True)
@@ -166,6 +216,10 @@ def main(argv: list[str] | None = None) -> int:
     p_rqueue = sub.add_parser("review-queue",
                               help="emit the ordered in-session review queue (tiers/groups)")
     p_rqueue.add_argument("--store", required=True)
+    p_rqueue.add_argument("--outcomes", default=None,
+                          help="focus filter: comma-separated claim roles "
+                               "(primary,secondary,subgroup,sensitivity), 'main', or "
+                               "'all' (default). Drops out-of-scope sub-results.")
 
     p_vocab = sub.add_parser("vocab", help="curate the central canonical vocab")
     vsub = p_vocab.add_subparsers(dest="vocab_cmd", required=True)
@@ -255,7 +309,7 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps({"error": f"no state.json in {args.store}; run `init` first"}))
             return 1
         try:
-            raw = json.loads(Path(args.from_path).read_text())
+            raw = json.loads(Path(args.from_path).read_text(encoding="utf-8"))
             protocol = Protocol.model_validate(raw)
         except (FileNotFoundError, json.JSONDecodeError, ValueError) as exc:
             print(json.dumps({"error": f"bad protocol file: {exc}"}))
@@ -263,6 +317,54 @@ def main(argv: list[str] | None = None) -> int:
         p = set_protocol(state, protocol, now=_now())
         save_state(state, args.store)
         print(json.dumps({"version": p.version, "scope_string": p.scope_string}))
+        return 0
+
+    if args.command == "intent-refine":
+        from living_evidence.tools.intent.refine import refine_picos
+        cfg = {}
+        cfg_path = Path(args.config)
+        if cfg_path.exists():
+            try:
+                cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
+            except json.JSONDecodeError as exc:
+                print(json.dumps({"error": f"{args.config} is not valid JSON: {exc}"}))
+                return 1
+        picos: dict = {}
+        research_question = ""
+        if args.from_path:
+            try:
+                raw = json.loads(Path(args.from_path).read_text(encoding="utf-8"))
+            except (FileNotFoundError, json.JSONDecodeError) as exc:
+                print(json.dumps({"error": f"bad draft file: {exc}"}))
+                return 1
+            picos = raw.get("picos") or {}
+            research_question = raw.get("research_question") or ""
+        else:
+            from living_evidence.tools.state.io import load_state
+            try:
+                state = load_state(args.store)
+            except FileNotFoundError:
+                print(json.dumps({"error": f"no state.json in {args.store}; run "
+                                           "`init`/`intent` first, or pass --from a draft"}))
+                return 1
+            except ValueError as exc:
+                print(json.dumps({"error": f"corrupt state.json: {exc}"}))
+                return 1
+            if state.protocol is None:
+                print(json.dumps({"error": "no protocol set; pass --from a draft protocol.json"}))
+                return 1
+            picos = state.protocol.picos.model_dump()
+            research_question = state.protocol.research_question
+
+        agent = None
+        or_key = cfg.get("openrouter_api_key")
+        if or_key:
+            from living_evidence.agent.openrouter_intent import OpenRouterIntentRefiner
+            mc = cfg.get("models", {})
+            model = mc.get("intent") or mc.get("classify") or "anthropic/claude-sonnet-4.6"
+            agent = OpenRouterIntentRefiner(or_key, model)
+        result = refine_picos(picos, research_question, agent=agent)
+        print(json.dumps(result))
         return 0
 
     if args.command == "status":
@@ -290,7 +392,7 @@ def main(argv: list[str] | None = None) -> int:
         prog_path = Path(args.store) / ".progress.json"
         if prog_path.exists():
             try:
-                pg = json.loads(prog_path.read_text())
+                pg = json.loads(prog_path.read_text(encoding="utf-8"))
             except (OSError, ValueError):
                 pg = None
             if pg and not pg.get("done"):
@@ -343,7 +445,7 @@ def main(argv: list[str] | None = None) -> int:
         cfg_path = Path(args.config)
         if cfg_path.exists():
             try:
-                cfg = json.loads(cfg_path.read_text())
+                cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
             except json.JSONDecodeError as exc:
                 print(json.dumps({"error": f"{args.config} is not valid JSON: {exc}"}))
                 return 1
@@ -443,7 +545,7 @@ def main(argv: list[str] | None = None) -> int:
         cfg_path = Path(args.config)
         if cfg_path.exists():
             try:
-                cfg = json.loads(cfg_path.read_text())
+                cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
             except json.JSONDecodeError as exc:
                 print(json.dumps({"error": f"{args.config} is not valid JSON: {exc}"}))
                 return 1
@@ -511,9 +613,10 @@ def main(argv: list[str] | None = None) -> int:
         cfg = json.loads(Path(args.config).read_text(encoding="utf-8")) if Path(args.config).exists() else {}
         if getattr(args, "bioportal", False):
             cfg.setdefault("normalize", {})["bioportal_first"] = True
-        api_key = cfg.get("openrouter_api_key")
+        backend, api_key = _llm_backend_key(cfg)
         if not api_key:
-            print(json.dumps({"error": "openrouter_api_key not set; normalization needs an LLM backend"}))
+            key_field = _LLM_BACKEND_KEY_FIELD.get(backend, "openrouter_api_key")
+            print(json.dumps({"error": f"{key_field} not set; normalization needs an LLM backend"}))
             return 1
         normalizer = _build_normalizer(cfg, api_key)
         from living_evidence.tools.progress import make_emitter, finalize_progress
@@ -553,9 +656,16 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "canonicalize":
         from living_evidence.tools.canonical.rollup import build_canonical_questions
+        from living_evidence.tools.claims.role import parse_roles
         from living_evidence.tools.state.io import state_path, load_state, save_state
         from living_evidence.tools.state.ledger import record_aggregate
-        result = build_canonical_questions(args.store, hierarchical=args.hierarchical)
+        try:
+            roles = parse_roles(args.outcomes)
+        except ValueError as exc:
+            print(json.dumps({"error": str(exc)}))
+            return 1
+        result = build_canonical_questions(args.store, hierarchical=args.hierarchical,
+                                           roles=roles)
         if state_path(args.store).exists():
             state = load_state(args.store)
             record_aggregate(state, result, now=_now())
@@ -601,7 +711,7 @@ def main(argv: list[str] | None = None) -> int:
         cfg_path = Path(args.config)
         if cfg_path.exists():
             try:
-                cfg = json.loads(cfg_path.read_text())
+                cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
             except json.JSONDecodeError as exc:
                 print(json.dumps({"error": f"{args.config} is not valid JSON: {exc}"}))
                 return 1
@@ -662,7 +772,7 @@ def main(argv: list[str] | None = None) -> int:
         cfg_path = Path(args.config)
         if cfg_path.exists():
             try:
-                cfg = json.loads(cfg_path.read_text())
+                cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
             except json.JSONDecodeError as exc:
                 print(json.dumps({"error": f"{args.config} is not valid JSON: {exc}"}))
                 return 1
@@ -770,9 +880,11 @@ def main(argv: list[str] | None = None) -> int:
             return res
 
         def _normalize():
-            if not or_key:
-                return {"skipped_all": "no openrouter_api_key"}
-            normalizer = _build_normalizer(cfg, or_key)
+            backend, nz_key = _llm_backend_key(cfg)
+            if not nz_key:
+                key_field = _LLM_BACKEND_KEY_FIELD.get(backend, "openrouter_api_key")
+                return {"skipped_all": f"no {key_field}"}
+            normalizer = _build_normalizer(cfg, nz_key)
             res = run_normalize(args.store, normalizer, on_progress=on_progress)
             st = _state(); record_normalize(st, res, now=_now()); save_state(st, args.store)
             nz = cfg.get("normalize", {})
@@ -840,7 +952,7 @@ def main(argv: list[str] | None = None) -> int:
         cfg_path = Path(args.config)
         if cfg_path.exists():
             try:
-                cfg = json.loads(cfg_path.read_text())
+                cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
             except json.JSONDecodeError as exc:
                 print(json.dumps({"error": f"{args.config} is not valid JSON: {exc}"}))
                 return 1
@@ -877,9 +989,15 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "review-queue":
         from living_evidence.tools.review.queue import build_queue
+        from living_evidence.tools.claims.role import parse_roles
         slug = Path(args.store).name
         try:
-            q = build_queue(args.store, slug=slug)
+            roles = parse_roles(args.outcomes)
+        except ValueError as exc:
+            print(json.dumps({"error": str(exc)}))
+            return 1
+        try:
+            q = build_queue(args.store, slug=slug, roles=roles)
         except (FileNotFoundError, NotADirectoryError, ValueError, json.JSONDecodeError) as exc:
             print(json.dumps({"error": f"cannot build review queue: {exc}"}))
             return 1
@@ -985,7 +1103,7 @@ def main(argv: list[str] | None = None) -> int:
         from living_evidence.tools.state.io import state_path, load_state, save_state
         from living_evidence.tools.state.ledger import next_checkpoint_version, record_checkpoint
         from living_evidence.tools.state.checkpoint import (
-            checkpoint_dir, snapshot_store, restore_checkpoint)
+            checkpoint_dir, snapshot_store, restore_checkpoint, next_safe_version)
         if not state_path(args.store).exists():
             print(json.dumps({"error": f"no state.json in {args.store}; run `init` first"}))
             return 1
@@ -1007,12 +1125,13 @@ def main(argv: list[str] | None = None) -> int:
         # Safety net: always snapshot the live store under the SAME phase
         # before overwriting it, so an accidental restore is itself
         # recoverable via `checkpoint-restore --phase <phase> --version <this one>`.
-        safety_version = next_checkpoint_version(state, args.phase)
+        safety_version = next_safe_version(args.store, args.phase,
+                                           next_checkpoint_version(state, args.phase))
         snapshot_store(args.store, args.phase, safety_version)
         prior_counts = dict(state.phases[args.phase].counts) if args.phase in state.phases else {}
         record_checkpoint(state, args.phase,
                           config={"reason": "pre-restore-safety-net", "restoring_to": args.version},
-                          counts=prior_counts, now=now)
+                          counts=prior_counts, now=now, version=safety_version)
         save_state(state, args.store)
         restore_checkpoint(args.store, args.phase, args.version)
         result = {"restored": {"phase": args.phase, "version": args.version},

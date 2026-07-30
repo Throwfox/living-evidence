@@ -1,5 +1,31 @@
 {% extends "base.html" %}
 {% block content %}
+
+{% if replay_result %}
+<div class="card" style="border-color:var(--green)">
+  <h3>Replay from {{ replay_result.from_phase }}</h3>
+  {% for s in replay_result.stages %}
+  <div class="row">
+    <span class="badge {{ 'b-done' if s.status == 'done' else 'b-blocked' }}">{{ s.status }}</span>
+    <strong>{{ s.stage }}</strong>
+    <span class="muted small">{{ s.result if s.status == 'done' else s.error }}</span>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if restored_phase and downstream_of_restored %}
+<div class="card" style="border-color:var(--amber)">
+  <h3>Restored {{ restored_phase }}</h3>
+  <p class="muted small">Re-run {{ downstream_of_restored | join(" → ") }} in order, under
+    current settings, to bring the rest of the pipeline in line with this version.</p>
+  <form method="post" action="/store/{{ slug }}/checkpoints/replay">
+    <input type="hidden" name="phase" value="{{ restored_phase }}">
+    <div class="actions"><button type="submit">Replay downstream from here</button></div>
+  </form>
+</div>
+{% endif %}
+
 <div class="card">
   <h3>Checkpoints</h3>
   <p class="muted small">Every stage run is snapshotted here. Restoring takes a safety-net

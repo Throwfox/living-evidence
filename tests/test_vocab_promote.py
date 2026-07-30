@@ -13,9 +13,9 @@ def _vroot(tmp_path, outcomes):
 
 def test_dry_run_writes_nothing(tmp_path):
     v = _vroot(tmp_path, [{"code": "p1", "label": "Prov one", "status": "provisional", "crosswalk": {}}])
-    before = (v / "outcomes.json").read_text()
+    before = (v / "outcomes.json").read_text(encoding="utf-8")
     out = apply_vocab_edits({"outcomes": {"p1": {"promote": True}}}, vocab_root=v, apply=False)
-    assert (v / "outcomes.json").read_text() == before        # untouched
+    assert (v / "outcomes.json").read_text(encoding="utf-8") == before        # untouched
     assert out["promoted"] == 1 and out["diff"]
 
 

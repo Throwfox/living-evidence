@@ -55,7 +55,7 @@ def test_round_trip_preserves_computed_study_type(tmp_path):
     assert loaded.study_class == "synthesis"
     assert loaded.study_type == "synthesis"
     # study_type must NOT be stored in the JSON (it is computed)
-    data = json.loads(path.read_text())
+    data = json.loads(path.read_text(encoding="utf-8"))
     assert "study_type" not in data
 
 

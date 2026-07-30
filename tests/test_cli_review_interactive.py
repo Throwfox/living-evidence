@@ -19,6 +19,16 @@ def _claim(cid, ck, status=None):
                  needs_review=True, review_reasons=["finding"], extraction_check=ec)
 
 
+def _sub_claim(cid, ck):
+    from living_evidence.tools.schema.models import RWEMethods
+    return Claim(claim_id=cid, study_id="s_1", frame="PICO",
+                 intervention=Facet(label="GLP-1 RA"),
+                 outcome=Facet(label="cancer in BMI 30-40 kg/m²", is_primary=False),
+                 population=Facet(label="pop"), content_key=ck,
+                 needs_review=True, review_reasons=["finding"],
+                 rwe=RWEMethods(subgroup_analyses=["BMI 30-40 kg/m²"]))
+
+
 def test_review_queue_emits_json(tmp_path, capsys):
     store = _store(tmp_path)
     write_node(Study(study_id="s_1", title="T", identifiers={"pmid": "1"},
@@ -32,6 +42,28 @@ def test_review_queue_emits_json(tmp_path, capsys):
     assert out["tiers"][0]["items"][0]["content_key"] == "ck_1"
 
 
+def test_review_queue_outcomes_filter_drops_subgroup(tmp_path, capsys):
+    store = _store(tmp_path)
+    write_node(Study(study_id="s_1", title="T", identifiers={"pmid": "1"},
+                     venue_type=VenueType.peer_reviewed_journal),
+               store / "studies" / "s_1.json")
+    write_node(_claim("c_1", "ck_1", status="mismatch"), store / "claims" / "c_1.json")
+    write_node(_sub_claim("c_2", "ck_2"), store / "claims" / "c_2.json")
+    rc = main(["review-queue", "--store", str(store), "--outcomes", "main"])
+    out = json.loads(capsys.readouterr().out)
+    assert rc == 0
+    assert out["counts"]["flagged"] == 1  # subgroup claim excluded from the focus
+
+
+def test_review_queue_bad_outcomes_token_errors(tmp_path, capsys):
+    store = _store(tmp_path)
+    write_node(_claim("c_1", "ck_1"), store / "claims" / "c_1.json")
+    rc = main(["review-queue", "--store", str(store), "--outcomes", "bogus"])
+    out = json.loads(capsys.readouterr().out)
+    assert rc == 1
+    assert "error" in out
+
+
 def test_reviews_record_writes_and_rolls_up(tmp_path, capsys):
     store = _store(tmp_path)
     write_node(_claim("c_1", "ck_1"), store / "claims" / "c_1.json")
@@ -41,7 +73,7 @@ def test_reviews_record_writes_and_rolls_up(tmp_path, capsys):
     assert rc == 0
     assert out["recorded"] == "ck_1"
     assert out["rollup"]["rejected"] == 1
-    data = json.loads((store / "reviews" / f"{store.name}.json").read_text())
+    data = json.loads((store / "reviews" / f"{store.name}.json").read_text(encoding="utf-8"))
     fc = data["claims"]["ck_1"]["field_corrections"]["finding.value"]
     assert fc == {"value": 2.50, "ci": [0.49, 12.86], "text": "2.50 ci 0.49-12.86", "note": "Table 3"}
 

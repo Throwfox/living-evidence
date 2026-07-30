@@ -59,11 +59,55 @@ def _questions(store: Path) -> list:
     return out
 
 
+def _claim_question_map(store: Path) -> dict:
+    """claim_id -> question_id, from every CanonicalQuestion's answered_by."""
+    out = {}
+    for qf in sorted((store / "canonical_question").glob("q_*.json")):
+        try:
+            q = read_node(qf)
+        except Exception:
+            continue
+        for cid in q.answered_by:
+            out[cid] = q.question_id
+    return out
+
+
+def _finding_summary(finding) -> str | None:
+    if finding is None:
+        return None
+    if finding.effect and finding.value is not None:
+        summary = f"{finding.effect} {finding.value}"
+        if finding.ci and len(finding.ci) == 2:
+            summary += f" [{finding.ci[0]}, {finding.ci[1]}]"
+        return summary
+    return finding.direction
+
+
+def _claims(store: Path) -> list:
+    """Per-claim data the dashboard needs for the role filter -- one entry
+    per claim, tagged with its (derived, not persisted) analysis role."""
+    from living_evidence.tools.claims.role import claim_role
+    question_of = _claim_question_map(store)
+    out = []
+    for cf in sorted((store / "claims").glob("c_*.json")):
+        try:
+            c = read_node(cf)
+        except Exception:
+            continue
+        out.append({
+            "claim_id": c.claim_id, "study_id": c.study_id,
+            "question_id": question_of.get(c.claim_id),
+            "role": claim_role(c), "finding_summary": _finding_summary(c.finding),
+        })
+    return out
+
+
 def assemble_payload(store_dir) -> dict:
     store = Path(store_dir)
     mismatch = _load_json(store / "mismatch" / "map.json")
     fidelity = _load_json(store / "fidelity" / "map.json")
     questions = _questions(store)
+    claims = _claims(store)
     labels = _study_labels(store)
     if mismatch is not None and fidelity is not None:
         _join_headlines(mismatch, fidelity)        # cross-study headline join
@@ -79,6 +123,7 @@ def assemble_payload(store_dir) -> dict:
         "mismatch": mismatch or {"pairs": [], "clusters": [], "threshold": None},
         "fidelity": fidelity or {"studies": [], "counts": {}},
         "questions": questions,
+        "claims": claims,
         "study_labels": labels,
         "counts": counts,
         "present": {"mismatch": mismatch is not None, "fidelity": fidelity is not None},

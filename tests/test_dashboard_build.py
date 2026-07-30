@@ -77,7 +77,7 @@ def test_headline_join_divergent_and_failsoft(tmp_path):
 def test_build_writes_self_contained_html(tmp_path):
     store = _store(tmp_path)
     res = build_dashboard(store)
-    html = Path(res["path"]).read_text()
+    html = Path(res["path"]).read_text(encoding="utf-8")
     assert Path(res["path"]).name == "dashboard.html"
     assert "GLP-1 vs cancer" in html
     assert "http://" not in html and "https://" not in html
@@ -92,7 +92,7 @@ def test_build_escapes_script_break_out(tmp_path):
                      title="Bad </script><script>alert(1)</script> Title"),
                tmp_path / "studies" / "s_1.json")
     res = build_dashboard(tmp_path)
-    html = Path(res["path"]).read_text()
+    html = Path(res["path"]).read_text(encoding="utf-8")
     # the raw breakout sequence is escaped; only the harmless escaped form survives
     assert "</script><script>alert(1)" not in html
     assert "<\\/script>" in html
@@ -102,7 +102,7 @@ def test_build_failsoft_when_artifacts_missing(tmp_path):
     for d in ("studies", "claims", "canonical_question"):
         (tmp_path / d).mkdir(parents=True)
     res = build_dashboard(tmp_path)        # no mismatch/ or fidelity/ dirs
-    html = Path(res["path"]).read_text()
+    html = Path(res["path"]).read_text(encoding="utf-8")
     assert "dashboard.html" in res["path"]
     data = json.loads(html.split("__DATA_START__-->")[1].split("<!--__DATA_END__")[0])
     assert data["present"]["mismatch"] is False

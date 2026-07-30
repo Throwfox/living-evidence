@@ -293,5 +293,23 @@
     "broader": [],
     "narrower": [],
     "status": "provisional"
+  },
+  {
+    "code": "k-nhis",
+    "label": "Korean National Health Insurance Service (K-NHIS) database",
+    "definition": null,
+    "synonyms": [
+      "K-NHIS",
+      "Korean NHIS",
+      "Korean National Health Insurance Service",
+      "NHIS Korea",
+      "Korean National Health Insurance database",
+      "South Korea National Health Insurance Service"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
   }
 ]

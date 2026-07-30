@@ -5,6 +5,7 @@ write when apply=True.
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 from living_evidence.tools.normalize.vocab import VOCAB_ROOT, Vocab
@@ -175,7 +176,11 @@ def apply_vocab_edits(
             ts = now or "snapshot"
             bdir = root / ".backups"
             bdir.mkdir(parents=True, exist_ok=True)
-            backup_path = bdir / f"{dim}-{ts}.json"
+            # `ts` is typically an ISO8601 timestamp containing ':' (and possibly
+            # other chars illegal in Windows filenames); sanitize for the filename
+            # only. The caller's original `now` is still what lands in the ledger.
+            safe_ts = re.sub(r'[<>:"/\\|?*]', "-", ts)
+            backup_path = bdir / f"{dim}-{safe_ts}.json"
             # Snapshot the PRE-mutation file (vocab.path still holds old bytes
             # because vocab.save() has not been called yet)
             backup_path.write_bytes(vocab.path.read_bytes())

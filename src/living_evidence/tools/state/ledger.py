@@ -250,11 +250,17 @@ def next_checkpoint_version(state: ProjectState, phase: str) -> int:
 
 
 def record_checkpoint(state: ProjectState, phase: str, config: dict, counts: dict,
-                       now: str, note: str | None = None) -> Checkpoint:
+                       now: str, note: str | None = None, version: int | None = None) -> Checkpoint:
     """Record that a store snapshot was taken for `phase`. Does not touch
     state.phases (the phase's own record_<phase> call already did that);
-    this only logs the fact that a versioned snapshot now exists on disk."""
-    version = next_checkpoint_version(state, phase)
+    this only logs the fact that a versioned snapshot now exists on disk.
+
+    `version`, if given, is used as-is instead of being computed from the
+    ledger alone -- callers pass state/checkpoint.py's next_safe_version()
+    result here so a stale-ledger-after-restore can't collide with a
+    checkpoint directory that already exists on disk (see its docstring)."""
+    if version is None:
+        version = next_checkpoint_version(state, phase)
     checkpoint = Checkpoint(phase=phase, version=version, timestamp=now,
                              config=dict(config), counts=dict(counts), note=note)
     state.checkpoints.append(checkpoint)

@@ -26,7 +26,7 @@ def test_records_one_claim_merge_safe(tmp_path):
     (store / "reviews" / "s.json").write_text(
         json.dumps({"claims": {"ck_2": {"verdict": "approve"}}}), encoding="utf-8")
     rollup = record_verdict(store, "s", "ck_1", "reject", note="bad")
-    data = json.loads((store / "reviews" / "s.json").read_text())
+    data = json.loads((store / "reviews" / "s.json").read_text(encoding="utf-8"))
     assert data["claims"]["ck_1"] == {"verdict": "reject", "note": "bad"}
     assert data["claims"]["ck_2"] == {"verdict": "approve"}      # sibling untouched
     assert rollup["rejected"] == 1 and rollup["approved"] == 1
@@ -37,7 +37,7 @@ def test_records_correction_parsed(tmp_path):
     write_node(_claim("c_1", "ck_1"), store / "claims" / "c_1.json")
     record_verdict(store, "s", "ck_1", "flag",
                    corrections={"finding.value": "2.50 ci 0.49-12.86 — Table 3"})
-    data = json.loads((store / "reviews" / "s.json").read_text())
+    data = json.loads((store / "reviews" / "s.json").read_text(encoding="utf-8"))
     fc = data["claims"]["ck_1"]["field_corrections"]["finding.value"]
     assert fc == {"value": 2.50, "ci": [0.49, 12.86], "text": "2.50 ci 0.49-12.86", "note": "Table 3"}
 
@@ -58,7 +58,7 @@ def test_study_kind_writes_studies_section(tmp_path):
     from living_evidence.tools.review.identity import study_content_key
     ck = study_content_key({"pmid": "111"})
     record_verdict(store, "s", ck, "reject", kind="study", note="news")
-    data = json.loads((store / "reviews" / "s.json").read_text())
+    data = json.loads((store / "reviews" / "s.json").read_text(encoding="utf-8"))
     assert data["studies"][ck] == {"verdict": "reject", "note": "news"}
 
 
@@ -78,7 +78,7 @@ def test_record_verdict_stamps_was_for_text_target(tmp_path):
     write_node(claim, store / "claims" / "c_1.json")
     record_verdict(store, "s", "ck_1", "flag",
                    corrections={"outcome.label": "decreased — per Fig 2B"})
-    data = json.loads((store / "reviews" / "s.json").read_text())
+    data = json.loads((store / "reviews" / "s.json").read_text(encoding="utf-8"))
     corr = data["claims"]["ck_1"]["field_corrections"]["outcome.label"]
     assert corr["text"] == "decreased"
     assert corr["was"] == "enrichment"
@@ -93,7 +93,7 @@ def test_record_verdict_no_was_for_numeric_target(tmp_path):
     write_node(claim, store / "claims" / "c_1.json")
     record_verdict(store, "s", "ck_1", "flag",
                    corrections={"finding.value": "2.50 ci 0.49-12.86 — Table 3"})
-    data = json.loads((store / "reviews" / "s.json").read_text())
+    data = json.loads((store / "reviews" / "s.json").read_text(encoding="utf-8"))
     corr = data["claims"]["ck_1"]["field_corrections"]["finding.value"]
     assert "was" not in corr
 
@@ -112,7 +112,7 @@ def test_malformed_claim_json_does_not_crash_record_verdict(tmp_path):
     # should not raise; should still stamp `was` from the valid claim
     record_verdict(store, "s", "ck_1", "flag",
                    corrections={"outcome.label": "decreased — per Fig 2B"})
-    data = json.loads((store / "reviews" / "s.json").read_text())
+    data = json.loads((store / "reviews" / "s.json").read_text(encoding="utf-8"))
     corr = data["claims"]["ck_1"]["field_corrections"]["outcome.label"]
     assert corr["text"] == "decreased"
     assert corr["was"] == "enrichment"
