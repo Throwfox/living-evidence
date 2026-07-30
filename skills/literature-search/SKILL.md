@@ -59,11 +59,22 @@ scope silently picks one boundary; spell out unions/exclusions when that's the i
 
 **Confirm before persisting** (lit-search convention — show the full protocol, get an explicit OK):
 
-- **Structured-backend mode**: persist via
-  `LE intent --store "$STORE" --from /tmp/le-protocol.json` (see living-evidence's own CLI docs for
-  the exact JSON shape: `research_question`, `picos`, `inclusion`, `exclusion`, `scope_string`).
-  Use `LE intent-refine` first if the user's wording stays vague and an AI-assisted second opinion
-  would help (read-only, never changes the protocol itself).
+- **Structured-backend mode**: resolve `STORE="$REPO/stores/<slug>"` (agree `<slug>` with the user
+  first). If `$STORE/state.json` does not exist yet, create it now: `mkdir -p "$STORE"` then
+  `LE init "$STORE" --query "<short topic query>"`. Then persist the protocol:
+  ```bash
+  cat > /tmp/le-protocol.json <<'JSON'
+  { "research_question": "...",
+    "picos": {"population":"...","intervention":"...","comparator":"...","outcome":"...","study_design":"..."},
+    "inclusion": ["...","..."], "exclusion": ["...","..."], "scope_string": "<the rich paragraph you authored>" }
+  JSON
+  LE intent --store "$STORE" --from /tmp/le-protocol.json
+  ```
+  `intent` echoes `{version, scope_string}`; re-running it later bumps the version and archives the
+  prior (lineage preserved). Use `LE intent-refine --store "$STORE" --config "$CFG" --from /tmp/le-draft.json`
+  first if the user's wording stays vague and an AI-assisted second opinion would help — it prints
+  `{vague_fields, clarifying_questions, options, llm, note}` and is **read-only** (never changes the
+  protocol itself; fails open to just the vagueness flags if `openrouter_api_key` is absent).
 - **Standalone mode**: write `pico.md` and initialize `search_state.json` under
   `{base_folder}/literature-search/{slug}/`:
 
@@ -84,18 +95,31 @@ scope silently picks one boundary; spell out unions/exclusions when that's the i
   {
     "slug": "{slug}",
     "base_folder": "{base_folder}",
-    "current_phase": "search",
+    "current_phase": 1,
     "resource_paths": [],
+    "wos_session": { "authenticated": false },
+    "embase_config": { "api_key_present": false, "insttoken_present": false },
     "queries_by_source": {},
+    "queries": [],
     "refined_include_keywords": [],
     "refined_exclude_keywords": [],
     "phase_counts": {
       "retrieved": 0, "deduped": 0, "auto_include": 0, "auto_exclude": 0,
-      "human_reviewed": 0, "included": 0
+      "human_reviewed": 0, "included": 0, "snowball_new": 0
     },
     "retrieved_by_source": {}
   }
   ```
+
+  `current_phase` uses the same numeric convention `tte-paper-search` always has (0=Setup,
+  1=Protocol, 2=Search, 3=Dedup+Pre-screen, 4=Screening Gate, 5=Score, ...) — this file is the same
+  `search_state.json` a downstream project-specific skill (e.g. `tte-paper-search`'s Phase 5 Score)
+  continues reading and updating after this skill hands off, so keep it numeric, not a semantic
+  string. Set `embase_config.api_key_present`/`insttoken_present` and `wos_session.authenticated`
+  from the same availability probes used in "Resource path selection" below. Advance `current_phase`
+  as each phase below completes: 2 once Protocol's query review is approved, 3 once Search
+  finishes, 4 once Dedup+Pre-screen's automatic routing finishes, 5 once the Screening Gate's human
+  review queue is empty — 5 is the handoff point to whatever downstream phase reads this file next.
 
 ### Resource path selection (standalone mode only)
 
@@ -132,8 +156,11 @@ further is needed from this skill in this mode.
 **Standalone mode:** for each source in `resource_paths`, open its guide (table above), generate 3
 queries (narrow/broad/data-source styles — see any guide for the exact per-source syntax), present
 all query sets grouped by source, and get a per-source human review/edit gate before running any of
-them. Once approved, execute each source's queries per its guide, collecting at minimum
-`{paper_id, title, abstract, source, round}` per result, and track counts in
+them. Write approved queries to `queries_by_source[{source}]` (a list of `{round, style, text}`)
+**and** append them to a flat top-level `queries` array (all queries across all sources, no
+grouping) — the flat list is kept for a downstream re-search phase that iterates queries without
+caring which source they came from. Once approved, execute each source's queries per its guide,
+collecting at minimum `{paper_id, title, abstract, source, round}` per result, and track counts in
 `retrieved_by_source[{source}]`.
 
 Then cross-source dedup: primary key PMID (keep the higher-priority source on collision — priority
