@@ -32,82 +32,31 @@ LE() { "$PY" -m living_evidence.tools.schema.cli "$@"; }
 - Always pass `--config "$CFG"` to `find` (it carries the NCBI key, the citation gate, and the OpenRouter judge model). The state commands (`init`/`intent`/`status`/`decide`) do not need `--config`.
 - Every command prints one JSON object (status also supports `--format text`). Parse it; surface errors to the user verbatim.
 
-## Phase 0 — Intent (clarify, then persist)
+## Phase 0/1 — Intent + Find + Screen
 
-Goal: turn a vague topic into a structured screening protocol the judge can apply consistently. Interview the user **one component at a time** (do not dump all questions at once).
+Delegate to the shared **`literature-search`** skill for PICOS intent, multi-source search, and
+screening. It auto-detects that this project has a working `LE` CLI + citation gate and runs in
+**structured-backend mode** — meaning it drives `LE intent`/`LE find` exactly as this project
+always has (state ledger, fail-closed citation gate, fail-open dual-reviewer+tiebreaker judge); no
+behavior changes for GLP-1 runs.
 
-1. **Slug + store.** Agree a `<slug>`; set `STORE="$REPO/stores/<slug>"`. If `state.json` does not exist yet, you will `init` it in step 5.
-2. **PICOS, one question per turn:**
-   - Population — who/what? (For the GLP-1 prototype default: *patients with cancer, OR general population for cancer-risk studies* — the **Union** boundary. Confirm or narrow.)
-   - Intervention — GLP-1 receptor agonist (any agent), unless the user narrows.
-   - Comparator — any/none, or a specific comparator.
-   - Outcome — for the GLP-1 prototype default: **any outcome** (cancer-specific AND non-cancer: cardiovascular, surgical, mortality, QoL). Confirm or narrow.
-   - Study design — human studies (RCT, cohort, case-control, registry); include/exclude preclinical.
+Before invoking it, tell the user the GLP-1-specific defaults it should apply during the PICOS
+interview (do not hardcode these into `literature-search` itself — they are this project's
+defaults, not a general default):
 
-   The rubric behind these questions (what "specific enough" means per component, and how to sharpen a generic population) lives in one place — [`agent/prompts/picos.py`](../../src/living_evidence/agent/prompts/picos.py) (`PICOS_CRITERIA`) — so the interview and the AI-assist below share it.
+- Population — default boundary is the **Union**: *patients with cancer, OR general population for
+  cancer-risk studies*. Confirm or narrow with the user.
+- Intervention — GLP-1 receptor agonist (any agent), unless the user narrows.
+- Outcome — default is **any outcome** (cancer-specific AND non-cancer: cardiovascular, surgical,
+  mortality, QoL). Confirm or narrow with the user.
+- Design focus for Search — default `--focus rwd` (real-world-data observational studies; excludes
+  RCTs/meta-analyses/systematic reviews and skips the ClinicalTrials.gov stream). Pass `--focus all`
+  to widen.
 
-   **AI-assist (optional, when a PICOS answer stays vague).** If the user's wording is a bare generic ("patients", "any drug", "outcomes"), get up to 3 candidate wordings per component (each with a one-sentence reasoning) plus separate open questions, instead of guessing:
-   ```bash
-   LE intent-refine --store "$STORE" --config "$CFG" --from /tmp/le-draft.json   # or omit --from to refine the store's persisted protocol
-   ```
-   It prints `{vague_fields, clarifying_questions, options, llm, note}` and is **read-only** — it never changes the protocol. Present the `clarifying_questions` and each `options.<field>` list (up to 3 candidate wordings per component, each with a one-sentence `reasoning`; e.g. population → "adults with type 2 diabetes or obesity eligible for GLP-1 RA therapy"), let the user pick or adjust, then persist the chosen wording via `intent` in step 5. `vague_fields` is a deterministic offline pre-check; the richer `options`/`clarifying_questions` need `openrouter_api_key` — with no key (or on outage) it **fails open**, returning just the vagueness flags plus a `note` (tell the user the LLM assist is off).
-3. **Inclusion / exclusion criteria** — turn the PICOS into a few numbered, checkable rules (e.g. inclusion: "human study of a GLP-1 RA reporting any outcome in a cancer-relevant population"; exclusion: "non-GLP-1 intervention", "non-human/preclinical only").
-4. **Author the `scope_string`.** YOU (the host) compose a rich, multi-criterion paragraph from the confirmed PICOS + criteria — this is what the relevance judge screens against. Make the population and outcome boundaries explicit (a one-line scope silently picks one boundary; spell out the Union when that is the intent).
-5. **Confirm, then persist.** Show the user the full protocol (PICOS + criteria + scope_string) and get an explicit OK (lit-search style — confirm before searching). Then:
-   ```bash
-   mkdir -p "$STORE"
-   LE init "$STORE" --query "<short topic query>"   # only if state.json does not exist yet
-   cat > /tmp/le-protocol.json <<'JSON'
-   { "research_question": "...", "picos": {"population":"...","intervention":"GLP-1 RA","comparator":"...","outcome":"...","study_design":"..."},
-     "inclusion": ["...","..."], "exclusion": ["...","..."], "scope_string": "<the rich paragraph you authored>" }
-   JSON
-   LE intent --store "$STORE" --from /tmp/le-protocol.json
-   ```
-   `intent` echoes `{version, scope_string}`. A re-edit later bumps the version and archives the prior (lineage preserved).
-
-## Phase 1 — Find + Screen
-
-Run the pipeline (search → dedup → relevance judge → citation gate → store). The relevance scope comes from the protocol automatically — but note it drives the **judge**, not the PubMed retrieval string (see the decomposition below); pass `--retmax` to size the batch.
-
-> **Design focus (default RWD).** FIND screens to real-world-data observational studies by default (`--focus rwd`): interventional trials (RCTs), meta-analyses, and systematic reviews are excluded before judging, and the ClinicalTrials.gov trial stream is not fetched. Tell the user this at the start of FIND. To widen, pass `--focus all` (or set `design_screen.focus: "all"` in config.json) — that re-admits RCTs/synthesis and fetches trials. An explicit `design_screen.excluded_tiers` list overrides the preset entirely.
-
-### Show the query — and decompose it — before searching
-
-Mirror the `tte-paper-search` protocol gate (show the query + a PICO block, let the user review before running). Pull the structured pieces from `LE status --store "$STORE" --format json` (`.query`, `.protocol.picos`, `.protocol.inclusion`/`.exclusion`) and present the search as **three parts**, then get an explicit OK (lit-search style — confirm before searching):
-
-1. **Query → PubMed (verbatim).** For `find`, the **positional `<query>` you pass IS the esearch term**, sent to PubMed as-is; the protocol scope does *not* alter what is retrieved. Show the exact string. Caveat: PubMed applies server-side Automatic Term Mapping, so the effective search is broader than the literal words. (On `refresh` the term instead comes from `state.query` — set at `init` — else the `scope_string`, plus a per-source date watermark.)
-
-2. **PICO parts — what the relevance judge screens on** (from `protocol.picos`). Annotate which query words map to each facet; mark the facets the free-text query leaves implicit:
-
-   | Facet | Protocol PICOS | Present in the query string? |
-   |---|---|---|
-   | Population | `picos.population` | e.g. implicit / a named cohort |
-   | Intervention | `picos.intervention` | e.g. "GLP-1 receptor agonist" |
-   | Comparator | `picos.comparator` | usually implicit |
-   | Outcome | `picos.outcome` | e.g. "cancer" |
-   | Study design | `picos.study_design` | via `--focus`, not the string |
-
-3. **Other parts — retrieval + screening knobs (not PICO).**
-   - **Design focus** — `--focus rwd` (default) vs `--focus all` (re-admits RCTs/synthesis, fetches CT.gov).
-   - **Batch size** — `--retmax`.
-   - **Date window** — none on the first `find`; `refresh` adds a per-source watermark (`mindate`).
-   - **Sources** — PubMed (+ ClinicalTrials.gov when focus = all).
-   - **Screening criteria** — the protocol `inclusion`/`exclusion` rules (applied by the judge, fail-open), distinct from the retrieval string above.
-
-```bash
-LE find "<query>" --store "$STORE" --config "$CFG" --retmax 25 --focus rwd
-# "<query>" is the literal PubMed esearch term (part 1 above), NOT the PICOS scope.
-```
-
-- This prints `{"accepted","queued","rejected","total","trials"}` and updates the ledger.
-- **Delegation:** the relevance judge runs in the repo's OpenRouter backend — a **dual-reviewer + tiebreaker** judge (two reviewers from different model families + a more-capable tiebreaker on disagreement), configured by the `relevance_judge` block in `config.json` (`reviewer_a_model`/`reviewer_b_model`/`tiebreaker_model`/`tiebreaker_enabled`; per-key fallback to the lit-search trio). You do NOT screen papers in your own context. If `openrouter_api_key` is absent, `find` runs with judging disabled (nothing is rejected) — tell the user the judge is off.
-- **Present results for review** (read the store, do not re-derive):
-  - Accepted: list `$STORE/studies/*.json` — show title + `relevance.confidence` + `verification.status`.
-  - Rejected: list `$STORE/_rejected/*.json` — show title + `relevance.reason` (this is the "why off-topic" the user verifies).
-  - Queued: list `$STORE/_queue/*.json` — citation gate could not verify (e.g. NCT-only); show title + `verification.note`.
-  - Read one record as JSON with `LE read "$STORE/studies/<id>.json"` when the user wants detail. Always include the PubMed/DOI link when presenting a paper for verification.
-  - To validate EXTRACTED claims against source evidence, use Phase 3 — Review (`review-ui`), not ad-hoc reading.
-- **Adjust + re-run:** if the user changes criteria, re-author the protocol and `LE intent ...` again (version bumps), then re-run `find`. Store writes are idempotent — re-runs merge, they do not duplicate. Log the change with `decide`.
+`literature-search`'s own SKILL.md documents the full Setup/Protocol/Search/Screen flow, the
+`LE intent-refine` AI-assist option, and the output contract (`$STORE/studies|_rejected|_queue/*.json`)
+that Phase 2 (extract) below reads from. Never run Phase 0/1 unprompted — confirm before searching
+(find makes live API calls).
 
 ## Coordinate — where are we / what's next
 
