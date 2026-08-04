@@ -1,7 +1,7 @@
 ---
 name: literature-search
 description: Turn a research question into a screened literature corpus — PICOS/PICO intent, multi-source search (PubMed, MEDLINE, Embase, Web of Science, Scopus, Paperclip, CSV/database import, web fallback), dedup, and LLM relevance screening. Auto-detects whether the host project has a tested screening backend (living-evidence's `LE` CLI with a citation gate + dual-reviewer judge) and delegates to it when present, else runs a standalone prompt-driven pipeline. Trigger on "search for papers", "screen literature", "find studies on", "systematic review search", "/literature-search", or when a downstream skill needs a screened corpus of papers.
-version: 0.3.0
+version: 0.3.1
 created: 2026-07-30
 ---
 
@@ -58,6 +58,17 @@ Interview the user **one component at a time** (never dump all questions in one 
 - **Study type of interest** — what study designs should this search target (e.g. observational/
   cohort, target-trial-emulation specifically, RCT, or excluding case reports/reviews/editorials)?
   This is about the paper's *design*, distinct from the data-source question above.
+
+**Ask about every item above explicitly, every run — never silently default one from a prior run's
+convention or skip it because it "seems obvious."** A real dry run skipped asking Study design
+separately and logged its choice as "implicit, not asked separately — mirrors [an earlier] sample's
+convention"; treat that as the failure mode to avoid, not a precedent to repeat. The one exception:
+if the user supplies source material to draft from (an existing abstract, a CSV/spreadsheet row, a
+prior protocol) and explicitly asks to reduce interview back-and-forth, you may draft the full
+protocol in one pass from that material instead of asking one component at a time — but you must
+still present the complete drafted protocol (every field above, plus inclusion/exclusion below) for
+one explicit confirmation before persisting; never skip confirmation just because the interview was
+batched.
 
 ### Clarify inclusion & exclusion criteria
 
@@ -167,30 +178,54 @@ up front to what "accepted" is going to mean, not discovering it paper-by-paper.
 LE find "<query>" --store "$STORE" --config "$CFG" --retmax 25 --focus rwd
 ```
 
-Show, before running it:
-1. The verbatim PubMed query — built to encode the confirmed study year period and study type
-   alongside P/I/C/O (e.g. a `("2022"[dp] : "2026"[dp])` date-range term and a study-type/
-   publication-type filter; `LE find`'s own query-construction conventions govern the exact syntax).
-2. Which PICO facets it does/doesn't encode (living-evidence's own protocol-gate convention).
+Show, before running it — as a **clause-by-clause breakdown**, by default, never something the user
+has to ask for (a real dry run only got a breakdown on its second attempt, after the user
+interrupted to request one — make it the first thing shown, not a fallback):
+1. Each named clause of the query separately (e.g. `design`, `topic`, `date_range`,
+   `excluded_pub_types` — whichever apply), built to encode the confirmed study year period and
+   study type alongside P/I/C/O (e.g. a `("2022"[dp] : "2026"[dp])` date-range clause and a
+   study-type/publication-type clause; `LE find`'s own query-construction conventions govern the
+   exact syntax). Give a one-line rationale on any clause that's deliberately broad or narrow — say
+   what could be missed or over-included and why (e.g. "topic clause has no drug-class anchor —
+   narrowing risked missing papers naming only a specific agent, e.g. a named drug, instead of the
+   class term"). Then show the full concatenated query.
+2. Which PICO facets the query does/doesn't encode, **and which confirmed inclusion/exclusion
+   criteria are intentionally not encoded in the query at all** — say so explicitly, don't leave it
+   implicit, when a criterion (e.g. a specific intervention-class requirement) is deliberately left
+   for the relevance judge to enforce at screening instead of narrowing retrieval.
 3. The retrieval knobs (`--focus`/`--retmax`/date window).
 4. **The inclusion/exclusion criteria** persisted in this phase's `Protocol` (`LE find`'s relevance
    judge reads these from the store's persisted intent — this is confirmation, not a second input).
 
-Get an explicit OK before searching. `LE find` handles retrieval, dedup, the relevance judge, and
-the citation gate internally — nothing further is needed from this skill in this mode.
+Treat this as iterative, not one-shot: if the user asks to narrow/broaden/adjust a clause, redraft
+just that clause and re-present the full breakdown before running. Get an explicit OK before
+searching. `LE find` handles retrieval, dedup, the relevance judge, and the citation gate internally
+— nothing further is needed from this skill in this mode.
 
 **Standalone mode:** for each source in `resource_paths`, open its guide (table above), generate 3
-queries (narrow/broad/data-source styles — see any guide for the exact per-source syntax). Every
-query must incorporate the confirmed study year period and study type using that source's own
-year/publication-type filter syntax (each guide documents its own — e.g. PubMed's `[dp]` date range
-and `[pt]` publication-type tags, Embase's `[{year1}-{year2}]/py` and `/it` index-term filter, WoS's
-`PY=(...)` and `DT=(...)`, Scopus's `PUBYEAR > ...` and `DOCTYPE(...)`). Present all query sets
-grouped by source **plus the confirmed inclusion/exclusion criteria list**, and get one per-source
-human review/edit gate before running any of them — the criteria are shown here, not only restated
-later at Screen. Write approved queries to `queries_by_source[{source}]` (a list of
-`{round, style, text}`) **and** append them to a flat top-level `queries` array (all queries across
-all sources, no grouping) — the flat list is kept for a downstream re-search phase that iterates
-queries without caring which source they came from.
+queries (narrow/broad/data-source styles — see any guide for the exact per-source syntax) as **named
+clauses** (e.g. `design`/`topic`/`date_range`/`excluded_pub_types` — whichever apply to that
+source), not a single opaque string. Every query must incorporate the confirmed study year period
+and study type using that source's own year/publication-type filter syntax (each guide documents
+its own — e.g. PubMed's `[dp]` date range and `[pt]` publication-type tags, Embase's
+`[{year1}-{year2}]/py` and `/it` index-term filter, WoS's `PY=(...)` and `DT=(...)`, Scopus's
+`PUBYEAR > ...` and `DOCTYPE(...)`).
+
+Present, per source, grouped, by default — never something the user has to ask for:
+- Each query's clause breakdown, with a one-line rationale on any clause that's deliberately broad
+  or narrow (state the miss-risk or over-inclusion-risk explicitly, e.g. "no drug-class anchor —
+  would miss papers naming only a specific agent").
+- Which confirmed inclusion/exclusion criteria are intentionally **not** encoded in the query and
+  are left to the standalone LLM screener to enforce instead — say so explicitly.
+- **The confirmed inclusion/exclusion criteria list itself** — shown here, not only restated later
+  at Screen.
+
+Get one per-source human review/edit gate before running any of them. Treat it as iterative: if the
+user asks to narrow/broaden/adjust a clause, redraft just that clause and re-present the full
+breakdown. Write approved queries to `queries_by_source[{source}]` (a list of `{round, style, text}`)
+**and** append them to a flat top-level `queries` array (all queries across all sources, no
+grouping) — the flat list is kept for a downstream re-search phase that iterates queries without
+caring which source they came from.
 
 Once approved, execute each approved query with `lit_search`'s CLI (`scripts/cli.py`) rather than
 the raw curl/jq in each guide — the guides remain the syntax reference, this is the execution layer:
