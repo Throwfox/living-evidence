@@ -1,6 +1,6 @@
 # TTE Paper Search — PubMed Guide
 
-**Invoked by:** Phase 1 (query building) and Phase 2 (search execution) of `/tte-paper-search` when resource path = PubMed.
+**Invoked by:** the Protocol (query building) and Search (search execution) phases of `literature-search`'s `SKILL.md` when resource path = PubMed.
 **When this path is active:** Selected as a database source in Phase 0. Always available — no authentication required.
 **Scope:** Full PubMed index — includes MEDLINE-indexed journals, in-process citations, PMC-only articles, and author manuscripts. Broader than the MEDLINE path. Use when maximising recall; use the MEDLINE path when restricting to fully peer-reviewed MEDLINE-indexed journals.
 
@@ -100,9 +100,12 @@ For each retrieved record, extract into the common format:
 
 ---
 
-## Step 4 — Score & Filter (Shared)
+## Step 4 — Dedup & Screen (Shared)
 
-Follow Phase 3 → Phase 8 in `SKILL.md`. No source-specific steps beyond normalization.
+Follow `SKILL.md`'s Phase — Search / Phase — Screen sections for cross-source dedup and LLM
+screening. No source-specific steps beyond normalization. Scoring, snowball, and output are
+downstream, project-specific steps this skill does not own (see `SKILL.md`'s "Delegation &
+layering" section).
 
 In the Search Summary block, record:
 - Resource path: **PubMed**

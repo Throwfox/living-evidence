@@ -1,6 +1,6 @@
 # TTE Paper Search — MEDLINE Guide
 
-**Invoked by:** Phase 1 (query building) and Phase 2 (search execution) of `/tte-paper-search` when resource path = MEDLINE.
+**Invoked by:** the Protocol (query building) and Search (search execution) phases of `literature-search`'s `SKILL.md` when resource path = MEDLINE.
 **When this path is active:** Selected as a database source in Phase 0. Always available — no authentication required.
 **Scope:** MEDLINE-indexed journals only (`medline[sb]` filter). Excludes in-process citations, PMC-only articles, author manuscripts, and preprints. Use when the protocol requires a strictly peer-reviewed, MEDLINE-indexed corpus — standard for formal systematic reviews.
 
@@ -83,9 +83,11 @@ Same as PubMed path, but set `source: "medline"`:
 
 ---
 
-## Step 4 — Score & Filter (Shared)
+## Step 4 — Dedup & Screen (Shared)
 
-Follow Phase 3 → Phase 8 in `SKILL.md`.
+Follow `SKILL.md`'s Phase — Search / Phase — Screen sections for cross-source dedup and LLM
+screening. Scoring, snowball, and output are downstream, project-specific steps this skill does not
+own (see `SKILL.md`'s "Delegation & layering" section).
 
 In the Search Summary block, record:
 - Resource path: **MEDLINE**

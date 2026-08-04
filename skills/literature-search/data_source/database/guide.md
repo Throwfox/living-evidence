@@ -1,6 +1,6 @@
 # TTE Paper Search — CSV/Excel Database Guide
 
-**Invoked by:** Phase 1 (query building) and Phase 2 (search execution) of `/tte-paper-search` when resource path = CSV/Excel Database.
+**Invoked by:** the Protocol (query building) and Search (search execution) phases of `literature-search`'s `SKILL.md` when resource path = CSV/Excel Database.
 **When this path is active:** User provided a `.csv` or `.xlsx` file path in Phase 0.
 Run this path **first**; supplement with Paperclip or Web only if results are insufficient.
 
@@ -39,7 +39,7 @@ Standard column mapping for the TTE extraction database:
 ## Step 2 — Run PICO Keyword Search
 
 ```bash
-python .claude/skills/tte-paper-search/data_source/database/search_database.py \
+python data_source/database/search_database.py \
   --db <path_to_database.csv> \
   --P "<population keywords, comma-separated>" \
   --I "<intervention keywords>" \
@@ -57,7 +57,7 @@ python .claude/skills/tte-paper-search/data_source/database/search_database.py \
 
 **Example — Influenza vaccine / claims / ≥65:**
 ```bash
-python .claude/skills/tte-paper-search/data_source/database/search_database.py \
+python data_source/database/search_database.py \
   --db Extracted_database_0420.csv \
   --P "65,older,elderly" \
   --I "influenza vaccine,influenza vaccination" \
@@ -70,7 +70,7 @@ python .claude/skills/tte-paper-search/data_source/database/search_database.py \
 
 **Example — RSV vaccine / EHR / adults ≥60:**
 ```bash
-python .claude/skills/tte-paper-search/data_source/database/search_database.py \
+python data_source/database/search_database.py \
   --db Extracted_database_0420.csv \
   --P "adults,60,older" \
   --I "RSV,respiratory syncytial" \
@@ -100,7 +100,7 @@ If a keyword matched in a wrong context, correct the score directly in `db_candi
 
 ```bash
 # The script auto-detects P_score vs P column names
-python .claude/skills/tte-paper-search/scripts/score_filter_sort.py \
+python scripts/score_filter_sort.py \
   --input db_candidates.csv --output db_selected.csv
 ```
 
@@ -111,7 +111,7 @@ python .claude/skills/tte-paper-search/scripts/score_filter_sort.py \
 Already applied in Step 2. If supplementing with other sources, merge all candidates first:
 
 ```bash
-python .claude/skills/tte-paper-search/scripts/score_filter_sort.py \
+python scripts/score_filter_sort.py \
   --input merged_candidates.csv --output final_selected.csv
 ```
 
@@ -129,9 +129,10 @@ If the database does not include these columns, build links manually:
 
 ---
 
-## Step 7 — Output (Shared)
+## Step 7 — Output (downstream, not owned by this skill)
 
-Follow Step 8 in `SKILL.md` for the structured markdown format.
+Output/PRISMA reporting (the structured markdown format) is a project-specific downstream step —
+see `SKILL.md`'s "Delegation & layering" section.
 
 **If TTE framework columns are present in the output CSV** (e.g. `InclusionCriteria`, `ExclusionCriteria`, `ExposureAscertainment`, `OutcomeCodes`, `StudyType`, `DataSourceName_norm`), populate the **TTE Framework** block directly from those values — do not leave them blank or write "see source."
 

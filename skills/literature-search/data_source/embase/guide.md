@@ -1,6 +1,6 @@
 # TTE Paper Search — Embase Guide
 
-**Invoked by:** Phase 1 (query building) and Phase 2 (search execution) of `/tte-paper-search` when resource path = Embase.
+**Invoked by:** the Protocol (query building) and Search (search execution) phases of `literature-search`'s `SKILL.md` when resource path = Embase.
 **When this path is active:** `ELSEVIER_API_KEY` is set in the environment (institutional subscription required).
 
 > Resource path selection happens in Phase 0 of SKILL.md — not here. Start at SKILL.md.
@@ -82,7 +82,7 @@ Q3: ('influenza vaccine':ab,ti OR 'flu vaccine':ab,ti)
 ## Step 2 — Execute Search via embase_search.py
 
 ```bash
-python .claude/skills/tte-paper-search/data_source/embase/embase_search.py \
+python data_source/embase/embase_search.py \
   --query "{embase_query}" \
   --max-results 500 \
   --output embase_q1.json
@@ -119,15 +119,17 @@ If API auth fails (401/403), offer manual export:
 2. Accept RIS file path from user
 3. Parse with:
 ```bash
-python .claude/skills/tte-paper-search/data_source/embase/embase_search.py \
+python data_source/embase/embase_search.py \
   --ris {path_to_ris} --output embase_manual.json
 ```
 
 ---
 
-## Step 5 — Score & Filter (Shared)
+## Step 5 — Dedup & Screen (Shared)
 
-Follow Phase 3 → Phase 8 in `SKILL.md`.
+Follow `SKILL.md`'s Phase — Search / Phase — Screen sections for cross-source dedup and LLM
+screening. Scoring, snowball, and output are downstream, project-specific steps this skill does not
+own (see `SKILL.md`'s "Delegation & layering" section).
 
 In the Search Summary block, record:
 - Resource path: **Embase**

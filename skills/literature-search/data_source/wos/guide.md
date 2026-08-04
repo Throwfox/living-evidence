@@ -1,6 +1,6 @@
 # TTE Paper Search — Web of Science Guide
 
-**Invoked by:** Phase 1 (query building) and Phase 2 (search execution) of `/tte-paper-search` when resource path = Web of Science.
+**Invoked by:** the Protocol (query building) and Search (search execution) phases of `literature-search`'s `SKILL.md` when resource path = Web of Science.
 **When this path is active:** `chrome-devtools` MCP is registered and user confirms an active institutional WoS session in Chrome.
 
 > Resource path selection happens in Phase 0 of SKILL.md — not here. Start at SKILL.md.
@@ -120,9 +120,9 @@ or
 /wos-export ris
 ```
 
-Parse exported file using `.claude/skills/tte-paper-search/data_source/wos/wos_export.py`:
+Parse exported file using `data_source/wos/wos_export.py`:
 ```bash
-python .claude/skills/tte-paper-search/data_source/wos/wos_export.py \
+python data_source/wos/wos_export.py \
   --input wos_export.json --output wos_records.json
 ```
 
@@ -167,9 +167,11 @@ If the browser session drops mid-search:
 
 ---
 
-## Step 6 — Score & Filter (Shared)
+## Step 6 — Dedup & Screen (Shared)
 
-Follow Phase 3 → Phase 8 in `SKILL.md`.
+Follow `SKILL.md`'s Phase — Search / Phase — Screen sections for cross-source dedup and LLM
+screening. Scoring, snowball, and output are downstream, project-specific steps this skill does not
+own (see `SKILL.md`'s "Delegation & layering" section).
 
 In the Search Summary block, record:
 - Resource path: **Web of Science**

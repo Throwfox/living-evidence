@@ -1,11 +1,11 @@
 # TTE Paper Search — Paperclip Guide
 
-**Invoked by:** Phase 1 (query building) and Phase 2 (search execution) of `/tte-paper-search` when resource path = Paperclip.
+**Invoked by:** the Protocol (query building) and Search (search execution) phases of `literature-search`'s `SKILL.md` when resource path = Paperclip.
 **When this path is active:** `paperclip config` shows `Auth: ✓` and no CSV/Excel file was provided in Phase 0.
 
 > Resource path selection happens in Phase 0 of SKILL.md — not here. Start at SKILL.md.
 
-**Reference:** Full Paperclip CLI docs are in `.claude/skills/tte-paper-search/paperclip.md`.
+**Reference:** Full Paperclip CLI docs are in `../../paperclip.md` (this skill's own copy).
 
 ---
 
@@ -101,9 +101,12 @@ paperclip bash 'cat /papers/<doc_id>/meta.json | jq .abstract'
 
 ---
 
-## Step 5 — Score (Shared)
+## Step 5 — Score (downstream, not owned by this skill)
 
-Follow Step 5 in `SKILL.md`. Fill in `scored_papers.csv` using the map output (m_xxxxxxxx) as your data source.
+Scoring is a project-specific downstream step (see `SKILL.md`'s "Delegation & layering" section) —
+this skill's own scope ends at screening. If a downstream project scores papers (e.g.
+`tte-paper-search`'s Phase 5), fill in `scored_papers.csv` using the map output (m_xxxxxxxx) as your
+data source.
 
 Required CSV columns: `Id` (use the Paperclip doc_id string, e.g. `pmc12345678`), `title`, `P`, `I`, `C`, `O`, `DS`, `completeness`, `tte_bonus`.
 
@@ -115,10 +118,10 @@ paperclip cat /papers/<doc_id>/meta.json
 
 ---
 
-## Step 6 — Score & Filter Script (Shared)
+## Step 6 — Score & Filter Script (downstream example — not owned by this skill)
 
 ```bash
-python .claude/skills/tte-paper-search/scripts/score_filter_sort.py \
+python scripts/score_filter_sort.py \
   --input scored_papers.csv --output selected.csv
 ```
 
@@ -134,9 +137,10 @@ For each selected paper, build the citation from `meta.json`:
 
 ---
 
-## Step 8 — Output (Shared)
+## Step 8 — Output (downstream, not owned by this skill)
 
-Follow Step 8 in `SKILL.md`. In the Search Summary block, record:
+Output/PRISMA reporting is a project-specific downstream step (see `SKILL.md`'s "Delegation &
+layering" section). In this skill's own Search Summary block, record:
 - Resource path: **Paperclip**
 - Query strings used
 - Paperclip result IDs (s_xxx, m_xxx)

@@ -1,6 +1,6 @@
 # TTE Paper Search — Web Search Guide
 
-**Invoked by:** Phase 1 (query building) and Phase 2 (search execution) of `/tte-paper-search` when resource path = Web Search.
+**Invoked by:** the Protocol (query building) and Search (search execution) phases of `literature-search`'s `SKILL.md` when resource path = Web Search.
 **When this path is active:** Paperclip is unavailable or unauthenticated, and no CSV/Excel file was provided in Phase 0.
 
 > Resource path selection happens in Phase 0 of SKILL.md — not here. Start at SKILL.md.
@@ -119,16 +119,17 @@ Scoring criteria are in SKILL.md Step 5.
 
 ---
 
-## Step 5 — Score (Shared)
+## Step 5 — Score (downstream, not owned by this skill)
 
-Follow Step 5 in `SKILL.md`.
+Scoring is a project-specific downstream step (see `SKILL.md`'s "Delegation & layering" section) —
+this skill's own scope ends at screening.
 
 ---
 
-## Step 6 — Score & Filter Script (Shared)
+## Step 6 — Score & Filter Script (downstream example — not owned by this skill)
 
 ```bash
-python .claude/skills/tte-paper-search/scripts/score_filter_sort.py \
+python scripts/score_filter_sort.py \
   --input scored_papers.csv --output selected.csv
 ```
 
@@ -140,15 +141,15 @@ Run `scripts/download_papers_tte.py` for selected PMIDs:
 
 ```bash
 # From a PMID list (one per line)
-python .claude/skills/tte-paper-search/scripts/download_papers_tte.py \
+python scripts/download_papers_tte.py \
   --sample-id RSV_001 --pmids pmids.txt
 
 # From selected CSV (must have PMID column)
-python .claude/skills/tte-paper-search/scripts/download_papers_tte.py \
+python scripts/download_papers_tte.py \
   --sample-id RSV_001 --pmids selected.csv
 
 # Custom output dir
-python .claude/skills/tte-paper-search/scripts/download_papers_tte.py \
+python scripts/download_papers_tte.py \
   --sample-id RSV_001 --pmids selected.csv \
   --out-dir papers --fail-file RSV_001_failed.txt
 ```
@@ -166,9 +167,10 @@ pip install pymupdf   # optional — enables .txt extraction from PDFs
 
 ---
 
-## Step 8 — Output (Shared)
+## Step 8 — Output (downstream, not owned by this skill)
 
-Follow Step 8 in `SKILL.md`. In the Search Summary block, record:
+Output/PRISMA reporting is a project-specific downstream step (see `SKILL.md`'s "Delegation &
+layering" section). In this skill's own Search Summary block, record:
 - Resource path: **Web Search**
 - PubMed query strings
 - Platforms searched
