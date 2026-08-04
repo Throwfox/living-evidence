@@ -159,14 +159,41 @@ all query sets grouped by source, and get a per-source human review/edit gate be
 them. Write approved queries to `queries_by_source[{source}]` (a list of `{round, style, text}`)
 **and** append them to a flat top-level `queries` array (all queries across all sources, no
 grouping) — the flat list is kept for a downstream re-search phase that iterates queries without
-caring which source they came from. Once approved, execute each source's queries per its guide,
-collecting at minimum `{paper_id, title, abstract, source, round}` per result, and track counts in
-`retrieved_by_source[{source}]`.
+caring which source they came from.
 
-Then cross-source dedup: primary key PMID (keep the higher-priority source on collision — priority
+Once approved, execute each approved query with `lit_search`'s CLI (`scripts/cli.py`) rather than
+the raw curl/jq in each guide — the guides remain the syntax reference, this is the execution layer:
+
+```bash
+# pubmed / medline / web / embase / scopus — one query-based command
+python scripts/cli.py search --source <source> --query "<query text>" \
+  --output "{source}_q{round}.json"
+
+# Web of Science — browser-export first (per data_source/wos/guide.md), then parse
+python scripts/cli.py wos-parse --input wos_export.json --output wos_q1.json
+
+# CSV/Excel database — PICO keywords, not a query string
+python scripts/cli.py db-search --db <path> --P "..." --I "..." --C "..." --O "..." --DS "..." \
+  --output database_q1.json
+
+# Paperclip has no deterministic search call (its searches -> filter -> map flow is
+# inherently multi-step and LLM-orchestrated) — follow its guide directly, then write
+# its result set to a JSON file in the same {paper_id, title, abstract, source, round}
+# shape as the other sources' output so it feeds into dedup below identically.
+```
+
+Then cross-source dedup — primary key PMID (keep the higher-priority source on collision — priority
 order: database > paperclip > pubmed > medline > embase > wos > scopus > web), secondary key
-normalized DOI, tertiary ≥90% fuzzy title match (flag for review, don't auto-discard). Write the
-deduplicated corpus to `all_records_dedup.json`. Update `phase_counts.retrieved`/`deduped`.
+normalized DOI, tertiary ≥90% fuzzy title match (flagged for review, not auto-discarded); the exact
+rule lives in `lit_search/dedup.py`, not restated here:
+
+```bash
+python scripts/cli.py dedup --records *_q*.json --output all_records_dedup.json --state search_state.json
+```
+
+This writes `all_records_dedup.json`, a sibling `*_flagged.json` (the fuzzy-title matches to surface
+for review — never auto-discarded), and updates `search_state.json`'s
+`phase_counts.retrieved`/`deduped`/`retrieved_by_source` in place.
 
 ## Phase — Screen
 
@@ -182,27 +209,34 @@ identifiers). Present results by reading the store, not re-deriving:
 1. For each deduped record missing an abstract, fetch one (PubMed `efetch` batch for PMIDs, CrossRef
    for DOI-only records; leave `abstract: null` if neither resolves — these go straight to human
    review).
-2. LLM pre-screen each record with an abstract: call
-   `scripts/_openrouter_call.py --model <model> --prompt-file <path> --output-file <path> --api-key <key>`
-   with a prompt containing the reference PICO, the abstract, and exclude keywords, asking for JSON:
-   `{decision: include|exclude|unsure, confidence: high|low, reasoning, extracted_objective, extracted_P/I/C/O/DS, possible_keywords}`.
-3. Route broadly toward human review — only auto-exclude on clear off-topic (LLM `exclude`+`high`
-   AND no I/O overlap, or a preprint source like medRxiv/bioRxiv/SSRN), only auto-include on clear
-   on-topic (LLM `include`+`high` AND I and O both match). Everything else, including `abstract: null`
-   and any `unsure`/`low-confidence`/mixed signal, goes to human review. **When in doubt, surface to
-   human.**
-4. Append every record to `screening_results.jsonl` (append-only) with the shape:
-   `{paper_id, title, abstract, source, round, llm_decision, llm_confidence, llm_reasoning, extracted_objective, extracted_P, extracted_I, extracted_C, extracted_O, extracted_DS, possible_keywords, human_decision: null, human_override: false, final_decision: "include"|"exclude"|"pending", comment: null, timestamp}`.
-5. Human review gate: for each `final_decision: "pending"` record, present title/authors/year/journal,
+2. Write a `pico.json` (`{research_objective, P, I, C, O, data_source_type}` — the same fields as
+   `pico.md`, JSON-shaped for the CLI) and run:
+   ```bash
+   python scripts/cli.py screen --records all_records_dedup.json --results screening_results.jsonl \
+     --pico-file pico.json --exclude-keywords "<comma-separated>" \
+     --api-key <key> --model <model>
+   ```
+   This calls `lit_search.screen.screen_record` per record (the LLM pre-screen prompt + fail-open
+   broad/narrow routing logic lives in `lit_search/screen.py`, not restated here — see its
+   docstring for the exact rule: preprint sources and any record still missing an abstract route to
+   `exclude`/`pending` without an LLM call; a clear on-topic or off-topic LLM signal auto-routes;
+   everything else, including an LLM/network outage, surfaces to human review). It appends each new
+   record to `screening_results.jsonl` in the shape:
+   `{paper_id, title, abstract, source, round, llm_decision, llm_confidence, llm_reasoning, extracted_objective, extracted_P, extracted_I, extracted_C, extracted_O, extracted_DS, possible_keywords, human_decision: null, human_override: false, final_decision: "include"|"exclude"|"pending", comment: null, timestamp}`
+   — unchanged from the shape this skill has always produced.
+3. Human review gate: for each `final_decision: "pending"` record, present title/authors/year/journal,
    a PICO comparison table (your PICO vs. extracted PICO), the full abstract, a keyword-match table,
    and the LLM's decision+reasoning. Ask Include/Exclude. If `possible_keywords` is non-empty (or an
    include keyword matched in an excluded paper), also offer to update
    `refined_include_keywords`/`refined_exclude_keywords`. Update the record's `human_decision`,
-   `human_override`, `final_decision`, `comment`, `timestamp` in place.
-6. Update `phase_counts.auto_include`/`auto_exclude`/`human_reviewed`/`included`.
+   `human_override`, `final_decision`, `comment`, `timestamp` in place (`lit_search.state` has no
+   helper for this in-place human-decision rewrite yet — read the JSONL, mutate the matching record,
+   write it back with `lit_search.state.rewrite_screening_results`).
+4. Update `phase_counts.auto_include`/`auto_exclude`/`human_reviewed`/`included`.
 
-**Resume (standalone mode):** re-entering this phase reads `screening_results.jsonl` for already-
-screened `paper_id`s and skips them — safe to stop and restart mid-screen.
+**Resume (standalone mode):** `cli.py screen` already does this — it reads `screening_results.jsonl`
+for already-seen `paper_id`s via `lit_search.state.seen_paper_ids` and skips them, so re-running the
+same command after a stop is safe.
 
 ## Output contract
 
