@@ -1,0 +1,198 @@
+#!/usr/bin/env python3
+"""cli.py - single stable entry point over lit_search for the literature-search skill.
+
+Subcommands:
+    search      Run one query against one source, write matching records to a JSON file.
+    wos-parse   Parse a browser-exported WoS file (JSON/RIS) into common record format.
+    db-search   Search a CSV/Excel database by PICO keywords.
+    dedup       Cross-source dedup a set of record files into all_records_dedup.json.
+    screen      LLM pre-screen deduped records, resuming from an existing
+                screening_results.jsonl.
+
+Per-source heterogeneity is real, not glossed over: pubmed/medline/web/embase/scopus
+take a query string ("search"); WoS requires a browser-exported file first
+("wos-parse"); the CSV/Excel database takes PICO keyword lists, not a query string
+("db-search"); Paperclip has no deterministic search call at all (see
+lit_search/sources/paperclip.py) and isn't wired into this CLI.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from lit_search import dedup as _dedup
+from lit_search import openrouter as _openrouter
+from lit_search import screen as _screen
+from lit_search import state as _state
+from lit_search.sources import database as _database
+from lit_search.sources import embase as _embase
+from lit_search.sources import medline as _medline
+from lit_search.sources import pubmed as _pubmed
+from lit_search.sources import scopus as _scopus
+from lit_search.sources import web as _web
+from lit_search.sources import wos as _wos
+
+QUERY_SOURCES = {
+    "pubmed": _pubmed,
+    "medline": _medline,
+    "web": _web,
+}
+
+
+def _http_get_json(url: str, params: dict) -> dict:
+    full_url = f"{url}?{urllib.parse.urlencode(params)}"
+    with urllib.request.urlopen(full_url, timeout=30) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+
+def _http_get_text(url: str, params: dict) -> str:
+    full_url = f"{url}?{urllib.parse.urlencode(params)}"
+    with urllib.request.urlopen(full_url, timeout=60) as resp:
+        return resp.read().decode("utf-8")
+
+
+def _write_records(path: str, records: list[dict]) -> None:
+    Path(path).write_text(json.dumps(records, indent=2, ensure_ascii=False), encoding="utf-8")
+
+
+def _read_records(path: str) -> list[dict]:
+    return json.loads(Path(path).read_text(encoding="utf-8"))
+
+
+def cmd_search(args: argparse.Namespace) -> None:
+    if args.source in QUERY_SOURCES:
+        mod = QUERY_SOURCES[args.source]
+        pmids = mod.search(args.query, _http_get_json, retmax=args.max_results)
+        records = mod.fetch(pmids, _http_get_text) if pmids else []
+    elif args.source == "embase":
+        records = _embase.search(args.query, max_results=args.max_results)
+    elif args.source == "scopus":
+        records = _scopus.search(args.query, max_results=args.max_results)
+    else:
+        raise SystemExit(
+            f"'{args.source}' is not a query-based source for this command - "
+            f"use wos-parse / db-search instead (see this file's module docstring)."
+        )
+    _write_records(args.output, records)
+    print(f"Retrieved {len(records)} records -> {args.output}", file=sys.stderr)
+
+
+def cmd_wos_parse(args: argparse.Namespace) -> None:
+    records = _wos.parse_export(args.input)
+    _write_records(args.output, records)
+    print(f"Parsed {len(records)} records -> {args.output}", file=sys.stderr)
+
+
+def cmd_db_search(args: argparse.Namespace) -> None:
+    pico = {
+        "P": [k.strip() for k in (args.P or "").split(",") if k.strip()],
+        "I": [k.strip() for k in (args.I or "").split(",") if k.strip()],
+        "C": [k.strip() for k in (args.C or "").split(",") if k.strip()],
+        "O": [k.strip() for k in (args.O or "").split(",") if k.strip()],
+        "DS": [k.strip() for k in (args.DS or "").split(",") if k.strip()],
+    }
+    records = _database.search(args.db, pico, min_combined=args.min_combined)
+    _write_records(args.output, records)
+    print(f"Matched {len(records)} records -> {args.output}", file=sys.stderr)
+
+
+def cmd_dedup(args: argparse.Namespace) -> None:
+    records: list[dict] = []
+    for path in args.records:
+        records.extend(_read_records(path))
+
+    deduped, flagged = _dedup.dedup(records)
+    _write_records(args.output, deduped)
+    flagged_path = str(Path(args.output).with_name(Path(args.output).stem + "_flagged.json"))
+    _write_records(flagged_path, flagged)
+
+    if args.state:
+        st = _state.SearchState.load(args.state)
+        st.phase_counts["retrieved"] = len(records)
+        st.phase_counts["deduped"] = len(deduped)
+        for rec in records:
+            src = rec.get("source", "unknown")
+            st.retrieved_by_source[src] = st.retrieved_by_source.get(src, 0) + 1
+        st.save(args.state)
+
+    print(
+        f"{len(records)} records -> {len(deduped)} deduped "
+        f"({len(flagged)} flagged for fuzzy-title review) -> {args.output}",
+        file=sys.stderr,
+    )
+
+
+def cmd_screen(args: argparse.Namespace) -> None:
+    pico = json.loads(Path(args.pico_file).read_text(encoding="utf-8"))
+    exclude_keywords = [k.strip() for k in (args.exclude_keywords or "").split(",") if k.strip()]
+    records = _read_records(args.records)
+    already_seen = _state.seen_paper_ids(args.results)
+
+    def complete_json(prompt: str) -> dict:
+        return _openrouter.complete_json(prompt, args.api_key, args.model)
+
+    screened = 0
+    for record in records:
+        if record.get("paper_id") in already_seen:
+            continue
+        entry = _screen.screen_record(record, pico, exclude_keywords, complete_json)
+        _state.append_screening_result(args.results, entry)
+        screened += 1
+
+    print(f"Screened {screened} new records ({len(already_seen)} already done) -> {args.results}", file=sys.stderr)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="literature-search's lit_search CLI")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p_search = sub.add_parser("search", help="Run one query against one source")
+    p_search.add_argument("--source", required=True, choices=sorted(list(QUERY_SOURCES) + ["embase", "scopus"]))
+    p_search.add_argument("--query", required=True)
+    p_search.add_argument("--output", required=True)
+    p_search.add_argument("--max-results", type=int, default=500)
+    p_search.set_defaults(func=cmd_search)
+
+    p_wos = sub.add_parser("wos-parse", help="Parse a browser-exported WoS file")
+    p_wos.add_argument("--input", required=True)
+    p_wos.add_argument("--output", required=True)
+    p_wos.set_defaults(func=cmd_wos_parse)
+
+    p_db = sub.add_parser("db-search", help="Search a CSV/Excel database by PICO keywords")
+    p_db.add_argument("--db", required=True)
+    p_db.add_argument("--P", default="")
+    p_db.add_argument("--I", default="")
+    p_db.add_argument("--C", default="")
+    p_db.add_argument("--O", default="")
+    p_db.add_argument("--DS", default="")
+    p_db.add_argument("--output", required=True)
+    p_db.add_argument("--min-combined", type=float, default=8.0)
+    p_db.set_defaults(func=cmd_db_search)
+
+    p_dedup = sub.add_parser("dedup", help="Cross-source dedup a set of record files")
+    p_dedup.add_argument("--records", nargs="+", required=True, help="One or more record JSON files")
+    p_dedup.add_argument("--output", required=True, help="Path for all_records_dedup.json")
+    p_dedup.add_argument("--state", help="search_state.json path - updates phase_counts if given")
+    p_dedup.set_defaults(func=cmd_dedup)
+
+    p_screen = sub.add_parser("screen", help="LLM pre-screen deduped records (resumable)")
+    p_screen.add_argument("--records", required=True, help="all_records_dedup.json")
+    p_screen.add_argument("--results", required=True, help="screening_results.jsonl (appended to)")
+    p_screen.add_argument("--pico-file", required=True, help="JSON with research_objective/P/I/C/O/data_source_type")
+    p_screen.add_argument("--exclude-keywords", default="", help="Comma-separated")
+    p_screen.add_argument("--api-key", required=True)
+    p_screen.add_argument("--model", required=True)
+    p_screen.set_defaults(func=cmd_screen)
+
+    args = parser.parse_args()
+    args.func(args)
+
+
+if __name__ == "__main__":
+    main()
