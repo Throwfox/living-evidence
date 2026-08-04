@@ -18,6 +18,7 @@ lit_search/sources/paperclip.py) and isn't wired into this CLI.
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import json
 import sys
 import urllib.parse
@@ -28,6 +29,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from lit_search import dedup as _dedup
 from lit_search import openrouter as _openrouter
+from lit_search import protocol as _protocol
 from lit_search import screen as _screen
 from lit_search import state as _state
 from lit_search.sources import database as _database
@@ -129,7 +131,7 @@ def cmd_dedup(args: argparse.Namespace) -> None:
 
 
 def cmd_screen(args: argparse.Namespace) -> None:
-    pico = json.loads(Path(args.pico_file).read_text(encoding="utf-8"))
+    protocol = _protocol.Protocol.load(args.protocol_file)
     exclude_keywords = [k.strip() for k in (args.exclude_keywords or "").split(",") if k.strip()]
     records = _read_records(args.records)
     already_seen = _state.seen_paper_ids(args.results)
@@ -141,7 +143,7 @@ def cmd_screen(args: argparse.Namespace) -> None:
     for record in records:
         if record.get("paper_id") in already_seen:
             continue
-        entry = _screen.screen_record(record, pico, exclude_keywords, complete_json)
+        entry = _screen.screen_record(record, dataclasses.asdict(protocol), exclude_keywords, complete_json)
         _state.append_screening_result(args.results, entry)
         screened += 1
 
@@ -184,8 +186,8 @@ def main() -> None:
     p_screen = sub.add_parser("screen", help="LLM pre-screen deduped records (resumable)")
     p_screen.add_argument("--records", required=True, help="all_records_dedup.json")
     p_screen.add_argument("--results", required=True, help="screening_results.jsonl (appended to)")
-    p_screen.add_argument("--pico-file", required=True, help="JSON with research_objective/P/I/C/O/data_source_type")
-    p_screen.add_argument("--exclude-keywords", default="", help="Comma-separated")
+    p_screen.add_argument("--protocol-file", required=True, help="protocol.json (lit_search.protocol.Protocol shape)")
+    p_screen.add_argument("--exclude-keywords", default="", help="Comma-separated ongoing-refinement keywords (distinct from the protocol's exclusion criteria)")
     p_screen.add_argument("--api-key", required=True)
     p_screen.add_argument("--model", required=True)
     p_screen.set_defaults(func=cmd_screen)
