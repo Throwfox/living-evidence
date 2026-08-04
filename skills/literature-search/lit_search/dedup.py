@@ -84,10 +84,12 @@ def dedup(records: list[dict], *, title_threshold: float = 0.90) -> tuple[list[d
     flagged: list[dict] = []
 
     for rec in no_doi:
-        candidates = deduped + no_doi
+        # Compare only against records already accepted into `deduped` - comparing against
+        # the rest of `no_doi` too would let two near-duplicates mutually "match" each other
+        # before either becomes canonical, flagging both and keeping neither.
         match = next(
-            (kept for kept in candidates
-             if kept is not rec and _title_similarity(rec.get("title", ""), kept.get("title", "")) >= title_threshold),
+            (kept for kept in deduped
+             if _title_similarity(rec.get("title", ""), kept.get("title", "")) >= title_threshold),
             None,
         )
         (flagged if match is not None else deduped).append(rec)
