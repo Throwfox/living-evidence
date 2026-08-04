@@ -1,7 +1,7 @@
 ---
 name: literature-search
 description: Turn a research question into a screened literature corpus — PICOS/PICO intent, multi-source search (PubMed, MEDLINE, Embase, Web of Science, Scopus, Paperclip, CSV/database import, web fallback), dedup, and LLM relevance screening. Auto-detects whether the host project has a tested screening backend (living-evidence's `LE` CLI with a citation gate + dual-reviewer judge) and delegates to it when present, else runs a standalone prompt-driven pipeline. Trigger on "search for papers", "screen literature", "find studies on", "systematic review search", "/literature-search", or when a downstream skill needs a screened corpus of papers.
-version: 0.2.0
+version: 0.3.0
 created: 2026-07-30
 ---
 
@@ -52,16 +52,41 @@ Interview the user **one component at a time** (never dump all questions in one 
 - Outcome (O) — the outcome(s) of interest.
 - Study design / data source type — human studies only? preclinical excluded? claims/EHR/registry
   preference?
+- **Study year period** — what publication date range? Default to the most recent 5 calendar years
+  (`lit_search.protocol.default_year_period()`, e.g. `2022-2026`); confirm or let the user widen or
+  narrow it.
+- **Study type of interest** — what study designs should this search target (e.g. observational/
+  cohort, target-trial-emulation specifically, RCT, or excluding case reports/reviews/editorials)?
+  This is about the paper's *design*, distinct from the data-source question above.
 
-Then turn the confirmed PICOS into a few numbered, checkable inclusion/exclusion rules, and author
-a `scope_string` — a rich, multi-criterion paragraph making every boundary explicit (a one-line
-scope silently picks one boundary; spell out unions/exclusions when that's the intent).
+### Clarify inclusion & exclusion criteria
+
+Turn the confirmed PICOS **plus the study year period and study type** into a few numbered,
+checkable inclusion/exclusion rules — every boundary just confirmed must show up here as an
+explicit criterion (e.g. "Include: published {study_year_period}", "Include: {study_type} design",
+"Exclude: case reports, editorials, conference abstracts"), not just live implicitly inside the
+PICOS fields. These criteria are what the Search phase shows for confirmation and what the Screen
+phase's accept/reject decision is actually driven by (see below) — not optional bookkeeping.
+
+Then author a `scope_string` — a rich, multi-criterion paragraph making every boundary explicit
+(a one-line scope silently picks one boundary; spell out unions/exclusions when that's the intent).
+
+### Unified protocol schema
+
+Both modes now populate the same fields — `lit_search.protocol.Protocol` (`research_objective`,
+`population`, `intervention`, `comparator`, `outcome`, `study_design`, `study_year_period`,
+`study_type`, `inclusion`, `exclusion`, `scope_string`) is the union of what used to be two separate
+shapes (standalone's `pico.md` and structured-backend's `le-protocol.json`). Build one `Protocol`
+instance and render it into whichever mode's persistence format applies below.
 
 **Confirm before persisting** (lit-search convention — show the full protocol, get an explicit OK):
 
 - **Structured-backend mode**: resolve `STORE="$REPO/stores/<slug>"` (agree `<slug>` with the user
   first). If `$STORE/state.json` does not exist yet, create it now: `mkdir -p "$STORE"` then
-  `LE init "$STORE" --query "<short topic query>"`. Then persist the protocol:
+  `LE init "$STORE" --query "<short topic query>"`. LE's own tested `Picos`/`Protocol` schema
+  (`living_evidence/tools/state/ledger.py`) has no dedicated `study_year_period`/`study_type`
+  fields — fold those into the inclusion/exclusion list and `scope_string` before persisting; do
+  not invent new LE JSON fields. `Protocol.to_le_intent_json()` produces exactly this shape:
   ```bash
   cat > /tmp/le-protocol.json <<'JSON'
   { "research_question": "...",
@@ -75,21 +100,11 @@ scope silently picks one boundary; spell out unions/exclusions when that's the i
   first if the user's wording stays vague and an AI-assisted second opinion would help — it prints
   `{vague_fields, clarifying_questions, options, llm, note}` and is **read-only** (never changes the
   protocol itself; fails open to just the vagueness flags if `openrouter_api_key` is absent).
-- **Standalone mode**: write `pico.md` and initialize `search_state.json` under
-  `{base_folder}/literature-search/{slug}/`:
-
-  ```markdown
-  # PICO — {slug}
-
-  - Research objective: ...
-  - P: ...
-  - I: ...
-  - C: ...
-  - O: ...
-  - Data source type: ...
-
-  Resource paths: {resource_paths as comma-separated list}
-  ```
+- **Standalone mode**: save `protocol.json` — the full `Protocol` shape, via
+  `lit_search.protocol.Protocol.save` — **and** render a human-readable `pico.md` from it with
+  `Protocol.to_markdown(slug, resource_paths)`, both under
+  `{base_folder}/literature-search/{slug}/`. `protocol.json` is what `cli.py screen`'s
+  `--protocol-file` reads later (see Phase — Screen). Also initialize `search_state.json`:
 
   ```json
   {
@@ -141,25 +156,41 @@ Store the selection as `resource_paths` in `search_state.json`.
 
 ## Phase — Search
 
+Both modes now show the same two things before searching, in one confirmation gate — the exact
+query/queries to run **and** the inclusion/exclusion criteria that will drive the Screen phase's
+accept/reject decision later. Showing criteria here (not just at Screen) means the user is agreeing
+up front to what "accepted" is going to mean, not discovering it paper-by-paper.
+
 **Structured-backend mode:**
 
 ```bash
 LE find "<query>" --store "$STORE" --config "$CFG" --retmax 25 --focus rwd
 ```
 
-Show the query + PICO breakdown before running it (see living-evidence's own protocol-gate
-convention — three parts: the verbatim PubMed query, which PICO facets it does/doesn't encode, and
-the retrieval knobs like `--focus`/`--retmax`/date window). Get an explicit OK before searching.
-`LE find` handles retrieval, dedup, the relevance judge, and the citation gate internally — nothing
-further is needed from this skill in this mode.
+Show, before running it:
+1. The verbatim PubMed query — built to encode the confirmed study year period and study type
+   alongside P/I/C/O (e.g. a `("2022"[dp] : "2026"[dp])` date-range term and a study-type/
+   publication-type filter; `LE find`'s own query-construction conventions govern the exact syntax).
+2. Which PICO facets it does/doesn't encode (living-evidence's own protocol-gate convention).
+3. The retrieval knobs (`--focus`/`--retmax`/date window).
+4. **The inclusion/exclusion criteria** persisted in this phase's `Protocol` (`LE find`'s relevance
+   judge reads these from the store's persisted intent — this is confirmation, not a second input).
+
+Get an explicit OK before searching. `LE find` handles retrieval, dedup, the relevance judge, and
+the citation gate internally — nothing further is needed from this skill in this mode.
 
 **Standalone mode:** for each source in `resource_paths`, open its guide (table above), generate 3
-queries (narrow/broad/data-source styles — see any guide for the exact per-source syntax), present
-all query sets grouped by source, and get a per-source human review/edit gate before running any of
-them. Write approved queries to `queries_by_source[{source}]` (a list of `{round, style, text}`)
-**and** append them to a flat top-level `queries` array (all queries across all sources, no
-grouping) — the flat list is kept for a downstream re-search phase that iterates queries without
-caring which source they came from.
+queries (narrow/broad/data-source styles — see any guide for the exact per-source syntax). Every
+query must incorporate the confirmed study year period and study type using that source's own
+year/publication-type filter syntax (each guide documents its own — e.g. PubMed's `[dp]` date range
+and `[pt]` publication-type tags, Embase's `[{year1}-{year2}]/py` and `/it` index-term filter, WoS's
+`PY=(...)` and `DT=(...)`, Scopus's `PUBYEAR > ...` and `DOCTYPE(...)`). Present all query sets
+grouped by source **plus the confirmed inclusion/exclusion criteria list**, and get one per-source
+human review/edit gate before running any of them — the criteria are shown here, not only restated
+later at Screen. Write approved queries to `queries_by_source[{source}]` (a list of
+`{round, style, text}`) **and** append them to a flat top-level `queries` array (all queries across
+all sources, no grouping) — the flat list is kept for a downstream re-search phase that iterates
+queries without caring which source they came from.
 
 Once approved, execute each approved query with `lit_search`'s CLI (`scripts/cli.py`) rather than
 the raw curl/jq in each guide — the guides remain the syntax reference, this is the execution layer:
@@ -197,9 +228,15 @@ for review — never auto-discarded), and updates `search_state.json`'s
 
 ## Phase — Screen
 
+Both modes accept or reject a paper based on the **inclusion/exclusion criteria confirmed during
+Protocol** — not a raw PICO-field-match heuristic. (Standalone mode used to route on how closely
+`extracted_I`/`extracted_O` resembled the PICO; that ranking is gone, folded into per-criterion
+`inclusion_met`/`exclusion_triggered` checks instead — see `lit_search/screen.py`.)
+
 **Structured-backend mode:** screening already happened inside `LE find` (dual-reviewer +
 tiebreaker judge, fail-open on judge outage; citation gate, fail-closed on unverifiable
-identifiers). Present results by reading the store, not re-deriving:
+identifiers), evaluated against the inclusion/exclusion criteria persisted with this run's intent.
+Present results by reading the store, not re-deriving:
 - Accepted: `$STORE/studies/*.json` — title + `relevance.confidence` + `verification.status`.
 - Rejected: `$STORE/_rejected/*.json` — title + `relevance.reason`.
 - Queued (citation gate couldn't verify): `$STORE/_queue/*.json` — title + `verification.note`.
@@ -209,29 +246,34 @@ identifiers). Present results by reading the store, not re-deriving:
 1. For each deduped record missing an abstract, fetch one (PubMed `efetch` batch for PMIDs, CrossRef
    for DOI-only records; leave `abstract: null` if neither resolves — these go straight to human
    review).
-2. Write a `pico.json` (`{research_objective, P, I, C, O, data_source_type}` — the same fields as
-   `pico.md`, JSON-shaped for the CLI) and run:
+2. Run, pointing at the `protocol.json` written during Protocol:
    ```bash
    python scripts/cli.py screen --records all_records_dedup.json --results screening_results.jsonl \
-     --pico-file pico.json --exclude-keywords "<comma-separated>" \
+     --protocol-file protocol.json --exclude-keywords "<comma-separated>" \
      --api-key <key> --model <model>
    ```
-   This calls `lit_search.screen.screen_record` per record (the LLM pre-screen prompt + fail-open
-   broad/narrow routing logic lives in `lit_search/screen.py`, not restated here — see its
-   docstring for the exact rule: preprint sources and any record still missing an abstract route to
-   `exclude`/`pending` without an LLM call; a clear on-topic or off-topic LLM signal auto-routes;
-   everything else, including an LLM/network outage, surfaces to human review). It appends each new
-   record to `screening_results.jsonl` in the shape:
-   `{paper_id, title, abstract, source, round, llm_decision, llm_confidence, llm_reasoning, extracted_objective, extracted_P, extracted_I, extracted_C, extracted_O, extracted_DS, possible_keywords, human_decision: null, human_override: false, final_decision: "include"|"exclude"|"pending", comment: null, timestamp}`
-   — unchanged from the shape this skill has always produced.
+   This calls `lit_search.screen.screen_record` per record (the LLM prompt lists the confirmed
+   inclusion/exclusion criteria and asks for a per-criterion `inclusion_met`/`exclusion_triggered`
+   verdict, not just a bare decision; the exact routing rule lives in `lit_search/screen.py`, not
+   restated here — see its docstring: preprint sources and any record still missing an abstract
+   route to `exclude`/`pending` without an LLM call; high-confidence "all inclusion criteria met and
+   no exclusion criterion triggered" auto-includes; high-confidence "any exclusion criterion
+   triggered" auto-excludes; everything else — mixed signals, low confidence, or an LLM/network
+   outage — surfaces to human review). It appends each new record to `screening_results.jsonl` in
+   the shape:
+   `{paper_id, title, abstract, source, round, llm_decision, llm_confidence, llm_reasoning, inclusion_met, exclusion_triggered, extracted_objective, extracted_P, extracted_I, extracted_C, extracted_O, extracted_DS, possible_keywords, human_decision: null, human_override: false, final_decision: "include"|"exclude"|"pending", comment: null, timestamp}`
+   — extracted PICO fields are still returned for the human-review comparison table below, but no
+   longer drive the auto-routing decision themselves.
 3. Human review gate: for each `final_decision: "pending"` record, present title/authors/year/journal,
-   a PICO comparison table (your PICO vs. extracted PICO), the full abstract, a keyword-match table,
-   and the LLM's decision+reasoning. Ask Include/Exclude. If `possible_keywords` is non-empty (or an
-   include keyword matched in an excluded paper), also offer to update
-   `refined_include_keywords`/`refined_exclude_keywords`. Update the record's `human_decision`,
-   `human_override`, `final_decision`, `comment`, `timestamp` in place (`lit_search.state` has no
-   helper for this in-place human-decision rewrite yet — read the JSONL, mutate the matching record,
-   write it back with `lit_search.state.rewrite_screening_results`).
+   a criteria checklist (`inclusion_met`/`exclusion_triggered` against the confirmed
+   inclusion/exclusion list — this is what the accept/reject choice should actually be judged
+   against), a PICO comparison table (your PICO vs. extracted PICO, informational), the full
+   abstract, a keyword-match table, and the LLM's reasoning. Ask Include/Exclude. If
+   `possible_keywords` is non-empty (or an include keyword matched in an excluded paper), also offer
+   to update `refined_include_keywords`/`refined_exclude_keywords`. Update the record's
+   `human_decision`, `human_override`, `final_decision`, `comment`, `timestamp` in place
+   (`lit_search.state` has no helper for this in-place human-decision rewrite yet — read the JSONL,
+   mutate the matching record, write it back with `lit_search.state.rewrite_screening_results`).
 4. Update `phase_counts.auto_include`/`auto_exclude`/`human_reviewed`/`included`.
 
 **Resume (standalone mode):** `cli.py screen` already does this — it reads `screening_results.jsonl`
@@ -240,15 +282,23 @@ same command after a stop is safe.
 
 ## Output contract
 
-This is what downstream skills/projects read — do not change these shapes without updating every
-consumer:
+Every run — either mode — produces the same **logical** result: each paper is `include`, `exclude`,
+or `pending`, with a reason traceable to the confirmed inclusion/exclusion criteria. The two modes
+still persist that result in their own native storage (do not change either shape without updating
+every consumer), but this skill's own end-of-phase presentation must render **both** into one common
+table so the union is real at the point the user (or a downstream skill) actually reads it, not just
+a shared vocabulary that lives in two incompatible files:
 
-- **Structured-backend mode**: `$STORE/studies/*.json` (accepted), `$STORE/_rejected/*.json`,
-  `$STORE/_queue/*.json` — unchanged from living-evidence's existing store format. living-evidence's
-  own Phase 2 (extract) reads these directly.
-- **Standalone mode**: `screening_results.jsonl` filtered to `final_decision != "pending"` —
-  unchanged from `tte-paper-search`'s existing schema. Any downstream layer that already consumes
-  that file (e.g. a scoring/snowball/output phase) needs no changes.
+| | Storage | Per-paper fields |
+|---|---|---|
+| Structured-backend mode | `$STORE/studies/*.json` (accepted), `$STORE/_rejected/*.json`, `$STORE/_queue/*.json` — unchanged from living-evidence's existing store format; living-evidence's own Phase 2 (extract) reads these directly | title, `relevance.confidence`/`relevance.reason`, `verification.status`/`verification.note` |
+| Standalone mode | `screening_results.jsonl` filtered to `final_decision != "pending"` — unchanged from `tte-paper-search`'s existing schema; any downstream layer that already consumes that file needs no changes | title, `final_decision`, `llm_reasoning`, `inclusion_met`, `exclusion_triggered` |
+
+When presenting results to the user at the end of Phase — Screen (either mode), normalize both
+shapes into one common table: `{title, decision, reason}` at minimum, where `reason` is the
+citation-gate/relevance-judge reason (structured-backend) or the criteria checklist +
+`llm_reasoning` (standalone) — so a user switching between a structured-backend project and a
+standalone one sees the same kind of summary, not a different shape entirely.
 
 ## Error handling
 
