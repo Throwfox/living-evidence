@@ -752,5 +752,131 @@
     "broader": [],
     "narrower": [],
     "status": "provisional"
+  },
+  {
+    "code": "t2d-incident-dialysis",
+    "label": "Adults with type 2 diabetes on incident dialysis",
+    "definition": null,
+    "synonyms": [
+      "type 2 diabetes patients initiating dialysis",
+      "T2D incident dialysis cohort",
+      "adults with type 2 diabetes starting dialysis",
+      "T2DM patients on new dialysis",
+      "type 2 diabetes dialysis initiators"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "t2d-glp1ra-or-dpp4i-initiators",
+    "label": "Adults with type 2 diabetes mellitus, new users of GLP-1 RA or DPP4i",
+    "definition": null,
+    "synonyms": [
+      "T2D new users of GLP-1 receptor agonists or DPP4 inhibitors",
+      "type 2 diabetes GLP-1RA or DPP4i initiators",
+      "adults with T2DM initiating GLP-1RA or DPP4i",
+      "type 2 diabetes mellitus new users GLP-1 RA or DPP4i",
+      "T2DM GLP-1RA or DPP4i new users",
+      "adults aged 18 or older with type 2 diabetes initiating GLP-1RA or DPP4i"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "t2d-glp1ra-or-su-initiators",
+    "label": "Adults with type 2 diabetes mellitus, new users of GLP-1 RA or sulfonylureas",
+    "definition": null,
+    "synonyms": [
+      "T2D new users of GLP-1 receptor agonists or sulfonylureas",
+      "type 2 diabetes GLP-1RA or sulfonylurea initiators",
+      "adults with T2DM initiating GLP-1RA or sulfonylureas",
+      "type 2 diabetes mellitus new users GLP-1 RA or SU",
+      "T2DM GLP-1RA or sulfonylurea new users",
+      "adults aged 18 or older with type 2 diabetes initiating GLP-1RA or sulfonylureas"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "t2d-glp1ra-or-tzd-initiators",
+    "label": "Adults with type 2 diabetes mellitus, new users of GLP-1 RA or thiazolidinediones",
+    "definition": null,
+    "synonyms": [
+      "T2D new users of GLP-1 receptor agonists or thiazolidinediones",
+      "type 2 diabetes GLP-1RA or TZD initiators",
+      "adults with T2DM initiating GLP-1RA or thiazolidinediones",
+      "type 2 diabetes mellitus new users GLP-1 RA or TZD",
+      "T2DM GLP-1RA or thiazolidinedione new users",
+      "adults aged 18 or older with type 2 diabetes initiating GLP-1RA or thiazolidinediones"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "t2d-glp1ra-or-biguanide-initiators",
+    "label": "Adults with type 2 diabetes mellitus, new users of GLP-1 RA or biguanides",
+    "definition": null,
+    "synonyms": [
+      "T2D new users of GLP-1 receptor agonists or biguanides",
+      "type 2 diabetes GLP-1RA or biguanide initiators",
+      "adults with T2DM initiating GLP-1RA or biguanides",
+      "type 2 diabetes mellitus new users GLP-1 RA or biguanides",
+      "T2DM GLP-1RA or metformin new users",
+      "adults aged 18 or older with type 2 diabetes initiating GLP-1RA or biguanides",
+      "type 2 diabetes GLP-1RA or metformin initiators"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "t2d-incident-dialysis-obese",
+    "label": "Adults with type 2 diabetes on incident dialysis with BMI ≥30 kg/m²",
+    "definition": null,
+    "synonyms": [
+      "type 2 diabetes patients initiating dialysis with BMI ≥30",
+      "T2D incident dialysis obese subgroup",
+      "adults with type 2 diabetes starting dialysis and obesity",
+      "T2DM patients on new dialysis with BMI ≥30 kg/m²",
+      "obese type 2 diabetes dialysis initiators"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "t2d-glp1ra-or-sglt2i-initiators",
+    "label": "Adults with type 2 diabetes mellitus, new users of GLP-1 RA or SGLT2i",
+    "definition": null,
+    "synonyms": [
+      "T2D new users of GLP-1 receptor agonists or SGLT2 inhibitors",
+      "type 2 diabetes GLP-1RA or SGLT2i initiators",
+      "adults with T2DM initiating GLP-1RA or SGLT2i",
+      "type 2 diabetes mellitus new users GLP-1 RA or SGLT2i",
+      "T2DM GLP-1RA or SGLT2i new users",
+      "adults aged 18 or older with type 2 diabetes initiating GLP-1RA or SGLT2 inhibitors",
+      "type 2 diabetes GLP-1RA or sodium-glucose cotransporter-2 inhibitor initiators"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
   }
 ]

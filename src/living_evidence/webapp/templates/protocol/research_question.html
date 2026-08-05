@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="step">Step {{ step_no }} of {{ total_steps }} &middot; Protocol setup</div>
+{% include "protocol/_stepper.html" %}
 <div class="card">
   <h3>What's your research question?</h3>
   <p class="muted small">e.g. "Among adults eligible for GLP-1 receptor agonist therapy, does GLP-1

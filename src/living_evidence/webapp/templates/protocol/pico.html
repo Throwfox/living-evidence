@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="step">Step {{ step_no }} of {{ total_steps }} &middot; Protocol setup &middot; PICO</div>
+{% include "protocol/_stepper.html" %}
 <div class="card">
   {% set ns = namespace(any_ai=false) %}
   {% for f in pico_fields %}
