@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="step">Step {{ step_no }} of {{ total_steps }} &middot; Protocol setup</div>
+{% include "protocol/_stepper.html" %}
 <div class="card">
   <h3>Inclusion / exclusion criteria</h3>
   <p class="muted small">AI-drafted from your PICO answers -- these are the screening rules the

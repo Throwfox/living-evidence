@@ -202,5 +202,81 @@
     "broader": [],
     "narrower": [],
     "status": "provisional"
+  },
+  {
+    "code": "insulin-therapy",
+    "label": "Insulin therapy",
+    "definition": null,
+    "synonyms": [
+      "insulin therapy",
+      "insulin treatment",
+      "insulin use",
+      "exogenous insulin",
+      "insulin comparator"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "biguanide-therapy",
+    "label": "Biguanide therapy",
+    "definition": null,
+    "synonyms": [
+      "biguanide therapy",
+      "metformin therapy",
+      "metformin treatment",
+      "metformin use",
+      "biguanide comparator",
+      "metformin comparator"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "sulfonylurea-therapy",
+    "label": "Sulfonylurea therapy",
+    "definition": null,
+    "synonyms": [
+      "sulfonylurea therapy",
+      "sulfonylurea treatment",
+      "sulfonylurea use",
+      "sulfonylurea comparator",
+      "SU therapy",
+      "glipizide",
+      "glyburide",
+      "glimepiride"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "thiazolidinedione-therapy",
+    "label": "Thiazolidinedione therapy",
+    "definition": null,
+    "synonyms": [
+      "thiazolidinedione therapy",
+      "thiazolidinedione treatment",
+      "thiazolidinedione use",
+      "thiazolidinedione comparator",
+      "TZD therapy",
+      "TZD comparator",
+      "pioglitazone",
+      "rosiglitazone",
+      "glitazone therapy"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
   }
 ]

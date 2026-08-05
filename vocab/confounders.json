@@ -1133,5 +1133,55 @@
     "broader": [],
     "narrower": [],
     "status": "provisional"
+  },
+  {
+    "code": "lifestyle-factors",
+    "label": "lifestyle factors",
+    "definition": null,
+    "synonyms": [
+      "lifestyle factors",
+      "lifestyle variables",
+      "lifestyle covariates",
+      "health behaviors",
+      "behavioral risk factors",
+      "lifestyle habits",
+      "physical activity",
+      "diet",
+      "dietary habits",
+      "exercise habits",
+      "sedentary behavior",
+      "lifestyle confounders",
+      "behavioral lifestyle factors",
+      "lifestyle and behavioral factors"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "laboratory-metrics",
+    "label": "laboratory metrics",
+    "definition": null,
+    "synonyms": [
+      "lab values",
+      "baseline laboratory values",
+      "laboratory parameters",
+      "lab metrics",
+      "clinical laboratory tests",
+      "baseline lab results",
+      "laboratory measurements",
+      "biochemical markers",
+      "laboratory data",
+      "baseline laboratory findings",
+      "lab tests",
+      "clinical lab values"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
   }
 ]
