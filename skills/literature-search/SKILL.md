@@ -1,7 +1,7 @@
 ---
 name: literature-search
 description: Turn a research question into a screened literature corpus — PICOS/PICO intent, multi-source search (PubMed, MEDLINE, Embase, Web of Science, Scopus, Paperclip, CSV/database import, web fallback), dedup, and LLM relevance screening. Auto-detects whether the host project has a tested screening backend (living-evidence's `LE` CLI with a citation gate + dual-reviewer judge) and delegates to it when present, else runs a standalone prompt-driven pipeline. Trigger on "search for papers", "screen literature", "find studies on", "systematic review search", "/literature-search", or when a downstream skill needs a screened corpus of papers.
-version: 0.4.0
+version: 0.4.1
 created: 2026-07-30
 ---
 
@@ -103,6 +103,13 @@ a numbered inclusion/exclusion criteria list, and a **per-source query draft** (
 Embase/WoS/Scopus) built with each source's own date-range and publication-type-exclusion syntax —
 clearly labeled as a deterministic starting point, not the final confirmed query (the real
 clause-by-clause breakdown with rationale still happens in the Search phase below).
+
+**Embedding in a host project's own web page.** Add `--shell-brand "<name>"` to also generate
+`search-<slug>.html` — a small branded shell whose only content is an `<iframe>` embedding
+`protocol-<slug>.html`. A host project that delegates to this skill (e.g. living-evidence) auto-opens
+the *shell*, not the raw form, so the search UI appears inside its own page rather than a
+foreign-looking one; literature-search stays unaware of the host beyond the brand string it's given.
+See `lit_search/search_shell_template.html` / `generate_search_shell_html`.
 
 The user clicks **Export protocol.json** and hands back the downloaded file. Persist it with:
 

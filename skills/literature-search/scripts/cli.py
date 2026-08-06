@@ -13,6 +13,9 @@ Subcommands:
                 per-source query-draft preview. No server; the user fills it in
                 and exports a JSON file (mirrors living-evidence's review-ui and
                 dashboard: a committed template + CLI-injected data, nothing live).
+                --shell-brand also generates search-<slug>.html, a branded shell
+                page with an <iframe> embedding protocol-<slug>.html - how a host
+                project (e.g. living-evidence) surfaces this form as its own page.
     protocol-save  Persist a browser-exported protocol-<slug>.json into protocol.json
                 + pico.md (standalone mode) or le-protocol.json (structured-backend
                 mode, ready for `LE intent --from`).
@@ -167,6 +170,10 @@ def cmd_protocol_ui(args: argparse.Namespace) -> None:
     )
     print(f"Generated {out}", file=sys.stderr)
 
+    if args.shell_brand:
+        shell = _protocol_ui.generate_search_shell_html(args.output_dir, args.slug, brand=args.shell_brand)
+        print(f"Generated {shell} (iframes {out.name})", file=sys.stderr)
+
 
 def cmd_protocol_save(args: argparse.Namespace) -> None:
     protocol = _protocol.Protocol.load(args.input)
@@ -234,6 +241,7 @@ def main() -> None:
     p_protocol_ui.add_argument("--mode", choices=["standalone", "structured-backend"], default="standalone")
     p_protocol_ui.add_argument("--prefill", help="Existing protocol.json to seed the form from")
     p_protocol_ui.add_argument("--resource-paths", default="", help="Comma-separated sources (standalone mode)")
+    p_protocol_ui.add_argument("--shell-brand", help="Also generate search-<slug>.html: a branded shell page with an <iframe> embedding protocol-<slug>.html (for a host project, e.g. living-evidence, to surface as its own web page)")
     p_protocol_ui.set_defaults(func=cmd_protocol_ui)
 
     p_protocol_save = sub.add_parser("protocol-save", help="Persist a browser-exported protocol-<slug>.json")

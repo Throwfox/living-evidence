@@ -13,12 +13,14 @@ it back - there is no live server involved.
 from __future__ import annotations
 
 import dataclasses
+import html
 import json
 from pathlib import Path
 
 from lit_search.protocol import Protocol, default_year_period
 
 _TEMPLATE = Path(__file__).with_name("protocol_ui_template.html")
+_SHELL_TEMPLATE = Path(__file__).with_name("search_shell_template.html")
 
 
 def generate_protocol_html(
@@ -48,10 +50,39 @@ def generate_protocol_html(
     }
     payload = json.dumps(data, ensure_ascii=False)
     payload = payload.replace("</", "<\\/")  # never let injected data close the script tag early
-    html = _TEMPLATE.read_text(encoding="utf-8").replace("__DATA__", payload)
+    rendered = _TEMPLATE.read_text(encoding="utf-8").replace("__DATA__", payload)
 
     out_dir = Path(output_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     out = out_dir / f"protocol-{slug}.html"
-    out.write_text(html, encoding="utf-8")
+    out.write_text(rendered, encoding="utf-8")
+    return out
+
+
+def generate_search_shell_html(
+    output_dir: str | Path,
+    slug: str,
+    *,
+    brand: str = "Living Evidence",
+    iframe_src: str | None = None,
+) -> Path:
+    """Render search-<slug>.html: a small branded shell whose only content is an
+    <iframe> embedding protocol-<slug>.html (or `iframe_src`, if a caller's own
+    protocol page lives somewhere else). This is how a host project (e.g.
+    living-evidence) surfaces literature-search's form as part of its own web
+    experience without literature-search knowing anything about that host -
+    the shell just points an iframe at the sibling file already written by
+    `generate_protocol_html` into the same output_dir.
+    """
+    iframe_src = iframe_src or f"protocol-{slug}.html"
+    rendered = (
+        _SHELL_TEMPLATE.read_text(encoding="utf-8")
+        .replace("__BRAND__", html.escape(brand))
+        .replace("__SRC__", html.escape(iframe_src, quote=True))
+    )
+
+    out_dir = Path(output_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out = out_dir / f"search-{slug}.html"
+    out.write_text(rendered, encoding="utf-8")
     return out

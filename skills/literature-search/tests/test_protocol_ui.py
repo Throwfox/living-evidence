@@ -86,3 +86,34 @@ def test_creates_output_dir_if_missing(tmp_path):
     target = tmp_path / "nested" / "dir"
     out = protocol_ui.generate_protocol_html(target, "s")
     assert out.exists()
+
+
+def test_search_shell_embeds_iframe_pointing_at_sibling_protocol_page(tmp_path):
+    protocol_ui.generate_protocol_html(tmp_path, "demo-slug")
+    out = protocol_ui.generate_search_shell_html(tmp_path, "demo-slug", brand="Living Evidence")
+
+    assert out == tmp_path / "search-demo-slug.html"
+    html_text = out.read_text(encoding="utf-8")
+    assert "Living Evidence" in html_text
+    assert '<iframe src="protocol-demo-slug.html"' in html_text
+    assert "__BRAND__" not in html_text and "__SRC__" not in html_text
+
+
+def test_search_shell_accepts_a_custom_iframe_src(tmp_path):
+    out = protocol_ui.generate_search_shell_html(tmp_path, "s", iframe_src="../elsewhere/protocol-s.html")
+    assert '<iframe src="../elsewhere/protocol-s.html"' in out.read_text(encoding="utf-8")
+
+
+def test_search_shell_escapes_brand_and_src(tmp_path):
+    out = protocol_ui.generate_search_shell_html(
+        tmp_path, "s", brand='<script>alert(1)</script>', iframe_src='x" onerror="alert(1)'
+    )
+    html_text = out.read_text(encoding="utf-8")
+    assert "<script>alert(1)</script>" not in html_text
+    assert 'onerror="alert(1)' not in html_text
+
+
+def test_search_shell_creates_output_dir_if_missing(tmp_path):
+    target = tmp_path / "nested" / "dir"
+    out = protocol_ui.generate_search_shell_html(target, "s")
+    assert out.exists()
