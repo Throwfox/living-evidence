@@ -30,11 +30,18 @@ def generate_protocol_html(
     mode: str = "standalone",
     prefill: Protocol | dict | None = None,
     resource_paths: list[str] | None = None,
+    narrow: dict | None = None,
+    term_expansion: dict | None = None,
 ) -> Path:
     """Render protocol-<slug>.html into output_dir and return its path.
 
     `prefill` seeds the form (e.g. when regenerating for a resumed run);
     omit it to start from a blank form with today's default 5-year window.
+    `narrow` is a narrow_picos()-shaped AI-narrow result (options + clarifying
+    questions) to render as a suggestions panel; omit for no panel.
+    `term_expansion` is a draft_queries()-shaped result the query-draft
+    builder uses instead of raw comma-split field text; omit to keep the
+    builder's plain deterministic behavior.
     """
     if isinstance(prefill, Protocol):
         prefill_data = dataclasses.asdict(prefill)
@@ -47,6 +54,8 @@ def generate_protocol_html(
         "default_year_period": default_year_period(),
         "resource_paths": resource_paths or [],
         "prefill": prefill_data,
+        "narrow": narrow,
+        "term_expansion": term_expansion,
     }
     payload = json.dumps(data, ensure_ascii=False)
     payload = payload.replace("</", "<\\/")  # never let injected data close the script tag early

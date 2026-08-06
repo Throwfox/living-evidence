@@ -44,7 +44,8 @@ def serve_generated_file(request: Request, slug: str, filename: str):
     both are pre-existing self-contained artifacts, not Jinja templates."""
     store = store_dir(request, slug)
     if "/" in filename or "\\" in filename or filename not in (
-            "dashboard.html", *(p.name for p in store.glob("review-*.html"))):
+            "dashboard.html", f"protocol-{slug}.html", f"search-{slug}.html",
+            *(p.name for p in store.glob("review-*.html"))):
         raise HTTPException(404, "no such file")
     path = store / filename
     if not path.is_file():

@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card" style="padding:0">
+  <iframe id="protocolFrame" src="/store/{{ slug }}/files/search-{{ slug }}.html"
+          style="width:100%;height:80vh;border:0;border-radius:10px;background:#fff;display:block"></iframe>
+</div>
+<div id="aiAssistStatus" class="muted small" style="min-height:16px"></div>
+<script>
+(function () {
+  var iframe = document.getElementById('protocolFrame');
+  var status = document.getElementById('aiAssistStatus');
+  var slug = {{ slug|tojson }};
+
+  function reloadFrame() {
+    iframe.src = iframe.src.split('?')[0] + '?t=' + Date.now();
+  }
+
+  // literature-search's embedded form makes no network calls of its own --
+  // it postMessages the current draft up here for every AI-assist action
+  // and for exporting; we shell out to the CLI (or save straight to the
+  // ledger) and reload the iframe to show the result.
+  var REGENERATE_ENDPOINTS = {
+    'literature-search:narrow': { path: '/protocol/narrow',
+      body: function (d) { return { protocol: d.protocol, field: d.field, existing: d.existing }; } },
+    'literature-search:draft-picos': { path: '/protocol/draft-picos',
+      body: function (d) { return { protocol: d.protocol }; } },
+    'literature-search:draft-criteria': { path: '/protocol/draft-criteria',
+      body: function (d) { return { protocol: d.protocol }; } },
+    'literature-search:draft-queries': { path: '/protocol/draft-queries',
+      body: function (d) { return { protocol: d.protocol }; } },
+  };
+
+  function handleRegenerate(entry, data) {
+    status.textContent = 'Asking AI...';
+    fetch('/store/' + slug + entry.path, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(entry.body(data)),
+    }).then(function (res) {
+      if (!res.ok) return res.json().then(function (err) { throw new Error(err.detail || res.statusText); });
+      status.textContent = '';
+      reloadFrame();
+    }).catch(function (err) {
+      status.textContent = 'AI-assist failed: ' + err.message;
+    });
+  }
+
+  // No manual download+upload dance: both export buttons inside the form
+  // post the current protocol + query drafts straight here, which forwards
+  // them to the same /protocol/save the old file-upload form used to hit.
+  function handleSave(data) {
+    status.textContent = 'Saving...';
+    var form = new FormData();
+    form.append('protocol_file',
+      new Blob([JSON.stringify(data.protocol)], { type: 'application/json' }), 'protocol-' + slug + '.json');
+    form.append('queries_file',
+      new Blob([JSON.stringify({ slug: slug, queries_by_source: data.queries_by_source })], { type: 'application/json' }),
+      'queries-' + slug + '.json');
+    fetch('/store/' + slug + '/protocol/save', { method: 'POST', body: form }).then(function (res) {
+      if (!res.ok) throw new Error('save failed (' + res.status + ')');
+      status.textContent = '✓ Saved to Living Evidence';
+    }).catch(function (err) {
+      status.textContent = 'Save failed: ' + err.message;
+    });
+  }
+
+  window.addEventListener('message', function (event) {
+    if (event.origin !== window.location.origin) return;
+    var data = event.data || {};
+    if (data.type === 'literature-search:save') {
+      handleSave(data);
+    } else if (REGENERATE_ENDPOINTS[data.type]) {
+      handleRegenerate(REGENERATE_ENDPOINTS[data.type], data);
+    }
+  });
+})();
+</script>
+{% endblock %}

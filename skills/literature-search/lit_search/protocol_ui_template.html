@@ -13,8 +13,8 @@
  .form h2, .preview h2{font-size:14px;text-transform:uppercase;letter-spacing:.04em;color:#475569;margin:18px 0 8px}
  .form h2:first-child{margin-top:0}
  label{display:block;font-size:12px;color:#475569;margin:10px 0 3px}
- input[type=text], textarea, select{width:100%;box-sizing:border-box;padding:7px 9px;border:1px solid #cbd5e1;border-radius:6px;font:inherit;background:#fff}
- textarea{resize:vertical;min-height:56px}
+ input[type=text], textarea, select{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #cbd5e1;border-radius:6px;font-family:inherit;font-size:15px;background:#fff}
+ textarea{resize:vertical;min-height:90px}
  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
  .criteria-row{display:flex;gap:6px;margin:4px 0}
  .criteria-row input{flex:1}
@@ -36,6 +36,18 @@
  .rationale b{color:#475569}
  .notencoded{font-size:11.5px;color:#92400e;background:#fffbeb;border-radius:5px;padding:5px 8px;margin-top:8px}
  footer{padding:8px 16px;font-size:11px;color:#94a3b8}
+ .field-row{display:flex;gap:4px;align-items:flex-end}
+ .field-row input{flex:1}
+ .ai-btn{background:#ede9fe;color:#5b21b6;border:0;border-radius:5px;padding:0 8px;font-size:11px;white-space:nowrap}
+ .narrow-panel{margin:4px 0 0}
+ .narrow-panel:empty{display:none}
+ .narrow-option{display:block;width:100%;text-align:left;background:#f5f3ff;border:1px solid #ddd6fe;
+   color:#4c1d95;border-radius:5px;padding:5px 8px;font-size:11.5px;margin-top:4px}
+ .narrow-option:hover{background:#ede9fe}
+ #clarifyingQuestions:empty,#narrowNote:empty{display:none}
+ #clarifyingQuestions{font-size:11.5px;color:#475569;background:#f0f9ff;border:1px solid #bae6fd;
+   border-radius:6px;padding:6px 8px;margin:6px 0}
+ #narrowNote{font-size:11.5px;color:#92400e;background:#fffbeb;border-radius:5px;padding:5px 8px;margin:6px 0}
 </style></head><body>
 <header>
  <b>Literature Search — Protocol: <span id="slug"></span></b>
@@ -50,16 +62,33 @@
   <textarea id="research_objective" placeholder="What question is this literature search answering?"></textarea>
 
   <h2>PICO</h2>
+  <button type="button" id="generatePicosBtn" class="addbtn">✨ Generate PICO, Design, period &amp; type</button>
+  <div id="clarifyingQuestions"></div>
+  <div id="narrowNote"></div>
   <div class="grid2">
-   <div><label for="population">Population (P)</label><input type="text" id="population"></div>
-   <div><label for="intervention">Intervention (I)</label><input type="text" id="intervention"></div>
-   <div><label for="comparator">Comparator (C)</label><input type="text" id="comparator" placeholder="any / none / specific"></div>
-   <div><label for="outcome">Outcome (O)</label><input type="text" id="outcome"></div>
+   <div><label for="population">Population (P)</label>
+    <div class="field-row"><input type="text" id="population">
+     <button type="button" class="ai-btn narrow-field-btn" data-field="population">Narrow</button></div>
+    <div class="narrow-panel" id="narrowPanel_population"></div></div>
+   <div><label for="intervention">Intervention (I)</label>
+    <div class="field-row"><input type="text" id="intervention">
+     <button type="button" class="ai-btn narrow-field-btn" data-field="intervention">Narrow</button></div>
+    <div class="narrow-panel" id="narrowPanel_intervention"></div></div>
+   <div><label for="comparator">Comparator (C)</label>
+    <div class="field-row"><input type="text" id="comparator" placeholder="any / none / specific">
+     <button type="button" class="ai-btn narrow-field-btn" data-field="comparator">Narrow</button></div>
+    <div class="narrow-panel" id="narrowPanel_comparator"></div></div>
+   <div><label for="outcome">Outcome (O)</label>
+    <div class="field-row"><input type="text" id="outcome">
+     <button type="button" class="ai-btn narrow-field-btn" data-field="outcome">Narrow</button></div>
+    <div class="narrow-panel" id="narrowPanel_outcome"></div></div>
   </div>
 
   <h2>Design, period &amp; type</h2>
   <label for="study_design">Study design / data source type</label>
-  <input type="text" id="study_design" placeholder="e.g. claims, EHR, registry, human studies only">
+  <div class="field-row"><input type="text" id="study_design" placeholder="e.g. claims, EHR, registry, human studies only">
+   <button type="button" class="ai-btn narrow-field-btn" data-field="study_design">Narrow</button></div>
+  <div class="narrow-panel" id="narrowPanel_study_design"></div>
   <div class="grid2">
    <div>
     <label for="study_year_period">Study year period</label>
@@ -81,6 +110,7 @@
   <button class="addbtn" data-add="exclusion">+ Add exclusion criterion</button>
 
   <h2>Scope string</h2>
+  <button type="button" id="draftCriteriaBtn" class="addbtn">✨ Draft criteria &amp; scope with AI</button>
   <textarea id="scope_string" placeholder="A rich, multi-criterion paragraph spelling out every boundary (unions/exclusions) explicitly."></textarea>
  </section>
 
@@ -94,6 +124,8 @@
   <div class="critlist"><ol id="prevExclusion"></ol></div>
 
   <h2>Query drafts</h2>
+  <button type="button" id="generateQueriesBtn" class="addbtn">✨ Generate Query Drafts with AI</button>
+  <div id="termExpansionNote" class="hint"></div>
   <div class="tabs" id="sourceTabs"></div>
   <div class="querybox" id="queryBox"></div>
   <div class="notencoded" id="notEncoded"></div>
@@ -196,6 +228,16 @@ document.getElementById('sourceTabs').querySelectorAll('button').forEach(btn => 
   renderPreview();
 }));
 
+function currentTerms(fieldKey, rawValue) {
+  // AI-expanded terms (baked in via --term-expansion, see protocol-draft-queries)
+  // take over from the plain comma-split once generated; falls back to the
+  // deterministic split otherwise, so this is a no-op until that button is used.
+  const exp = DATA.term_expansion;
+  const key = fieldKey + '_terms';
+  if (exp && Array.isArray(exp[key]) && exp[key].length) return exp[key];
+  return splitTerms(rawValue);
+}
+
 function buildQuery(sourceKey) {
   const src = SOURCES[sourceKey];
   const P = document.getElementById('population').value.trim();
@@ -204,9 +246,10 @@ function buildQuery(sourceKey) {
   const studyType = document.getElementById('study_type').value.trim();
   const [y1, y2] = (document.getElementById('study_year_period').value.trim() || DATA.default_year_period || '-').split('-');
 
-  const designTerms = splitTerms(studyType);
+  const designTerms = currentTerms('study_type', studyType);
   const design = designTerms.length ? `(${designTerms.map(src.term).join(' OR ')})` : '';
-  const topicParts = [P, I, O].filter(Boolean).map(v => `(${splitTerms(v).map(src.term).join(' OR ')})`);
+  const topicTermLists = [currentTerms('population', P), currentTerms('intervention', I), currentTerms('outcome', O)];
+  const topicParts = topicTermLists.filter(terms => terms.length).map(terms => `(${terms.map(src.term).join(' OR ')})`);
   const topic = topicParts.join(' AND ');
   const dateRange = (y1 && y2) ? src.date(y1.trim(), y2.trim()) : '';
 
@@ -251,6 +294,70 @@ function renderPreview() {
 }
 renderPreview();
 
+// ---- AI-narrow / AI-draft suggestions (rendered from data baked in at
+// generation time; the actual LLM call happens host-side between renders,
+// see postToHost() below) ----
+const NARROW_FIELDS = ['population', 'intervention', 'comparator', 'outcome', 'study_design'];
+
+function renderNarrowPanel() {
+  const narrow = DATA.narrow;
+  const cqHost = document.getElementById('clarifyingQuestions');
+  const questions = (narrow && narrow.clarifying_questions) || [];
+  cqHost.innerHTML = questions.length
+    ? '<b>Clarifying questions:</b><ul style="margin:4px 0 0;padding-left:18px">'
+      + questions.map(q => `<li>${esc(q)}</li>`).join('') + '</ul>'
+    : '';
+  document.getElementById('narrowNote').textContent = (narrow && narrow.note) || '';
+
+  NARROW_FIELDS.forEach(field => {
+    const panel = document.getElementById('narrowPanel_' + field);
+    const opts = (narrow && narrow.options && narrow.options[field]) || [];
+    panel.innerHTML = opts.map((o, i) => `
+      <button type="button" class="narrow-option" data-field="${field}" data-idx="${i}" title="${esc(o.reasoning)}">${esc(o.wording)}</button>`
+    ).join('');
+  });
+}
+renderNarrowPanel();
+
+function renderTermExpansionNote() {
+  const exp = DATA.term_expansion;
+  document.getElementById('termExpansionNote').textContent = exp
+    ? (exp.note || 'Query drafts above use AI-expanded terms (including terms found in your inclusion/exclusion criteria).')
+    : '';
+}
+renderTermExpansionNote();
+
+document.querySelectorAll('.narrow-panel').forEach(panel => panel.addEventListener('click', e => {
+  if (!e.target.classList.contains('narrow-option')) return;
+  const field = e.target.dataset.field;
+  const opt = DATA.narrow.options[field][+e.target.dataset.idx];
+  document.getElementById(field).value = opt.wording;
+  renderPreview();
+}));
+
+// ---- host callbacks (postMessage up to the embedding page, which shells
+// out to protocol-narrow/protocol-draft-* and reloads this iframe with the
+// result baked in -- this page never calls a network endpoint itself) ----
+function postToHost(type, extra) {
+  window.top.postMessage(Object.assign({ type, protocol: buildProtocol() }, extra || {}), window.location.origin);
+}
+
+document.getElementById('generatePicosBtn').addEventListener('click', () => {
+  postToHost('literature-search:draft-picos', {});
+});
+
+document.querySelectorAll('.narrow-field-btn').forEach(btn => btn.addEventListener('click', () => {
+  postToHost('literature-search:narrow', { field: btn.dataset.field, existing: DATA.narrow || null });
+}));
+
+document.getElementById('draftCriteriaBtn').addEventListener('click', () => {
+  postToHost('literature-search:draft-criteria', {});
+});
+
+document.getElementById('generateQueriesBtn').addEventListener('click', () => {
+  postToHost('literature-search:draft-queries', {});
+});
+
 // ---- exports ----
 function buildProtocol() {
   return {
@@ -276,16 +383,32 @@ function download(filename, obj) {
   a.click();
 }
 
-document.getElementById('exportProtocol').onclick = () => {
-  download(`protocol-${DATA.slug}.json`, buildProtocol());
-};
-
-document.getElementById('exportQueries').onclick = () => {
+function buildQueriesBySource() {
   const queries_by_source = {};
   for (const key of Object.keys(SOURCES)) {
     queries_by_source[key] = [{ round: 1, style: 'draft', text: buildQuery(key).full }];
   }
-  download(`queries-${DATA.slug}.json`, { slug: DATA.slug, queries_by_source });
+  return queries_by_source;
+}
+
+// In structured-backend mode there's a host to send to -- both export
+// buttons send the SAME combined {protocol, queries_by_source} payload via
+// postMessage instead of a file download; in standalone mode (no host
+// listening) they keep downloading, unchanged.
+function exportOrSave(filename, downloadObj) {
+  if (DATA.mode === 'structured-backend') {
+    postToHost('literature-search:save', { queries_by_source: buildQueriesBySource() });
+  } else {
+    download(filename, downloadObj);
+  }
+}
+
+document.getElementById('exportProtocol').onclick = () => {
+  exportOrSave(`protocol-${DATA.slug}.json`, buildProtocol());
+};
+
+document.getElementById('exportQueries').onclick = () => {
+  exportOrSave(`queries-${DATA.slug}.json`, { slug: DATA.slug, queries_by_source: buildQueriesBySource() });
 };
 </script>
 </body></html>

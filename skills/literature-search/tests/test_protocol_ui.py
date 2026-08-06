@@ -88,6 +88,35 @@ def test_creates_output_dir_if_missing(tmp_path):
     assert out.exists()
 
 
+def test_narrow_result_is_serialized_into_payload(tmp_path):
+    narrow_result = {"clarifying_questions": ["What condition?"],
+                     "options": {"population": [{"wording": "adults with T2D", "reasoning": "specific"}]},
+                     "note": None}
+    out = protocol_ui.generate_protocol_html(tmp_path, "s", narrow=narrow_result)
+    data = _payload(out.read_text(encoding="utf-8"))
+    assert data["narrow"] == narrow_result
+
+
+def test_narrow_defaults_to_none_when_omitted(tmp_path):
+    out = protocol_ui.generate_protocol_html(tmp_path, "s")
+    data = _payload(out.read_text(encoding="utf-8"))
+    assert data["narrow"] is None
+
+
+def test_term_expansion_is_serialized_into_payload(tmp_path):
+    term_expansion = {"population_terms": ["adults", "T2D"], "intervention_terms": [],
+                      "outcome_terms": [], "study_type_terms": [], "note": None}
+    out = protocol_ui.generate_protocol_html(tmp_path, "s", term_expansion=term_expansion)
+    data = _payload(out.read_text(encoding="utf-8"))
+    assert data["term_expansion"] == term_expansion
+
+
+def test_term_expansion_defaults_to_none_when_omitted(tmp_path):
+    out = protocol_ui.generate_protocol_html(tmp_path, "s")
+    data = _payload(out.read_text(encoding="utf-8"))
+    assert data["term_expansion"] is None
+
+
 def test_search_shell_embeds_iframe_pointing_at_sibling_protocol_page(tmp_path):
     protocol_ui.generate_protocol_html(tmp_path, "demo-slug")
     out = protocol_ui.generate_search_shell_html(tmp_path, "demo-slug", brand="Living Evidence")

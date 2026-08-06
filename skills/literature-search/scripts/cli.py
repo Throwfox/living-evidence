@@ -16,9 +16,27 @@ Subcommands:
                 --shell-brand also generates search-<slug>.html, a branded shell
                 page with an <iframe> embedding protocol-<slug>.html - how a host
                 project (e.g. living-evidence) surfaces this form as its own page.
+                --narrow-result bakes an AI-narrow result (see protocol-narrow)
+                into the form as a suggestions panel. --term-expansion bakes
+                an AI-expanded query-term result (see protocol-draft-queries)
+                that the form's query-draft builder uses in place of raw
+                comma-split field text.
     protocol-save  Persist a browser-exported protocol-<slug>.json into protocol.json
                 + pico.md (standalone mode) or le-protocol.json (structured-backend
                 mode, ready for `LE intent --from`).
+    protocol-narrow  Call an LLM to propose up to 3 wording alternatives (+
+                rationale) per targeted PICOS field, plus clarifying questions.
+                Real network call (OpenRouter) - not unit-tested through this
+                subcommand, only through lit_search.narrow directly.
+    protocol-draft-picos  Call an LLM to draft all 7 PICO/design/period/type
+                fields from just a research objective. Same network caveat.
+    protocol-draft  Call an LLM to draft inclusion/exclusion criteria + a
+                scope_string from a confirmed PICOS. Same network caveat as
+                protocol-narrow.
+    protocol-draft-queries  Call an LLM to expand P/I/O/study_type into
+                complete term lists (existing text + terms implied by
+                inclusion/exclusion) for the deterministic query builder to
+                use. Same network caveat.
 
 Per-source heterogeneity is real, not glossed over: pubmed/medline/web/embase/scopus
 take a query string ("search"); WoS requires a browser-exported file first
@@ -39,6 +57,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from lit_search import dedup as _dedup
+from lit_search import narrow as _narrow
 from lit_search import openrouter as _openrouter
 from lit_search import protocol as _protocol
 from lit_search import protocol_ui as _protocol_ui
@@ -165,14 +184,74 @@ def cmd_screen(args: argparse.Namespace) -> None:
 def cmd_protocol_ui(args: argparse.Namespace) -> None:
     prefill = _protocol.Protocol.load(args.prefill) if args.prefill else None
     resource_paths = [r.strip() for r in (args.resource_paths or "").split(",") if r.strip()]
+    narrow_result = json.loads(Path(args.narrow_result).read_text(encoding="utf-8")) if args.narrow_result else None
+    term_expansion = (json.loads(Path(args.term_expansion).read_text(encoding="utf-8"))
+                      if args.term_expansion else None)
     out = _protocol_ui.generate_protocol_html(
         args.output_dir, args.slug, mode=args.mode, prefill=prefill, resource_paths=resource_paths,
+        narrow=narrow_result, term_expansion=term_expansion,
     )
     print(f"Generated {out}", file=sys.stderr)
 
     if args.shell_brand:
         shell = _protocol_ui.generate_search_shell_html(args.output_dir, args.slug, brand=args.shell_brand)
         print(f"Generated {shell} (iframes {out.name})", file=sys.stderr)
+
+
+def cmd_protocol_narrow(args: argparse.Namespace) -> None:
+    protocol = json.loads(Path(args.input).read_text(encoding="utf-8"))
+    existing = json.loads(Path(args.existing).read_text(encoding="utf-8")) if args.existing else None
+
+    def complete_json(prompt: str) -> dict:
+        return _openrouter.complete_json(prompt, args.api_key, args.model)
+
+    result = _narrow.narrow_picos(protocol, complete_json, field=args.field)
+    if existing and args.field:
+        merged_options = dict(existing.get("options", {}))
+        if args.field in result["options"]:
+            merged_options[args.field] = result["options"][args.field]
+        else:
+            merged_options.pop(args.field, None)
+        merged_questions = list(existing.get("clarifying_questions", []))
+        for q in result["clarifying_questions"]:
+            if q not in merged_questions:
+                merged_questions.append(q)
+        result = {"clarifying_questions": merged_questions, "options": merged_options, "note": result["note"]}
+    Path(args.output).write_text(json.dumps(result, indent=2), encoding="utf-8")
+    print(f"Narrowed -> {args.output}", file=sys.stderr)
+
+
+def cmd_protocol_draft_picos(args: argparse.Namespace) -> None:
+    protocol = json.loads(Path(args.input).read_text(encoding="utf-8"))
+
+    def complete_json(prompt: str) -> dict:
+        return _openrouter.complete_json(prompt, args.api_key, args.model)
+
+    result = _narrow.draft_picos(protocol.get("research_objective", ""), complete_json)
+    Path(args.output).write_text(json.dumps(result, indent=2), encoding="utf-8")
+    print(f"Drafted -> {args.output}", file=sys.stderr)
+
+
+def cmd_protocol_draft(args: argparse.Namespace) -> None:
+    protocol = json.loads(Path(args.input).read_text(encoding="utf-8"))
+
+    def complete_json(prompt: str) -> dict:
+        return _openrouter.complete_json(prompt, args.api_key, args.model)
+
+    result = _narrow.draft_criteria(protocol, complete_json)
+    Path(args.output).write_text(json.dumps(result, indent=2), encoding="utf-8")
+    print(f"Drafted -> {args.output}", file=sys.stderr)
+
+
+def cmd_protocol_draft_queries(args: argparse.Namespace) -> None:
+    protocol = json.loads(Path(args.input).read_text(encoding="utf-8"))
+
+    def complete_json(prompt: str) -> dict:
+        return _openrouter.complete_json(prompt, args.api_key, args.model)
+
+    result = _narrow.draft_queries(protocol, complete_json)
+    Path(args.output).write_text(json.dumps(result, indent=2), encoding="utf-8")
+    print(f"Drafted -> {args.output}", file=sys.stderr)
 
 
 def cmd_protocol_save(args: argparse.Namespace) -> None:
@@ -242,6 +321,8 @@ def main() -> None:
     p_protocol_ui.add_argument("--prefill", help="Existing protocol.json to seed the form from")
     p_protocol_ui.add_argument("--resource-paths", default="", help="Comma-separated sources (standalone mode)")
     p_protocol_ui.add_argument("--shell-brand", help="Also generate search-<slug>.html: a branded shell page with an <iframe> embedding protocol-<slug>.html (for a host project, e.g. living-evidence, to surface as its own web page)")
+    p_protocol_ui.add_argument("--narrow-result", help="A protocol-narrow output JSON to bake in as a suggestions panel")
+    p_protocol_ui.add_argument("--term-expansion", help="A protocol-draft-queries output JSON for the query-draft builder to use")
     p_protocol_ui.set_defaults(func=cmd_protocol_ui)
 
     p_protocol_save = sub.add_parser("protocol-save", help="Persist a browser-exported protocol-<slug>.json")
@@ -252,6 +333,36 @@ def main() -> None:
     p_protocol_save.add_argument("--resource-paths", default="", help="Comma-separated sources (standalone mode; written into pico.md)")
     p_protocol_save.add_argument("--research-question", help="Override research_question in le-protocol.json (structured-backend mode)")
     p_protocol_save.set_defaults(func=cmd_protocol_save)
+
+    p_protocol_narrow = sub.add_parser("protocol-narrow", help="AI-narrow vague PICOS fields into wording options")
+    p_protocol_narrow.add_argument("--input", required=True, help="protocol.json (lit_search.protocol.Protocol shape)")
+    p_protocol_narrow.add_argument("--output", required=True)
+    p_protocol_narrow.add_argument("--field", help="Scope to one PICOS field (bypasses the vagueness gate)")
+    p_protocol_narrow.add_argument("--existing", help="Prior protocol-narrow output to merge a scoped re-narrow into")
+    p_protocol_narrow.add_argument("--api-key", required=True)
+    p_protocol_narrow.add_argument("--model", required=True)
+    p_protocol_narrow.set_defaults(func=cmd_protocol_narrow)
+
+    p_protocol_draft_picos = sub.add_parser("protocol-draft-picos", help="AI-draft all 7 PICO/design/period/type fields from a research objective")
+    p_protocol_draft_picos.add_argument("--input", required=True, help="protocol.json (research_objective read from it; other fields ignored)")
+    p_protocol_draft_picos.add_argument("--output", required=True)
+    p_protocol_draft_picos.add_argument("--api-key", required=True)
+    p_protocol_draft_picos.add_argument("--model", required=True)
+    p_protocol_draft_picos.set_defaults(func=cmd_protocol_draft_picos)
+
+    p_protocol_draft = sub.add_parser("protocol-draft", help="AI-draft inclusion/exclusion/scope_string from PICOS")
+    p_protocol_draft.add_argument("--input", required=True, help="protocol.json (lit_search.protocol.Protocol shape)")
+    p_protocol_draft.add_argument("--output", required=True)
+    p_protocol_draft.add_argument("--api-key", required=True)
+    p_protocol_draft.add_argument("--model", required=True)
+    p_protocol_draft.set_defaults(func=cmd_protocol_draft)
+
+    p_protocol_draft_queries = sub.add_parser("protocol-draft-queries", help="AI-expand P/I/O/study_type into term lists using inclusion/exclusion")
+    p_protocol_draft_queries.add_argument("--input", required=True, help="protocol.json (lit_search.protocol.Protocol shape)")
+    p_protocol_draft_queries.add_argument("--output", required=True)
+    p_protocol_draft_queries.add_argument("--api-key", required=True)
+    p_protocol_draft_queries.add_argument("--model", required=True)
+    p_protocol_draft_queries.set_defaults(func=cmd_protocol_draft_queries)
 
     args = parser.parse_args()
     args.func(args)

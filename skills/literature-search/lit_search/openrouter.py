@@ -49,10 +49,23 @@ def complete(prompt: str, api_key: str, model: str, *, timeout: int = 120) -> st
         raise OpenRouterError(f"Failed to parse response: {e}\nBody: {body}") from e
 
 
+def _strip_fences(text: str) -> str:
+    """Some models wrap JSON in ```json ... ``` even when told to return only
+    JSON - strip that before parsing rather than treating it as invalid."""
+    t = text.strip()
+    if t.startswith("```"):
+        t = t[3:]
+        if t.startswith("json"):
+            t = t[4:]
+        if t.endswith("```"):
+            t = t[:-3]
+    return t.strip()
+
+
 def complete_json(prompt: str, api_key: str, model: str, *, timeout: int = 120) -> dict:
     """Call OpenRouter and parse the response content as JSON."""
     text = complete(prompt, api_key, model, timeout=timeout)
     try:
-        return json.loads(text)
+        return json.loads(_strip_fences(text))
     except json.JSONDecodeError as e:
         raise OpenRouterError(f"Model response was not valid JSON: {e}\nResponse: {text}") from e

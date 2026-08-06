@@ -1,7 +1,7 @@
 ---
 name: literature-search
 description: Turn a research question into a screened literature corpus — PICOS/PICO intent, multi-source search (PubMed, MEDLINE, Embase, Web of Science, Scopus, Paperclip, CSV/database import, web fallback), dedup, and LLM relevance screening. Auto-detects whether the host project has a tested screening backend (living-evidence's `LE` CLI with a citation gate + dual-reviewer judge) and delegates to it when present, else runs a standalone prompt-driven pipeline. Trigger on "search for papers", "screen literature", "find studies on", "systematic review search", "/literature-search", or when a downstream skill needs a screened corpus of papers.
-version: 0.4.1
+version: 0.5.0
 created: 2026-07-30
 ---
 
@@ -103,6 +103,25 @@ a numbered inclusion/exclusion criteria list, and a **per-source query draft** (
 Embase/WoS/Scopus) built with each source's own date-range and publication-type-exclusion syntax —
 clearly labeled as a deterministic starting point, not the final confirmed query (the real
 clause-by-clause breakdown with rationale still happens in the Search phase below).
+
+**AI-assist buttons.** The form also has "Narrow with AI" (global, plus one per PICOS field) and
+"Draft criteria & scope with AI" buttons. The form itself makes no network calls — clicking one
+`postMessage`s the current in-browser draft to the embedding page (see below) and does nothing on
+its own when opened standalone (e.g. via `file://`, with no host listening). A host that wants
+these to work shells out to the two matching CLI subcommands between the message and reloading the
+form:
+
+```bash
+python scripts/cli.py protocol-narrow --input <protocol.json> --output <result.json> \
+  --api-key <key> --model <model> [--field <one PICOS field>] [--existing <prior result.json>]
+python scripts/cli.py protocol-draft --input <protocol.json> --output <result.json> \
+  --api-key <key> --model <model>
+```
+
+then regenerates `protocol-ui` with the posted draft as `--prefill` (`protocol-draft`'s result
+folded into `inclusion`/`exclusion`/`scope_string` first) and, for narrow, the result also passed as
+`--narrow-result` to bake in the suggestions panel. Both make a real OpenRouter call — see
+`lit_search/narrow.py` for the offline-testable logic underneath.
 
 **Embedding in a host project's own web page.** Add `--shell-brand "<name>"` to also generate
 `search-<slug>.html` — a small branded shell whose only content is an `<iframe>` embedding
