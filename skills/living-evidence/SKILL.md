@@ -1,9 +1,9 @@
 ---
 name: living-evidence
 description: Front door to the GLP-1 Living Evidence Synthesis system. Use to run a living evidence-synthesis workflow — clarify research intent (PICOS + inclusion/exclusion), search and screen literature (PubMed + ClinicalTrials.gov with LLM relevance judging and citation verification), and track workflow state across phases. Trigger on "living evidence", "/living-evidence", "run an evidence synthesis", "screen GLP-1 literature", "find and screen papers into the evidence store", or "where are we in the evidence workflow".
-version: 0.2.0
+version: 0.2.1
 created: 2026-06-14
-updated: 2026-06-19
+updated: 2026-08-05
 ---
 
 # Living Evidence — Front-Door Orchestrator
@@ -57,6 +57,32 @@ defaults, not a general default):
 `LE intent-refine` AI-assist option, and the output contract (`$STORE/studies|_rejected|_queue/*.json`)
 that Phase 2 (extract) below reads from. Never run Phase 0/1 unprompted — confirm before searching
 (find makes live API calls).
+
+**Web form for the PICOS interview.** `literature-search` can generate a fillable web page instead
+of (or after) the conversational interview — a self-contained `protocol-<slug>.html` with a PICO/
+study-type/study-period form and a live preview of the inclusion/exclusion criteria and per-source
+query drafts:
+
+```bash
+python skills/literature-search/scripts/cli.py protocol-ui --slug "<slug>" --output-dir "$STORE" \
+  --mode structured-backend
+```
+
+**Always auto-open it** (`open "$STORE/protocol-<slug>.html"`) — the same "don't make the user open
+it themselves" convention this skill already uses for `review-ui` and `dashboard.html` below. This is
+what "living-evidence's web experience" means for Phase 0/1: it doesn't have its own bespoke intent
+form, it surfaces `literature-search`'s. Tell the user the GLP-1-specific defaults above before they
+fill it in (the form has no knowledge of them). Once they export `protocol-<slug>.json` and hand it
+back:
+
+```bash
+python skills/literature-search/scripts/cli.py protocol-save --input <exported.json> --slug "<slug>" \
+  --output-dir "$STORE" --mode structured-backend
+LE intent --store "$STORE" --from "$STORE/le-protocol.json"
+```
+
+Still recap the imported protocol and get one explicit confirmation before running `LE intent` —
+same confirm-before-persist rule `literature-search` itself follows.
 
 ## Coordinate — where are we / what's next
 

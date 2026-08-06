@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Literature Search — Protocol</title>
+<style>
+ body{font:14px/1.5 system-ui,sans-serif;margin:0;color:#1a1a1a;background:#f8fafc}
+ header{position:sticky;top:0;z-index:2;background:#0f172a;color:#fff;padding:10px 16px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+ header b{font-size:15px} .modebadge{background:#334155;padding:2px 8px;border-radius:10px;font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+ button{cursor:pointer;font:inherit}
+ #exportProtocol{margin-left:auto;background:#22c55e;border:0;color:#06280f;font-weight:700;padding:8px 14px;border-radius:6px}
+ #exportQueries{background:#6366f1;border:0;color:#fff;font-weight:700;padding:8px 14px;border-radius:6px}
+ main{display:grid;grid-template-columns:1fr 1fr;gap:0;align-items:start}
+ @media (max-width:900px){main{grid-template-columns:1fr}}
+ .col{padding:16px;max-height:calc(100vh - 52px);overflow:auto}
+ .form h2, .preview h2{font-size:14px;text-transform:uppercase;letter-spacing:.04em;color:#475569;margin:18px 0 8px}
+ .form h2:first-child{margin-top:0}
+ label{display:block;font-size:12px;color:#475569;margin:10px 0 3px}
+ input[type=text], textarea, select{width:100%;box-sizing:border-box;padding:7px 9px;border:1px solid #cbd5e1;border-radius:6px;font:inherit;background:#fff}
+ textarea{resize:vertical;min-height:56px}
+ .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+ .criteria-row{display:flex;gap:6px;margin:4px 0}
+ .criteria-row input{flex:1}
+ .criteria-row button{background:#fee2e2;color:#991b1b;border:0;border-radius:5px;padding:0 10px}
+ .addbtn{background:#e0e7ff;color:#3730a3;border:0;border-radius:5px;padding:5px 10px;font-size:12px;margin-top:4px}
+ .hint{font-size:11.5px;color:#64748b;margin:2px 0 0}
+ .preview{background:#fff;border-left:1px solid #e2e8f0}
+ .critlist{background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px 12px;margin-bottom:14px}
+ .critlist ol{margin:4px 0 0;padding-left:20px} .critlist li{margin:2px 0}
+ .critlist .empty{color:#94a3b8;font-style:italic}
+ .banner{background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:8px 10px;font-size:12.5px;color:#78350f;margin-bottom:14px}
+ .tabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px}
+ .tabs button{background:#f1f5f9;border:1px solid #e2e8f0;border-radius:6px 6px 0 0;padding:5px 10px;font-size:12px}
+ .tabs button.active{background:#0f172a;color:#fff;border-color:#0f172a}
+ .querybox{background:#0f172a;color:#e2e8f0;border-radius:0 8px 8px 8px;padding:10px 12px;font:12px/1.6 ui-monospace,Consolas,monospace;white-space:pre-wrap;word-break:break-word}
+ .querybox .clause{display:block;margin:2px 0}
+ .querybox .tag{color:#38bdf8}
+ .rationale{font-size:11.5px;color:#64748b;margin:6px 0 0;padding-left:2px}
+ .rationale b{color:#475569}
+ .notencoded{font-size:11.5px;color:#92400e;background:#fffbeb;border-radius:5px;padding:5px 8px;margin-top:8px}
+ footer{padding:8px 16px;font-size:11px;color:#94a3b8}
+</style></head><body>
+<header>
+ <b>Literature Search — Protocol: <span id="slug"></span></b>
+ <span class="modebadge" id="mode"></span>
+ <button id="exportQueries">Export query drafts</button>
+ <button id="exportProtocol">Export protocol.json</button>
+</header>
+<main>
+ <section class="col form">
+  <h2>Research question</h2>
+  <label for="research_objective">Research objective</label>
+  <textarea id="research_objective" placeholder="What question is this literature search answering?"></textarea>
+
+  <h2>PICO</h2>
+  <div class="grid2">
+   <div><label for="population">Population (P)</label><input type="text" id="population"></div>
+   <div><label for="intervention">Intervention (I)</label><input type="text" id="intervention"></div>
+   <div><label for="comparator">Comparator (C)</label><input type="text" id="comparator" placeholder="any / none / specific"></div>
+   <div><label for="outcome">Outcome (O)</label><input type="text" id="outcome"></div>
+  </div>
+
+  <h2>Design, period &amp; type</h2>
+  <label for="study_design">Study design / data source type</label>
+  <input type="text" id="study_design" placeholder="e.g. claims, EHR, registry, human studies only">
+  <div class="grid2">
+   <div>
+    <label for="study_year_period">Study year period</label>
+    <input type="text" id="study_year_period" placeholder="e.g. 2022-2026">
+    <p class="hint">Defaults to the most recent 5 calendar years — widen or narrow as needed.</p>
+   </div>
+   <div>
+    <label for="study_type">Study type of interest</label>
+    <input type="text" id="study_type" placeholder="e.g. observational cohort, target-trial-emulation, RCT">
+   </div>
+  </div>
+
+  <h2>Inclusion criteria</h2>
+  <div id="inclusionList"></div>
+  <button class="addbtn" data-add="inclusion">+ Add inclusion criterion</button>
+
+  <h2>Exclusion criteria</h2>
+  <div id="exclusionList"></div>
+  <button class="addbtn" data-add="exclusion">+ Add exclusion criterion</button>
+
+  <h2>Scope string</h2>
+  <textarea id="scope_string" placeholder="A rich, multi-criterion paragraph spelling out every boundary (unions/exclusions) explicitly."></textarea>
+ </section>
+
+ <section class="col preview">
+  <div class="banner">Query drafts below are a deterministic starting point built from the fields on the left — not the final query. Claude still walks through a clause-by-clause breakdown with you (rationale + what's intentionally left to screening) before anything runs.</div>
+
+  <h2>Inclusion criteria</h2>
+  <div class="critlist"><ol id="prevInclusion"></ol></div>
+
+  <h2>Exclusion criteria</h2>
+  <div class="critlist"><ol id="prevExclusion"></ol></div>
+
+  <h2>Query drafts</h2>
+  <div class="tabs" id="sourceTabs"></div>
+  <div class="querybox" id="queryBox"></div>
+  <div class="notencoded" id="notEncoded"></div>
+ </section>
+</main>
+<footer>Fill in the fields, review the draft queries, then click <b>Export protocol.json</b> and hand the downloaded file back — it is the exact shape <code>lit_search.protocol.Protocol</code> expects.</footer>
+
+<script id="data" type="application/json">__DATA__</script>
+<script>
+const DATA = JSON.parse(document.getElementById('data').textContent);
+
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function splitTerms(s){return String(s||'').split(/[,;]/).map(t=>t.trim()).filter(Boolean);}
+
+// ---- form state ----
+const FIELD_IDS = ['research_objective','population','intervention','comparator','outcome',
+                   'study_design','study_year_period','study_type','scope_string'];
+const prefill = DATA.prefill || {};
+
+document.getElementById('slug').textContent = DATA.slug;
+document.getElementById('mode').textContent = DATA.mode;
+
+for (const id of FIELD_IDS) {
+  const el = document.getElementById(id);
+  if (el) el.value = prefill[id] || '';
+}
+if (!document.getElementById('study_year_period').value) {
+  document.getElementById('study_year_period').value = DATA.default_year_period || '';
+}
+
+let inclusion = Array.isArray(prefill.inclusion) && prefill.inclusion.length ? prefill.inclusion.slice() : [''];
+let exclusion = Array.isArray(prefill.exclusion) && prefill.exclusion.length ? prefill.exclusion.slice() : [''];
+
+function renderCriteriaEditor(kind, list) {
+  const host = document.getElementById(kind + 'List');
+  host.innerHTML = list.map((val, i) => `
+    <div class="criteria-row">
+      <input type="text" data-kind="${kind}" data-idx="${i}" value="${esc(val)}" placeholder="e.g. ${kind === 'inclusion' ? 'Adult population' : 'Case report'}">
+      <button data-remove="${kind}" data-idx="${i}" title="Remove">✕</button>
+    </div>`).join('');
+  host.querySelectorAll('input').forEach(inp => inp.addEventListener('input', e => {
+    list[+e.target.dataset.idx] = e.target.value;
+    renderPreview();
+  }));
+  host.querySelectorAll('button[data-remove]').forEach(btn => btn.addEventListener('click', e => {
+    list.splice(+e.target.dataset.idx, 1);
+    if (!list.length) list.push('');
+    renderCriteriaEditor(kind, list);
+    renderPreview();
+  }));
+}
+
+document.querySelectorAll('.addbtn').forEach(btn => btn.addEventListener('click', () => {
+  const kind = btn.dataset.add;
+  (kind === 'inclusion' ? inclusion : exclusion).push('');
+  renderCriteriaEditor(kind, kind === 'inclusion' ? inclusion : exclusion);
+  renderPreview();
+}));
+
+renderCriteriaEditor('inclusion', inclusion);
+renderCriteriaEditor('exclusion', exclusion);
+
+document.querySelectorAll('input[type=text], textarea').forEach(el => {
+  if (!el.dataset.kind) el.addEventListener('input', renderPreview);
+});
+
+// ---- per-source query draft builder ----
+// Syntax mirrors this skill's own data_source/<source>/guide.md conventions exactly
+// (documented in SKILL.md's Phase - Search): PubMed/MEDLINE [dp]/[pt], Embase [..]/py
+// and /it, WoS PY=()/DT=(), Scopus PUBYEAR/DOCTYPE.
+const SOURCES = {
+  pubmed: { label: 'PubMed',
+    date: (y1, y2) => `("${y1}"[dp] : "${y2}"[dp])`,
+    excluded: `NOT (letter[pt] OR comment[pt] OR editorial[pt] OR preprint[pt])`,
+    term: t => `"${t}"[tiab]` },
+  medline: { label: 'MEDLINE',
+    date: (y1, y2) => `("${y1}"[dp] : "${y2}"[dp])`,
+    excluded: `medline[sb] NOT (letter[pt] OR comment[pt] OR editorial[pt])`,
+    term: t => `"${t}"[tiab]` },
+  embase: { label: 'Embase',
+    date: (y1, y2) => `[${y1}-${y2}]/py`,
+    excluded: `NOT ('editorial'/it OR 'letter'/it OR 'review'/it OR 'conference abstract'/it)`,
+    term: t => `'${t}':ab,ti` },
+  wos: { label: 'Web of Science',
+    date: (y1, y2) => `PY=(${y1}-${y2})`,
+    excluded: `NOT DT=(Editorial OR Letter OR "Meeting Abstract" OR Review)`,
+    term: t => `TS=("${t}")` },
+  scopus: { label: 'Scopus',
+    date: (y1, y2) => `PUBYEAR > ${y1} AND PUBYEAR < ${(parseInt(y2, 10) || 0) + 1}`,
+    excluded: `NOT DOCTYPE(ed OR le OR no OR re)`,
+    term: t => `TITLE-ABS-KEY("${t}")` },
+};
+
+let activeSource = 'pubmed';
+document.getElementById('sourceTabs').innerHTML = Object.entries(SOURCES).map(([key, s]) =>
+  `<button data-src="${key}" class="${key === activeSource ? 'active' : ''}">${esc(s.label)}</button>`).join('');
+document.getElementById('sourceTabs').querySelectorAll('button').forEach(btn => btn.addEventListener('click', () => {
+  activeSource = btn.dataset.src;
+  document.querySelectorAll('#sourceTabs button').forEach(b => b.classList.toggle('active', b.dataset.src === activeSource));
+  renderPreview();
+}));
+
+function buildQuery(sourceKey) {
+  const src = SOURCES[sourceKey];
+  const P = document.getElementById('population').value.trim();
+  const I = document.getElementById('intervention').value.trim();
+  const O = document.getElementById('outcome').value.trim();
+  const studyType = document.getElementById('study_type').value.trim();
+  const [y1, y2] = (document.getElementById('study_year_period').value.trim() || DATA.default_year_period || '-').split('-');
+
+  const designTerms = splitTerms(studyType);
+  const design = designTerms.length ? `(${designTerms.map(src.term).join(' OR ')})` : '';
+  const topicParts = [P, I, O].filter(Boolean).map(v => `(${splitTerms(v).map(src.term).join(' OR ')})`);
+  const topic = topicParts.join(' AND ');
+  const dateRange = (y1 && y2) ? src.date(y1.trim(), y2.trim()) : '';
+
+  const clauses = [
+    { name: 'design', text: design },
+    { name: 'topic', text: topic },
+    { name: 'date_range', text: dateRange },
+    { name: 'excluded_pub_types', text: src.excluded },
+  ].filter(c => c.text);
+
+  const full = clauses.map(c => c.text).join(' AND ');
+  return { clauses, full };
+}
+
+function renderQueryDrafts() {
+  const { clauses, full } = buildQuery(activeSource);
+  const lines = clauses.map(c => `<span class="clause"><span class="tag">${esc(c.name)}:</span> ${esc(c.text)}</span>`);
+  lines.push(`<span class="clause" style="margin-top:6px;display:block;opacity:.7">-- full query --</span>`);
+  lines.push(`<span class="clause">${esc(full)}</span>`);
+  document.getElementById('queryBox').innerHTML = lines.join('');
+
+  const C = document.getElementById('comparator').value.trim();
+  const notEncoded = [];
+  if (C) notEncoded.push('comparator ("' + C + '")');
+  document.getElementById('notEncoded').textContent = notEncoded.length
+    ? `Not encoded in this draft query — left to screening: ${notEncoded.join(', ')}, plus any inclusion/exclusion criterion not reflected above.`
+    : `Any inclusion/exclusion criterion not reflected above is left for screening to enforce.`;
+}
+
+function renderCriteriaPreview() {
+  const incHost = document.getElementById('prevInclusion');
+  const excHost = document.getElementById('prevExclusion');
+  const nonEmpty = list => list.map(c => c.trim()).filter(Boolean);
+  const inc = nonEmpty(inclusion), exc = nonEmpty(exclusion);
+  incHost.innerHTML = inc.length ? inc.map(c => `<li>${esc(c)}</li>`).join('') : '<li class="empty">(none yet)</li>';
+  excHost.innerHTML = exc.length ? exc.map(c => `<li>${esc(c)}</li>`).join('') : '<li class="empty">(none yet)</li>';
+}
+
+function renderPreview() {
+  renderCriteriaPreview();
+  renderQueryDrafts();
+}
+renderPreview();
+
+// ---- exports ----
+function buildProtocol() {
+  return {
+    research_objective: document.getElementById('research_objective').value.trim(),
+    population: document.getElementById('population').value.trim(),
+    intervention: document.getElementById('intervention').value.trim(),
+    comparator: document.getElementById('comparator').value.trim(),
+    outcome: document.getElementById('outcome').value.trim(),
+    study_design: document.getElementById('study_design').value.trim(),
+    study_year_period: document.getElementById('study_year_period').value.trim(),
+    study_type: document.getElementById('study_type').value.trim(),
+    inclusion: inclusion.map(c => c.trim()).filter(Boolean),
+    exclusion: exclusion.map(c => c.trim()).filter(Boolean),
+    scope_string: document.getElementById('scope_string').value.trim(),
+  };
+}
+
+function download(filename, obj) {
+  const blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+}
+
+document.getElementById('exportProtocol').onclick = () => {
+  download(`protocol-${DATA.slug}.json`, buildProtocol());
+};
+
+document.getElementById('exportQueries').onclick = () => {
+  const queries_by_source = {};
+  for (const key of Object.keys(SOURCES)) {
+    queries_by_source[key] = [{ round: 1, style: 'draft', text: buildQuery(key).full }];
+  }
+  download(`queries-${DATA.slug}.json`, { slug: DATA.slug, queries_by_source });
+};
+</script>
+</body></html>

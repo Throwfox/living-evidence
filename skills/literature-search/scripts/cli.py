@@ -8,6 +8,14 @@ Subcommands:
     dedup       Cross-source dedup a set of record files into all_records_dedup.json.
     screen      LLM pre-screen deduped records, resuming from an existing
                 screening_results.jsonl.
+    protocol-ui Generate protocol-<slug>.html - a static, self-contained form for
+                PICO/study type/study period/inclusion-exclusion with a live
+                per-source query-draft preview. No server; the user fills it in
+                and exports a JSON file (mirrors living-evidence's review-ui and
+                dashboard: a committed template + CLI-injected data, nothing live).
+    protocol-save  Persist a browser-exported protocol-<slug>.json into protocol.json
+                + pico.md (standalone mode) or le-protocol.json (structured-backend
+                mode, ready for `LE intent --from`).
 
 Per-source heterogeneity is real, not glossed over: pubmed/medline/web/embase/scopus
 take a query string ("search"); WoS requires a browser-exported file first
@@ -30,6 +38,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from lit_search import dedup as _dedup
 from lit_search import openrouter as _openrouter
 from lit_search import protocol as _protocol
+from lit_search import protocol_ui as _protocol_ui
 from lit_search import screen as _screen
 from lit_search import state as _state
 from lit_search.sources import database as _database
@@ -150,6 +159,33 @@ def cmd_screen(args: argparse.Namespace) -> None:
     print(f"Screened {screened} new records ({len(already_seen)} already done) -> {args.results}", file=sys.stderr)
 
 
+def cmd_protocol_ui(args: argparse.Namespace) -> None:
+    prefill = _protocol.Protocol.load(args.prefill) if args.prefill else None
+    resource_paths = [r.strip() for r in (args.resource_paths or "").split(",") if r.strip()]
+    out = _protocol_ui.generate_protocol_html(
+        args.output_dir, args.slug, mode=args.mode, prefill=prefill, resource_paths=resource_paths,
+    )
+    print(f"Generated {out}", file=sys.stderr)
+
+
+def cmd_protocol_save(args: argparse.Namespace) -> None:
+    protocol = _protocol.Protocol.load(args.input)
+    out_dir = Path(args.output_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    if args.mode == "standalone":
+        protocol.save(out_dir / "protocol.json")
+        resource_paths = [r.strip() for r in (args.resource_paths or "").split(",") if r.strip()]
+        (out_dir / "pico.md").write_text(
+            protocol.to_markdown(args.slug, resource_paths), encoding="utf-8"
+        )
+        print(f"Saved {out_dir / 'protocol.json'} and {out_dir / 'pico.md'}", file=sys.stderr)
+    else:
+        le_intent = protocol.to_le_intent_json(args.research_question)
+        (out_dir / "le-protocol.json").write_text(json.dumps(le_intent, indent=2), encoding="utf-8")
+        print(f"Saved {out_dir / 'le-protocol.json'} - pass it to `LE intent --from`", file=sys.stderr)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="literature-search's lit_search CLI")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -191,6 +227,23 @@ def main() -> None:
     p_screen.add_argument("--api-key", required=True)
     p_screen.add_argument("--model", required=True)
     p_screen.set_defaults(func=cmd_screen)
+
+    p_protocol_ui = sub.add_parser("protocol-ui", help="Generate protocol-<slug>.html (fillable PICO/query-draft form)")
+    p_protocol_ui.add_argument("--slug", required=True)
+    p_protocol_ui.add_argument("--output-dir", required=True)
+    p_protocol_ui.add_argument("--mode", choices=["standalone", "structured-backend"], default="standalone")
+    p_protocol_ui.add_argument("--prefill", help="Existing protocol.json to seed the form from")
+    p_protocol_ui.add_argument("--resource-paths", default="", help="Comma-separated sources (standalone mode)")
+    p_protocol_ui.set_defaults(func=cmd_protocol_ui)
+
+    p_protocol_save = sub.add_parser("protocol-save", help="Persist a browser-exported protocol-<slug>.json")
+    p_protocol_save.add_argument("--input", required=True, help="Exported protocol JSON (Protocol dataclass shape)")
+    p_protocol_save.add_argument("--slug", required=True)
+    p_protocol_save.add_argument("--output-dir", required=True)
+    p_protocol_save.add_argument("--mode", choices=["standalone", "structured-backend"], default="standalone")
+    p_protocol_save.add_argument("--resource-paths", default="", help="Comma-separated sources (standalone mode; written into pico.md)")
+    p_protocol_save.add_argument("--research-question", help="Override research_question in le-protocol.json (structured-backend mode)")
+    p_protocol_save.set_defaults(func=cmd_protocol_save)
 
     args = parser.parse_args()
     args.func(args)

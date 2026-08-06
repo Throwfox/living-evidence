@@ -1,7 +1,7 @@
 ---
 name: literature-search
 description: Turn a research question into a screened literature corpus — PICOS/PICO intent, multi-source search (PubMed, MEDLINE, Embase, Web of Science, Scopus, Paperclip, CSV/database import, web fallback), dedup, and LLM relevance screening. Auto-detects whether the host project has a tested screening backend (living-evidence's `LE` CLI with a citation gate + dual-reviewer judge) and delegates to it when present, else runs a standalone prompt-driven pipeline. Trigger on "search for papers", "screen literature", "find studies on", "systematic review search", "/literature-search", or when a downstream skill needs a screened corpus of papers.
-version: 0.3.1
+version: 0.4.0
 created: 2026-07-30
 ---
 
@@ -82,6 +82,42 @@ phase's accept/reject decision is actually driven by (see below) — not optiona
 Then author a `scope_string` — a rich, multi-criterion paragraph making every boundary explicit
 (a one-line scope silently picks one boundary; spell out unions/exclusions when that's the intent).
 
+### Optional: fillable web form
+
+Instead of (or after) the conversational interview, offer a fillable web form — the same
+optional-visual-alternative spirit as the batched-draft exception above, for a user who'd rather
+fill fields directly than answer one at a time:
+
+```bash
+python scripts/cli.py protocol-ui --slug <slug> --output-dir <dir> --mode <standalone|structured-backend> \
+  [--resource-paths pubmed,web,...] [--prefill <existing protocol.json>]
+```
+
+This generates a **self-contained static HTML file**, `protocol-<slug>.html` — no server, no
+network, same convention as living-evidence's `review-ui`/`dashboard.html` (a committed template +
+CLI-injected data; see `lit_search/protocol_ui.py` and `lit_search/protocol_ui_template.html`).
+**Always auto-open it** (`open protocol-<slug>.html`) — don't make the user open it themselves. It
+lets the user fill in research objective / P / I / C / O / study design / study year period / study
+type, add or remove inclusion/exclusion criteria rows, and see two things update live as they type:
+a numbered inclusion/exclusion criteria list, and a **per-source query draft** (PubMed/MEDLINE/
+Embase/WoS/Scopus) built with each source's own date-range and publication-type-exclusion syntax —
+clearly labeled as a deterministic starting point, not the final confirmed query (the real
+clause-by-clause breakdown with rationale still happens in the Search phase below).
+
+The user clicks **Export protocol.json** and hands back the downloaded file. Persist it with:
+
+```bash
+python scripts/cli.py protocol-save --input <exported protocol-<slug>.json> --slug <slug> \
+  --output-dir <dir> --mode <standalone|structured-backend> \
+  [--resource-paths pubmed,web,...] [--research-question "..."]
+```
+
+— which writes `protocol.json` + `pico.md` (standalone mode) or `le-protocol.json` ready for
+`LE intent --from` (structured-backend mode). The exported JSON is already the exact `Protocol`
+dataclass shape, so no transform happens in between. This does **not** skip confirmation: still
+recap the imported protocol in conversation and get one explicit OK before persisting, same as the
+batched-draft exception above.
+
 ### Unified protocol schema
 
 Both modes now populate the same fields — `lit_search.protocol.Protocol` (`research_objective`,
@@ -90,7 +126,10 @@ Both modes now populate the same fields — `lit_search.protocol.Protocol` (`res
 shapes (standalone's `pico.md` and structured-backend's `le-protocol.json`). Build one `Protocol`
 instance and render it into whichever mode's persistence format applies below.
 
-**Confirm before persisting** (lit-search convention — show the full protocol, get an explicit OK):
+**Confirm before persisting** (lit-search convention — show the full protocol, get an explicit OK).
+If the protocol came from the optional web form above, `protocol-save` already wrote
+`le-protocol.json`/`protocol.json`+`pico.md` for you — the manual steps below are the path from a
+conversational interview instead.
 
 - **Structured-backend mode**: resolve `STORE="$REPO/stores/<slug>"` (agree `<slug>` with the user
   first). If `$STORE/state.json` does not exist yet, create it now: `mkdir -p "$STORE"` then
