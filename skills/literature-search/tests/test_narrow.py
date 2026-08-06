@@ -167,6 +167,17 @@ def test_draft_picos_malformed_response_sanitized_to_blank_strings():
     assert result["population"] == "" and result["intervention"] == ""
 
 
+def test_draft_picos_prompt_distinguishes_study_design_from_study_type():
+    """SKILL.md's Protocol phase treats study_design (data-source type: claims/
+    EHR/registry/human-only) and study_type (the paper's design of interest:
+    RCT/cohort/target-trial-emulation) as distinct questions -- without an
+    explicit distinction in the prompt the LLM tends to answer both the same
+    way."""
+    fake = _fake_complete_json({f: "" for f in DRAFT_PICOS_FIELDS})
+    draft_picos("Some research question", fake)
+    assert "distinct from" in fake.calls[0]
+
+
 # --- draft_criteria ------------------------------------------------------------
 
 def test_draft_criteria_returns_llm_shape():
@@ -205,6 +216,22 @@ def test_draft_criteria_prompt_includes_study_year_period_and_study_type():
     assert "2018-2026" in fake.calls[0] and "cohort" in fake.calls[0]
 
 
+def test_draft_criteria_prompt_asks_to_encode_period_and_type_as_explicit_criteria():
+    """Mirrors SKILL.md's Protocol phase: every confirmed boundary (including
+    study year period and study type) must show up as its own explicit
+    inclusion/exclusion rule, not just live implicitly inside the PICOS
+    fields (e.g. "Include: published {period}", "Include: {type} design")."""
+    fake = _fake_complete_json({"inclusion": [], "exclusion": [], "scope_string": ""})
+    draft_criteria(BASE_PROTOCOL, fake)
+    assert "explicit criterion" in fake.calls[0]
+
+
+def test_draft_criteria_prompt_asks_for_every_boundary_in_scope_string():
+    fake = _fake_complete_json({"inclusion": [], "exclusion": [], "scope_string": ""})
+    draft_criteria(BASE_PROTOCOL, fake)
+    assert "every boundary" in fake.calls[0]
+
+
 # --- draft_queries ---------------------------------------------------------------
 
 PROTOCOL_WITH_CRITERIA = {
@@ -221,7 +248,7 @@ def test_draft_queries_returns_expanded_term_lists():
         "outcome_terms": ["outcome Y"],
         "study_type_terms": ["case report"],
     })
-    result = draft_queries(PROTOCOL_WITH_CRITERIA, fake)
+    result = draft_queries(BASE_PROTOCOL, fake)
     assert result == {
         "population_terms": ["patients", "adults"],
         "intervention_terms": ["drug X", "drugX-brand"],
@@ -231,18 +258,35 @@ def test_draft_queries_returns_expanded_term_lists():
     }
 
 
-def test_draft_queries_prompt_includes_exclusion_criteria_text():
+def test_draft_queries_prompt_is_based_on_picos_not_criteria():
+    """Query drafting now runs BEFORE inclusion/exclusion are defined (the
+    user fills PICO -> generates queries -> then defines criteria), so the
+    prompt must stand on PICO/design/period/type alone."""
+    fake = _fake_complete_json({"population_terms": [], "intervention_terms": [],
+                                "outcome_terms": [], "study_type_terms": []})
+    draft_queries(BASE_PROTOCOL, fake)
+    assert "drug X" in fake.calls[0] and "outcome Y" in fake.calls[0]
+
+
+def test_draft_queries_ignores_inclusion_exclusion_even_if_present():
     fake = _fake_complete_json({"population_terms": [], "intervention_terms": [],
                                 "outcome_terms": [], "study_type_terms": []})
     draft_queries(PROTOCOL_WITH_CRITERIA, fake)
-    assert "Case reports" in fake.calls[0] and "Preclinical only" in fake.calls[0]
+    assert "Case reports" not in fake.calls[0] and "Preclinical only" not in fake.calls[0]
+
+
+def test_draft_queries_prompt_instructs_merging_near_duplicate_terms():
+    fake = _fake_complete_json({"population_terms": [], "intervention_terms": [],
+                                "outcome_terms": [], "study_type_terms": []})
+    draft_queries(BASE_PROTOCOL, fake)
+    assert "merge" in fake.calls[0].lower()
 
 
 def test_draft_queries_llm_failure_fails_open_to_empty_lists():
     def raising(prompt):
         raise RuntimeError("timeout")
 
-    result = draft_queries(PROTOCOL_WITH_CRITERIA, raising)
+    result = draft_queries(BASE_PROTOCOL, raising)
     assert result["population_terms"] == [] and result["intervention_terms"] == []
     assert result["outcome_terms"] == [] and result["study_type_terms"] == []
     assert "timeout" in result["note"]
@@ -250,5 +294,5 @@ def test_draft_queries_llm_failure_fails_open_to_empty_lists():
 
 def test_draft_queries_malformed_response_sanitized():
     fake = _fake_complete_json({"population_terms": "not a list", "intervention_terms": None})
-    result = draft_queries(PROTOCOL_WITH_CRITERIA, fake)
+    result = draft_queries(BASE_PROTOCOL, fake)
     assert result["population_terms"] == [] and result["intervention_terms"] == []

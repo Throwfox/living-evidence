@@ -37,7 +37,7 @@
  .notencoded{font-size:11.5px;color:#92400e;background:#fffbeb;border-radius:5px;padding:5px 8px;margin-top:8px}
  footer{padding:8px 16px;font-size:11px;color:#94a3b8}
  .field-row{display:flex;gap:4px;align-items:flex-end}
- .field-row input{flex:1}
+ .field-row input,.field-row textarea{flex:1}
  .ai-btn{background:#ede9fe;color:#5b21b6;border:0;border-radius:5px;padding:0 8px;font-size:11px;white-space:nowrap}
  .narrow-panel{margin:4px 0 0}
  .narrow-panel:empty{display:none}
@@ -65,24 +65,22 @@
   <button type="button" id="generatePicosBtn" class="addbtn">✨ Generate PICO, Design, period &amp; type</button>
   <div id="clarifyingQuestions"></div>
   <div id="narrowNote"></div>
-  <div class="grid2">
-   <div><label for="population">Population (P)</label>
-    <div class="field-row"><input type="text" id="population">
-     <button type="button" class="ai-btn narrow-field-btn" data-field="population">Narrow</button></div>
-    <div class="narrow-panel" id="narrowPanel_population"></div></div>
-   <div><label for="intervention">Intervention (I)</label>
-    <div class="field-row"><input type="text" id="intervention">
-     <button type="button" class="ai-btn narrow-field-btn" data-field="intervention">Narrow</button></div>
-    <div class="narrow-panel" id="narrowPanel_intervention"></div></div>
-   <div><label for="comparator">Comparator (C)</label>
-    <div class="field-row"><input type="text" id="comparator" placeholder="any / none / specific">
-     <button type="button" class="ai-btn narrow-field-btn" data-field="comparator">Narrow</button></div>
-    <div class="narrow-panel" id="narrowPanel_comparator"></div></div>
-   <div><label for="outcome">Outcome (O)</label>
-    <div class="field-row"><input type="text" id="outcome">
-     <button type="button" class="ai-btn narrow-field-btn" data-field="outcome">Narrow</button></div>
-    <div class="narrow-panel" id="narrowPanel_outcome"></div></div>
-  </div>
+  <div><label for="population">Population (P)</label>
+   <div class="field-row"><textarea id="population" rows="2"></textarea>
+    <button type="button" class="ai-btn narrow-field-btn" data-field="population">Narrow</button></div>
+   <div class="narrow-panel" id="narrowPanel_population"></div></div>
+  <div><label for="intervention">Intervention (I)</label>
+   <div class="field-row"><textarea id="intervention" rows="2"></textarea>
+    <button type="button" class="ai-btn narrow-field-btn" data-field="intervention">Narrow</button></div>
+   <div class="narrow-panel" id="narrowPanel_intervention"></div></div>
+  <div><label for="comparator">Comparator (C)</label>
+   <div class="field-row"><textarea id="comparator" rows="2" placeholder="any / none / specific"></textarea>
+    <button type="button" class="ai-btn narrow-field-btn" data-field="comparator">Narrow</button></div>
+   <div class="narrow-panel" id="narrowPanel_comparator"></div></div>
+  <div><label for="outcome">Outcome (O)</label>
+   <div class="field-row"><textarea id="outcome" rows="2"></textarea>
+    <button type="button" class="ai-btn narrow-field-btn" data-field="outcome">Narrow</button></div>
+   <div class="narrow-panel" id="narrowPanel_outcome"></div></div>
 
   <h2>Design, period &amp; type</h2>
   <label for="study_design">Study design / data source type</label>
@@ -101,6 +99,10 @@
    </div>
   </div>
 
+  <h2>Query drafts</h2>
+  <button type="button" id="generateQueriesBtn" class="addbtn">✨ Generate Query Drafts with AI</button>
+  <div id="termExpansionNote" class="hint"></div>
+
   <h2>Inclusion criteria</h2>
   <div id="inclusionList"></div>
   <button class="addbtn" data-add="inclusion">+ Add inclusion criterion</button>
@@ -117,18 +119,16 @@
  <section class="col preview">
   <div class="banner">Query drafts below are a deterministic starting point built from the fields on the left — not the final query. Claude still walks through a clause-by-clause breakdown with you (rationale + what's intentionally left to screening) before anything runs.</div>
 
+  <h2>Query drafts</h2>
+  <div class="tabs" id="sourceTabs"></div>
+  <div class="querybox" id="queryBox"></div>
+  <div class="notencoded" id="notEncoded"></div>
+
   <h2>Inclusion criteria</h2>
   <div class="critlist"><ol id="prevInclusion"></ol></div>
 
   <h2>Exclusion criteria</h2>
   <div class="critlist"><ol id="prevExclusion"></ol></div>
-
-  <h2>Query drafts</h2>
-  <button type="button" id="generateQueriesBtn" class="addbtn">✨ Generate Query Drafts with AI</button>
-  <div id="termExpansionNote" class="hint"></div>
-  <div class="tabs" id="sourceTabs"></div>
-  <div class="querybox" id="queryBox"></div>
-  <div class="notencoded" id="notEncoded"></div>
  </section>
 </main>
 <footer>Fill in the fields, review the draft queries, then click <b>Export protocol.json</b> and hand the downloaded file back — it is the exact shape <code>lit_search.protocol.Protocol</code> expects.</footer>

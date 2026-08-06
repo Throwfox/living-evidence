@@ -146,3 +146,33 @@ def test_search_shell_creates_output_dir_if_missing(tmp_path):
     target = tmp_path / "nested" / "dir"
     out = protocol_ui.generate_search_shell_html(target, "s")
     assert out.exists()
+
+
+# --- form field/section order -------------------------------------------------
+
+def test_query_drafts_button_comes_before_inclusion_exclusion_criteria(tmp_path):
+    """User-facing workflow order: PICO -> Generate Query Drafts -> THEN
+    define inclusion/exclusion (query drafting no longer depends on
+    criteria that don't exist yet at that point)."""
+    out = protocol_ui.generate_protocol_html(tmp_path, "s")
+    html = out.read_text(encoding="utf-8")
+
+    picos_btn = html.index('id="generatePicosBtn"')
+    year_field = html.index('id="study_year_period"')
+    queries_btn = html.index('id="generateQueriesBtn"')
+    inclusion_section = html.index('data-add="inclusion"')
+    exclusion_section = html.index('data-add="exclusion"')
+    criteria_btn = html.index('id="draftCriteriaBtn"')
+
+    assert picos_btn < year_field < queries_btn < inclusion_section < exclusion_section < criteria_btn
+
+
+# --- PICO field width/shape ----------------------------------------------------
+
+def test_pico_fields_are_full_width_textareas(tmp_path):
+    out = protocol_ui.generate_protocol_html(tmp_path, "s")
+    html = out.read_text(encoding="utf-8")
+
+    for field in ("population", "intervention", "comparator", "outcome"):
+        assert f'<textarea id="{field}"' in html
+        assert f'<input type="text" id="{field}"' not in html

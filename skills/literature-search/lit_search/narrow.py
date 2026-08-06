@@ -65,10 +65,6 @@ def _picos_brief(protocol: dict) -> str:
     return "\n".join(lines)
 
 
-def _numbered(items: list[str]) -> str:
-    return "\n".join(f"{i + 1}. {c}" for i, c in enumerate(items)) if items else "(none specified)"
-
-
 def _str_list(value: Any) -> list[str]:
     return [str(x) for x in value] if isinstance(value, list) else []
 
@@ -139,8 +135,18 @@ def draft_picos(research_objective: str, complete_json: CompleteJSON) -> dict[st
     strings + a note."""
     prompt = (
         "You draft a starting PICOS protocol for a literature review from a research "
-        "objective alone. Propose one concrete best-guess value for each field below - "
-        "if unsure about the study year period, default to the most recent 5 calendar years.\n\n"
+        "objective alone. Propose one concrete best-guess value for each field below, "
+        "following these conventions:\n"
+        "- population: who/what.\n"
+        "- intervention: the exposure/treatment/intervention of interest.\n"
+        "- comparator: any/none, or a specific comparator.\n"
+        "- outcome: the outcome(s) of interest.\n"
+        "- study_design: human studies only? preclinical excluded? claims/EHR/registry preference? "
+        "(the DATA-SOURCE type.)\n"
+        "- study_type: what study designs should this search target (e.g. observational/cohort, "
+        "target-trial-emulation, RCT, or excluding case reports/reviews/editorials) -- this is about "
+        "the paper's design, distinct from the data-source question above.\n"
+        "- study_year_period: if unsure, default to the most recent 5 calendar years.\n\n"
         f"Research objective: {research_objective}\n\n"
         'Return ONLY JSON: {"population": "...", "intervention": "...", "comparator": "...", '
         '"outcome": "...", "study_design": "...", "study_year_period": "...", "study_type": "..."}.'
@@ -160,8 +166,14 @@ def draft_criteria(protocol: dict[str, Any], complete_json: CompleteJSON) -> dic
     confirmed PICOS. Fails open to blank lists/string plus a note."""
     prompt = (
         "You help set up a literature-screening protocol. Given the confirmed PICOS "
-        "below, write a few numbered, checkable inclusion and exclusion rules, then a "
-        "rich scope_string paragraph making population/outcome boundaries explicit.\n\n"
+        "below, write a few numbered, checkable inclusion and exclusion rules. Every "
+        "boundary just confirmed -- including the study year period and study type, not "
+        "just population/intervention/outcome -- must show up here as its own explicit "
+        "criterion (e.g. \"Include: published {study_year_period}\", \"Include: {study_type} "
+        "design\", \"Exclude: case reports, editorials, conference abstracts\"), not just live "
+        "implicitly inside the PICOS fields. Then author a scope_string: a rich, "
+        "multi-criterion paragraph making every boundary explicit -- spell out unions/"
+        "exclusions when that's the intent, don't silently pick just one boundary.\n\n"
         + _picos_brief(protocol) + "\n\n"
         'Return ONLY JSON: {"inclusion": ["..."], "exclusion": ["..."], "scope_string": "..."}.'
     )
@@ -185,22 +197,26 @@ _QUERY_TERM_FIELDS = ("population_terms", "intervention_terms", "outcome_terms",
 
 def draft_queries(protocol: dict[str, Any], complete_json: CompleteJSON) -> dict[str, Any]:
     """Expand P/I/O/study_type into complete term lists for the deterministic
-    per-source query builder to OR together - starting from whatever's
-    already in each field's text, plus terms/synonyms the LLM finds implied
-    by the inclusion/exclusion criteria. Deliberately NOT asking the LLM to
-    write source-specific Boolean syntax directly - that stays with the
-    existing deterministic builder, which already gets each source's date-
-    range/pub-type-exclusion syntax right; this only extracts keywords."""
+    per-source query builder to OR together - based on the PICOS defined
+    earlier (population/intervention/comparator/outcome/study_design/
+    study_year_period/study_type), since this now runs BEFORE inclusion/
+    exclusion criteria are drafted. Deliberately NOT asking the LLM to write
+    source-specific Boolean syntax directly - that stays with the existing
+    deterministic builder, which already gets each source's date-range/
+    pub-type-exclusion syntax right; this only extracts keywords."""
     prompt = (
         "You expand a literature-search PICOS into keyword/synonym lists for building "
         "per-source Boolean search queries. For each of population/intervention/outcome/"
         "study_type, return the COMPLETE list of terms to OR together: start from whatever "
         "is already in that field's text (comma-separated), then ADD any additional terms, "
-        "synonyms, drug/condition names, or study-type words implied by the inclusion/"
-        "exclusion criteria below that aren't already covered.\n\n"
+        "synonyms, or drug/condition names implied by the research objective and the rest of "
+        "the PICOS below that aren't already covered. Keep each list SHORT and high-signal "
+        "(roughly 3 to 6 terms) - do not explode into many near-duplicate synonyms; when "
+        "several wordings mean the same thing (e.g. a drug class plus specific brand names, "
+        "or an abbreviation plus its expansion), merge them into a single combined term "
+        "(e.g. \"GLP-1 receptor agonist OR GLP-1 RA\") rather than listing each variant as "
+        "its own separate entry.\n\n"
         + _picos_brief(protocol) + "\n\n"
-        f"Inclusion criteria:\n{_numbered(protocol.get('inclusion') or [])}\n\n"
-        f"Exclusion criteria:\n{_numbered(protocol.get('exclusion') or [])}\n\n"
         'Return ONLY JSON: {"population_terms": ["..."], "intervention_terms": ["..."], '
         '"outcome_terms": ["..."], "study_type_terms": ["..."]}.'
     )
