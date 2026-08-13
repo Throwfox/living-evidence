@@ -220,10 +220,10 @@ async def protocol_draft_picos_endpoint(request: Request, slug: str):
 
 @router.post("/store/{slug}/protocol/draft-criteria")
 async def protocol_draft_criteria_endpoint(request: Request, slug: str):
-    """Called by the embedded form's "Draft criteria & scope with AI" button.
-    Runs literature-search's protocol-draft, folds the result's inclusion/
-    exclusion/scope_string into the posted draft, and regenerates the form
-    with that as prefill."""
+    """Called by the embedded form's "Generate Inclusion & Exclusion Criteria
+    with AI" button. Runs literature-search's protocol-draft, folds the
+    result's inclusion/exclusion/scope_string into the posted draft, and
+    regenerates the form with that as prefill."""
     return await _ai_draft_and_regenerate(
         request, slug, run_protocol_draft_criteria,
         lambda protocol, draft: {**protocol, "inclusion": draft["inclusion"],

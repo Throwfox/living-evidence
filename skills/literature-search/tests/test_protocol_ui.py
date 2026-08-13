@@ -153,18 +153,22 @@ def test_search_shell_creates_output_dir_if_missing(tmp_path):
 def test_query_drafts_button_comes_before_inclusion_exclusion_criteria(tmp_path):
     """User-facing workflow order: PICO -> Generate Query Drafts -> THEN
     define inclusion/exclusion (query drafting no longer depends on
-    criteria that don't exist yet at that point)."""
+    criteria that don't exist yet at that point). The criteria-generation
+    button itself sits at the TOP of the criteria section -- right after
+    Query drafts, before the Inclusion/Exclusion lists it fills in -- not
+    buried down at Scope string, so it's the first thing seen on entering
+    that part of the form."""
     out = protocol_ui.generate_protocol_html(tmp_path, "s")
     html = out.read_text(encoding="utf-8")
 
     picos_btn = html.index('id="generatePicosBtn"')
     year_field = html.index('id="study_year_period"')
     queries_btn = html.index('id="generateQueriesBtn"')
+    criteria_btn = html.index('id="draftCriteriaBtn"')
     inclusion_section = html.index('data-add="inclusion"')
     exclusion_section = html.index('data-add="exclusion"')
-    criteria_btn = html.index('id="draftCriteriaBtn"')
 
-    assert picos_btn < year_field < queries_btn < inclusion_section < exclusion_section < criteria_btn
+    assert picos_btn < year_field < queries_btn < criteria_btn < inclusion_section < exclusion_section
 
 
 # --- PICO field width/shape ----------------------------------------------------

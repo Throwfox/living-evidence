@@ -357,7 +357,7 @@ def main() -> None:
     p_protocol_draft.add_argument("--model", required=True)
     p_protocol_draft.set_defaults(func=cmd_protocol_draft)
 
-    p_protocol_draft_queries = sub.add_parser("protocol-draft-queries", help="AI-expand P/I/O/study_type into term lists using inclusion/exclusion")
+    p_protocol_draft_queries = sub.add_parser("protocol-draft-queries", help="AI-expand P/I/O/study_type into term lists from the PICOS alone")
     p_protocol_draft_queries.add_argument("--input", required=True, help="protocol.json (lit_search.protocol.Protocol shape)")
     p_protocol_draft_queries.add_argument("--output", required=True)
     p_protocol_draft_queries.add_argument("--api-key", required=True)

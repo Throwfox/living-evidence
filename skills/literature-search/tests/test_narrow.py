@@ -178,6 +178,15 @@ def test_draft_picos_prompt_distinguishes_study_design_from_study_type():
     assert "distinct from" in fake.calls[0]
 
 
+def test_draft_picos_prompt_embeds_pico_writing_rules():
+    """Mirrors draft_criteria's use of criteria-writing-rules.md: both the
+    conversational skill and this AI-assist path should draft PICO against
+    the same style guide -- see skills/literature-search/PICO-writing-rules.md."""
+    fake = _fake_complete_json({f: "" for f in DRAFT_PICOS_FIELDS})
+    draft_picos("Some research question", fake)
+    assert "Pick ONE of these explicitly" in fake.calls[0]
+
+
 # --- draft_criteria ------------------------------------------------------------
 
 def test_draft_criteria_returns_llm_shape():
@@ -230,6 +239,16 @@ def test_draft_criteria_prompt_asks_for_every_boundary_in_scope_string():
     fake = _fake_complete_json({"inclusion": [], "exclusion": [], "scope_string": ""})
     draft_criteria(BASE_PROTOCOL, fake)
     assert "every boundary" in fake.calls[0]
+
+
+def test_draft_criteria_prompt_embeds_criteria_writing_rules():
+    """Both the conversational skill (an agent following SKILL.md directly)
+    and this AI-assist path must draft against the SAME style guide -- see
+    skills/literature-search/criteria-writing-rules.md -- so criteria read
+    the same regardless of which path authored them."""
+    fake = _fake_complete_json({"inclusion": [], "exclusion": [], "scope_string": ""})
+    draft_criteria(BASE_PROTOCOL, fake)
+    assert "one clause, one checkable fact" in fake.calls[0]
 
 
 # --- draft_queries ---------------------------------------------------------------

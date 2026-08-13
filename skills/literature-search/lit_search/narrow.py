@@ -1,18 +1,45 @@
 """AI-assist for the Protocol form: narrowing vague PICOS fields into
-concrete wording options (with rationale + clarifying questions), and
-drafting inclusion/exclusion/scope_string from a confirmed PICOS. Both take
-an injected `complete_json: Callable[[str], dict]` -- screen.py's own
-convention -- so the network call lives only behind the protocol-narrow/
-protocol-draft CLI subcommands; this module is fully offline-testable.
-Fail-open throughout: an LLM outage or malformed response degrades to an
-empty result plus a `note`, never an exception.
+concrete wording options (with rationale + clarifying questions), drafting a
+full PICOS from a research objective, drafting inclusion/exclusion/
+scope_string from a confirmed PICOS, and expanding PICOS fields into query
+term lists. All four take an injected `complete_json: Callable[[str], dict]`
+-- screen.py's own convention -- so the network call lives only behind the
+protocol-narrow/protocol-draft-picos/protocol-draft/protocol-draft-queries
+CLI subcommands; this module is fully offline-testable. Fail-open throughout:
+an LLM outage or malformed response degrades to an empty result plus a
+`note`, never an exception.
 """
 from __future__ import annotations
 
 import re
+from pathlib import Path
 from typing import Any, Callable
 
 CompleteJSON = Callable[[str], dict]
+
+_CRITERIA_RULES_PATH = Path(__file__).resolve().parent.parent / "criteria-writing-rules.md"
+_PICO_RULES_PATH = Path(__file__).resolve().parent.parent / "PICO-writing-rules.md"
+
+
+def _criteria_writing_rules() -> str:
+    """The shared style guide both this AI-assist path and the conversational
+    skill (an agent following SKILL.md directly) draft criteria against --
+    see criteria-writing-rules.md. Fails open to an empty string if the file
+    is ever missing, same fail-open spirit as an LLM outage."""
+    try:
+        return _CRITERIA_RULES_PATH.read_text(encoding="utf-8")
+    except OSError:
+        return ""
+
+
+def _pico_writing_rules() -> str:
+    """The shared style guide both this AI-assist path and the conversational
+    skill draft PICO against -- see PICO-writing-rules.md. Fails open to an
+    empty string if the file is ever missing."""
+    try:
+        return _PICO_RULES_PATH.read_text(encoding="utf-8")
+    except OSError:
+        return ""
 
 PICOS_FIELDS = ("population", "intervention", "comparator", "outcome", "study_design")
 _CORE_FIELDS = ("population", "intervention", "outcome")
@@ -147,6 +174,8 @@ def draft_picos(research_objective: str, complete_json: CompleteJSON) -> dict[st
         "target-trial-emulation, RCT, or excluding case reports/reviews/editorials) -- this is about "
         "the paper's design, distinct from the data-source question above.\n"
         "- study_year_period: if unsure, default to the most recent 5 calendar years.\n\n"
+        "Follow this style guide when wording population/intervention/comparator/outcome:\n\n"
+        + _pico_writing_rules() + "\n\n"
         f"Research objective: {research_objective}\n\n"
         'Return ONLY JSON: {"population": "...", "intervention": "...", "comparator": "...", '
         '"outcome": "...", "study_design": "...", "study_year_period": "...", "study_type": "..."}.'
@@ -174,6 +203,8 @@ def draft_criteria(protocol: dict[str, Any], complete_json: CompleteJSON) -> dic
         "implicitly inside the PICOS fields. Then author a scope_string: a rich, "
         "multi-criterion paragraph making every boundary explicit -- spell out unions/"
         "exclusions when that's the intent, don't silently pick just one boundary.\n\n"
+        "Follow this style guide when wording each criterion:\n\n"
+        + _criteria_writing_rules() + "\n\n"
         + _picos_brief(protocol) + "\n\n"
         'Return ONLY JSON: {"inclusion": ["..."], "exclusion": ["..."], "scope_string": "..."}.'
     )

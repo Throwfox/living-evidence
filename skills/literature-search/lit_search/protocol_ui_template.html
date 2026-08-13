@@ -12,6 +12,7 @@
  .col{padding:16px;max-height:calc(100vh - 52px);overflow:auto}
  .form h2, .preview h2{font-size:14px;text-transform:uppercase;letter-spacing:.04em;color:#475569;margin:18px 0 8px}
  .form h2:first-child{margin-top:0}
+ .form h3{font-size:12px;text-transform:uppercase;letter-spacing:.03em;color:#64748b;margin:14px 0 4px}
  label{display:block;font-size:12px;color:#475569;margin:10px 0 3px}
  input[type=text], textarea, select{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #cbd5e1;border-radius:6px;font-family:inherit;font-size:15px;background:#fff}
  textarea{resize:vertical;min-height:90px}
@@ -103,16 +104,19 @@
   <button type="button" id="generateQueriesBtn" class="addbtn">✨ Generate Query Drafts with AI</button>
   <div id="termExpansionNote" class="hint"></div>
 
-  <h2>Inclusion criteria</h2>
+  <h2>Inclusion &amp; exclusion criteria</h2>
+  <button type="button" id="draftCriteriaBtn" class="addbtn">✨ Generate Inclusion &amp; Exclusion Criteria with AI</button>
+  <p class="hint">Also drafts the scope string below — grounded in this skill's own <code>criteria-writing-rules.md</code> plus the research question and PICO filled in above.</p>
+
+  <h3>Inclusion criteria</h3>
   <div id="inclusionList"></div>
   <button class="addbtn" data-add="inclusion">+ Add inclusion criterion</button>
 
-  <h2>Exclusion criteria</h2>
+  <h3>Exclusion criteria</h3>
   <div id="exclusionList"></div>
   <button class="addbtn" data-add="exclusion">+ Add exclusion criterion</button>
 
   <h2>Scope string</h2>
-  <button type="button" id="draftCriteriaBtn" class="addbtn">✨ Draft criteria &amp; scope with AI</button>
   <textarea id="scope_string" placeholder="A rich, multi-criterion paragraph spelling out every boundary (unions/exclusions) explicitly."></textarea>
  </section>
 

@@ -1,7 +1,7 @@
 ---
 name: literature-search
 description: Turn a research question into a screened literature corpus — PICOS/PICO intent, multi-source search (PubMed, MEDLINE, Embase, Web of Science, Scopus, Paperclip, CSV/database import, web fallback), dedup, and LLM relevance screening. Auto-detects whether the host project has a tested screening backend (living-evidence's `LE` CLI with a citation gate + dual-reviewer judge) and delegates to it when present, else runs a standalone prompt-driven pipeline. Trigger on "search for papers", "screen literature", "find studies on", "systematic review search", "/literature-search", or when a downstream skill needs a screened corpus of papers.
-version: 0.5.0
+version: 0.7.0
 created: 2026-07-30
 ---
 
@@ -59,6 +59,16 @@ Interview the user **one component at a time** (never dump all questions in one 
   cohort, target-trial-emulation specifically, RCT, or excluding case reports/reviews/editorials)?
   This is about the paper's *design*, distinct from the data-source question above.
 
+Follow `PICO-writing-rules.md` (this skill's own reference, distilled from 79 real target-trial-
+emulation studies and generalized beyond its vaccine-study source data to any exposure — drug,
+device, procedure, behavioral intervention) for HOW to word P/I/C/O: Population's three-part shape
+(demographic boundary + setting/data-source + baseline exposure-history qualifier), Intervention's
+specific-agent-plus-grouping-rationale convention, Comparator's four reusable design patterns
+(non-user, active comparator, not-yet-exposed, alternative regimen), and Outcome's checkable-event
+convention. This is the same guide `lit_search.narrow.draft_picos` embeds into its prompt, so a
+PICO drafted by a human following this skill directly and one drafted through the AI-assist web
+form below read the same.
+
 **Ask about every item above explicitly, every run — never silently default one from a prior run's
 convention or skip it because it "seems obvious."** A real dry run skipped asking Study design
 separately and logged its choice as "implicit, not asked separately — mirrors [an earlier] sample's
@@ -79,6 +89,14 @@ explicit criterion (e.g. "Include: published {study_year_period}", "Include: {st
 PICOS fields. These criteria are what the Search phase shows for confirmation and what the Screen
 phase's accept/reject decision is actually driven by (see below) — not optional bookkeeping.
 
+Follow `criteria-writing-rules.md` (this skill's own reference, distilled from 79 real
+target-trial-emulation studies' extracted eligibility criteria) for HOW to word each rule — one
+checkable fact per clause, exact numbers/comparisons anchored to a named reference date, and the
+recurring categories (baseline enrollment window, exposure ascertainment window, prior-exposure
+exclusions, ineligible care settings) worth checking for on every protocol. This is the same guide
+`lit_search.narrow.draft_criteria` embeds into its prompt, so a criterion drafted by a human
+following this skill directly and one drafted through the AI-assist web form below read the same.
+
 Then author a `scope_string` — a rich, multi-criterion paragraph making every boundary explicit
 (a one-line scope silently picks one boundary; spell out unions/exclusions when that's the intent).
 
@@ -96,32 +114,52 @@ python scripts/cli.py protocol-ui --slug <slug> --output-dir <dir> --mode <stand
 This generates a **self-contained static HTML file**, `protocol-<slug>.html` — no server, no
 network, same convention as living-evidence's `review-ui`/`dashboard.html` (a committed template +
 CLI-injected data; see `lit_search/protocol_ui.py` and `lit_search/protocol_ui_template.html`).
-**Always auto-open it** (`open protocol-<slug>.html`) — don't make the user open it themselves. It
-lets the user fill in research objective / P / I / C / O / study design / study year period / study
-type, add or remove inclusion/exclusion criteria rows, and see two things update live as they type:
-a numbered inclusion/exclusion criteria list, and a **per-source query draft** (PubMed/MEDLINE/
-Embase/WoS/Scopus) built with each source's own date-range and publication-type-exclusion syntax —
-clearly labeled as a deterministic starting point, not the final confirmed query (the real
-clause-by-clause breakdown with rationale still happens in the Search phase below).
+**Always auto-open it** (`open protocol-<slug>.html`) — don't make the user open it themselves.
 
-**AI-assist buttons.** The form also has "Narrow with AI" (global, plus one per PICOS field) and
-"Draft criteria & scope with AI" buttons. The form itself makes no network calls — clicking one
-`postMessage`s the current in-browser draft to the embedding page (see below) and does nothing on
-its own when opened standalone (e.g. via `file://`, with no host listening). A host that wants
-these to work shells out to the two matching CLI subcommands between the message and reloading the
-form:
+**Fill order — query drafts BEFORE inclusion/exclusion.** The form's fields and AI-assist buttons
+are laid out top-to-bottom in the order they should actually be used, and this matters: query
+drafting reads only the PICOS/design/period/type fields (not inclusion/exclusion, which don't exist
+yet at that point), so it comes first.
+
+1. Research objective, then **"✨ Generate PICO, Design, period & type"** — one click drafts all 7
+   fields (population/intervention/comparator/outcome/study_design/study_year_period/study_type)
+   from just the objective, following `PICO-writing-rules.md` (see above); or fill them in by hand.
+2. Each PICO field also has its own **"Narrow"** button — proposes up to 3 alternative wordings (+
+   rationale) using that field's current text as context, even on an already-decent answer.
+3. **"✨ Generate Query Drafts with AI"** — expands P/I/O/study_type into short, high-signal term
+   lists (merging near-duplicate synonyms instead of exploding into many), which the existing
+   **deterministic** per-source query builder (PubMed/MEDLINE/Embase/WoS/Scopus, each with its own
+   date-range and publication-type-exclusion syntax) then ORs together live — clearly labeled as a
+   starting point, not the final confirmed query (the real clause-by-clause breakdown with
+   rationale still happens in the Search phase below).
+4. Click **"✨ Generate Inclusion & Exclusion Criteria with AI"** — sits at the top of the criteria
+   section, right after Query drafts and before the Inclusion/Exclusion lists it fills in, so it's
+   the first thing seen on entering that part of the form. Drafts both lists plus the `scope_string`
+   from the research question and the PICO/design/period/type fields filled in above, following
+   `criteria-writing-rules.md` (see above) and this skill's own "Clarify inclusion & exclusion
+   criteria" conventions. Rows can still be added/edited by hand afterward.
+
+**AI-assist buttons make no network call from the form itself** — clicking one `postMessage`s the
+current in-browser draft to the embedding page (see below) and does nothing on its own when opened
+standalone (e.g. via `file://`, with no host listening). A host that wants these to work shells out
+to the matching CLI subcommand between the message and reloading the form:
 
 ```bash
+python scripts/cli.py protocol-draft-picos --input <protocol.json> --output <result.json> \
+  --api-key <key> --model <model>
 python scripts/cli.py protocol-narrow --input <protocol.json> --output <result.json> \
   --api-key <key> --model <model> [--field <one PICOS field>] [--existing <prior result.json>]
+python scripts/cli.py protocol-draft-queries --input <protocol.json> --output <result.json> \
+  --api-key <key> --model <model>
 python scripts/cli.py protocol-draft --input <protocol.json> --output <result.json> \
   --api-key <key> --model <model>
 ```
 
-then regenerates `protocol-ui` with the posted draft as `--prefill` (`protocol-draft`'s result
-folded into `inclusion`/`exclusion`/`scope_string` first) and, for narrow, the result also passed as
-`--narrow-result` to bake in the suggestions panel. Both make a real OpenRouter call — see
-`lit_search/narrow.py` for the offline-testable logic underneath.
+then regenerates `protocol-ui` with the posted draft as `--prefill` (`protocol-draft-picos`'s 7
+fields, or `protocol-draft`'s `inclusion`/`exclusion`/`scope_string`, folded in first), plus
+`--narrow-result` (narrow's suggestions panel) or `--term-expansion` (draft-queries' expanded term
+lists, for the query builder to use in place of the raw field text) as applicable. All four make a
+real OpenRouter call — see `lit_search/narrow.py` for the offline-testable logic underneath.
 
 **Embedding in a host project's own web page.** Add `--shell-brand "<name>"` to also generate
 `search-<slug>.html` — a small branded shell whose only content is an `<iframe>` embedding
@@ -130,7 +168,13 @@ the *shell*, not the raw form, so the search UI appears inside its own page rath
 foreign-looking one; literature-search stays unaware of the host beyond the brand string it's given.
 See `lit_search/search_shell_template.html` / `generate_search_shell_html`.
 
-The user clicks **Export protocol.json** and hands back the downloaded file. Persist it with:
+The user clicks **Export protocol.json** (or **Export query drafts** — both send the same combined
+payload). In **structured-backend mode with a host embedding this form**, that click `postMessage`s
+`{protocol, queries_by_source}` straight to the host instead of downloading a file — the host
+persists it directly (living-evidence's webapp does this: its embedding page listens for the
+`literature-search:save` message and forwards it to its own save endpoint) so **the user never has
+to manually download and re-upload**. In standalone mode (or structured-backend with no host
+listening), the buttons fall back to downloading the file; hand it back and persist it with:
 
 ```bash
 python scripts/cli.py protocol-save --input <exported protocol-<slug>.json> --slug <slug> \
@@ -143,6 +187,14 @@ python scripts/cli.py protocol-save --input <exported protocol-<slug>.json> --sl
 dataclass shape, so no transform happens in between. This does **not** skip confirmation: still
 recap the imported protocol in conversation and get one explicit OK before persisting, same as the
 batched-draft exception above.
+
+**Keeping a host's website-based module honest.** A host project that embeds this form (e.g.
+living-evidence's webapp) owns nothing beyond shelling out to the CLI subcommands above and
+regenerating the form — it must not reimplement field order, button labels, or criteria wording
+itself. If the form's order, buttons, or CLI subcommands above ever change, the host's shell-out
+wiring needs no changes (it just passes different `--narrow-result`/`--term-expansion` files
+through), but any doc/prose the host maintains describing this flow must be updated alongside this
+section so the two never drift apart.
 
 ### Unified protocol schema
 
