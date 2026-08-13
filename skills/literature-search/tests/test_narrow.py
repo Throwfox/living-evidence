@@ -184,7 +184,27 @@ def test_draft_picos_prompt_embeds_pico_writing_rules():
     the same style guide -- see skills/literature-search/PICO-writing-rules.md."""
     fake = _fake_complete_json({f: "" for f in DRAFT_PICOS_FIELDS})
     draft_picos("Some research question", fake)
-    assert "Pick ONE of these explicitly" in fake.calls[0]
+    assert "the research objective didn't give" in fake.calls[0]
+
+
+def test_draft_picos_prompt_asks_for_one_or_two_sentences_per_field():
+    """A live evaluation against references/Extracted_database_0420.csv (79
+    real TTE studies) found draft_picos producing paragraph-length fields
+    that invented protocol-level specifics (exact enrollment windows, named
+    registries) the research objective never gave -- appropriate for
+    describing one already-completed study, wrong for a PICO meant to seed a
+    literature SEARCH across many not-yet-found studies on a topic. The
+    prompt must say so explicitly."""
+    fake = _fake_complete_json({f: "" for f in DRAFT_PICOS_FIELDS})
+    draft_picos("Some research question", fake)
+    assert "one or two sentences" in fake.calls[0].lower()
+    assert "literature search" in fake.calls[0].lower()
+
+
+def test_draft_picos_prompt_forbids_inventing_unconfirmed_specifics():
+    fake = _fake_complete_json({f: "" for f in DRAFT_PICOS_FIELDS})
+    draft_picos("Some research question", fake)
+    assert "never invent" in fake.calls[0].lower()
 
 
 # --- draft_criteria ------------------------------------------------------------
@@ -235,6 +255,39 @@ def test_draft_criteria_prompt_asks_to_encode_period_and_type_as_explicit_criter
     assert "explicit criterion" in fake.calls[0]
 
 
+def test_draft_criteria_prompt_forbids_restating_pico_fields_as_criteria():
+    """A live evaluation found generated inclusion lists padded with lines
+    that just restate the Intervention/Outcome fields verbatim (e.g.
+    "Exposure of interest is a fourth COVID-19 vaccine dose...") instead of
+    adding a NEW boundary -- the prompt must say a criterion only earns its
+    place when it encodes something not already captured by P/I/C/O."""
+    fake = _fake_complete_json({"inclusion": [], "exclusion": [], "scope_string": ""})
+    draft_criteria(BASE_PROTOCOL, fake)
+    assert "not already captured by the PICO fields" in fake.calls[0]
+
+
+def test_draft_criteria_prompt_teaches_functional_tte_identification():
+    """The three real TTE-literature reviews behind criteria-writing-rules.md
+    all accept a paper that implements TTE's core components even when it
+    never uses the phrase "target trial emulation" -- the prompt must teach
+    this, not just keyword-match the term."""
+    fake = _fake_complete_json({"inclusion": [], "exclusion": [], "scope_string": ""})
+    draft_criteria(BASE_PROTOCOL, fake)
+    assert 'even when the paper never uses the phrase "target trial emulation"' in fake.calls[0]
+
+
+def test_draft_criteria_prompt_examples_are_screening_not_patient_eligibility():
+    """Regression guard: an earlier version of this prompt's "don't restate
+    PICO" example list itself gave patient-eligibility examples (a baseline
+    enrollment window, a care-setting exclusion) as things worth adding --
+    exactly the wrong kind of criterion for a paper-screening decision. That
+    specific example list must stay paper-level (publication type, the
+    functional TTE check, domain-scope narrowing)."""
+    fake = _fake_complete_json({"inclusion": [], "exclusion": [], "scope_string": ""})
+    draft_criteria(BASE_PROTOCOL, fake)
+    assert "not already captured by the PICO fields above (e.g. a publication-type filter" in fake.calls[0]
+
+
 def test_draft_criteria_prompt_asks_for_every_boundary_in_scope_string():
     fake = _fake_complete_json({"inclusion": [], "exclusion": [], "scope_string": ""})
     draft_criteria(BASE_PROTOCOL, fake)
@@ -245,10 +298,13 @@ def test_draft_criteria_prompt_embeds_criteria_writing_rules():
     """Both the conversational skill (an agent following SKILL.md directly)
     and this AI-assist path must draft against the SAME style guide -- see
     skills/literature-search/criteria-writing-rules.md -- so criteria read
-    the same regardless of which path authored them."""
+    the same regardless of which path authored them. These are SCREENING
+    criteria (does a found paper belong in the corpus), not the patient-
+    eligibility criteria of one underlying TTE study -- conflating the two
+    was a real bug an earlier version of this guide had."""
     fake = _fake_complete_json({"inclusion": [], "exclusion": [], "scope_string": ""})
     draft_criteria(BASE_PROTOCOL, fake)
-    assert "one clause, one checkable fact" in fake.calls[0]
+    assert "Conflating the two produces exactly the wrong kind of criterion" in fake.calls[0]
 
 
 # --- draft_queries ---------------------------------------------------------------

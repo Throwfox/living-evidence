@@ -1,88 +1,84 @@
-# Inclusion/Exclusion Criteria — Writing Rules
+# Screening Criteria — Writing Rules
 
-Derived from `references/Extracted_database_0420.csv`'s `InclusionCriteria`/`ExclusionCriteria`/
-`Age Inclusion` columns — 79 real target-trial-emulation studies' extracted eligibility criteria.
-That reference happens to be all vaccine-effectiveness studies, but the rules below are written
-generally — for target trial emulation of **any** exposure (a drug, a device, a procedure, a
-vaccine, a behavioral intervention): the underlying logic (a well-defined exposure as of an index
-date, in a well-defined population, followed for a well-defined outcome) doesn't change with the
-exposure type, only the vocabulary does. See `PICO-writing-rules.md` for the matching P/I/C/O
-guidance. This is the shared style both the conversational skill (an agent following SKILL.md
-directly) and the AI-assist web form (`lit_search.narrow.draft_criteria`) draft against, so
-criteria read the same regardless of which path authored them.
+**These are criteria for deciding whether a FOUND PAPER belongs in the review's corpus — not the
+patient-eligibility criteria of any one underlying TTE study.** "Include: original, peer-reviewed
+research whose primary objective evaluates {topic} using a target-trial-emulation design" is a
+screening criterion (it's about the paper). "Include: patients aged ≥18 years with type 2
+diabetes" describes one study's patient population — a property of whatever paper the search
+finds, extracted later (Phase 2), never a gate on whether that paper enters the corpus at all.
+Conflating the two produces exactly the wrong kind of criterion: see "What does NOT belong here"
+below.
 
-## Shape: one clause, one checkable fact
+## The four criteria every TTE-literature screening protocol should state
 
-Each criterion is a short, self-contained clause — a fact that must hold (inclusion) or that
-disqualifies (exclusion) — not a full sentence and not a compound "X and Y and Z" run-on. Real
-examples from the data:
+1. **Publication/study type.** Original, peer-reviewed research articles only. All three real
+   reviews explicitly exclude the same handful of non-original-research types: conference/meeting
+   abstracts, non-peer-reviewed sources, review papers, editorials, letters/commentaries/
+   viewpoints.
+2. **Topical fit — as a statement about the paper's aim, not a patient roster.** The paper's
+   PRIMARY objective must match the review's own topic (this skill's confirmed PICOS) — e.g.
+   "primary objective evaluates {intervention} for {population}/{outcome}." Word it as "the paper
+   is ABOUT this topic," never as a list of who the underlying study enrolled.
+3. **Functional TTE identification — not keyword-matching the term.** All three real reviews
+   explicitly accept a paper that implements TTE's core components — a defined time zero, explicit
+   eligibility criteria, defined treatment strategies, defined outcome/follow-up, and a stated
+   method to control for confounding — **even when the paper never uses the phrase "target trial
+   emulation."** TTE is young enough as a named methodology that many qualifying papers don't use
+   the label. Conversely, exclude a paper that name-drops "target trial emulation" without actually
+   specifying a target trial or protocol for its operationalization.
+4. **Intervention/domain-scope narrowing, when the review is narrower than "any TTE."** State this
+   as its own explicit criterion whenever the topic constrains the exposure type — the oncology
+   review excludes TTEs without a drug intervention; the vaccine review excludes TTEs "evaluating
+   interventions and treatments other than vaccines." Don't leave this folded silently into
+   criterion 2.
 
-- `Age ≥ 18 years`
-- `Continuous medical and pharmacy claims enrollment`
-- `Received a qualifying dose/exposure to the study drug between March 1, 2021 and July 31, 2022`
-  (the source data's own example was vaccine-specific — "single dose of Ad26.COV2.S" — but the
-  shape is identical for a drug, device, or procedure: name the specific exposure and the exact
-  calendar window it must fall within)
-- `residing in a nursing home or receiving hospice care` (exclusion)
-- `missing age, sex, insurance type, or region information` (exclusion)
+## Secondary criteria (state only if the review actually applies them)
 
-When a study's raw wording bundles several boundaries into one long clause (e.g. a dosing-interval
-rule that also states enrollment length, an eligibility window, *and* an immunocompromise
-definition all in one sentence), split it into separate clauses instead — that compound style is
-the data's least clean pattern, not the one to imitate.
+- **Language** — e.g. "published in English."
+- **Publication date window** — the exact window and which database(s) it applies to (e.g.
+  "January 2012 to May 2024, PubMed/Embase/Web of Science").
 
-## Every boundary gets its own explicit clause — not just P/I/O
+## Wording pattern
 
-Inclusion lists in the real data routinely encode more than population/intervention/outcome:
+One clause, one checkable fact — the same convention this skill uses everywhere else. Each
+criterion should be checkable from a title/abstract/methods section without needing the paper's
+full results:
 
-- **Age**, stated on its own (`aged ≥65 years`), anchored to the date it's evaluated at when that
-  matters (`on the index date`, `at cohort entry`, `on the day of the qualifying exposure`) — never
-  left ambiguous about *when* the age is measured.
-- **Baseline data-availability / enrollment window** — a minimum lookback before the index date
-  (`≥365 days of continuous medical and pharmacy enrollment prior to cohort entry`).
-- **Exposure/treatment ascertainment window** — the exact agent(s)/dose(s)/procedure(s) and the
-  calendar or relative date range they must fall within (whatever the exposure type — drug, device,
-  procedure, vaccine, behavioral intervention).
-- **Geographic/administrative eligibility** — residency, registry membership, insurance/plan type.
-- **Study year period and study type** (this skill's own protocol fields) belong here too, each as
-  its own criterion (`published between {study_year_period}`, `{study_type} design only`) — not
-  left implicit inside the PICOS text.
+- `Original research article` (checkable from article type)
+- `Peer-reviewed` (checkable from venue)
+- `Primary objective evaluates {topic}` (checkable from title/abstract)
+- `Defines a target trial or specifies a protocol for its operationalization, even without using
+  the term "target trial emulation"` (checkable from methods)
+- `Published in English`
 
-## Numbers are exact, comparisons are explicit
+## What does NOT belong here
 
-Every duration/threshold uses a comparison operator and a unit — `≥`, `≤`, an exact range, or "at
-least N days/months/years" — anchored to a named reference point (index date, exposure/treatment
-date, cohort entry, a specific calendar date). Avoid unquantified words like "recent" or
-"long-term."
+Do not draft criteria describing the PATIENT population, exposure regimen, dosing/enrollment
+window, or follow-up period of any one underlying TTE study the search might find — age
+thresholds, baseline enrollment lengths, care-setting exclusions, and similar are properties of
+whatever paper turns up, not a gate on whether that paper enters the corpus. If you find yourself
+writing "Include: patients who..." or "Exclude: patients with...", stop — that's the wrong kind of
+criterion for this list. (Cross-reference: `PICO-writing-rules.md` describes the review's OWN
+topic-level P/I/C/O; criterion 2 above should match that PICO, but stay phrased as a paper-level
+"is this paper about X" statement.)
 
-## Exclusion criteria: name the disqualifying condition directly
+## Real examples (see `references/tte_review_eligibility_examples.md` for the full excerpts)
 
-Most exclusion clauses state the disqualifying fact itself, without an explicit "excluded" verb
-(`prior documented infection before the index date`), since the column already means "this
-disqualifies." Only add "...were excluded" when a clause would otherwise read ambiguously in
-context. Recurring categories worth checking for on every protocol:
-
-- **Missing/implausible data** for a required field (age, sex, region, a covariate needed for
-  analysis).
-- **Prior exposure to the same intervention** before the observation window starts — the standard
-  guard against immortal-time / prevalent-user bias.
-- **Competing or confounding diagnoses/treatments** that would muddy the exposure-outcome
-  relationship.
-- **Ineligible care settings** — hospice, nursing home/long-term care, if the study population is
-  meant to be community-dwelling.
-- **Death or the outcome itself occurring before the index date** (can't have an at-risk period
-  otherwise).
-
-## What NOT to imitate
-
-Real published studies sometimes append post-hoc attrition counts to an exclusion clause (e.g.
-`(n = 16,437)`, `(30,408; 0.9%)`). Don't fabricate these when drafting a *protocol* — those numbers
-only exist after running the actual search/extraction; a drafted criterion should never invent a
-count it hasn't observed.
+- Vaccine-TTE review: "1) original research articles, 2) primary objectives that include the
+  evaluation of vaccines, 3) study designs that adhere to a target trial emulation framework, and
+  4) peer-reviewed articles published in scientific journals." Excluded: conference abstracts,
+  not-peer-reviewed, not using TTE, evaluated interventions other than vaccines, not original
+  research.
+- Oncology-TTE review: eligible if original, peer-reviewed, English-language, and explicitly aimed
+  to emulate a trial of an ONCOLOGY DRUG intervention — regardless of whether "target trial
+  emulation" was the term used. Excluded: TTEs without a drug intervention, all non-original
+  research, anything not explicitly defining a target trial/protocol.
+- Hypertension-TTE review: original, peer-reviewed, English; design follows TTE's core components
+  (time zero, eligibility criteria, treatment strategies, outcome definitions, confounding
+  control) even without the TTE label; primary objective related to hypertension/blood pressure.
 
 ## scope_string
 
-Fold the same criteria into flowing prose that still names every boundary explicitly — population,
-intervention, comparator, outcome, study design, study year period, study type, and the
-inclusion/exclusion boundaries above — spelling out unions and exclusions rather than silently
-picking one. A one-line scope hides a boundary; a rich paragraph doesn't.
+Fold the criteria above into flowing prose naming every boundary explicitly — publication type,
+topical fit, the functional-TTE test, any domain-scope narrowing, language/date window — spelling
+out unions and exclusions rather than silently picking one.

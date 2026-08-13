@@ -162,8 +162,17 @@ def draft_picos(research_objective: str, complete_json: CompleteJSON) -> dict[st
     strings + a note."""
     prompt = (
         "You draft a starting PICOS protocol for a literature review from a research "
-        "objective alone. Propose one concrete best-guess value for each field below, "
-        "following these conventions:\n"
+        "objective alone. This PICO seeds a literature SEARCH for target-trial-emulation "
+        "studies on this topic -- it is NOT describing one already-completed study's exact "
+        "protocol. Keep population/intervention/comparator/outcome to ONE OR TWO SENTENCES "
+        "each, describing the general class/category a search should match, not a specific "
+        "instance of it. Never invent a specific number, institution name, registry/database "
+        "name, or exact date window that the research objective doesn't provide -- if a "
+        "detail isn't given, leave it general rather than fabricating a plausible-sounding "
+        "specific; those protocol-level specifics get confirmed later, once actual studies "
+        "are found and extracted, not invented here.\n\n"
+        "Propose one concrete best-guess value for each field below, following these "
+        "conventions:\n"
         "- population: who/what.\n"
         "- intervention: the exposure/treatment/intervention of interest.\n"
         "- comparator: any/none, or a specific comparator.\n"
@@ -191,17 +200,33 @@ def draft_picos(research_objective: str, complete_json: CompleteJSON) -> dict[st
 
 
 def draft_criteria(protocol: dict[str, Any], complete_json: CompleteJSON) -> dict[str, Any]:
-    """Draft inclusion/exclusion criteria + a scope_string paragraph from a
-    confirmed PICOS. Fails open to blank lists/string plus a note."""
+    """Draft SCREENING inclusion/exclusion criteria (does a found paper
+    belong in the review corpus?) + a scope_string paragraph, from a
+    confirmed PICOS -- NOT the patient-eligibility criteria of any one
+    underlying TTE study, see criteria-writing-rules.md. Fails open to blank
+    lists/string plus a note."""
     prompt = (
-        "You help set up a literature-screening protocol. Given the confirmed PICOS "
-        "below, write a few numbered, checkable inclusion and exclusion rules. Every "
-        "boundary just confirmed -- including the study year period and study type, not "
-        "just population/intervention/outcome -- must show up here as its own explicit "
-        "criterion (e.g. \"Include: published {study_year_period}\", \"Include: {study_type} "
-        "design\", \"Exclude: case reports, editorials, conference abstracts\"), not just live "
-        "implicitly inside the PICOS fields. Then author a scope_string: a rich, "
-        "multi-criterion paragraph making every boundary explicit -- spell out unions/"
+        "You draft SCREENING criteria for a literature review -- rules for deciding whether a "
+        "paper FOUND BY THE SEARCH belongs in the review corpus. These are NOT the patient-"
+        "eligibility criteria of any one underlying study (age thresholds, enrollment windows, "
+        "care-setting exclusions) -- those are properties of whatever paper the search finds, "
+        "extracted later, never a gate on corpus membership here.\n\n"
+        "Given the confirmed PICOS below, write a few numbered, checkable inclusion and "
+        "exclusion rules. Every boundary just confirmed -- including the study year period and "
+        "study type, not just population/intervention/outcome -- must show up here as its own "
+        "explicit criterion (e.g. \"Include: published {study_year_period}\", \"Include: "
+        "{study_type} design\", \"Exclude: case reports, editorials, conference abstracts\"), "
+        "not just live implicitly inside the PICOS fields. Also include a functional "
+        "target-trial-emulation check: accept a paper that implements TTE's core components (a "
+        "defined time zero, eligibility criteria, treatment strategies, outcome definitions, and "
+        "a stated confounding-control method) even when the paper never uses the phrase \"target "
+        "trial emulation\" -- and exclude a paper that name-drops the term without actually "
+        "specifying a target trial or protocol. Do NOT restate the population/intervention/"
+        "comparator/outcome fields verbatim as their own inclusion criteria -- a criterion only "
+        "earns its place here if it encodes a boundary not already captured by the PICO fields "
+        "above (e.g. a publication-type filter, the functional TTE check above, a domain-scope "
+        "narrowing), not a repeat of what P/I/C/O already say. Then author a scope_string: a "
+        "rich, multi-criterion paragraph making every boundary explicit -- spell out unions/"
         "exclusions when that's the intent, don't silently pick just one boundary.\n\n"
         "Follow this style guide when wording each criterion:\n\n"
         + _criteria_writing_rules() + "\n\n"

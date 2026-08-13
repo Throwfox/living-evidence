@@ -1,7 +1,7 @@
 ---
 name: literature-search
 description: Turn a research question into a screened literature corpus — PICOS/PICO intent, multi-source search (PubMed, MEDLINE, Embase, Web of Science, Scopus, Paperclip, CSV/database import, web fallback), dedup, and LLM relevance screening. Auto-detects whether the host project has a tested screening backend (living-evidence's `LE` CLI with a citation gate + dual-reviewer judge) and delegates to it when present, else runs a standalone prompt-driven pipeline. Trigger on "search for papers", "screen literature", "find studies on", "systematic review search", "/literature-search", or when a downstream skill needs a screened corpus of papers.
-version: 0.7.0
+version: 0.9.0
 created: 2026-07-30
 ---
 
@@ -61,13 +61,15 @@ Interview the user **one component at a time** (never dump all questions in one 
 
 Follow `PICO-writing-rules.md` (this skill's own reference, distilled from 79 real target-trial-
 emulation studies and generalized beyond its vaccine-study source data to any exposure — drug,
-device, procedure, behavioral intervention) for HOW to word P/I/C/O: Population's three-part shape
-(demographic boundary + setting/data-source + baseline exposure-history qualifier), Intervention's
-specific-agent-plus-grouping-rationale convention, Comparator's four reusable design patterns
-(non-user, active comparator, not-yet-exposed, alternative regimen), and Outcome's checkable-event
-convention. This is the same guide `lit_search.narrow.draft_picos` embeds into its prompt, so a
-PICO drafted by a human following this skill directly and one drafted through the AI-assist web
-form below read the same.
+device, procedure, behavioral intervention) for HOW to word P/I/C/O: this PICO seeds a literature
+**search** across many not-yet-found studies, not a single already-completed study's exact
+protocol, so each of Population/Intervention/Comparator/Outcome stays **one or two sentences**,
+naming the general class a search should match — never a fabricated specific (an invented
+enrollment-window length, a named registry/institution) the research objective didn't give. Follow
+Comparator's four reusable design patterns (non-user, active comparator, not-yet-exposed,
+alternative regimen) and Outcome's checkable-event convention. This is the same guide
+`lit_search.narrow.draft_picos` embeds into its prompt, so a PICO drafted by a human following this
+skill directly and one drafted through the AI-assist web form below read the same.
 
 **Ask about every item above explicitly, every run — never silently default one from a prior run's
 convention or skip it because it "seems obvious."** A real dry run skipped asking Study design
@@ -82,19 +84,36 @@ batched.
 
 ### Clarify inclusion & exclusion criteria
 
+**These are SCREENING criteria — rules for deciding whether a paper the search finds belongs in
+the review corpus.** They are not the patient-eligibility criteria of any one underlying TTE study
+(an age threshold, an enrollment window, a care-setting exclusion) — those are properties of
+whatever paper turns up, extracted later (Phase 2), never a gate on corpus membership here. If a
+drafted criterion reads like "Include: patients who..." or "Exclude: patients with...", that's the
+wrong kind of criterion for this list.
+
 Turn the confirmed PICOS **plus the study year period and study type** into a few numbered,
 checkable inclusion/exclusion rules — every boundary just confirmed must show up here as an
 explicit criterion (e.g. "Include: published {study_year_period}", "Include: {study_type} design",
 "Exclude: case reports, editorials, conference abstracts"), not just live implicitly inside the
-PICOS fields. These criteria are what the Search phase shows for confirmation and what the Screen
-phase's accept/reject decision is actually driven by (see below) — not optional bookkeeping.
+PICOS fields. Also state a **functional target-trial-emulation check**: accept a paper that
+implements TTE's core components (a defined time zero, eligibility criteria, treatment strategies,
+outcome definitions, and a stated confounding-control method) even when it never uses the phrase
+"target trial emulation" — and exclude a paper that name-drops the term without actually
+specifying a target trial or protocol; TTE is young enough as a named methodology that many
+qualifying papers don't use the label. Don't restate the population/intervention/comparator/
+outcome fields verbatim as their own criteria, though — a criterion only earns its place here if it
+encodes a boundary not already captured by the PICO fields (a publication-type filter, the
+functional TTE check, a domain-scope narrowing — not a repeat of P/I/C/O). These criteria are what
+the Search phase shows for confirmation and what the Screen phase's accept/reject decision is
+actually driven by (see below) — not optional bookkeeping.
 
-Follow `criteria-writing-rules.md` (this skill's own reference, distilled from 79 real
-target-trial-emulation studies' extracted eligibility criteria) for HOW to word each rule — one
-checkable fact per clause, exact numbers/comparisons anchored to a named reference date, and the
-recurring categories (baseline enrollment window, exposure ascertainment window, prior-exposure
-exclusions, ineligible care settings) worth checking for on every protocol. This is the same guide
-`lit_search.narrow.draft_criteria` embeds into its prompt, so a criterion drafted by a human
+Follow `criteria-writing-rules.md` (this skill's own reference, distilled from three published TTE-
+literature systematic/scoping reviews' real "Eligibility criteria" sections — see
+`references/tte_review_eligibility_examples.md`) for HOW to word each rule: one checkable fact per
+clause, and the four recurring categories every TTE-literature screening protocol should cover
+(publication/study type, topical fit stated as a claim about the paper's aim, the functional-TTE
+check, and domain-scope narrowing when the review is narrower than "any TTE"). This is the same
+guide `lit_search.narrow.draft_criteria` embeds into its prompt, so a criterion drafted by a human
 following this skill directly and one drafted through the AI-assist web form below read the same.
 
 Then author a `scope_string` — a rich, multi-criterion paragraph making every boundary explicit
