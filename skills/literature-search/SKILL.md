@@ -43,7 +43,10 @@ Before doing anything else, determine which mode to run in:
 
 ## Phase — Protocol (PICOS / PICO intent)
 
-Interview the user **one component at a time** (never dump all questions in one message):
+Interview the user **one component at a time** (never dump all questions in one message). Any
+component below may come back **blank** if it genuinely doesn't apply to this search or the user
+has no opinion on it — asking about it is mandatory, filling it in is not; a blank keeps a simple
+topic simple instead of forcing an artificial value onto it:
 
 - Research objective — what question is this literature search answering?
 - Population (P) — who/what?
@@ -74,7 +77,9 @@ skill directly and one drafted through the AI-assist web form below read the sam
 **Ask about every item above explicitly, every run — never silently default one from a prior run's
 convention or skip it because it "seems obvious."** A real dry run skipped asking Study design
 separately and logged its choice as "implicit, not asked separately — mirrors [an earlier] sample's
-convention"; treat that as the failure mode to avoid, not a precedent to repeat. The one exception:
+convention"; treat that as the failure mode to avoid, not a precedent to repeat. This mandate is
+about SKIPPING THE QUESTION, not about the answer — leaving a component blank once asked (see
+above) is fine and doesn't need a workaround or a placeholder value. The one exception:
 if the user supplies source material to draft from (an existing abstract, a CSV/spreadsheet row, a
 prior protocol) and explicitly asks to reduce interview back-and-forth, you may draft the full
 protocol in one pass from that material instead of asking one component at a time — but you must
