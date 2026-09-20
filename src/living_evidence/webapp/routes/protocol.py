@@ -214,7 +214,8 @@ async def protocol_draft_picos_endpoint(request: Request, slug: str):
         lambda protocol, draft: {
             **protocol,
             **{f: draft[f] for f in ("population", "intervention", "comparator", "outcome",
-                                     "study_design", "study_year_period", "study_type")},
+                                     "study_design", "data_source_type", "study_year_period",
+                                     "study_type")},
         })
 
 
@@ -226,8 +227,9 @@ async def protocol_draft_criteria_endpoint(request: Request, slug: str):
     regenerates the form with that as prefill."""
     return await _ai_draft_and_regenerate(
         request, slug, run_protocol_draft_criteria,
-        lambda protocol, draft: {**protocol, "inclusion": draft["inclusion"],
-                                 "exclusion": draft["exclusion"], "scope_string": draft["scope_string"]})
+        lambda protocol, draft: {**protocol, "criteria": draft["criteria"],
+                                 "inclusion": draft["inclusion"], "exclusion": draft["exclusion"],
+                                 "scope_string": draft["scope_string"]})
 
 
 @router.post("/store/{slug}/protocol/draft-queries")

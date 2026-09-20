@@ -17,6 +17,17 @@
  input[type=text], textarea, select{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #cbd5e1;border-radius:6px;font-family:inherit;font-size:15px;background:#fff}
  textarea{resize:vertical;min-height:90px}
  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+ .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 12px}
+ .optiongrid{display:grid;grid-template-columns:1fr 1fr;gap:2px 12px;margin:2px 0 4px}
+ .optiongrid label{display:flex;align-items:center;gap:6px;font-size:12.5px;color:#334155;margin:0}
+ .optiongrid input{width:auto;margin:0}
+ .kwrow{display:grid;grid-template-columns:150px 1fr;align-items:center;gap:6px;margin:3px 0}
+ .kwrow label{margin:0}
+ .kwrow input{font-size:13px;padding:6px 8px}
+ .critgroup{border:1px solid #e2e8f0;border-radius:8px;padding:8px 10px;margin:8px 0}
+ .critgroup h4{margin:0 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:#0f172a}
+ .critgroup .dir{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:#64748b;margin:6px 0 2px}
+ #queryEdit{font:12px/1.5 ui-monospace,Consolas,monospace;min-height:70px;margin-top:4px}
  .criteria-row{display:flex;gap:6px;margin:4px 0}
  .criteria-row input{flex:1}
  .criteria-row button{background:#fee2e2;color:#991b1b;border:0;border-radius:5px;padding:0 10px}
@@ -84,10 +95,12 @@
    <div class="narrow-panel" id="narrowPanel_outcome"></div></div>
 
   <h2>Design, period &amp; type</h2>
-  <label for="study_design">Study design / data source type</label>
-  <div class="field-row"><input type="text" id="study_design" placeholder="e.g. claims, EHR, registry, human studies only">
-   <button type="button" class="ai-btn narrow-field-btn" data-field="study_design">Narrow</button></div>
-  <div class="narrow-panel" id="narrowPanel_study_design"></div>
+  <label>Study design <span class="hint">— what the study did (select any; leave all unchecked for no filter)</span></label>
+  <div class="optiongrid" id="studyDesignOptions"></div>
+
+  <label>Data source type <span class="hint">— what data it ran on (select any; leave all unchecked for no filter)</span></label>
+  <div class="optiongrid" id="dataSourceTypeOptions"></div>
+
   <div class="grid2">
    <div>
     <label for="study_year_period">Study year period</label>
@@ -100,21 +113,37 @@
    </div>
   </div>
 
+  <label>Publication-type filters</label>
+  <div class="grid3">
+   <div><label for="pubtype_rct">RCT</label>
+    <select id="pubtype_rct" data-pubtype="rct">
+     <option value="any">Any (no filter)</option><option value="include">Include only</option><option value="exclude">Exclude</option></select></div>
+   <div><label for="pubtype_systematic_review">Systematic review</label>
+    <select id="pubtype_systematic_review" data-pubtype="systematic_review">
+     <option value="any">Any (no filter)</option><option value="include">Include only</option><option value="exclude">Exclude</option></select></div>
+   <div><label for="pubtype_meta_analysis">Meta-analysis</label>
+    <select id="pubtype_meta_analysis" data-pubtype="meta_analysis">
+     <option value="any">Any (no filter)</option><option value="include">Include only</option><option value="exclude">Exclude</option></select></div>
+  </div>
+  <p class="hint"><b>Include only</b> requires that publication type; <b>Exclude</b> filters it out; <b>Any</b> adds no clause. Note Embase, Web of Science and Scopus already drop reviews in their baseline filter — setting a review type to <b>Include only</b> lifts that for this search.</p>
+
   <h2>Query drafts</h2>
   <button type="button" id="generateQueriesBtn" class="addbtn">✨ Generate Query Drafts with AI</button>
   <div id="termExpansionNote" class="hint"></div>
+  <p class="hint">Keywords below are what the per-source queries are actually built from — edit any
+   row and the drafts update live. A row with no terms adds no clause, so a component left
+   <b>blank means no filter</b> on it. Retyping a component above re-seeds its row; to drop a
+   component for good, clear the component itself rather than just its keywords.</p>
+  <div id="keywordRows"></div>
+  <div id="keywordContext" class="hint"></div>
 
   <h2>Inclusion &amp; exclusion criteria</h2>
   <button type="button" id="draftCriteriaBtn" class="addbtn">✨ Generate Inclusion &amp; Exclusion Criteria with AI</button>
   <p class="hint">Also drafts the scope string below — grounded in this skill's own <code>criteria-writing-rules.md</code> plus the research question and PICO filled in above.</p>
 
-  <h3>Inclusion criteria</h3>
-  <div id="inclusionList"></div>
-  <button class="addbtn" data-add="inclusion">+ Add inclusion criterion</button>
-
-  <h3>Exclusion criteria</h3>
-  <div id="exclusionList"></div>
-  <button class="addbtn" data-add="exclusion">+ Add exclusion criterion</button>
+  <p class="hint">Grouped by the PICO component each criterion constrains. The bucket says the
+   direction, so criterion text needs no "Include:"/"Exclude:" prefix.</p>
+  <div id="criteriaEditor"></div>
 
   <h2>Scope string</h2>
   <textarea id="scope_string" placeholder="A rich, multi-criterion paragraph spelling out every boundary (unions/exclusions) explicitly."></textarea>
@@ -126,13 +155,13 @@
   <h2>Query drafts</h2>
   <div class="tabs" id="sourceTabs"></div>
   <div class="querybox" id="queryBox"></div>
+  <label for="queryEdit">Edit this source's query <span class="hint">— your edit is what gets exported</span></label>
+  <textarea id="queryEdit" spellcheck="false"></textarea>
+  <button type="button" class="addbtn" id="resetQueryBtn">↺ Reset to generated</button>
   <div class="notencoded" id="notEncoded"></div>
 
-  <h2>Inclusion criteria</h2>
-  <div class="critlist"><ol id="prevInclusion"></ol></div>
-
-  <h2>Exclusion criteria</h2>
-  <div class="critlist"><ol id="prevExclusion"></ol></div>
+  <h2>Criteria</h2>
+  <div class="critlist" id="prevCriteria"></div>
  </section>
 </main>
 <footer>Fill in the fields, review the draft queries, then click <b>Export protocol.json</b> and hand the downloaded file back — it is the exact shape <code>lit_search.protocol.Protocol</code> expects.</footer>
@@ -146,8 +175,15 @@ function splitTerms(s){return String(s||'').split(/[,;]/).map(t=>t.trim()).filte
 
 // ---- form state ----
 const FIELD_IDS = ['research_objective','population','intervention','comparator','outcome',
-                   'study_design','study_year_period','study_type','scope_string'];
+                   'study_year_period','study_type','scope_string'];
 const prefill = DATA.prefill || {};
+const CRITERIA_CATEGORIES = DATA.criteria_categories || [];
+const KEYWORD_COMPONENTS = DATA.keyword_components || [];
+const COMPONENT_LABELS = {
+  population: 'Population', intervention: 'Intervention', comparator: 'Comparator',
+  outcome: 'Outcome', study_design: 'Study design', data_source_type: 'Data source type',
+  study_type: 'Study type', comparison: 'Comparison',
+};
 
 document.getElementById('slug').textContent = DATA.slug;
 document.getElementById('mode').textContent = DATA.mode;
@@ -160,68 +196,244 @@ if (!document.getElementById('study_year_period').value) {
   document.getElementById('study_year_period').value = DATA.default_year_period || '';
 }
 
-let inclusion = Array.isArray(prefill.inclusion) && prefill.inclusion.length ? prefill.inclusion.slice() : [''];
-let exclusion = Array.isArray(prefill.exclusion) && prefill.exclusion.length ? prefill.exclusion.slice() : [''];
+const prefilledPubTypes = prefill.publication_types || {};
+for (const key of ['rct', 'systematic_review', 'meta_analysis']) {
+  const el = document.getElementById('pubtype_' + key);
+  if (el) el.value = prefilledPubTypes[key] || 'any';
+}
 
-function renderCriteriaEditor(kind, list) {
-  const host = document.getElementById(kind + 'List');
-  host.innerHTML = list.map((val, i) => `
-    <div class="criteria-row">
-      <input type="text" data-kind="${kind}" data-idx="${i}" value="${esc(val)}" placeholder="e.g. ${kind === 'inclusion' ? 'Adult population' : 'Case report'}">
-      <button data-remove="${kind}" data-idx="${i}" title="Remove">✕</button>
-    </div>`).join('');
-  host.querySelectorAll('input').forEach(inp => inp.addEventListener('input', e => {
-    list[+e.target.dataset.idx] = e.target.value;
-    renderPreview();
-  }));
-  host.querySelectorAll('button[data-remove]').forEach(btn => btn.addEventListener('click', e => {
-    list.splice(+e.target.dataset.idx, 1);
-    if (!list.length) list.push('');
-    renderCriteriaEditor(kind, list);
+// ---- study design / data source type (multi-select) ----
+function renderOptionGroup(hostId, options, chosen) {
+  const host = document.getElementById(hostId);
+  host.innerHTML = options.map((opt, i) => `
+    <label><input type="checkbox" data-group="${hostId}" data-value="${esc(opt)}"
+      ${chosen.includes(opt) ? 'checked' : ''}> ${esc(opt)}</label>`).join('');
+  host.querySelectorAll('input').forEach(inp => inp.addEventListener('change', () => {
+    // the selection changed, so this component's keyword row re-seeds from it
+    delete keywords[hostId === 'studyDesignOptions' ? 'study_design' : 'data_source_type'];
+    renderKeywordRows();
     renderPreview();
   }));
 }
 
-document.querySelectorAll('.addbtn').forEach(btn => btn.addEventListener('click', () => {
-  const kind = btn.dataset.add;
-  (kind === 'inclusion' ? inclusion : exclusion).push('');
-  renderCriteriaEditor(kind, kind === 'inclusion' ? inclusion : exclusion);
-  renderPreview();
-}));
+function checkedOptions(hostId) {
+  return Array.from(document.querySelectorAll(`#${hostId} input:checked`)).map(i => i.dataset.value);
+}
 
-renderCriteriaEditor('inclusion', inclusion);
-renderCriteriaEditor('exclusion', exclusion);
+renderOptionGroup('studyDesignOptions', DATA.study_designs || [],
+                  Array.isArray(prefill.study_design) ? prefill.study_design : []);
+renderOptionGroup('dataSourceTypeOptions', DATA.data_source_types || [],
+                  Array.isArray(prefill.data_source_type) ? prefill.data_source_type : []);
+
+// ---- keywords (what the query is actually built from) ----
+// Precedence per component: an explicit keyword edit wins; else the AI term
+// expansion; else the field's own comma-split text. A component whose source
+// field is blank contributes NOTHING regardless of any stale expansion --
+// blank means no filter, and the user's blank always wins.
+// Only non-empty overrides are kept: an empty list is "nothing set here", not
+// "this component is switched off". (Switching a component off is done by
+// blanking the component itself -- see componentValue below.) Keeping empties
+// would let one export from a still-blank form shadow the field text and the
+// AI expansion permanently, since every later export would rewrite them.
+let keywords = Object.fromEntries(
+  Object.entries(prefill.keywords || {}).filter(([, v]) => Array.isArray(v) && v.length));
+
+function componentValue(component) {
+  if (component === 'study_design') return checkedOptions('studyDesignOptions').join(', ');
+  if (component === 'data_source_type') return checkedOptions('dataSourceTypeOptions').join(', ');
+  const el = document.getElementById(component);
+  return el ? el.value.trim() : '';
+}
+
+function seededTerms(component) {
+  const raw = componentValue(component);
+  if (!raw) return [];                       // blank means no filter
+  const exp = DATA.term_expansion;
+  const key = component + '_terms';
+  if (exp && Array.isArray(exp[key]) && exp[key].length) return exp[key];
+  return splitTerms(raw);
+}
+
+function currentTerms(component) {
+  if (!componentValue(component)) return [];  // blank always wins
+  const edited = keywords[component];
+  if (Array.isArray(edited)) return edited.filter(Boolean);
+  return seededTerms(component);
+}
+
+function renderKeywordRows() {
+  const host = document.getElementById('keywordRows');
+  host.innerHTML = KEYWORD_COMPONENTS.map(c => `
+    <div class="kwrow">
+      <label for="kw_${c}">${esc(COMPONENT_LABELS[c] || c)}</label>
+      <input type="text" id="kw_${c}" data-kw="${c}" value="${esc(currentTerms(c).join(', '))}"
+        placeholder="${componentValue(c) ? 'comma-separated terms' : '(blank — no filter on this component)'}">
+    </div>`).join('');
+  host.querySelectorAll('input[data-kw]').forEach(inp => inp.addEventListener('input', e => {
+    keywords[e.target.dataset.kw] = splitTerms(e.target.value);
+    renderPreview();
+  }));
+
+  const [y1, y2] = yearRange();
+  const pt = Object.entries(pubTypeChoices()).filter(([, v]) => v !== 'any')
+    .map(([k, v]) => `${COMPONENT_LABELS[k] || k.replace(/_/g, ' ')}: ${v}`);
+  document.getElementById('keywordContext').textContent =
+    `Also encoded: study year period ${y1 && y2 ? y1 + '-' + y2 : '(none)'}`
+    + `; publication-type filters ${pt.length ? pt.join(', ') : '(none)'}.`;
+}
+
+// ---- criteria, grouped by the component each one constrains ----
+function emptyCriteria() {
+  const out = {};
+  for (const cat of CRITERIA_CATEGORIES) out[cat] = { include: [], exclude: [] };
+  return out;
+}
+
+let criteria = (() => {
+  const seed = emptyCriteria();
+  const given = prefill.criteria || {};
+  for (const cat of CRITERIA_CATEGORIES) {
+    for (const dir of ['include', 'exclude']) {
+      const vals = ((given[cat] || {})[dir]) || [];
+      seed[cat][dir] = Array.isArray(vals) ? vals.slice() : [];
+    }
+  }
+  return seed;
+})();
+
+function renderCriteriaEditor() {
+  const host = document.getElementById('criteriaEditor');
+  host.innerHTML = CRITERIA_CATEGORIES.map(cat => `
+    <div class="critgroup">
+      <h4>${esc(COMPONENT_LABELS[cat] || cat)}</h4>
+      ${['include', 'exclude'].map(dir => `
+        <div class="dir">${dir}</div>
+        ${(criteria[cat][dir].length ? criteria[cat][dir] : ['']).map((val, i) => `
+          <div class="criteria-row">
+            <input type="text" data-cat="${cat}" data-dir="${dir}" data-idx="${i}" value="${esc(val)}"
+              placeholder="${dir === 'include' ? 'e.g. Reports an effect estimate (HR, OR, RR)' : 'e.g. Narrative reviews, editorials, case reports'}">
+            <button data-rm-cat="${cat}" data-rm-dir="${dir}" data-idx="${i}" title="Remove">✕</button>
+          </div>`).join('')}
+        <button class="addbtn" data-add-cat="${cat}" data-add-dir="${dir}">+ Add ${dir}</button>
+      `).join('')}
+    </div>`).join('');
+
+  host.querySelectorAll('input[data-cat]').forEach(inp => inp.addEventListener('input', e => {
+    const { cat, dir, idx } = e.target.dataset;
+    const list = criteria[cat][dir];
+    while (list.length <= +idx) list.push('');
+    list[+idx] = e.target.value;
+    renderPreview();
+  }));
+  host.querySelectorAll('button[data-rm-cat]').forEach(btn => btn.addEventListener('click', e => {
+    const b = e.target;
+    criteria[b.dataset.rmCat][b.dataset.rmDir].splice(+b.dataset.idx, 1);
+    renderCriteriaEditor();
+    renderPreview();
+  }));
+  host.querySelectorAll('button[data-add-cat]').forEach(btn => btn.addEventListener('click', e => {
+    criteria[e.target.dataset.addCat][e.target.dataset.addDir].push('');
+    renderCriteriaEditor();
+    renderPreview();
+  }));
+}
+
+function flatCriteria(dir) {
+  return CRITERIA_CATEGORIES.flatMap(cat => criteria[cat][dir].map(c => c.trim()).filter(Boolean));
+}
 
 document.querySelectorAll('input[type=text], textarea').forEach(el => {
-  if (!el.dataset.kind) el.addEventListener('input', renderPreview);
+  if (!el.dataset.kw && !el.dataset.cat && el.id !== 'queryEdit') {
+    el.addEventListener('input', () => {
+      delete keywords[el.id];   // retyping a component re-seeds its keyword row
+      renderKeywordRows();
+      renderPreview();
+    });
+  }
 });
+document.querySelectorAll('select[data-pubtype]').forEach(el => el.addEventListener('change', () => {
+  renderKeywordRows();
+  renderPreview();
+}));
 
 // ---- per-source query draft builder ----
 // Syntax mirrors this skill's own data_source/<source>/guide.md conventions exactly
 // (documented in SKILL.md's Phase - Search): PubMed/MEDLINE [dp]/[pt], Embase [..]/py
 // and /it, WoS PY=()/DT=(), Scopus PUBYEAR/DOCTYPE.
+// `excluded` is a token list rather than one string so that a publication type
+// set to "Include only" can lift the baseline token that would otherwise negate
+// it (Embase/WoS/Scopus drop reviews by default -- ANDing "must be a systematic
+// review" against "NOT review" returns nothing). `pub` is each source's way of
+// naming the three filterable publication types: PubMed/MEDLINE [pt] tags,
+// Embase /it index terms, and -- since neither WoS nor Scopus has an RCT
+// document type -- topic search for those two.
+const REVIEWISH = ['systematic_review', 'meta_analysis'];
 const SOURCES = {
   pubmed: { label: 'PubMed',
     date: (y1, y2) => `("${y1}"[dp] : "${y2}"[dp])`,
-    excluded: `NOT (letter[pt] OR comment[pt] OR editorial[pt] OR preprint[pt])`,
+    excluded: [{ t: 'letter[pt]' }, { t: 'comment[pt]' }, { t: 'editorial[pt]' }, { t: 'preprint[pt]' }],
+    notGroup: toks => `NOT (${toks.join(' OR ')})`,
+    pub: { rct: 'randomized controlled trial[pt]', systematic_review: 'systematic review[pt]',
+           meta_analysis: 'meta-analysis[pt]' },
     term: t => `"${t}"[tiab]` },
   medline: { label: 'MEDLINE',
     date: (y1, y2) => `("${y1}"[dp] : "${y2}"[dp])`,
-    excluded: `medline[sb] NOT (letter[pt] OR comment[pt] OR editorial[pt])`,
+    excluded: [{ t: 'letter[pt]' }, { t: 'comment[pt]' }, { t: 'editorial[pt]' }],
+    notGroup: toks => `medline[sb] NOT (${toks.join(' OR ')})`,
+    pub: { rct: 'randomized controlled trial[pt]', systematic_review: 'systematic review[pt]',
+           meta_analysis: 'meta-analysis[pt]' },
     term: t => `"${t}"[tiab]` },
   embase: { label: 'Embase',
     date: (y1, y2) => `[${y1}-${y2}]/py`,
-    excluded: `NOT ('editorial'/it OR 'letter'/it OR 'review'/it OR 'conference abstract'/it)`,
+    excluded: [{ t: `'editorial'/it` }, { t: `'letter'/it` }, { t: `'review'/it`, conflicts: REVIEWISH },
+               { t: `'conference abstract'/it` }],
+    notGroup: toks => `NOT (${toks.join(' OR ')})`,
+    pub: { rct: `'randomized controlled trial'/it`, systematic_review: `'systematic review'/it`,
+           meta_analysis: `'meta analysis'/it` },
     term: t => `'${t}':ab,ti` },
   wos: { label: 'Web of Science',
     date: (y1, y2) => `PY=(${y1}-${y2})`,
-    excluded: `NOT DT=(Editorial OR Letter OR "Meeting Abstract" OR Review)`,
+    excluded: [{ t: 'Editorial' }, { t: 'Letter' }, { t: '"Meeting Abstract"' }, { t: 'Review', conflicts: REVIEWISH }],
+    notGroup: toks => `NOT DT=(${toks.join(' OR ')})`,
+    pub: { rct: `TS=("randomized controlled trial" OR "randomised controlled trial")`,
+           systematic_review: `TS=("systematic review")`,
+           meta_analysis: `TS=("meta-analysis" OR "meta analysis")` },
     term: t => `TS=("${t}")` },
   scopus: { label: 'Scopus',
     date: (y1, y2) => `PUBYEAR > ${y1} AND PUBYEAR < ${(parseInt(y2, 10) || 0) + 1}`,
-    excluded: `NOT DOCTYPE(ed OR le OR no OR re)`,
+    excluded: [{ t: 'ed' }, { t: 'le' }, { t: 'no' }, { t: 're', conflicts: REVIEWISH }],
+    notGroup: toks => `NOT DOCTYPE(${toks.join(' OR ')})`,
+    pub: { rct: `TITLE-ABS-KEY("randomized controlled trial")`,
+           systematic_review: `TITLE-ABS-KEY("systematic review")`,
+           meta_analysis: `TITLE-ABS-KEY("meta-analysis")` },
     term: t => `TITLE-ABS-KEY("${t}")` },
 };
+
+const PUB_TYPE_KEYS = ['rct', 'systematic_review', 'meta_analysis'];
+
+function pubTypeChoices() {
+  const out = {};
+  for (const key of PUB_TYPE_KEYS) {
+    const el = document.getElementById('pubtype_' + key);
+    out[key] = el ? el.value : 'any';
+  }
+  return out;
+}
+
+function pubTypeClauses(src) {
+  const choices = pubTypeChoices();
+  const included = PUB_TYPE_KEYS.filter(k => choices[k] === 'include');
+  const excluded = PUB_TYPE_KEYS.filter(k => choices[k] === 'exclude');
+
+  const baseline = src.excluded
+    .filter(tok => !(tok.conflicts || []).some(k => included.includes(k)))
+    .map(tok => tok.t);
+
+  const parts = [];
+  if (included.length) parts.push(`(${included.map(k => src.pub[k]).join(' OR ')})`);
+  if (excluded.length) parts.push(`NOT (${excluded.map(k => src.pub[k]).join(' OR ')})`);
+  return { pubTypes: parts.join(' AND '), baseline: baseline.length ? src.notGroup(baseline) : '' };
+}
 
 let activeSource = 'pubmed';
 document.getElementById('sourceTabs').innerHTML = Object.entries(SOURCES).map(([key, s]) =>
@@ -232,76 +444,108 @@ document.getElementById('sourceTabs').querySelectorAll('button').forEach(btn => 
   renderPreview();
 }));
 
-function currentTerms(fieldKey, rawValue) {
-  // AI-expanded terms (baked in via --term-expansion, see protocol-draft-queries)
-  // take over from the plain comma-split once generated; falls back to the
-  // deterministic split otherwise, so this is a no-op until that button is used.
-  const exp = DATA.term_expansion;
-  const key = fieldKey + '_terms';
-  if (exp && Array.isArray(exp[key]) && exp[key].length) return exp[key];
-  return splitTerms(rawValue);
+// A hand-edited query wins over the generated one for that source, and rides
+// along in the exported protocol so an edit survives a regenerate.
+let queryOverrides = Object.assign({}, prefill.query_overrides || {});
+
+// Tolerant of however the period got written -- "2019-2024", an en/em dash
+// (which is what the AI draft tends to produce), or "2019 to 2024". Splitting
+// on a literal "-" silently dropped the whole date clause for any of those.
+function yearRange() {
+  const raw = (document.getElementById('study_year_period').value || '').trim()
+    || DATA.default_year_period || '';
+  const years = raw.match(/\d{4}/g) || [];
+  return years.length >= 2 ? [years[0], years[years.length - 1]] : [];
+}
+
+function groupFor(component, src) {
+  const terms = currentTerms(component);
+  return terms.length ? `(${terms.map(src.term).join(' OR ')})` : '';
 }
 
 function buildQuery(sourceKey) {
   const src = SOURCES[sourceKey];
-  const P = document.getElementById('population').value.trim();
-  const I = document.getElementById('intervention').value.trim();
-  const O = document.getElementById('outcome').value.trim();
-  const studyType = document.getElementById('study_type').value.trim();
-  const [y1, y2] = (document.getElementById('study_year_period').value.trim() || DATA.default_year_period || '-').split('-');
+  const [y1, y2] = yearRange();
 
-  const designTerms = currentTerms('study_type', studyType);
-  const design = designTerms.length ? `(${designTerms.map(src.term).join(' OR ')})` : '';
-  const topicTermLists = [currentTerms('population', P), currentTerms('intervention', I), currentTerms('outcome', O)];
-  const topicParts = topicTermLists.filter(terms => terms.length).map(terms => `(${terms.map(src.term).join(' OR ')})`);
-  const topic = topicParts.join(' AND ');
-  const dateRange = (y1 && y2) ? src.date(y1.trim(), y2.trim()) : '';
+  // Each component contributes its own clause and drops out entirely when blank.
+  const topic = ['population', 'intervention', 'outcome']
+    .map(c => groupFor(c, src)).filter(Boolean).join(' AND ');
+  const dateRange = (y1 && y2) ? src.date(y1, y2) : '';
+  const { pubTypes, baseline } = pubTypeClauses(src);
 
   const clauses = [
-    { name: 'design', text: design },
     { name: 'topic', text: topic },
+    { name: 'design', text: groupFor('study_design', src) },
+    { name: 'data_source', text: groupFor('data_source_type', src) },
+    { name: 'study_type', text: groupFor('study_type', src) },
     { name: 'date_range', text: dateRange },
-    { name: 'excluded_pub_types', text: src.excluded },
+    { name: 'pub_types', text: pubTypes },
+    { name: 'excluded_pub_types', text: baseline },
   ].filter(c => c.text);
 
-  const full = clauses.map(c => c.text).join(' AND ');
-  return { clauses, full };
+  const generated = clauses.map(c => c.text).join(' AND ');
+  const override = queryOverrides[sourceKey];
+  return { clauses, generated, full: (override && override.trim()) ? override : generated };
 }
 
 function renderQueryDrafts() {
-  const { clauses, full } = buildQuery(activeSource);
+  const { clauses, generated, full } = buildQuery(activeSource);
+  const edited = full !== generated;
   const lines = clauses.map(c => `<span class="clause"><span class="tag">${esc(c.name)}:</span> ${esc(c.text)}</span>`);
-  lines.push(`<span class="clause" style="margin-top:6px;display:block;opacity:.7">-- full query --</span>`);
-  lines.push(`<span class="clause">${esc(full)}</span>`);
+  lines.push(`<span class="clause" style="margin-top:6px;display:block;opacity:.7">-- generated query${edited ? ' (edited below — your edit is what exports)' : ''} --</span>`);
+  lines.push(`<span class="clause">${esc(generated)}</span>`);
   document.getElementById('queryBox').innerHTML = lines.join('');
 
-  const C = document.getElementById('comparator').value.trim();
-  const notEncoded = [];
-  if (C) notEncoded.push('comparator ("' + C + '")');
-  document.getElementById('notEncoded').textContent = notEncoded.length
-    ? `Not encoded in this draft query — left to screening: ${notEncoded.join(', ')}, plus any inclusion/exclusion criterion not reflected above.`
-    : `Any inclusion/exclusion criterion not reflected above is left for screening to enforce.`;
+  const editor = document.getElementById('queryEdit');
+  if (document.activeElement !== editor) editor.value = full;
+
+  const skipped = KEYWORD_COMPONENTS.filter(c => !currentTerms(c).length)
+    .map(c => COMPONENT_LABELS[c] || c);
+  const C = currentTerms('comparator').length ? `comparator ("${componentValue('comparator')}")` : '';
+  const notes = [];
+  if (C) notes.push(`${C} is left to screening rather than narrowing retrieval`);
+  if (skipped.length) notes.push(`no filter on: ${skipped.join(', ')} (left blank)`);
+  document.getElementById('notEncoded').textContent =
+    (notes.length ? notes.join('; ') + '. ' : '')
+    + 'Any criterion not reflected above is left for screening to enforce.';
 }
 
 function renderCriteriaPreview() {
-  const incHost = document.getElementById('prevInclusion');
-  const excHost = document.getElementById('prevExclusion');
-  const nonEmpty = list => list.map(c => c.trim()).filter(Boolean);
-  const inc = nonEmpty(inclusion), exc = nonEmpty(exclusion);
-  incHost.innerHTML = inc.length ? inc.map(c => `<li>${esc(c)}</li>`).join('') : '<li class="empty">(none yet)</li>';
-  excHost.innerHTML = exc.length ? exc.map(c => `<li>${esc(c)}</li>`).join('') : '<li class="empty">(none yet)</li>';
+  const host = document.getElementById('prevCriteria');
+  const blocks = CRITERIA_CATEGORIES.map(cat => {
+    const inc = criteria[cat].include.map(c => c.trim()).filter(Boolean);
+    const exc = criteria[cat].exclude.map(c => c.trim()).filter(Boolean);
+    if (!inc.length && !exc.length) return '';
+    const list = (label, items) => items.length
+      ? `<div class="dir">${label}</div><ol>${items.map(c => `<li>${esc(c)}</li>`).join('')}</ol>` : '';
+    return `<div class="critgroup"><h4>${esc(COMPONENT_LABELS[cat] || cat)}</h4>`
+      + list('include', inc) + list('exclude', exc) + '</div>';
+  }).filter(Boolean);
+  host.innerHTML = blocks.length ? blocks.join('') : '<div class="empty">(none yet)</div>';
 }
 
 function renderPreview() {
   renderCriteriaPreview();
   renderQueryDrafts();
 }
+
+document.getElementById('queryEdit').addEventListener('input', e => {
+  queryOverrides[activeSource] = e.target.value;
+  renderQueryDrafts();
+});
+document.getElementById('resetQueryBtn').addEventListener('click', () => {
+  delete queryOverrides[activeSource];
+  renderQueryDrafts();
+});
+
+renderKeywordRows();
+renderCriteriaEditor();
 renderPreview();
 
 // ---- AI-narrow / AI-draft suggestions (rendered from data baked in at
 // generation time; the actual LLM call happens host-side between renders,
 // see postToHost() below) ----
-const NARROW_FIELDS = ['population', 'intervention', 'comparator', 'outcome', 'study_design'];
+const NARROW_FIELDS = ['population', 'intervention', 'comparator', 'outcome'];
 
 function renderNarrowPanel() {
   const narrow = DATA.narrow;
@@ -315,6 +559,7 @@ function renderNarrowPanel() {
 
   NARROW_FIELDS.forEach(field => {
     const panel = document.getElementById('narrowPanel_' + field);
+    if (!panel) return;
     const opts = (narrow && narrow.options && narrow.options[field]) || [];
     panel.innerHTML = opts.map((o, i) => `
       <button type="button" class="narrow-option" data-field="${field}" data-idx="${i}" title="${esc(o.reasoning)}">${esc(o.wording)}</button>`
@@ -336,6 +581,8 @@ document.querySelectorAll('.narrow-panel').forEach(panel => panel.addEventListen
   const field = e.target.dataset.field;
   const opt = DATA.narrow.options[field][+e.target.dataset.idx];
   document.getElementById(field).value = opt.wording;
+  delete keywords[field];   // re-seed this row from the new wording
+  renderKeywordRows();
   renderPreview();
 }));
 
@@ -370,11 +617,18 @@ function buildProtocol() {
     intervention: document.getElementById('intervention').value.trim(),
     comparator: document.getElementById('comparator').value.trim(),
     outcome: document.getElementById('outcome').value.trim(),
-    study_design: document.getElementById('study_design').value.trim(),
+    study_design: checkedOptions('studyDesignOptions'),
+    data_source_type: checkedOptions('dataSourceTypeOptions'),
     study_year_period: document.getElementById('study_year_period').value.trim(),
     study_type: document.getElementById('study_type').value.trim(),
-    inclusion: inclusion.map(c => c.trim()).filter(Boolean),
-    exclusion: exclusion.map(c => c.trim()).filter(Boolean),
+    publication_types: pubTypeChoices(),
+    // effective terms, minus empties -- see the `keywords` seeding comment
+    keywords: Object.fromEntries(
+      KEYWORD_COMPONENTS.map(c => [c, currentTerms(c)]).filter(([, terms]) => terms.length)),
+    query_overrides: queryOverrides,
+    criteria: criteria,
+    inclusion: flatCriteria('include'),
+    exclusion: flatCriteria('exclude'),
     scope_string: document.getElementById('scope_string').value.trim(),
   };
 }

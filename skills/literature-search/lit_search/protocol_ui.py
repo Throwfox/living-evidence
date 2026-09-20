@@ -17,7 +17,10 @@ import html
 import json
 from pathlib import Path
 
-from lit_search.protocol import Protocol, default_year_period
+from lit_search.protocol import (
+    CRITERIA_CATEGORIES, DATA_SOURCE_TYPES, KEYWORD_COMPONENTS, STUDY_DESIGNS,
+    Protocol, default_year_period,
+)
 
 _TEMPLATE = Path(__file__).with_name("protocol_ui_template.html")
 _SHELL_TEMPLATE = Path(__file__).with_name("search_shell_template.html")
@@ -56,6 +59,12 @@ def generate_protocol_html(
         "prefill": prefill_data,
         "narrow": narrow,
         "term_expansion": term_expansion,
+        # vocabularies the form renders its multi-selects and grouped criteria
+        # editor from, so lit_search.protocol stays the single source of truth
+        "study_designs": STUDY_DESIGNS,
+        "data_source_types": DATA_SOURCE_TYPES,
+        "criteria_categories": CRITERIA_CATEGORIES,
+        "keyword_components": KEYWORD_COMPONENTS,
     }
     payload = json.dumps(data, ensure_ascii=False)
     payload = payload.replace("</", "<\\/")  # never let injected data close the script tag early

@@ -55,7 +55,9 @@ def ledger_protocol_to_prefill_dict(protocol: Protocol) -> dict:
         "intervention": picos.intervention or "",
         "comparator": picos.comparator or "",
         "outcome": picos.outcome or "",
-        "study_design": picos.study_design or "",
+        # study_design is a multi-select in the form; the ledger keeps one string
+        "study_design": [d.strip() for d in (picos.study_design or "").split(",") if d.strip()],
+        "data_source_type": [],
         "study_year_period": "",
         "study_type": "",
         "inclusion": list(protocol.inclusion),

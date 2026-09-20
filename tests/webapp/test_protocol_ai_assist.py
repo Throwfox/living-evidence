@@ -132,6 +132,8 @@ def test_draft_criteria_calls_launcher_and_merges_into_regenerated_prefill(app_c
 
     def fake_run_protocol_draft_criteria(home, *, input_path, output_path, api_key, model, runner=None):
         Path(output_path).write_text(json.dumps({
+            "criteria": {"population": {"include": ["Human study of drug X reporting outcome Y"],
+                                        "exclude": ["Preclinical only"]}},
             "inclusion": ["Human study of drug X reporting outcome Y"],
             "exclusion": ["Preclinical only"],
             "scope_string": "Adults on drug X vs placebo for outcome Y.",
@@ -179,7 +181,8 @@ def test_draft_picos_merges_all_seven_fields_preserving_criteria(app_client, mon
         Path(output_path).write_text(json.dumps({
             "population": "adults with type 2 diabetes", "intervention": "semaglutide",
             "comparator": "non-user", "outcome": "colorectal cancer incidence",
-            "study_design": "observational cohort", "study_year_period": "2018-2026",
+            "study_design": ["target trial emulation"],
+            "data_source_type": ["administrative claims"], "study_year_period": "2018-2026",
             "study_type": "target-trial-emulation", "note": None,
         }), encoding="utf-8")
 
@@ -200,6 +203,8 @@ def test_draft_picos_merges_all_seven_fields_preserving_criteria(app_client, mon
 
     prefill = ui_calls[0]["prefill"]
     assert prefill["population"] == "adults with type 2 diabetes"
+    assert prefill["study_design"] == ["target trial emulation"]
+    assert prefill["data_source_type"] == ["administrative claims"]
     assert prefill["study_year_period"] == "2018-2026"
     assert prefill["study_type"] == "target-trial-emulation"
     assert prefill["inclusion"] == ["already here"]  # untouched by this action

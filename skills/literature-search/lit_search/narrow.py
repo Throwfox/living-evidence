@@ -15,6 +15,8 @@ import re
 from pathlib import Path
 from typing import Any, Callable
 
+from lit_search.protocol import CRITERIA_CATEGORIES, DATA_SOURCE_TYPES, STUDY_DESIGNS
+
 CompleteJSON = Callable[[str], dict]
 
 _CRITERIA_RULES_PATH = Path(__file__).resolve().parent.parent / "criteria-writing-rules.md"
@@ -41,7 +43,9 @@ def _pico_writing_rules() -> str:
     except OSError:
         return ""
 
-PICOS_FIELDS = ("population", "intervention", "comparator", "outcome", "study_design")
+# The free-text PICO fields (study_design/data_source_type are multi-selects now,
+# so they are neither "vague" in the free-text sense nor narrowable by wording).
+PICOS_FIELDS = ("population", "intervention", "comparator", "outcome")
 _CORE_FIELDS = ("population", "intervention", "outcome")
 
 _GENERIC = {
@@ -87,8 +91,20 @@ def detect_vague_fields(protocol: dict[str, Any]) -> dict[str, str]:
 
 def _picos_brief(protocol: dict) -> str:
     lines = [f"- research objective: {protocol.get('research_objective', '')}"]
+    lines += [f"- {f}: {protocol.get(f) or '(blank)'}" for f in PICOS_FIELDS]
+    for f in ("study_design", "data_source_type"):
+        chosen = protocol.get(f)
+        chosen = chosen if isinstance(chosen, list) else ([chosen] if chosen else [])
+        lines.append(f"- {f}: {', '.join(str(c) for c in chosen) or '(blank)'}")
     lines += [f"- {f}: {protocol.get(f) or '(blank)'}"
-             for f in (*PICOS_FIELDS, "study_year_period", "study_type")]
+             for f in ("study_year_period", "study_type")]
+    pub_types = protocol.get("publication_types") or {}
+    if pub_types:
+        # "any" means no filter; include/exclude are publication-type screening
+        # boundaries that must survive into the drafted criteria (LE's ledger
+        # has no field for them -- see Protocol.publication_type_criteria).
+        lines.append("- publication types (any|include|exclude): "
+                     + ", ".join(f"{k}={v}" for k, v in pub_types.items()))
     return "\n".join(lines)
 
 
@@ -153,6 +169,15 @@ def narrow_picos(protocol: dict[str, Any], complete_json: CompleteJSON, *,
 
 
 _DRAFT_PICOS_FIELDS = (*PICOS_FIELDS, "study_year_period", "study_type")
+_DRAFT_PICOS_OPTION_FIELDS = {"study_design": STUDY_DESIGNS, "data_source_type": DATA_SOURCE_TYPES}
+
+
+def _chosen_options(value: Any, allowed: list[str]) -> list[str]:
+    """Multi-select answers, dropped back to the options the form actually
+    offers - a value with no checkbox would silently vanish otherwise."""
+    if isinstance(value, str):
+        value = [value]
+    return [v for v in _str_list(value) if v in allowed]
 
 
 def draft_picos(research_objective: str, complete_json: CompleteJSON) -> dict[str, Any]:
@@ -187,16 +212,40 @@ def draft_picos(research_objective: str, complete_json: CompleteJSON) -> dict[st
         + _pico_writing_rules() + "\n\n"
         f"Research objective: {research_objective}\n\n"
         'Return ONLY JSON: {"population": "...", "intervention": "...", "comparator": "...", '
-        '"outcome": "...", "study_design": "...", "study_year_period": "...", "study_type": "..."}.'
+        '"outcome": "...", "study_design": ["..."], "data_source_type": ["..."], '
+        '"study_year_period": "...", "study_type": "..."}.'
     )
     try:
         out = complete_json(prompt)
     except Exception as exc:
-        return {**{f: "" for f in _DRAFT_PICOS_FIELDS}, "note": f"LLM unreachable: {exc}"}
+        return {**{f: "" for f in _DRAFT_PICOS_FIELDS},
+                **{f: [] for f in _DRAFT_PICOS_OPTION_FIELDS},
+                "note": f"LLM unreachable: {exc}"}
 
     out = out if isinstance(out, dict) else {}
     return {**{f: (str(out[f]) if isinstance(out.get(f), str) else "") for f in _DRAFT_PICOS_FIELDS},
-           "note": None}
+            **{f: _chosen_options(out.get(f), allowed)
+               for f, allowed in _DRAFT_PICOS_OPTION_FIELDS.items()},
+            "note": None}
+
+
+def _sanitize_criteria(value: Any) -> dict[str, dict[str, list[str]]]:
+    """Every category present with both buckets, strings only, and any stray
+    "Include:"/"Exclude:" prefix the model added anyway stripped back off."""
+    value = value if isinstance(value, dict) else {}
+    out: dict[str, dict[str, list[str]]] = {}
+    for cat in CRITERIA_CATEGORIES:
+        buckets = value.get(cat) if isinstance(value.get(cat), dict) else {}
+        out[cat] = {
+            d: [re.sub(r"^\s*(include|exclude)\s*:\s*", "", str(c), flags=re.I).strip()
+                for c in _str_list(buckets.get(d)) if str(c).strip()]
+            for d in ("include", "exclude")
+        }
+    return out
+
+
+def _empty_criteria_result() -> dict[str, Any]:
+    return {"criteria": _sanitize_criteria(None), "inclusion": [], "exclusion": [], "scope_string": ""}
 
 
 def draft_criteria(protocol: dict[str, Any], complete_json: CompleteJSON) -> dict[str, Any]:
@@ -211,12 +260,16 @@ def draft_criteria(protocol: dict[str, Any], complete_json: CompleteJSON) -> dic
         "eligibility criteria of any one underlying study (age thresholds, enrollment windows, "
         "care-setting exclusions) -- those are properties of whatever paper the search finds, "
         "extracted later, never a gate on corpus membership here.\n\n"
-        "Given the confirmed PICOS below, write a few numbered, checkable inclusion and "
-        "exclusion rules. Every boundary just confirmed -- including the study year period and "
-        "study type, not just population/intervention/outcome -- must show up here as its own "
-        "explicit criterion (e.g. \"Include: published {study_year_period}\", \"Include: "
-        "{study_type} design\", \"Exclude: case reports, editorials, conference abstracts\"), "
-        "not just live implicitly inside the PICOS fields. Also include a functional "
+        "Given the confirmed PICOS below, write a few checkable criteria, grouped by the PICO "
+        "component each one constrains: " + ", ".join(CRITERIA_CATEGORIES) + ". Each category has "
+        "its own \"include\" and \"exclude\" bucket, and the bucket already says which direction "
+        "a criterion runs -- so do NOT prefix the criterion text with \"Include:\" or "
+        "\"Exclude:\". Leave a bucket as an empty list when nothing belongs in it. Every boundary "
+        "just confirmed -- including the study year period, study type and publication-type "
+        "filters, not just population/intervention/outcome -- must show up as its own criterion "
+        "(e.g. \"Published between 2018 and 2026\" under study_design's include bucket, \"Case "
+        "reports, editorials, conference abstracts\" under its exclude bucket), not just live "
+        "implicitly inside the PICOS fields. Also include a functional "
         "target-trial-emulation check: accept a paper that implements TTE's core components (a "
         "defined time zero, eligibility criteria, treatment strategies, outcome definitions, and "
         "a stated confounding-control method) even when the paper never uses the phrase \"target "
@@ -231,24 +284,29 @@ def draft_criteria(protocol: dict[str, Any], complete_json: CompleteJSON) -> dic
         "Follow this style guide when wording each criterion:\n\n"
         + _criteria_writing_rules() + "\n\n"
         + _picos_brief(protocol) + "\n\n"
-        'Return ONLY JSON: {"inclusion": ["..."], "exclusion": ["..."], "scope_string": "..."}.'
+        'Return ONLY JSON: {"criteria": {"<category>": {"include": ["..."], "exclude": ["..."]}}, '
+        '"scope_string": "..."}.'
     )
     try:
         out = complete_json(prompt)
     except Exception as exc:
-        return {"inclusion": [], "exclusion": [], "scope_string": "", "note": f"LLM unreachable: {exc}"}
+        return {**_empty_criteria_result(), "note": f"LLM unreachable: {exc}"}
 
     out = out if isinstance(out, dict) else {}
+    criteria = _sanitize_criteria(out.get("criteria"))
     scope_string = out.get("scope_string")
     return {
-        "inclusion": _str_list(out.get("inclusion")),
-        "exclusion": _str_list(out.get("exclusion")),
+        "criteria": criteria,
+        # flattened for LE's two-list ledger shape, in category order
+        "inclusion": [c for cat in CRITERIA_CATEGORIES for c in criteria[cat]["include"]],
+        "exclusion": [c for cat in CRITERIA_CATEGORIES for c in criteria[cat]["exclude"]],
         "scope_string": str(scope_string) if isinstance(scope_string, str) else "",
         "note": None,
     }
 
 
-_QUERY_TERM_FIELDS = ("population_terms", "intervention_terms", "outcome_terms", "study_type_terms")
+_QUERY_TERM_FIELDS = ("population_terms", "intervention_terms", "comparator_terms", "outcome_terms",
+                      "study_design_terms", "data_source_type_terms", "study_type_terms")
 
 
 def draft_queries(protocol: dict[str, Any], complete_json: CompleteJSON) -> dict[str, Any]:
@@ -262,8 +320,9 @@ def draft_queries(protocol: dict[str, Any], complete_json: CompleteJSON) -> dict
     pub-type-exclusion syntax right; this only extracts keywords."""
     prompt = (
         "You expand a literature-search PICOS into keyword/synonym lists for building "
-        "per-source Boolean search queries. For each of population/intervention/outcome/"
-        "study_type, return the COMPLETE list of terms to OR together: start from whatever "
+        "per-source Boolean search queries. For each of population/intervention/comparator/"
+        "outcome/study_design/data_source_type/study_type, return the COMPLETE list of terms to "
+        "OR together: start from whatever "
         "is already in that field's text (comma-separated), then ADD any additional terms, "
         "synonyms, or drug/condition names implied by the research objective and the rest of "
         "the PICOS below that aren't already covered. Keep each list SHORT and high-signal "
@@ -272,9 +331,13 @@ def draft_queries(protocol: dict[str, Any], complete_json: CompleteJSON) -> dict
         "or an abbreviation plus its expansion), merge them into a single combined term "
         "(e.g. \"GLP-1 receptor agonist OR GLP-1 RA\") rather than listing each variant as "
         "its own separate entry.\n\n"
+        "A blank field means the user deliberately wants NO filter on that component: "
+        "leave that term list EMPTY rather than inventing terms for it. Never fill a blank "
+        "field back in.\n\n"
         + _picos_brief(protocol) + "\n\n"
         'Return ONLY JSON: {"population_terms": ["..."], "intervention_terms": ["..."], '
-        '"outcome_terms": ["..."], "study_type_terms": ["..."]}.'
+        '"comparator_terms": ["..."], "outcome_terms": ["..."], "study_design_terms": ["..."], '
+        '"data_source_type_terms": ["..."], "study_type_terms": ["..."]}.'
     )
     try:
         out = complete_json(prompt)

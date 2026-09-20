@@ -1,5 +1,6 @@
 import json
 
+from lit_search import protocol as protocol_ui_protocol
 from lit_search import protocol_ui
 from lit_search.protocol import Protocol
 
@@ -164,14 +165,138 @@ def test_query_drafts_button_comes_before_inclusion_exclusion_criteria(tmp_path)
     picos_btn = html.index('id="generatePicosBtn"')
     year_field = html.index('id="study_year_period"')
     queries_btn = html.index('id="generateQueriesBtn"')
+    keyword_rows = html.index('id="keywordRows"')
     criteria_btn = html.index('id="draftCriteriaBtn"')
-    inclusion_section = html.index('data-add="inclusion"')
-    exclusion_section = html.index('data-add="exclusion"')
+    criteria_editor = html.index('id="criteriaEditor"')
 
-    assert picos_btn < year_field < queries_btn < criteria_btn < inclusion_section < exclusion_section
+    assert picos_btn < year_field < queries_btn < keyword_rows < criteria_btn < criteria_editor
 
 
 # --- PICO field width/shape ----------------------------------------------------
+
+def test_study_design_and_data_source_type_are_separate_checkbox_groups(tmp_path):
+    out = protocol_ui.generate_protocol_html(tmp_path, "s")
+    html = out.read_text(encoding="utf-8")
+    data = _payload(html)
+
+    assert data["study_designs"] == protocol_ui_protocol.STUDY_DESIGNS
+    assert data["data_source_types"] == protocol_ui_protocol.DATA_SOURCE_TYPES
+    assert 'id="studyDesignOptions"' in html
+    assert 'id="dataSourceTypeOptions"' in html
+
+
+def test_keywords_panel_has_an_editable_row_per_query_component(tmp_path):
+    """Query drafts are built from an editable keyword row per component, so a
+    user can correct the AI expansion instead of accepting it wholesale."""
+    out = protocol_ui.generate_protocol_html(tmp_path, "s")
+    html = out.read_text(encoding="utf-8")
+
+    data = _payload(html)
+    assert data["keyword_components"] == protocol_ui_protocol.KEYWORD_COMPONENTS
+    assert 'id="kw_${c}"' in html          # one row built per component
+    assert 'data-kw="${c}"' in html        # edits write back to that component
+
+
+def test_empty_keyword_lists_never_shadow_the_fields_they_were_seeded_from(tmp_path):
+    """Regression: buildProtocol() used to export a keywords entry for every
+    component, so one export from a still-blank form wrote seven empty lists --
+    and currentTerms() honoured `[]` as "set to nothing", which then shadowed
+    both the field text and the AI expansion on every later render, forever.
+    Empty lists are dropped on the way in AND on the way out, so the state
+    heals itself instead of compounding."""
+    out = protocol_ui.generate_protocol_html(tmp_path, "s", prefill={
+        "population": "adults with type 2 diabetes",
+        "keywords": {c: [] for c in protocol_ui_protocol.KEYWORD_COMPONENTS},
+    })
+    html = out.read_text(encoding="utf-8")
+
+    assert "Array.isArray(v) && v.length" in html          # seeding drops empties
+    assert ".filter(([, terms]) => terms.length)" in html  # export drops empties
+
+
+def test_the_year_period_parse_tolerates_the_dash_the_ai_actually_writes(tmp_path):
+    """Regression: draft_picos produced "2019-2024" with an EN DASH, and the
+    builder split on a literal "-" -- so y2 came back undefined and the whole
+    date_range clause silently vanished from every source query."""
+    out = protocol_ui.generate_protocol_html(tmp_path, "s")
+    html = out.read_text(encoding="utf-8")
+
+    assert "function yearRange()" in html
+    assert r"raw.match(/\d{4}/g)" in html   # any dash, or "2019 to 2024"
+    assert ".value.trim() || DATA.default_year_period || '-').split('-')" not in html
+
+
+def test_retyping_a_component_releases_its_keyword_override(tmp_path):
+    """Otherwise a persisted keyword row keeps overriding the field the user
+    just rewrote, and the query silently stops matching the form."""
+    out = protocol_ui.generate_protocol_html(tmp_path, "s")
+    assert "delete keywords[el.id];" in out.read_text(encoding="utf-8")
+
+
+def test_a_blank_component_contributes_no_query_clause(tmp_path):
+    """Keep-blank mechanism: a blank field means no filter on that component,
+    and that has to beat a stale AI term expansion rather than lose to it."""
+    out = protocol_ui.generate_protocol_html(tmp_path, "s")
+    html = out.read_text(encoding="utf-8")
+
+    assert "blank means no filter" in html
+
+
+def test_generated_query_drafts_are_editable_per_source(tmp_path):
+    out = protocol_ui.generate_protocol_html(tmp_path, "s")
+    html = out.read_text(encoding="utf-8")
+
+    assert 'id="queryEdit"' in html
+    assert 'id="resetQueryBtn"' in html
+
+
+def test_criteria_editor_is_grouped_by_category(tmp_path):
+    out = protocol_ui.generate_protocol_html(tmp_path, "s")
+    html = out.read_text(encoding="utf-8")
+    data = _payload(html)
+
+    assert data["criteria_categories"] == protocol_ui_protocol.CRITERIA_CATEGORIES
+    assert 'id="criteriaEditor"' in html
+
+
+def test_publication_type_filters_have_a_three_state_control_per_type(tmp_path):
+    out = protocol_ui.generate_protocol_html(tmp_path, "s")
+    html = out.read_text(encoding="utf-8")
+
+    for key in ("rct", "systematic_review", "meta_analysis"):
+        assert f'id="pubtype_{key}"' in html
+    for choice in ("any", "include", "exclude"):
+        assert f'value="{choice}"' in html
+
+
+def test_publication_type_choices_survive_a_regenerate_via_prefill(tmp_path):
+    """Every AI-assist click in the webapp regenerates this form from the
+    posted draft, so the choices have to round-trip through prefill or they'd
+    silently reset to "any" on the first Narrow/Draft click."""
+    out = protocol_ui.generate_protocol_html(tmp_path, "s", prefill={
+        "publication_types": {"rct": "include", "systematic_review": "exclude", "meta_analysis": "exclude"},
+    })
+    data = _payload(out.read_text(encoding="utf-8"))
+
+    assert data["prefill"]["publication_types"] == {
+        "rct": "include", "systematic_review": "exclude", "meta_analysis": "exclude",
+    }
+
+
+def test_query_builder_knows_each_source_publication_type_syntax(tmp_path):
+    """PubMed/MEDLINE tag publication types with [pt], Embase with /it index
+    terms; WoS and Scopus have no RCT document type at all, so those fall
+    back to topic search -- same per-source-guide convention the date-range
+    and baseline exclusion clauses already follow."""
+    out = protocol_ui.generate_protocol_html(tmp_path, "s")
+    html = out.read_text(encoding="utf-8")
+
+    assert "randomized controlled trial[pt]" in html
+    assert "meta-analysis[pt]" in html
+    assert "'systematic review'/it" in html
+    assert 'TS=("systematic review")' in html
+    assert 'TITLE-ABS-KEY("meta-analysis")' in html
+
 
 def test_pico_fields_are_full_width_textareas(tmp_path):
     out = protocol_ui.generate_protocol_html(tmp_path, "s")

@@ -1,7 +1,7 @@
 ---
 name: literature-search
 description: Turn a research question into a screened literature corpus — PICOS/PICO intent, multi-source search (PubMed, MEDLINE, Embase, Web of Science, Scopus, Paperclip, CSV/database import, web fallback), dedup, and LLM relevance screening. Auto-detects whether the host project has a tested screening backend (living-evidence's `LE` CLI with a citation gate + dual-reviewer judge) and delegates to it when present, else runs a standalone prompt-driven pipeline. Trigger on "search for papers", "screen literature", "find studies on", "systematic review search", "/literature-search", or when a downstream skill needs a screened corpus of papers.
-version: 0.9.0
+version: 0.11.0
 created: 2026-07-30
 ---
 
@@ -46,21 +46,43 @@ Before doing anything else, determine which mode to run in:
 Interview the user **one component at a time** (never dump all questions in one message). Any
 component below may come back **blank** if it genuinely doesn't apply to this search or the user
 has no opinion on it — asking about it is mandatory, filling it in is not; a blank keeps a simple
-topic simple instead of forcing an artificial value onto it:
+topic simple instead of forcing an artificial value onto it.
+
+**A blank component means no filter on that component — not a guess at one.** That's a mechanism,
+not just an attitude: a blank field contributes no clause to any source query, its keyword row
+stays empty, and the AI term expansion is told to leave it empty rather than inventing terms for
+it. A blank always beats a stale expansion, so clearing a component genuinely removes its filter.
+Never quietly substitute a default for a blank.
 
 - Research objective — what question is this literature search answering?
 - Population (P) — who/what?
 - Intervention (I) — the exposure/treatment/intervention of interest.
 - Comparator (C) — any/none, or a specific comparator.
 - Outcome (O) — the outcome(s) of interest.
-- Study design / data source type — human studies only? preclinical excluded? claims/EHR/registry
-  preference?
+- **Study design** — what the study *did*, as a multi-select (not free text) from
+  `lit_search.protocol.STUDY_DESIGNS`: target trial emulation, new-user active-comparator cohort,
+  cohort (other), case-control, self-controlled (SCCS / case-crossover), cross-sectional,
+  randomized controlled trial.
+- **Data source type** — what data it *ran on*, a separate multi-select from
+  `DATA_SOURCE_TYPES`: administrative claims, electronic health records (EHR), disease or clinical
+  registry, national health database, survey or prospective cohort, secondary analysis of trial
+  data. Asking these as two questions rather than one free-text field is deliberate — "cohort on
+  claims" and "cohort on registry data" are different searches, and each list maps onto its own
+  query clause.
 - **Study year period** — what publication date range? Default to the most recent 5 calendar years
   (`lit_search.protocol.default_year_period()`, e.g. `2022-2026`); confirm or let the user widen or
   narrow it.
 - **Study type of interest** — what study designs should this search target (e.g. observational/
   cohort, target-trial-emulation specifically, RCT, or excluding case reports/reviews/editorials)?
   This is about the paper's *design*, distinct from the data-source question above.
+- **Publication-type filters** — for each of **RCT**, **systematic review** and **meta-analysis**
+  separately: include only, exclude, or no filter (the default)? These three get their own
+  structured choice rather than living in the free-text study-type answer because they're the ones
+  that map cleanly onto every source's own publication-type syntax, so the query builder can encode
+  them deterministically. A TTE-focused search typically excludes systematic reviews and
+  meta-analyses (they aren't original research — see `criteria-writing-rules.md`) and may exclude
+  RCTs too when the review is observational-only; a review *about* the trial evidence would include
+  them instead. Ask; don't assume either way.
 
 Follow `PICO-writing-rules.md` (this skill's own reference, distilled from 79 real target-trial-
 emulation studies and generalized beyond its vaccine-study source data to any exposure — drug,
@@ -96,11 +118,26 @@ whatever paper turns up, extracted later (Phase 2), never a gate on corpus membe
 drafted criterion reads like "Include: patients who..." or "Exclude: patients with...", that's the
 wrong kind of criterion for this list.
 
-Turn the confirmed PICOS **plus the study year period and study type** into a few numbered,
-checkable inclusion/exclusion rules — every boundary just confirmed must show up here as an
-explicit criterion (e.g. "Include: published {study_year_period}", "Include: {study_type} design",
-"Exclude: case reports, editorials, conference abstracts"), not just live implicitly inside the
-PICOS fields. Also state a **functional target-trial-emulation check**: accept a paper that
+Turn the confirmed PICOS **plus the study year period and study type** into a few checkable rules,
+**grouped by the component each one constrains** — `population`, `intervention`, `comparison`,
+`outcome`, `study_design` (`lit_search.protocol.CRITERIA_CATEGORIES`) — each with its own
+`include` and `exclude` bucket:
+
+```
+Population    include: Adults eligible for GLP-1 receptor agonist therapy (type 2 diabetes or obesity)
+              exclude: Non-human or preclinical-only studies (in vitro, animal)
+Outcome       include: Any cancer outcome; reports an effect estimate (HR, OR, RR, risk difference)
+Study design  include: Observational / non-interventional, including target trial emulation
+              exclude: Narrative reviews, editorials, commentaries, case reports without a primary analysis
+```
+
+**The bucket carries the direction, so criterion text takes no "Include:"/"Exclude:" prefix** —
+writing "Include: adults…" inside the include bucket just says it twice. Every boundary just
+confirmed must still show up as a criterion somewhere (study year period, study type and the
+publication-type filters included), not live implicitly inside the PICOS fields. LE's ledger takes
+two flat lists, so the categories flatten back down in category order on the way to
+`to_le_intent_json`: `criteria` is the authoritative structure and `inclusion`/`exclusion` are
+derived from it, never edited in parallel. Also state a **functional target-trial-emulation check**: accept a paper that
 implements TTE's core components (a defined time zero, eligibility criteria, treatment strategies,
 outcome definitions, and a stated confounding-control method) even when it never uses the phrase
 "target trial emulation" — and exclude a paper that name-drops the term without actually
@@ -150,13 +187,28 @@ yet at that point), so it comes first.
    from just the objective, following `PICO-writing-rules.md` (see above); or fill them in by hand.
 2. Each PICO field also has its own **"Narrow"** button — proposes up to 3 alternative wordings (+
    rationale) using that field's current text as context, even on an already-decent answer.
-3. **"✨ Generate Query Drafts with AI"** — expands P/I/O/study_type into short, high-signal term
+3. **Publication-type filters** — three dropdowns (RCT / systematic review / meta-analysis), each
+   *Any (no filter)* by default, *Include only*, or *Exclude*. They feed the deterministic query
+   builder directly, in each source's own syntax, and round-trip with the rest of the protocol.
+   Note Embase/WoS/Scopus baseline-exclude reviews already; setting a review type to *Include only*
+   lifts that baseline token for those sources rather than ANDing a requirement against its own
+   negation (which would return nothing).
+4. **"✨ Generate Query Drafts with AI"** — expands every component into short, high-signal term
    lists (merging near-duplicate synonyms instead of exploding into many), which the existing
    **deterministic** per-source query builder (PubMed/MEDLINE/Embase/WoS/Scopus, each with its own
    date-range and publication-type-exclusion syntax) then ORs together live — clearly labeled as a
    starting point, not the final confirmed query (the real clause-by-clause breakdown with
    rationale still happens in the Search phase below).
-4. Click **"✨ Generate Inclusion & Exclusion Criteria with AI"** — sits at the top of the criteria
+   - **Keywords are shown as one editable row per component** — population, intervention,
+     comparator, outcome, study design, data source type, study type
+     (`lit_search.protocol.KEYWORD_COMPONENTS`) — with the study year period and publication-type
+     filters summarised beneath them. Editing a row rebuilds the drafts live; **clearing a row
+     removes that component's clause entirely**, which is the keep-blank mechanism above.
+   - **The generated query is itself editable**, per source, and a hand edit is what gets
+     exported (`query_overrides`, with a *Reset to generated* button). Edits survive an AI-assist
+     regenerate because they ride along in the protocol, so the user never loses a tweak by
+     clicking another button.
+5. Click **"✨ Generate Inclusion & Exclusion Criteria with AI"** — sits at the top of the criteria
    section, right after Query drafts and before the Inclusion/Exclusion lists it fills in, so it's
    the first thing seen on entering that part of the form. Drafts both lists plus the `scope_string`
    from the research question and the PICO/design/period/type fields filled in above, following
@@ -236,9 +288,13 @@ conversational interview instead.
 - **Structured-backend mode**: resolve `STORE="$REPO/stores/<slug>"` (agree `<slug>` with the user
   first). If `$STORE/state.json` does not exist yet, create it now: `mkdir -p "$STORE"` then
   `LE init "$STORE" --query "<short topic query>"`. LE's own tested `Picos`/`Protocol` schema
-  (`living_evidence/tools/state/ledger.py`) has no dedicated `study_year_period`/`study_type`
-  fields — fold those into the inclusion/exclusion list and `scope_string` before persisting; do
-  not invent new LE JSON fields. `Protocol.to_le_intent_json()` produces exactly this shape:
+  (`living_evidence/tools/state/ledger.py`) has no dedicated `study_year_period`/`study_type`/
+  `publication_types` fields — fold those into the inclusion/exclusion list and `scope_string`
+  before persisting; do not invent new LE JSON fields. `Protocol.publication_type_criteria()`
+  renders the publication-type half of that fold for you (at most one `Include:` line and one
+  `Exclude:` line, e.g. `Exclude: systematic review, meta-analysis`); without it, the RCT/
+  systematic-review/meta-analysis choices are silently lost at the LE boundary.
+  `Protocol.to_le_intent_json()` produces exactly this shape:
   ```bash
   cat > /tmp/le-protocol.json <<'JSON'
   { "research_question": "...",
@@ -322,8 +378,11 @@ LE find "<query>" --store "$STORE" --config "$CFG" --retmax 25 --focus rwd
 Show, before running it — as a **clause-by-clause breakdown**, by default, never something the user
 has to ask for (a real dry run only got a breakdown on its second attempt, after the user
 interrupted to request one — make it the first thing shown, not a fallback):
-1. Each named clause of the query separately (e.g. `design`, `topic`, `date_range`,
-   `excluded_pub_types` — whichever apply), built to encode the confirmed study year period and
+1. Each named clause of the query separately (e.g. `design`, `topic`, `date_range`, `pub_types`,
+   `excluded_pub_types` — whichever apply), built to encode the confirmed publication-type filters
+   (RCT / systematic review / meta-analysis — see the per-source table under Standalone mode below,
+   and say explicitly when one is instead left to the relevance judge because it was folded into
+   the criteria rather than the query), the confirmed study year period and
    study type alongside P/I/C/O (e.g. a `("2022"[dp] : "2026"[dp])` date-range clause and a
    study-type/publication-type clause; `LE find`'s own query-construction conventions govern the
    exact syntax). Give a one-line rationale on any clause that's deliberately broad or narrow — say
@@ -351,6 +410,35 @@ and study type using that source's own year/publication-type filter syntax (each
 its own — e.g. PubMed's `[dp]` date range and `[pt]` publication-type tags, Embase's
 `[{year1}-{year2}]/py` and `/it` index-term filter, WoS's `PY=(...)` and `DT=(...)`, Scopus's
 `PUBYEAR > ...` and `DOCTYPE(...)`).
+
+**Build each clause from an explicit, editable keyword list per component** — population,
+intervention, comparator, outcome, study design, data source type, study type — rather than from
+the prose fields directly, and show those lists to the user before showing the assembled query, so
+a wrong term is fixed at the keyword level instead of by hand-patching Boolean syntax. **A
+component with no keywords contributes no clause at all** (the keep-blank mechanism). The drafts
+are a starting point the user edits: present them as editable text, accept a hand-rewritten query
+as final for that source, and record what you ran — this is exactly what the web form's editable
+keyword rows and per-source query box do, and standalone mode should behave the same way.
+
+**Encode the confirmed publication-type filters too**, as their own `pub_types` clause — the same
+three the web form exposes, in each source's own syntax (this table is what
+`protocol_ui_template.html`'s builder uses, so a hand-built standalone query and a form-built one
+come out the same):
+
+| | RCT | Systematic review | Meta-analysis |
+|---|---|---|---|
+| PubMed / MEDLINE | `randomized controlled trial[pt]` | `systematic review[pt]` | `meta-analysis[pt]` |
+| Embase | `'randomized controlled trial'/it` | `'systematic review'/it` | `'meta analysis'/it` |
+| Web of Science | `TS=("randomized controlled trial" OR "randomised controlled trial")` | `TS=("systematic review")` | `TS=("meta-analysis" OR "meta analysis")` |
+| Scopus | `TITLE-ABS-KEY("randomized controlled trial")` | `TITLE-ABS-KEY("systematic review")` | `TITLE-ABS-KEY("meta-analysis")` |
+
+Neither WoS nor Scopus has an RCT document type, which is why those two fall back to topic search
+rather than `DT=`/`DOCTYPE()`. *Include only* ORs the chosen types into a required clause;
+*Exclude* ORs them into a `NOT (...)` clause. One trap to avoid: Embase/WoS/Scopus already exclude
+reviews in their baseline `excluded_pub_types` clause (`'review'/it`, `DT=(... OR Review)`,
+`DOCTYPE(... OR re)`), so when a review type is set to *Include only* you must **drop that baseline
+token** for that source — otherwise the query requires and forbids the same thing and returns
+nothing.
 
 Present, per source, grouped, by default — never something the user has to ask for:
 - Each query's clause breakdown, with a one-line rationale on any clause that's deliberately broad

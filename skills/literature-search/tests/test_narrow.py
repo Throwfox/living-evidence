@@ -5,6 +5,7 @@ is fully offline-testable -- the real network call only happens behind the
 protocol-narrow/protocol-draft CLI subcommands, which are not unit-tested
 here (same boundary as cmd_screen's real OpenRouter call)."""
 from lit_search.narrow import detect_vague_fields, draft_criteria, draft_picos, draft_queries, narrow_picos
+from lit_search.protocol import CRITERIA_CATEGORIES
 
 BASE_PROTOCOL = {
     "research_objective": "Does drug X affect outcome Y?",
@@ -132,24 +133,34 @@ def test_non_list_clarifying_questions_sanitized_to_empty():
 # --- draft_picos ---------------------------------------------------------------
 
 DRAFT_PICOS_FIELDS = ("population", "intervention", "comparator", "outcome",
-                     "study_design", "study_year_period", "study_type")
+                     "study_year_period", "study_type")  # study_design/data_source_type are lists
 
 
-def test_draft_picos_returns_all_seven_fields():
+def test_draft_picos_returns_every_field():
     fake = _fake_complete_json({
         "population": "adults with type 2 diabetes", "intervention": "semaglutide",
         "comparator": "non-user", "outcome": "colorectal cancer incidence",
-        "study_design": "observational cohort", "study_year_period": "2018-2026",
-        "study_type": "target-trial-emulation",
+        "study_design": ["target trial emulation"], "data_source_type": ["administrative claims"],
+        "study_year_period": "2018-2026", "study_type": "target-trial-emulation",
     })
     result = draft_picos("Does semaglutide affect colorectal cancer risk?", fake)
-    assert result == {
-        "population": "adults with type 2 diabetes", "intervention": "semaglutide",
-        "comparator": "non-user", "outcome": "colorectal cancer incidence",
-        "study_design": "observational cohort", "study_year_period": "2018-2026",
-        "study_type": "target-trial-emulation", "note": None,
-    }
+    assert result["population"] == "adults with type 2 diabetes"
+    assert result["study_design"] == ["target trial emulation"]
+    assert result["data_source_type"] == ["administrative claims"]
+    assert result["note"] is None
     assert "Does semaglutide affect colorectal cancer risk?" in fake.calls[0]
+
+
+def test_draft_picos_keeps_study_design_inside_the_offered_options():
+    """study_design/data_source_type are multi-selects now, so a value the form
+    has no checkbox for would silently vanish -- drop it instead of pretending
+    it was selected."""
+    fake = _fake_complete_json({"study_design": ["target trial emulation", "something invented"],
+                                "data_source_type": "administrative claims"})
+    result = draft_picos("q", fake)
+
+    assert result["study_design"] == ["target trial emulation"]
+    assert result["data_source_type"] == ["administrative claims"]  # bare string tolerated
 
 
 def test_draft_picos_llm_failure_fails_open_to_blank_fields():
@@ -209,19 +220,52 @@ def test_draft_picos_prompt_forbids_inventing_unconfirmed_specifics():
 
 # --- draft_criteria ------------------------------------------------------------
 
+def test_draft_criteria_returns_criteria_categorized_by_pico_component():
+    """Criteria are grouped Population / Intervention / Comparison / Outcome /
+    Study design, each with its own include and exclude bucket -- the bucket
+    says the direction, so no criterion text carries an "Include:"/"Exclude:"
+    prefix any more."""
+    fake = _fake_complete_json({"criteria": {
+        "population": {"include": ["Adults with type 2 diabetes or obesity"],
+                       "exclude": ["Non-human or preclinical-only studies"]},
+        "outcome": {"include": ["Any cancer outcome"], "exclude": []},
+    }, "scope_string": "..."})
+
+    result = draft_criteria(BASE_PROTOCOL, fake)
+    assert result["criteria"]["population"]["include"] == ["Adults with type 2 diabetes or obesity"]
+    assert result["criteria"]["population"]["exclude"] == ["Non-human or preclinical-only studies"]
+    assert result["criteria"]["comparison"] == {"include": [], "exclude": []}
+    # flattened for LE's two-list ledger shape, still prefix-free
+    assert result["inclusion"] == ["Adults with type 2 diabetes or obesity", "Any cancer outcome"]
+    assert result["exclusion"] == ["Non-human or preclinical-only studies"]
+
+
+def test_draft_criteria_prompt_forbids_include_exclude_prefixes():
+    fake = _fake_complete_json({"criteria": {}, "scope_string": ""})
+    draft_criteria(BASE_PROTOCOL, fake)
+    assert "do NOT prefix" in fake.calls[0]
+
+
 def test_draft_criteria_returns_llm_shape():
     fake = _fake_complete_json({
-        "inclusion": ["Human study of drug X reporting outcome Y"],
-        "exclusion": ["Preclinical only"],
+        "criteria": {"population": {"include": ["Human study of drug X reporting outcome Y"],
+                                    "exclude": ["Preclinical only"]}},
         "scope_string": "Adults on drug X vs placebo for outcome Y.",
     })
     result = draft_criteria(BASE_PROTOCOL, fake)
-    assert result == {
-        "inclusion": ["Human study of drug X reporting outcome Y"],
-        "exclusion": ["Preclinical only"],
-        "scope_string": "Adults on drug X vs placebo for outcome Y.",
-        "note": None,
-    }
+    assert result["inclusion"] == ["Human study of drug X reporting outcome Y"]
+    assert result["exclusion"] == ["Preclinical only"]
+    assert result["scope_string"] == "Adults on drug X vs placebo for outcome Y."
+    assert result["note"] is None
+
+
+def test_draft_criteria_strips_an_include_exclude_prefix_the_model_added_anyway():
+    fake = _fake_complete_json({
+        "criteria": {"outcome": {"include": ["Include: reports an effect estimate"], "exclude": []}},
+        "scope_string": "",
+    })
+    result = draft_criteria(BASE_PROTOCOL, fake)
+    assert result["criteria"]["outcome"]["include"] == ["reports an effect estimate"]
 
 
 def test_draft_criteria_llm_failure_fails_open():
@@ -234,9 +278,12 @@ def test_draft_criteria_llm_failure_fails_open():
 
 
 def test_draft_criteria_malformed_response_sanitized():
-    fake = _fake_complete_json({"inclusion": "not a list", "exclusion": None, "scope_string": None})
+    fake = _fake_complete_json({"criteria": {"population": "not a dict", "nope": {"include": ["x"]}},
+                                "scope_string": None})
     result = draft_criteria(BASE_PROTOCOL, fake)
+
     assert result["inclusion"] == [] and result["exclusion"] == [] and result["scope_string"] == ""
+    assert set(result["criteria"]) == set(CRITERIA_CATEGORIES)  # unknown categories dropped
 
 
 def test_draft_criteria_prompt_includes_study_year_period_and_study_type():
@@ -288,6 +335,19 @@ def test_draft_criteria_prompt_examples_are_screening_not_patient_eligibility():
     assert "not already captured by the PICO fields above (e.g. a publication-type filter" in fake.calls[0]
 
 
+def test_draft_criteria_prompt_includes_the_publication_type_choices():
+    """The RCT/systematic-review/meta-analysis filters are a publication-type
+    screening boundary (criteria-writing-rules.md's first category), and LE's
+    ledger has no field for them -- so they have to reach the drafted criteria
+    the same way study_year_period/study_type do: through the PICOS brief."""
+    fake = _fake_complete_json({"inclusion": [], "exclusion": [], "scope_string": ""})
+    draft_criteria({**BASE_PROTOCOL, "publication_types": {
+        "rct": "any", "systematic_review": "exclude", "meta_analysis": "exclude"}}, fake)
+
+    assert "systematic_review=exclude" in fake.calls[0]
+    assert "meta_analysis=exclude" in fake.calls[0]
+
+
 def test_draft_criteria_prompt_asks_for_every_boundary_in_scope_string():
     fake = _fake_complete_json({"inclusion": [], "exclusion": [], "scope_string": ""})
     draft_criteria(BASE_PROTOCOL, fake)
@@ -324,13 +384,11 @@ def test_draft_queries_returns_expanded_term_lists():
         "study_type_terms": ["case report"],
     })
     result = draft_queries(BASE_PROTOCOL, fake)
-    assert result == {
-        "population_terms": ["patients", "adults"],
-        "intervention_terms": ["drug X", "drugX-brand"],
-        "outcome_terms": ["outcome Y"],
-        "study_type_terms": ["case report"],
-        "note": None,
-    }
+    assert result["population_terms"] == ["patients", "adults"]
+    assert result["intervention_terms"] == ["drug X", "drugX-brand"]
+    assert result["outcome_terms"] == ["outcome Y"]
+    assert result["study_type_terms"] == ["case report"]
+    assert result["note"] is None
 
 
 def test_draft_queries_prompt_is_based_on_picos_not_criteria():
@@ -355,6 +413,27 @@ def test_draft_queries_prompt_instructs_merging_near_duplicate_terms():
                                 "outcome_terms": [], "study_type_terms": []})
     draft_queries(BASE_PROTOCOL, fake)
     assert "merge" in fake.calls[0].lower()
+
+
+def test_draft_queries_covers_every_query_component_not_just_p_i_o():
+    """The keywords panel has a row per component -- comparator, study design
+    and data source type included -- so the expansion has to fill all of them."""
+    fake = _fake_complete_json({})
+    result = draft_queries(BASE_PROTOCOL, fake)
+
+    for key in ("population_terms", "intervention_terms", "comparator_terms", "outcome_terms",
+                "study_design_terms", "data_source_type_terms", "study_type_terms"):
+        assert key in result
+
+
+def test_draft_queries_prompt_says_a_blank_field_means_no_filter():
+    """Keep-blank mechanism: a component the user deliberately left blank must
+    come back with an EMPTY term list, not an invented one -- otherwise the AI
+    expansion silently reintroduces a filter the user opted out of."""
+    fake = _fake_complete_json({})
+    draft_queries(BASE_PROTOCOL, fake)
+
+    assert "leave that term list EMPTY" in fake.calls[0]
 
 
 def test_draft_queries_llm_failure_fails_open_to_empty_lists():

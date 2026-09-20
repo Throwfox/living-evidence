@@ -62,7 +62,8 @@ def test_maps_ledger_protocol_fields_into_lit_search_shape():
         "intervention": "drug X",
         "comparator": "placebo",
         "outcome": "outcome Y",
-        "study_design": "RCT",
+        "study_design": ["RCT"],   # multi-select in the form; one string in the ledger
+        "data_source_type": [],
         "study_year_period": "",
         "study_type": "",
         "inclusion": ["rule 1"],
@@ -74,7 +75,7 @@ def test_maps_ledger_protocol_fields_into_lit_search_shape():
 def test_none_picos_fields_map_to_empty_string_not_none():
     protocol = Protocol(research_question="Q", picos=Picos(), scope_string="s")
     prefill = ledger_protocol_to_prefill_dict(protocol)
-    assert prefill["population"] == "" and prefill["study_design"] == ""
+    assert prefill["population"] == "" and prefill["study_design"] == []
 
 
 # --- run_protocol_ui ----------------------------------------------------------
