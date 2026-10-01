@@ -3,6 +3,9 @@
 
 Subcommands:
     search      Run one query against one source, write matching records to a JSON file.
+                API-backed sources (embase) exit 2 with an AUTH_FAIL hint when the key
+                is missing or rejected - switch that source to its manual export.
+    embase-parse  Parse an embase.com RIS export (the no-API fallback for Embase).
     wos-parse   Parse a browser-exported WoS file (JSON/RIS) into common record format.
     db-search   Search a CSV/Excel database by PICO keywords.
     dedup       Cross-source dedup a set of record files into all_records_dedup.json.
@@ -39,16 +42,21 @@ Subcommands:
                 use. Same network caveat.
 
 Per-source heterogeneity is real, not glossed over: pubmed/medline/web/embase/scopus
-take a query string ("search"); WoS requires a browser-exported file first
-("wos-parse"); the CSV/Excel database takes PICO keyword lists, not a query string
-("db-search"); Paperclip has no deterministic search call at all (see
+take a query string ("search"), with Embase also accepting a manual RIS export
+("embase-parse"); WoS requires a browser-exported file first ("wos-parse"); the
+CSV/Excel database takes PICO keyword lists, not a query string ("db-search");
+Paperclip has no deterministic search call at all (see
 lit_search/sources/paperclip.py) and isn't wired into this CLI.
+
+API keys come from the environment, else from this skill's own .env
+(skills/literature-search/.env - see .env.example); the real environment wins.
 """
 from __future__ import annotations
 
 import argparse
 import dataclasses
 import json
+import os
 import sys
 import urllib.parse
 import urllib.request
@@ -57,6 +65,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from lit_search import dedup as _dedup
+from lit_search import env as _env
+from lit_search import http as _http
 from lit_search import narrow as _narrow
 from lit_search import openrouter as _openrouter
 from lit_search import protocol as _protocol
@@ -98,22 +108,43 @@ def _read_records(path: str) -> list[dict]:
     return json.loads(Path(path).read_text(encoding="utf-8"))
 
 
+_AUTH_FALLBACK = {
+    "embase": "export RIS from embase.com, then "
+              "`cli.py embase-parse --input <file.ris> --output embase_manual.json`",
+}
+
+
 def cmd_search(args: argparse.Namespace) -> None:
-    if args.source in QUERY_SOURCES:
-        mod = QUERY_SOURCES[args.source]
-        pmids = mod.search(args.query, _http_get_json, retmax=args.max_results)
-        records = mod.fetch(pmids, _http_get_text) if pmids else []
-    elif args.source == "embase":
-        records = _embase.search(args.query, max_results=args.max_results)
-    elif args.source == "scopus":
-        records = _scopus.search(args.query, max_results=args.max_results)
-    else:
-        raise SystemExit(
-            f"'{args.source}' is not a query-based source for this command - "
-            f"use wos-parse / db-search instead (see this file's module docstring)."
-        )
+    try:
+        if args.source in QUERY_SOURCES:
+            mod = QUERY_SOURCES[args.source]
+            pmids = mod.search(args.query, _http_get_json, retmax=args.max_results)
+            records = mod.fetch(pmids, _http_get_text, round_=args.round) if pmids else []
+        elif args.source == "embase":
+            # _http.urllib_get_text looked up at call time so tests can monkeypatch it.
+            records = _embase.search(args.query, _http.urllib_get_text,
+                                     api_key=os.environ.get("ELSEVIER_API_KEY", ""),
+                                     insttoken=os.environ.get("ELSEVIER_INSTTOKEN"),
+                                     max_results=args.max_results, round_=args.round)
+        elif args.source == "scopus":
+            records = _scopus.search(args.query, max_results=args.max_results)
+        else:
+            raise SystemExit(
+                f"'{args.source}' is not a query-based source for this command - "
+                f"use wos-parse / db-search instead (see this file's module docstring)."
+            )
+    except _http.AuthError as e:
+        print(f"AUTH_FAIL ({args.source}): {e}. Fallback: {_AUTH_FALLBACK.get(args.source, 'none')}",
+              file=sys.stderr)
+        raise SystemExit(2)
     _write_records(args.output, records)
     print(f"Retrieved {len(records)} records -> {args.output}", file=sys.stderr)
+
+
+def cmd_embase_parse(args: argparse.Namespace) -> None:
+    records = _embase.parse_ris(args.input, round_=args.round)
+    _write_records(args.output, records)
+    print(f"Parsed {len(records)} records -> {args.output}", file=sys.stderr)
 
 
 def cmd_wos_parse(args: argparse.Namespace) -> None:
@@ -281,7 +312,14 @@ def main() -> None:
     p_search.add_argument("--query", required=True)
     p_search.add_argument("--output", required=True)
     p_search.add_argument("--max-results", type=int, default=500)
+    p_search.add_argument("--round", type=int, default=1, help="Search round recorded on each record")
     p_search.set_defaults(func=cmd_search)
+
+    p_embase = sub.add_parser("embase-parse", help="Parse an embase.com RIS export (no-API fallback)")
+    p_embase.add_argument("--input", required=True, help="RIS file exported from embase.com")
+    p_embase.add_argument("--output", required=True)
+    p_embase.add_argument("--round", type=int, default=1)
+    p_embase.set_defaults(func=cmd_embase_parse)
 
     p_wos = sub.add_parser("wos-parse", help="Parse a browser-exported WoS file")
     p_wos.add_argument("--input", required=True)
@@ -365,6 +403,7 @@ def main() -> None:
     p_protocol_draft_queries.set_defaults(func=cmd_protocol_draft_queries)
 
     args = parser.parse_args()
+    _env.load_env_file(_env.SKILL_ENV_PATH)  # attribute lookup so tests can redirect it
     args.func(args)
 
 

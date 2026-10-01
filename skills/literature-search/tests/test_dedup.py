@@ -41,3 +41,15 @@ def test_distinct_titles_are_both_kept():
     deduped, flagged = dedup.dedup(records)
     assert len(deduped) == 2
     assert flagged == []
+
+
+def test_embase_collapses_onto_pubmed_by_pmid_field_and_by_doi():
+    records = [
+        {"paper_id": "EMBASE:1", "pmid": "555", "title": "X", "source": "embase"},
+        {"paper_id": "PMID:555", "title": "X", "source": "pubmed"},
+        {"paper_id": "EMBASE:2", "doi": "https://doi.org/10.1/D", "title": "Y", "source": "embase"},
+        {"paper_id": "SCOPUS:9", "doi": "10.1/d", "title": "Y", "source": "scopus"},
+    ]
+    deduped, flagged = dedup.dedup(records)
+    assert sorted(r["paper_id"] for r in deduped) == ["EMBASE:2", "PMID:555"]
+    assert flagged == []

@@ -1,7 +1,7 @@
 ---
 name: literature-search
 description: Turn a research question into a screened literature corpus — PICOS/PICO intent, multi-source search (PubMed, MEDLINE, Embase, Web of Science, Scopus, Paperclip, CSV/database import, web fallback), dedup, and LLM relevance screening. Auto-detects whether the host project has a tested screening backend (living-evidence's `LE` CLI with a citation gate + dual-reviewer judge) and delegates to it when present, else runs a standalone prompt-driven pipeline. Trigger on "search for papers", "screen literature", "find studies on", "systematic review search", "/literature-search", or when a downstream skill needs a screened corpus of papers.
-version: 0.11.0
+version: 0.12.0
 created: 2026-07-30
 ---
 
@@ -356,11 +356,16 @@ skips this — it always searches PubMed [+ ClinicalTrials.gov when `--focus all
 | PubMed | `data_source/pubmed/guide.md` | always available |
 | MEDLINE | `data_source/medline/guide.md` | always available (PubMed E-utilities + `medline[sb]`) |
 | Web of Science | `data_source/wos/guide.md` | `chrome-devtools` MCP registered + active WoS session |
-| Embase | `data_source/embase/guide.md` | `ELSEVIER_API_KEY` env var set |
+| Embase | `data_source/embase/guide.md` | `ELSEVIER_API_KEY` set (env or skill `.env`, + Embase API entitlement) → API; else manual RIS export from embase.com — always selectable |
 | Scopus | `data_source/scopus/guide.md` | `SCOPUS_API_KEY` env var set |
 | Web Search | `data_source/web/guide.md` | fallback only, always available |
 
 Store the selection as `resource_paths` in `search_state.json`.
+
+**API keys** live in this skill's own `skills/literature-search/.env` (gitignored; copy
+`.env.example`). `scripts/cli.py` loads it at startup, and a real environment variable of the same
+name always wins. Paste bare keys only: Elsevier's portal displays `API Key <hex>`, and keeping
+the label makes every call 401.
 
 ## Phase — Search
 
@@ -462,7 +467,11 @@ the raw curl/jq in each guide — the guides remain the syntax reference, this i
 ```bash
 # pubmed / medline / web / embase / scopus — one query-based command
 python scripts/cli.py search --source <source> --query "<query text>" \
-  --output "{source}_q{round}.json"
+  --output "{source}_q{round}.json" --round {round}
+# embase: exit code 2 = AUTH_FAIL (no key / invalid / not entitled) — switch it to the RIS export
+
+# Embase without API access — parse a manual embase.com RIS export instead
+python scripts/cli.py embase-parse --input embase_export.ris --output embase_manual.json
 
 # Web of Science — browser-export first (per data_source/wos/guide.md), then parse
 python scripts/cli.py wos-parse --input wos_export.json --output wos_q1.json
@@ -483,7 +492,7 @@ normalized DOI, tertiary ≥90% fuzzy title match (flagged for review, not auto-
 rule lives in `lit_search/dedup.py`, not restated here:
 
 ```bash
-python scripts/cli.py dedup --records *_q*.json --output all_records_dedup.json --state search_state.json
+python scripts/cli.py dedup --records *_q*.json *_manual.json --output all_records_dedup.json --state search_state.json
 ```
 
 This writes `all_records_dedup.json`, a sibling `*_flagged.json` (the fuzzy-title matches to surface
@@ -571,7 +580,9 @@ standalone one sees the same kind of summary, not a different shape entirely.
   non-functional gate.
 - **Per-source adapter unavailable** (no Paperclip auth, no WoS MCP, missing API key env var): mark
   that source unavailable in the resource-path selection step; never fail the whole run over one
-  missing source.
+  missing source. Embase is the exception: with no key it's still available through its manual RIS
+  export. If `cli.py search --source embase` exits 2 (`AUTH_FAIL`) mid-run, offer that export
+  rather than dropping Embase silently, and don't retry the API.
 - **Network/LLM outage during standalone screening**: fail open — surface the record to human review
   rather than dropping it silently.
 - **Command prints an error** (structured-backend mode): surface it verbatim, same as

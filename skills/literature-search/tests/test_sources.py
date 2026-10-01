@@ -1,11 +1,10 @@
 """Source-adapter tests.
 
 pubmed/medline/web take an injected HTTP fetcher, so they're fully testable
-here. embase/scopus wrap scripts that call requests/httpx directly with no
-injected client - only their pure-parsing functions (parse_ris) are covered;
-embase.search()/scopus.search() need real credentials and aren't
-unit-tested. That's a real gap, not a silent one: fixing it means adding an
-injectable client to those two scripts, which is out of scope for this task.
+here. The Embase API adapter (also injected) is covered in test_embase.py.
+scopus still wraps a script that calls httpx directly with no injected
+client, so scopus.search() needs real credentials and isn't unit-tested -
+a known gap, not a silent one.
 """
 import json
 

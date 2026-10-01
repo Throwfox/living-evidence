@@ -19,3 +19,7 @@ SLIDE-OUTLINE.md
 /glp1-tte
 /references
 /samples
+
+# API keys (e.g. skills/literature-search/.env); templates stay tracked
+.env
+!.env.example

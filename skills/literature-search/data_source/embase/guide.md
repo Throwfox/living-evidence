@@ -1,42 +1,57 @@
 # TTE Paper Search — Embase Guide
 
 **Invoked by:** the Protocol (query building) and Search (search execution) phases of `literature-search`'s `SKILL.md` when resource path = Embase.
-**When this path is active:** `ELSEVIER_API_KEY` is set in the environment (institutional subscription required).
+**When this path is active:** always selectable. With an API key it runs through the Embase Search API; without one (or if the key is rejected), the user exports RIS from embase.com and this skill parses it (§Step 4).
 
 > Resource path selection happens in Phase 0 of SKILL.md — not here. Start at SKILL.md.
 
-**API base URL:** `https://api.elsevier.com/content/embase/article`  
-**Auth:** `X-ELS-APIKey` header (required); `X-ELS-Insttoken` header (optional — enables full abstract access for institutional subscribers).
+**API:** `GET https://api.elsevier.com/content/embase/article` (Elsevier *Embase API Getting Started Guide* v3, June 2024).
+**Auth:** `X-ELS-APIKey` (required) + `X-ELS-Insttoken` (optional — off-campus/institutional access). A key alone is not enough: the institution needs an **Embase API entitlement**, otherwise every call returns 401/403.
+**Limits:** 6 requests/s per key · ≤200 records per page · ≤500,000 records per query.
+**Response:** `daas-xml` (the post-Oct-2023 structure) — parsed by `lit_search/sources/embase.py`.
 
 ---
 
-## Step 0 — Availability Check (Phase 0)
+## Step 0 — Configure the key
 
-```bash
-python3 -c "import os; print('ok' if os.environ.get('ELSEVIER_API_KEY') else 'missing')"
+Put the key in this skill's own `.env` (gitignored; template in `.env.example`):
+
+```
+# skills/literature-search/.env
+ELSEVIER_API_KEY=<32-hex key>
+ELSEVIER_INSTTOKEN=
 ```
 
-- `ok` → proceed; set `resource_path: embase`
-- `missing` → offer two options:
-  1. Set `ELSEVIER_API_KEY` and re-run
-  2. Provide a manually exported RIS file from embase.com (see §Fallback below)
+Paste the **bare key only**. The Elsevier developer portal shows it as `API Key 7b79…`, and copying the `API Key ` label along with it makes every call fail with 401. A real environment variable of the same name overrides the file. Blank lines mean "not configured".
+
+Availability check — a key is present iff:
+
+```bash
+python -c "import sys; sys.path.insert(0,'.'); from lit_search.env import *; import os; load_env_file(SKILL_ENV_PATH); print('ok' if os.environ.get('ELSEVIER_API_KEY') else 'missing')"
+```
+
+- `ok` → set `resource_path: embase`, API mode
+- `missing` → still selectable; tell the user it'll be the manual RIS path (§Step 4)
+
+Verify a key end-to-end (live call, 5 records): `python -m pytest -m smoke` from `skills/literature-search/`.
 
 ---
 
 ## Step 1 — Query Syntax
 
-Embase uses its own query language with **EMTREE** (Elsevier's controlled vocabulary). Queries use `/exp` to explode a term (include narrower EMTREE concepts) and `:ab,ti` to restrict to abstract/title fields.
+The API accepts the same command language as embase.com, so a query tested in the web UI can be pasted verbatim. Queries use **EMTREE** (Elsevier's controlled vocabulary): `/exp` explodes a term to include narrower EMTREE concepts, and `:ti,ab` (equivalently `:ab,ti`) restricts to title/abstract.
 
 **Key operators:**
 | Syntax | Meaning |
 |---|---|
 | `'term'/exp` | EMTREE heading + all narrower terms |
-| `'term':ab,ti` | Free-text in abstract or title |
-| `AND`, `OR`, `NOT` | Boolean operators |
+| `'term'/de` | Exact index term (drug or disease descriptor) |
+| `'term':ti,ab` | Free-text in title or abstract |
+| `AND`, `OR`, `NOT`, `*` (wildcard) | Boolean operators / truncation |
 | `[english]/lim` | Language limit |
 | `[humans]/lim` | Human studies limit |
 | `[{year1}-{year2}]/py` | Publication year range |
-| `/it` | Index term (document type filter) |
+| `'article'/it` | Publication type (index term) |
 
 **Publication type exclusions** (always append):
 ```
@@ -79,49 +94,63 @@ Q3: ('influenza vaccine':ab,ti OR 'flu vaccine':ab,ti)
 
 ---
 
-## Step 2 — Execute Search via embase_search.py
+## Step 2 — Execute Search (API mode)
+
+From `skills/literature-search/`, once per query (Q1, Q2, Q3):
 
 ```bash
-python data_source/embase/embase_search.py \
-  --query "{embase_query}" \
-  --max-results 500 \
-  --output embase_q1.json
+python scripts/cli.py search --source embase --query "{embase_query}" \
+  --max-results 500 --round {round} --output embase_q{round}.json
 ```
 
-Run once per query (Q1, Q2, Q3). Merge outputs in Phase 2 dedup step.
+The CLI pages through results (200 per page), backs off on 429/5xx, and reads the key from the environment or `.env`.
+
+**Exit code 2 = `AUTH_FAIL`.** The key is missing, invalid, or not entitled to Embase, and stderr says which. Don't retry; switch this source to the manual RIS path (§Step 4) and tell the user why.
 
 ---
 
 ## Step 3 — Record Normalization
 
-`embase_search.py` outputs records already in common format:
+Records come out already in common format:
 ```json
 {
-  "paper_id": "EMBASE:{embase_id}",
+  "paper_id": "EMBASE:{PUI}",
   "title": "...",
   "abstract": "...",
-  "authors": ["LastName FM", "..."],
+  "authors": ["Guimaraes L.C.", "..."],
   "year": 2023,
   "journal": "...",
   "doi": "...",
   "pmid": "...",
+  "pub_type": "ar",
   "source": "embase",
   "round": 1
 }
 ```
 
+Mapping from the `daas-xml` response:
+- `itemidlist/itemid[@idtype=PUI]` → `paper_id` (prefix `EMBASE:`)
+- `itemidlist/itemid[@idtype=MEDL]` → `pmid`, which lets dedup collapse Embase hits onto PubMed/MEDLINE ones
+- `itemidlist/ce:doi` → `doi`
+- `head/citation-title/titletext` (`original="y"` preferred) → `title`
+- `head/abstracts/abstract/ce:para` (joined) → `abstract`
+- `head/author-group/author/ce:indexed-name` → `authors`
+- `head/source/sourcetitle` → `journal`, `publicationyear/@first` → `year`
+- `head/citation-info/citation-type/@code` → `pub_type` (`ar` article, `cp` conference paper, `re` review, `le` letter, `ed` editorial, `no` note, `sh` short survey)
+
 ---
 
 ## Step 4 — Manual RIS Fallback
 
-If API auth fails (401/403), offer manual export:
-1. Instruct user: search on embase.com, export results as RIS
-2. Accept RIS file path from user
-3. Parse with:
+Use this when there's no key, or Step 2 exited with `AUTH_FAIL`:
+1. Tell the user to run the query on embase.com, select the results, then Export → **RIS format**, including the abstract field.
+2. Take the RIS file path from the user.
+3. Parse it:
 ```bash
-python data_source/embase/embase_search.py \
-  --ris {path_to_ris} --output embase_manual.json
+python scripts/cli.py embase-parse --input {path_to_ris} --round {round} --output embase_manual.json
 ```
+
+RIS exports may omit abstracts. Records without one go straight to human review at Screen.
 
 ---
 

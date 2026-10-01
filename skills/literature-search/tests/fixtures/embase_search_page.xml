@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Built from the element names in Elsevier's "EMBASE API Getting Started Guide"
+     v3 (June 2024) sec. 4.1-4.3, not captured from a live call. Namespace URIs are
+     illustrative; the parser matches local names. See tests/test_smoke_live.py. -->
+<bibdataset xmlns:ce="http://www.elsevier.com/xml/ani/common" xmlns:ait="http://www.elsevier.com/xml/ani/ait">
+  <item>
+    <ait:process-info><ait:status type="core" state="new" stage="S300"/></ait:process-info>
+    <bibrecord>
+      <item-info>
+        <itemidlist>
+          <ce:doi>10.1038/s41467-023-35928-z</ce:doi>
+          <itemid idtype="PUI">2021042841</itemid>
+          <itemid idtype="MEDL">36639383</itemid>
+        </itemidlist>
+        <dbcollection>EMBASE</dbcollection>
+      </item-info>
+      <head>
+        <citation-info><citation-type code="ar"/></citation-info>
+        <citation-title>
+          <titletext xml:lang="fr" original="n">Titre traduit</titletext>
+          <titletext xml:lang="en" original="y">Semaglutide and cancer risk: a target trial emulation</titletext>
+        </citation-title>
+        <author-group>
+          <author seq="1"><ce:initials>L.C.</ce:initials><ce:indexed-name>Guimaraes L.C.</ce:indexed-name><ce:surname>Guimarães</ce:surname></author>
+          <author seq="2"><ce:initials>P.</ce:initials><ce:surname>Souza</ce:surname></author>
+        </author-group>
+        <abstracts>
+          <abstract xml:lang="en" original="y">
+            <publishercopyright>© 2023, The Author(s).</publishercopyright>
+            <ce:para>First paragraph.</ce:para>
+            <ce:para>Second paragraph.</ce:para>
+          </abstract>
+        </abstracts>
+        <source type="j" country="gbr">
+          <sourcetitle>Nature Communications</sourcetitle>
+          <publicationyear first="2023"/>
+          <publicationdate><year>2023</year><month>12</month></publicationdate>
+        </source>
+      </head>
+    </bibrecord>
+  </item>
+  <item>
+    <bibrecord>
+      <item-info>
+        <itemidlist><itemid idtype="PUI">2030000001</itemid></itemidlist>
+      </item-info>
+      <head>
+        <citation-info><citation-type code="cp"/></citation-info>
+        <citation-title><titletext original="y">A conference paper</titletext></citation-title>
+        <source><sourcetitle>Some Proceedings</sourcetitle><publicationdate><year>2024</year></publicationdate></source>
+      </head>
+    </bibrecord>
+  </item>
+</bibdataset>
