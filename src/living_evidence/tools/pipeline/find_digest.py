@@ -59,10 +59,12 @@ def _review_flags(study, min_confidence: float) -> list[str]:
 
 
 def _abstract_for(study, records: list[SourceRecord]) -> str | None:
+    # Skip members with no abstract: a merged study's first record may be a
+    # WoS hit (no abstracts) while its PubMed twin has one.
     return next(
         (r.abstract for r in records
-         if (r.pmid and r.pmid == study.identifiers.get("pmid"))
-         or (r.doi and (r.doi.strip().lower() == study.identifiers.get("doi")))),
+         if r.abstract and ((r.pmid and r.pmid == study.identifiers.get("pmid"))
+                            or (r.doi and (r.doi.strip().lower() == study.identifiers.get("doi"))))),
         None,
     )
 

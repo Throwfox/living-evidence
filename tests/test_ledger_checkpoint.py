@@ -39,3 +39,16 @@ def test_record_checkpoint_appends_lineage_event():
     s = new_state("store", now=NOW)
     record_checkpoint(s, "extract", config={}, counts={}, now=NOW)
     assert any(e.kind == "checkpoint" for e in s.lineage)
+
+
+def test_next_checkpoint_version_skips_versions_already_on_disk():
+    # Ledger knows v1, but v2/v3 directories exist (index lost) - never reuse them.
+    s = new_state("store", now=NOW)
+    record_checkpoint(s, "find", config={}, counts={}, now=NOW)
+    assert next_checkpoint_version(s, "find", on_disk=[1, 2, 3]) == 4
+
+
+def test_record_checkpoint_respects_on_disk_versions():
+    s = new_state("store", now=NOW)
+    cp = record_checkpoint(s, "find", config={}, counts={}, now=NOW, on_disk=[1, 2])
+    assert cp.version == 3

@@ -9,7 +9,9 @@ from urllib.parse import quote
 from fastapi import APIRouter, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse
 
-from living_evidence.tools.state.checkpoint import checkpoint_dir, restore_checkpoint, snapshot_store
+from living_evidence.tools.state.checkpoint import (
+    checkpoint_dir, existing_versions, restore_checkpoint, snapshot_store,
+)
 from living_evidence.tools.state.io import load_state, save_state, state_path
 from living_evidence.tools.state.ledger import next_checkpoint_version, record_checkpoint
 
@@ -52,11 +54,14 @@ def checkpoints_restore(request: Request, slug: str, phase: str = Form(...), ver
         pass
 
     now = datetime.now(timezone.utc).isoformat()
-    safety_version = next_checkpoint_version(state, phase)
+    # on_disk read once, before the safety snapshot exists, so the version
+    # recorded below is the one actually snapshotted.
+    on_disk = existing_versions(store, phase)
+    safety_version = next_checkpoint_version(state, phase, on_disk=on_disk)
     snapshot_store(store, phase, safety_version)
     prior_counts = dict(state.phases[phase].counts) if phase in state.phases else {}
     record_checkpoint(state, phase, config={"reason": "pre-restore-safety-net", "restoring_to": version},
-                      counts=prior_counts, now=now)
+                      counts=prior_counts, now=now, on_disk=on_disk)
     save_state(state, store)
     restore_checkpoint(store, phase, version)
 

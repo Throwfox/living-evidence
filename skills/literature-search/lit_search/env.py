@@ -7,6 +7,7 @@ committed-template placeholder `ELSEVIER_API_KEY=` never counts as a key.
 from __future__ import annotations
 
 import os
+import re
 from collections.abc import MutableMapping
 from pathlib import Path
 
@@ -28,6 +29,9 @@ def load_env_file(path: str | Path = SKILL_ENV_PATH, environ: MutableMapping[str
         key, value = key.strip(), value.strip()
         if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
             value = value[1:-1]
+        else:
+            # Unquoted: " #..." starts an inline comment (a bare '#' inside a value doesn't).
+            value = re.split(r"(?:^|\s)#", value, maxsplit=1)[0].strip()
         if key and value and not environ.get(key):
             environ[key] = value
             loaded.append(key)

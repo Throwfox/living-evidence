@@ -305,3 +305,40 @@ def test_pico_fields_are_full_width_textareas(tmp_path):
     for field in ("population", "intervention", "comparator", "outcome"):
         assert f'<textarea id="{field}"' in html
         assert f'<input type="text" id="{field}"' not in html
+
+
+def _run_join_clauses(html: str, texts: list[str], not_joiner: str) -> str:
+    """Execute the template's own joinClauses (the shipped JS, not a copy) under node."""
+    import re
+    import shutil
+    import subprocess
+
+    import pytest
+
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node not installed")
+    m = re.search(r"// <pure:joinClauses>(.*?)// </pure:joinClauses>", html, re.S)
+    assert m, "joinClauses must stay wrapped in <pure:joinClauses> markers so it can be tested"
+    script = m.group(1) + f"\nprocess.stdout.write(joinClauses({json.dumps(texts)}, {json.dumps(not_joiner)}));"
+    return subprocess.run([node, "-e", script], capture_output=True, text=True, check=True).stdout
+
+
+def test_not_clause_is_not_joined_with_and(tmp_path):
+    """Regression: clauses were joined with ' AND ', giving 'A AND NOT (x)'. PubMed
+    silently drops that NOT and searches 'A AND x' (318 letters instead of 5,480
+    non-letters, live-checked); WoS rejects it with HTTP 400."""
+    html = protocol_ui.generate_protocol_html(tmp_path, "s").read_text(encoding="utf-8")
+
+    assert _run_join_clauses(html, ["(a)", "(b)", "NOT (letter[pt])"], " ") == "(a) AND (b) NOT (letter[pt])"
+    assert _run_join_clauses(html, ["(a)", "NOT DT=(Letter)", "(c)"], " ") == "(a) NOT DT=(Letter) AND (c)"
+    # Scopus's documented exclusion operator is AND NOT - its joiner keeps it.
+    assert _run_join_clauses(html, ["(a)", "NOT DOCTYPE(le)"], " AND ") == "(a) AND NOT DOCTYPE(le)"
+    assert _run_join_clauses(html, [], " ") == ""
+
+
+def test_each_source_declares_how_a_not_clause_joins(tmp_path):
+    html = protocol_ui.generate_protocol_html(tmp_path, "s").read_text(encoding="utf-8")
+    import re
+    joins = dict(re.findall(r"(\w+): \{ label: '[^']+',\s*notJoin: '([^']*)'", html))
+    assert joins == {"pubmed": " ", "medline": " ", "embase": " ", "wos": " ", "scopus": " AND "}

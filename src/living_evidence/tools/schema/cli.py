@@ -56,10 +56,11 @@ def checkpoint_after(state, store_dir, phase: str, config: dict, counts: dict, n
     after a phase handler's existing record_<phase>(...) + save_state(...)
     pair, inside whatever `state is not None`/state.json-exists guard is
     already there. Returns the new version number."""
-    from living_evidence.tools.state.checkpoint import snapshot_store
+    from living_evidence.tools.state.checkpoint import existing_versions, snapshot_store
     from living_evidence.tools.state.io import save_state
     from living_evidence.tools.state.ledger import record_checkpoint
-    checkpoint = record_checkpoint(state, phase, config=config, counts=counts, now=now)
+    checkpoint = record_checkpoint(state, phase, config=config, counts=counts, now=now,
+                                   on_disk=existing_versions(store_dir, phase))
     snapshot_store(store_dir, phase, checkpoint.version)
     save_state(state, store_dir)
     return checkpoint.version
@@ -1064,7 +1065,7 @@ def main(argv: list[str] | None = None) -> int:
         from living_evidence.tools.state.io import state_path, load_state, save_state
         from living_evidence.tools.state.ledger import next_checkpoint_version, record_checkpoint
         from living_evidence.tools.state.checkpoint import (
-            checkpoint_dir, snapshot_store, restore_checkpoint)
+            checkpoint_dir, existing_versions, snapshot_store, restore_checkpoint)
         if not state_path(args.store).exists():
             print(json.dumps({"error": f"no state.json in {args.store}; run `init` first"}))
             return 1
@@ -1086,12 +1087,15 @@ def main(argv: list[str] | None = None) -> int:
         # Safety net: always snapshot the live store under the SAME phase
         # before overwriting it, so an accidental restore is itself
         # recoverable via `checkpoint-restore --phase <phase> --version <this one>`.
-        safety_version = next_checkpoint_version(state, args.phase)
+        # on_disk read once, before the safety snapshot exists, so the version
+        # recorded below is the one actually snapshotted.
+        on_disk = existing_versions(args.store, args.phase)
+        safety_version = next_checkpoint_version(state, args.phase, on_disk=on_disk)
         snapshot_store(args.store, args.phase, safety_version)
         prior_counts = dict(state.phases[args.phase].counts) if args.phase in state.phases else {}
         record_checkpoint(state, args.phase,
                           config={"reason": "pre-restore-safety-net", "restoring_to": args.version},
-                          counts=prior_counts, now=now)
+                          counts=prior_counts, now=now, on_disk=on_disk)
         save_state(state, args.store)
         restore_checkpoint(args.store, args.phase, args.version)
         result = {"restored": {"phase": args.phase, "version": args.version},

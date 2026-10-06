@@ -1,7 +1,9 @@
+import json
+
 import pytest
 
 from living_evidence.tools.state.checkpoint import (
-    CHECKPOINTS_DIR, checkpoint_dir, snapshot_store, restore_checkpoint,
+    CHECKPOINTS_DIR, checkpoint_dir, existing_versions, snapshot_store, restore_checkpoint,
 )
 
 
@@ -78,3 +80,31 @@ def test_restore_preserves_checkpoints_dir_itself(tmp_path):
     restore_checkpoint(store, "extract", 1)
     assert checkpoint_dir(store, "extract", 1).exists()
     assert checkpoint_dir(store, "extract", 2).exists()
+
+
+def test_restore_keeps_live_checkpoint_index(tmp_path):
+    """_checkpoints/ survives a restore, so its index in state.json must too -
+    otherwise later snapshots vanish from the ledger and their version numbers
+    get handed out again (FileExistsError on the next run)."""
+    store = tmp_path / "store"
+    store.mkdir()
+    (store / "state.json").write_text(json.dumps({"query": "old", "checkpoints": []}), encoding="utf-8")
+    snapshot_store(store, "find", 1)
+    live = [{"phase": "find", "version": 1}, {"phase": "find", "version": 2}]
+    (store / "state.json").write_text(json.dumps({"query": "new", "checkpoints": live}), encoding="utf-8")
+
+    restore_checkpoint(store, "find", 1)
+
+    restored = json.loads((store / "state.json").read_text(encoding="utf-8"))
+    assert restored["query"] == "old"          # content rolled back
+    assert restored["checkpoints"] == live     # index of what's on disk kept
+
+
+def test_existing_versions_lists_snapshot_dirs(tmp_path):
+    store = tmp_path / "store"
+    _seed(store)
+    snapshot_store(store, "find", 1)
+    snapshot_store(store, "find", 3)
+    (store / CHECKPOINTS_DIR / "find" / "notes").mkdir()   # not a vN dir - ignored
+    assert existing_versions(store, "find") == [1, 3]
+    assert existing_versions(store, "extract") == []

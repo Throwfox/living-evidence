@@ -243,18 +243,20 @@ def record_review(state: ProjectState, rollup: dict, now: str) -> None:
     state.updated = now
 
 
-def next_checkpoint_version(state: ProjectState, phase: str) -> int:
-    """1-based, per-phase, monotonic version number for the next checkpoint."""
+def next_checkpoint_version(state: ProjectState, phase: str, on_disk=()) -> int:
+    """1-based, per-phase, monotonic version number for the next checkpoint.
+    `on_disk` (checkpoint.existing_versions) also counts snapshot directories
+    the ledger doesn't know about, so a version is never handed out twice."""
     existing = [c.version for c in state.checkpoints if c.phase == phase]
-    return max(existing, default=0) + 1
+    return max([*existing, *on_disk], default=0) + 1
 
 
 def record_checkpoint(state: ProjectState, phase: str, config: dict, counts: dict,
-                       now: str, note: str | None = None) -> Checkpoint:
+                       now: str, note: str | None = None, on_disk=()) -> Checkpoint:
     """Record that a store snapshot was taken for `phase`. Does not touch
     state.phases (the phase's own record_<phase> call already did that);
     this only logs the fact that a versioned snapshot now exists on disk."""
-    version = next_checkpoint_version(state, phase)
+    version = next_checkpoint_version(state, phase, on_disk=on_disk)
     checkpoint = Checkpoint(phase=phase, version=version, timestamp=now,
                              config=dict(config), counts=dict(counts), note=note)
     state.checkpoints.append(checkpoint)

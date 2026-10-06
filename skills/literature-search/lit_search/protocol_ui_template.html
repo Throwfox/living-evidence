@@ -368,8 +368,20 @@ document.querySelectorAll('select[data-pubtype]').forEach(el => el.addEventListe
 // Embase /it index terms, and -- since neither WoS nor Scopus has an RCT
 // document type -- topic search for those two.
 const REVIEWISH = ['systematic_review', 'meta_analysis'];
+
+// <pure:joinClauses>
+// Dependency-free so tests/test_protocol_ui.py can run it under node.
+// Joins clauses with AND, except a clause that is itself a NOT-exclusion, which gets the
+// source's `notJoin`. PubMed silently drops the NOT in "A AND NOT B" (it searches A AND B:
+// the exclusion becomes a requirement) and WoS rejects it with HTTP 400, so those need
+// "A NOT B"; Scopus's documented exclusion operator is "AND NOT".
+function joinClauses(texts, notJoiner) {
+  return texts.reduce((acc, t) => (acc ? acc + (/^NOT\b/.test(t) ? notJoiner : ' AND ') + t : t), '');
+}
+// </pure:joinClauses>
 const SOURCES = {
   pubmed: { label: 'PubMed',
+    notJoin: ' ',
     date: (y1, y2) => `("${y1}"[dp] : "${y2}"[dp])`,
     excluded: [{ t: 'letter[pt]' }, { t: 'comment[pt]' }, { t: 'editorial[pt]' }, { t: 'preprint[pt]' }],
     notGroup: toks => `NOT (${toks.join(' OR ')})`,
@@ -377,6 +389,7 @@ const SOURCES = {
            meta_analysis: 'meta-analysis[pt]' },
     term: t => `"${t}"[tiab]` },
   medline: { label: 'MEDLINE',
+    notJoin: ' ',
     date: (y1, y2) => `("${y1}"[dp] : "${y2}"[dp])`,
     excluded: [{ t: 'letter[pt]' }, { t: 'comment[pt]' }, { t: 'editorial[pt]' }],
     notGroup: toks => `medline[sb] NOT (${toks.join(' OR ')})`,
@@ -384,6 +397,7 @@ const SOURCES = {
            meta_analysis: 'meta-analysis[pt]' },
     term: t => `"${t}"[tiab]` },
   embase: { label: 'Embase',
+    notJoin: ' ',
     date: (y1, y2) => `[${y1}-${y2}]/py`,
     excluded: [{ t: `'editorial'/it` }, { t: `'letter'/it` }, { t: `'review'/it`, conflicts: REVIEWISH },
                { t: `'conference abstract'/it` }],
@@ -392,6 +406,7 @@ const SOURCES = {
            meta_analysis: `'meta analysis'/it` },
     term: t => `'${t}':ab,ti` },
   wos: { label: 'Web of Science',
+    notJoin: ' ',
     date: (y1, y2) => `PY=(${y1}-${y2})`,
     excluded: [{ t: 'Editorial' }, { t: 'Letter' }, { t: '"Meeting Abstract"' }, { t: 'Review', conflicts: REVIEWISH }],
     notGroup: toks => `NOT DT=(${toks.join(' OR ')})`,
@@ -400,6 +415,7 @@ const SOURCES = {
            meta_analysis: `TS=("meta-analysis" OR "meta analysis")` },
     term: t => `TS=("${t}")` },
   scopus: { label: 'Scopus',
+    notJoin: ' AND ',
     date: (y1, y2) => `PUBYEAR > ${y1} AND PUBYEAR < ${(parseInt(y2, 10) || 0) + 1}`,
     excluded: [{ t: 'ed' }, { t: 'le' }, { t: 'no' }, { t: 're', conflicts: REVIEWISH }],
     notGroup: toks => `NOT DOCTYPE(${toks.join(' OR ')})`,
@@ -432,7 +448,7 @@ function pubTypeClauses(src) {
   const parts = [];
   if (included.length) parts.push(`(${included.map(k => src.pub[k]).join(' OR ')})`);
   if (excluded.length) parts.push(`NOT (${excluded.map(k => src.pub[k]).join(' OR ')})`);
-  return { pubTypes: parts.join(' AND '), baseline: baseline.length ? src.notGroup(baseline) : '' };
+  return { pubTypes: joinClauses(parts, src.notJoin), baseline: baseline.length ? src.notGroup(baseline) : '' };
 }
 
 let activeSource = 'pubmed';
@@ -483,7 +499,7 @@ function buildQuery(sourceKey) {
     { name: 'excluded_pub_types', text: baseline },
   ].filter(c => c.text);
 
-  const generated = clauses.map(c => c.text).join(' AND ');
+  const generated = joinClauses(clauses.map(c => c.text), src.notJoin);
   const override = queryOverrides[sourceKey];
   return { clauses, generated, full: (override && override.trim()) ? override : generated };
 }

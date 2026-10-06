@@ -7,14 +7,47 @@ itself to avoid recursive nesting.
 """
 from __future__ import annotations
 
+import json
+import re
 import shutil
 from pathlib import Path
 
 CHECKPOINTS_DIR = "_checkpoints"
+_VERSION_DIR = re.compile(r"v(\d+)")
 
 
 def checkpoint_dir(store_dir: str | Path, phase: str, version: int) -> Path:
     return Path(store_dir) / CHECKPOINTS_DIR / phase / f"v{version}"
+
+
+def existing_versions(store_dir: str | Path, phase: str) -> list[int]:
+    """Versions that already have a snapshot directory on disk, sorted. Pass to
+    `next_checkpoint_version(..., on_disk=...)` so a number is never reused even
+    when the ledger's index has lost track of it."""
+    phase_dir = Path(store_dir) / CHECKPOINTS_DIR / phase
+    if not phase_dir.is_dir():
+        return []
+    return sorted(int(m.group(1)) for d in phase_dir.iterdir()
+                  if d.is_dir() and (m := _VERSION_DIR.fullmatch(d.name)))
+
+
+def _read_checkpoint_index(state_file: Path):
+    """The live ledger's `checkpoints` list, or None if absent/unreadable."""
+    try:
+        data = json.loads(state_file.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return data.get("checkpoints") if isinstance(data, dict) else None
+
+
+def _write_checkpoint_index(state_file: Path, index) -> None:
+    try:
+        data = json.loads(state_file.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return
+    if isinstance(data, dict):
+        data["checkpoints"] = index
+        state_file.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
 
 
 def snapshot_store(store_dir: str | Path, phase: str, version: int) -> Path:
@@ -39,11 +72,18 @@ def restore_checkpoint(store_dir: str | Path, phase: str, version: int) -> Path:
     corrupting "restore" into "partial merge" - so clear-then-copy is the
     only version that actually satisfies "restore to exactly this point
     in time".
+
+    One exception to "exactly": state.json's `checkpoints` list is carried over
+    from the live store. It indexes _checkpoints/, which a restore deliberately
+    keeps - rolling the index back would hide every later snapshot (including
+    the caller's pre-restore safety net) and let its version number be handed
+    out again, so the next run crashes with FileExistsError.
     """
     store = Path(store_dir)
     src = checkpoint_dir(store, phase, version)
     if not src.is_dir():
         raise FileNotFoundError(f"no checkpoint {phase} v{version} at {src}")
+    live_index = _read_checkpoint_index(store / "state.json")
     for entry in store.iterdir():
         if entry.name == CHECKPOINTS_DIR:
             continue
@@ -57,4 +97,6 @@ def restore_checkpoint(store_dir: str | Path, phase: str, version: int) -> Path:
             shutil.copytree(entry, dest)
         else:
             shutil.copy2(entry, dest)
+    if live_index is not None:
+        _write_checkpoint_index(store / "state.json", live_index)
     return store
