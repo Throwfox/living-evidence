@@ -11,6 +11,16 @@
     <textarea name="embase_query">{{ source_queries.get("embase", "") }}</textarea>
     <label>Web of Science query <span class="muted small">optional -- WoS TS=/PY=/DT= syntax; leave blank to skip</span></label>
     <textarea name="wos_query">{{ source_queries.get("wos", "") }}</textarea>
+    {% if unsearched_queries %}
+    <details style="margin-top:8px"><summary class="muted small">Also saved from your protocol -- not searched by Find
+      ({{ unsearched_queries | list | join(", ") }})</summary>
+      <p class="muted small">MEDLINE is a subset of PubMed, already covered by the PubMed query. Find has no
+        Scopus search yet.</p>
+      {% for src, q in unsearched_queries.items() %}
+      <label>{{ src }}</label><pre class="small" style="white-space:pre-wrap">{{ q }}</pre>
+      {% endfor %}
+    </details>
+    {% endif %}
     <label>Max results</label>
     <input type="number" name="retmax" value="25">
     <label>Design focus</label>

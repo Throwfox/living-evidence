@@ -210,6 +210,15 @@ yet at that point), so it comes first.
      exported (`query_overrides`, with a *Reset to generated* button). Edits survive an AI-assist
      regenerate because they ride along in the protocol, so the user never loses a tweak by
      clicking another button.
+   - **Don't export drafts built from raw field text.** Without the AI expansion, each component's
+     terms are its field text split on commas — a PICO sentence becomes one exact phrase that
+     matches no paper (a real run: 0 PubMed hits, versus 545 after AI drafting). In
+     structured-backend mode **Export does this step for you**: if any component would still use
+     raw field text, the click first runs "Generate Query Drafts with AI", then saves once the form
+     reloads. If the AI step fails, the protocol is still saved, and the host is told which
+     components stayed raw (`raw_drafts`) so it can warn. In standalone mode, run
+     `protocol-draft-queries` yourself before exporting. Only keyword rows the user actually edited
+     are exported as `keywords` — the seeded terms aren't, so they can't outrank a later AI expansion.
 5. Click **"✨ Generate Inclusion & Exclusion Criteria with AI"** — sits at the top of the criteria
    section, right after Query drafts and before the Inclusion/Exclusion lists it fills in, so it's
    the first thing seen on entering that part of the form. Drafts both lists plus the `scope_string`
@@ -248,10 +257,14 @@ See `lit_search/search_shell_template.html` / `generate_search_shell_html`.
 
 The user clicks **Export protocol.json** (or **Export query drafts** — both send the same combined
 payload). In **structured-backend mode with a host embedding this form**, that click `postMessage`s
-`{protocol, queries_by_source}` straight to the host instead of downloading a file — the host
-persists it directly (living-evidence's webapp does this: its embedding page listens for the
-`literature-search:save` message and forwards it to its own save endpoint) so **the user never has
-to manually download and re-upload**. In standalone mode (or structured-backend with no host
+`{protocol, queries_by_source, raw_drafts}` straight to the host instead of downloading a file — the
+host persists it directly (living-evidence's webapp does this: its embedding page listens for the
+`literature-search:save` message and forwards it to its own save endpoint, keeping every source's
+query from `queries_by_source`) so **the user never has to manually download and re-upload**. The
+auto-AI-before-save handshake: the form posts `literature-search:draft-queries` with
+`then_export: true`; the host runs `protocol-draft-queries`, regenerates and reloads the form, waits
+for its `literature-search:ready`, then sends it `literature-search:export`. A host-requested export
+always saves, so a failed AI step can't loop. In standalone mode (or structured-backend with no host
 listening), the buttons fall back to downloading the file; hand it back and persist it with:
 
 ```bash

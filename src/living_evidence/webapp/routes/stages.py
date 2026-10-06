@@ -84,6 +84,9 @@ FIND_DESCRIPTION = ("Searches PubMed + ClinicalTrials.gov for your query -- plus
 def _find_context(request: Request, store: Path, state, default_query: str, result, warning=None):
     return {"phase": state.phases.get("find"), "default_query": default_query, "result": result,
             "source_queries": dict(state.source_queries),
+            # saved from the protocol for databases Find has no search for (shown, not run)
+            "unsearched_queries": {k: v for k, v in state.source_queries.items()
+                                   if k not in ("embase", "wos")},
             "description": FIND_DESCRIPTION, "warning": warning,
             "version_rows": _versions(state, [("Find (this stage)", "find")]),
             "accepted": _papers(store, "studies"), "queued": _papers(store, "_queue"),
@@ -166,8 +169,13 @@ def find_run(request: Request, slug: str, query: str = Form(...), retmax: int = 
     if extra_errors:
         result["source_errors"] = extra_errors
     record_run(state, result, now=_now())
-    # Remember exactly what was submitted (a cleared box drops that source).
-    state.source_queries = {k: v.strip() for k, v in extra_queries.items() if v.strip()}
+    # Remember what was submitted for the searched sources (a cleared box drops
+    # that source); queries saved for sources Find doesn't search are kept.
+    for src, text in extra_queries.items():
+        if text.strip():
+            state.source_queries[src] = text.strip()
+        else:
+            state.source_queries.pop(src, None)
     save_state(state, store)
     checkpoint_after(state, store, "find",
                      config={"retmax": retmax, "focus": focus,

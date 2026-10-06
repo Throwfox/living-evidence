@@ -442,6 +442,81 @@ def test_hand_edited_keywords_still_win_over_the_ai_expansion(tmp_path):
     assert out["kw"] == {"population": ["adults with T2D"]}
 
 
+def _run_served(page, script: str) -> dict:
+    """Like _run_in_browser, but over http:// - postMessage needs a real origin
+    (file:// pages have origin "null"), matching how the webapp serves the form."""
+    import functools
+    import http.server
+    import threading
+
+    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(page.parent))
+    handler.log_message = lambda *a, **k: None
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        class _Served:  # quacks like a Path for _run_in_browser
+            name = page.name
+            def with_name(self, n):
+                p = page.with_name(n)
+                return type("_P", (), {"write_text": p.write_text, "name": n,
+                                       "as_uri": lambda s: f"http://127.0.0.1:{server.server_port}/{n}"})()
+            def read_text(self, **kw):
+                return page.read_text(**kw)
+        return _run_in_browser(_Served(), script)
+    finally:
+        server.shutdown()
+
+
+# Collect every message the form posts (in a top-level page window.top === window,
+# so postToHost lands here), run `action`, then dump.
+_CAPTURE = """
+const __msgs = [];
+window.addEventListener('message', e => { const d = e.data || {}; __msgs.push({type: d.type,
+  then_export: d.then_export, raw_drafts: d.raw_drafts,
+  pubmed: d.queries_by_source ? d.queries_by_source.pubmed[0].text : undefined}); });
+setTimeout(() => { %s }, 50);
+setTimeout(() => { """ + (_DUMP % "__msgs") + """ }, 600);
+"""
+
+
+def test_export_without_ai_query_drafts_generates_them_first(tmp_path):
+    page = protocol_ui.generate_protocol_html(tmp_path, "s", mode="structured-backend", prefill=_RAW_FORM)
+    msgs = _run_served(page, _CAPTURE % "document.getElementById('exportProtocol').click();")
+    types = [m["type"] for m in msgs]
+    assert "literature-search:ready" in types                     # host can hand back an export
+    assert "literature-search:save" not in types                  # raw drafts are not saved silently
+    [ask] = [m for m in msgs if m["type"] == "literature-search:draft-queries"]
+    assert ask["then_export"] is True
+
+
+def test_export_with_ai_query_drafts_saves_directly(tmp_path):
+    page = protocol_ui.generate_protocol_html(tmp_path, "s", mode="structured-backend",
+                                              prefill=_RAW_FORM, term_expansion=_EXPANSION)
+    msgs = _run_served(page, _CAPTURE % "document.getElementById('exportQueries').click();")
+    [save] = [m for m in msgs if m["type"] == "literature-search:save"]
+    assert save["raw_drafts"] == []
+    assert '"semaglutide"[tiab]' in save["pubmed"]
+    assert not [m for m in msgs if m["type"] == "literature-search:draft-queries"]
+
+
+def test_host_requested_export_always_saves_and_reports_raw_components(tmp_path):
+    # After the host ran the AI step (or it failed) it asks for the export: never
+    # re-ask for AI (no loop) - save, and say which components are still raw.
+    page = protocol_ui.generate_protocol_html(tmp_path, "s", mode="structured-backend", prefill=_RAW_FORM)
+    msgs = _run_served(page, _CAPTURE % "window.postMessage({type: 'literature-search:export'}, window.location.origin);")
+    [save] = [m for m in msgs if m["type"] == "literature-search:save"]
+    assert save["raw_drafts"] == ["population", "intervention", "outcome"]
+    assert not [m for m in msgs if m["type"] == "literature-search:draft-queries"]
+
+
+def test_standalone_export_is_unchanged_download(tmp_path):
+    page = protocol_ui.generate_protocol_html(tmp_path, "s", mode="standalone", prefill=_RAW_FORM)
+    # stub the real file download (it stalls headless Chrome) and record that it ran
+    msgs = _run_served(page, _CAPTURE % ("download = (name) => __msgs.push({type: 'downloaded:' + name});"
+                                         "document.getElementById('exportProtocol').click();"))
+    assert [m["type"] for m in msgs] == ["downloaded:protocol-s.json"]   # no host to ask; still downloads
+
+
 def test_split_terms_never_leaves_a_boolean_or_inside_a_term(tmp_path):
     html = protocol_ui.generate_protocol_html(tmp_path, "s").read_text(encoding="utf-8")
     assert _run_pure(html, "splitTerms", "splitTerms('semaglutide OR Ozempic, cancer; tumor')") == \

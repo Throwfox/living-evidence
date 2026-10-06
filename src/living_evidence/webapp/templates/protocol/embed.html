@@ -30,16 +30,26 @@
       body: function (d) { return { protocol: d.protocol }; } },
   };
 
-  function handleRegenerate(entry, data) {
-    status.textContent = 'Asking AI...';
+  // Export with query drafts still built from raw field text: the form asks
+  // for AI drafts first (draft-queries + then_export). We regenerate it, and
+  // when the reloaded form says it's ready we ask it for the export. If the AI
+  // step fails, the still-loaded form is asked to export anyway (it reports
+  // the raw components, shown as a warning on save) - the protocol is never
+  // silently left unsaved.
+  var pendingExport = false;
+
+  function handleRegenerate(entry, data, onDone, onFail) {
+    status.textContent = data.then_export ? 'Generating query drafts with AI before saving...' : 'Asking AI...';
     fetch('/store/' + slug + entry.path, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(entry.body(data)),
     }).then(function (res) {
       if (!res.ok) return res.json().then(function (err) { throw new Error(err.detail || res.statusText); });
       status.textContent = '';
+      if (onDone) onDone();
       reloadFrame();
     }).catch(function (err) {
       status.textContent = 'AI-assist failed: ' + err.message;
+      if (onFail) onFail(err);
     });
   }
 
@@ -56,7 +66,11 @@
       'queries-' + slug + '.json');
     fetch('/store/' + slug + '/protocol/save', { method: 'POST', body: form }).then(function (res) {
       if (!res.ok) throw new Error('save failed (' + res.status + ')');
-      status.textContent = '✓ Saved to Living Evidence';
+      var raw = data.raw_drafts || [];
+      status.textContent = raw.length
+        ? '✓ Saved -- but no AI query terms for: ' + raw.join(', ') + '. Those query clauses use your raw '
+          + 'field text and may match nothing; click "Generate Query Drafts with AI" and export again.'
+        : '✓ Saved to Living Evidence';
     }).catch(function (err) {
       status.textContent = 'Save failed: ' + err.message;
     });
@@ -67,6 +81,19 @@
     var data = event.data || {};
     if (data.type === 'literature-search:save') {
       handleSave(data);
+    } else if (data.type === 'literature-search:ready') {
+      if (pendingExport) {
+        pendingExport = false;
+        event.source.postMessage({ type: 'literature-search:export' }, window.location.origin);
+      }
+    } else if (REGENERATE_ENDPOINTS[data.type] && data.then_export) {
+      var form = event.source;
+      handleRegenerate(REGENERATE_ENDPOINTS[data.type], data,
+        function () { pendingExport = true; },
+        function (err) {
+          status.textContent = 'AI query drafting failed (' + err.message + ') -- saving anyway...';
+          form.postMessage({ type: 'literature-search:export' }, window.location.origin);
+        });
     } else if (REGENERATE_ENDPOINTS[data.type]) {
       handleRegenerate(REGENERATE_ENDPOINTS[data.type], data);
     }

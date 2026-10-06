@@ -181,3 +181,38 @@ def test_find_post_searches_extra_sources_and_shows_per_source_errors(app_client
     assert asked == {"embase": "'glp 1'/exp", "wos": 'TS=("glp-1")'}
     assert "AUTH_FAIL (embase)" in r.text
     assert _state(store)["source_queries"] == {"embase": "'glp 1'/exp", "wos": 'TS=("glp-1")'}  # remembered
+
+
+def test_find_page_shows_saved_queries_for_sources_find_does_not_search(app_client):
+    client, stores_root, config_path = app_client
+    store = _seed(stores_root)
+    state = _state(store)
+    state["source_queries"] = {"medline": "(x) AND medline[sb]", "scopus": "TITLE-ABS-KEY(x)"}
+    (store / "state.json").write_text(json.dumps(state), encoding="utf-8")
+
+    page = client.get("/store/demo/find").text
+    assert "TITLE-ABS-KEY(x)" in page and "medline[sb]" in page
+    assert 'name="scopus_query"' not in page and 'name="medline_query"' not in page   # shown, not searched
+    assert "not searched by Find" in page
+
+
+def test_find_post_keeps_saved_queries_for_sources_find_does_not_search(app_client, monkeypatch):
+    client, stores_root, config_path = app_client
+    store = _seed(stores_root)
+    state = _state(store)
+    state["source_queries"] = {"scopus": "TITLE-ABS-KEY(x)", "wos": "TS=(old)"}
+    (store / "state.json").write_text(json.dumps(state), encoding="utf-8")
+    config_path.write_text(json.dumps({"citation_verify_cmd": ["true"]}), encoding="utf-8")
+    import living_evidence.tools.sources.pubmed as pm
+    import living_evidence.tools.sources.clinicaltrials as ct
+    import living_evidence.tools.pipeline.find_digest as fd
+    import living_evidence.tools.sources.literature_search_sources as lss
+    monkeypatch.setattr(pm, "search_pubmed", lambda *a, **k: [])
+    monkeypatch.setattr(ct, "search_clinicaltrials", lambda *a, **k: [])
+    fake = {"accepted": 0, "queued": 0, "rejected": 0, "flagged": 0, "total": 0, "trials": 0}
+    monkeypatch.setattr(fd, "run_find_digest", lambda *a, **k: dict(fake))
+    monkeypatch.setattr(lss, "fetch_extra_records", lambda q, **k: ([], {}, {}))
+
+    client.post("/store/demo/find", data={"query": "q", "retmax": "5", "embase_query": "'e'/exp", "wos_query": ""})
+    # embase set, wos cleared (blank box = skip it), scopus untouched
+    assert _state(store)["source_queries"] == {"scopus": "TITLE-ABS-KEY(x)", "embase": "'e'/exp"}

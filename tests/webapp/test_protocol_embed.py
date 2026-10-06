@@ -178,9 +178,9 @@ def test_save_400s_when_literature_search_home_not_configured(app_client):
     assert r.status_code == 400
 
 
-def test_save_with_queries_file_keeps_embase_and_wos_drafts_for_find(app_client):
-    """The form builds a draft per source; only PubMed's used to survive the save,
-    so the Find page had nothing to search Embase/WoS with."""
+def test_save_with_queries_file_keeps_every_source_query_for_find(app_client):
+    """The form builds a query per source; only PubMed's used to survive the save.
+    Every source's query is kept (PubMed's in `query`, the rest in source_queries)."""
     client, stores_root, config_path = app_client
     _configure(config_path)
     client.post("/stores", data={"slug": "demo"})
@@ -188,6 +188,7 @@ def test_save_with_queries_file_keeps_embase_and_wos_drafts_for_find(app_client)
         **QUERIES_JSON["queries_by_source"],
         "wos": [{"round": 1, "style": "draft", "text": 'TS=("drug X")'}],
         "scopus": [{"round": 1, "style": "draft", "text": 'TITLE-ABS-KEY("drug X")'}],
+        "medline": [{"round": 1, "style": "draft", "text": '("drug X") AND medline[sb]'}],
     }}
 
     client.post("/store/demo/protocol/save",
@@ -196,4 +197,6 @@ def test_save_with_queries_file_keeps_embase_and_wos_drafts_for_find(app_client)
                        "queries_file": ("queries-demo.json", json.dumps(queries), "application/json")})
 
     state = json.loads((stores_root / "demo" / "state.json").read_text(encoding="utf-8"))
-    assert state["source_queries"] == {"embase": "'drug x':ab,ti", "wos": 'TS=("drug X")'}
+    assert state["query"] == '("drug X") AND ("outcome Y")'
+    assert state["source_queries"] == {"medline": '("drug X") AND medline[sb]', "embase": "'drug x':ab,ti",
+                                       "wos": 'TS=("drug X")', "scopus": 'TITLE-ABS-KEY("drug X")'}

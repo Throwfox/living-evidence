@@ -64,6 +64,7 @@
 <header>
  <b>Literature Search — Protocol: <span id="slug"></span></b>
  <span class="modebadge" id="mode"></span>
+ <span id="saveStatus" style="font-size:12px;color:#fde68a"></span>
  <button id="exportQueries">Export query drafts</button>
  <button id="exportProtocol">Export protocol.json</button>
 </header>
@@ -682,16 +683,44 @@ function buildQueriesBySource() {
   return queries_by_source;
 }
 
+// Components whose query terms would still come from raw field text: active,
+// not hand-edited, and no (non-empty) AI terms. Exporting those is how whole
+// PICO sentences ended up as exact [tiab] phrases that match nothing.
+function rawDraftComponents() {
+  const exp = DATA.term_expansion || {};
+  return KEYWORD_COMPONENTS.filter(c => componentValue(c) && !Array.isArray(keywords[c])
+    && !(Array.isArray(exp[c + '_terms']) && exp[c + '_terms'].length));
+}
+
 // In structured-backend mode there's a host to send to -- both export
 // buttons send the SAME combined {protocol, queries_by_source} payload via
 // postMessage instead of a file download; in standalone mode (no host
 // listening) they keep downloading, unchanged.
-function exportOrSave(filename, downloadObj) {
-  if (DATA.mode === 'structured-backend') {
-    postToHost('literature-search:save', { queries_by_source: buildQueriesBySource() });
-  } else {
+// If any component is still raw, the user's click first asks the host for AI
+// query drafts (then_export): the host regenerates this form with them and,
+// once it reloads and says it's ready, asks for the export (fromHost). A
+// host-requested export always saves -- even if the AI step failed and some
+// components stayed raw (reported as raw_drafts) -- so it can never loop.
+function exportOrSave(filename, downloadObj, fromHost) {
+  if (DATA.mode !== 'structured-backend') {
     download(filename, downloadObj);
+    return;
   }
+  const raw = rawDraftComponents();
+  if (raw.length && !fromHost) {
+    document.getElementById('saveStatus').textContent = 'Generating query drafts with AI before saving...';
+    postToHost('literature-search:draft-queries', { then_export: true });
+    return;
+  }
+  postToHost('literature-search:save', { queries_by_source: buildQueriesBySource(), raw_drafts: raw });
+}
+
+if (DATA.mode === 'structured-backend') {
+  window.addEventListener('message', e => {
+    if (e.source !== window.top || e.origin !== window.location.origin) return;
+    if ((e.data || {}).type === 'literature-search:export') exportOrSave(null, null, true);
+  });
+  window.top.postMessage({ type: 'literature-search:ready' }, window.location.origin);
 }
 
 document.getElementById('exportProtocol').onclick = () => {

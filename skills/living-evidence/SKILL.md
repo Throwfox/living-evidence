@@ -68,9 +68,16 @@ LE find '<PubMed query>' --store "$STORE" --config "$CFG" --retmax 25 --focus rw
   --wos-query 'TS=(...) AND PY=(2022-2026) NOT DT=(Editorial OR Letter OR "Meeting Abstract" OR Review)'
 ```
 
-- Take each query from the protocol form's per-source drafts (the web Protocol save keeps the Embase/WoS
-  drafts and the web Find page prefills them), and show the user all of them in the clause-by-clause
-  breakdown before running. Quote queries with single quotes: WoS queries contain double quotes.
+- Take each query from the protocol form's per-source drafts, and show the user all of them in the
+  clause-by-clause breakdown before running. Quote queries with single quotes: WoS queries contain
+  double quotes. The web Protocol save keeps **every** source's query: PubMed's in `state.json`
+  `query`, MEDLINE/Embase/WoS/Scopus in `source_queries`. The web Find page fills its PubMed, Embase
+  and WoS boxes from them, and lists MEDLINE (already covered by PubMed) and Scopus (no Find search
+  yet) read-only.
+- Export in the web form runs "Generate Query Drafts with AI" first whenever a component would
+  still use raw field text. Drafts built from raw PICO sentences match nothing (whole sentences
+  become exact phrases), so never hand `LE find` a query whose `[tiab]` phrases are sentences — regenerate
+  it.
 - Keys live in `skills/literature-search/.env` (`ELSEVIER_API_KEY` [+ `ELSEVIER_INSTTOKEN`],
   `WOS_STARTER_API_KEY`); `config.json` needs `literature_search_home`. `LE find` shells out to
   literature-search's `cli.py search` for these two and backfills WoS abstracts from PubMed.
