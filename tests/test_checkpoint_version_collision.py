@@ -54,7 +54,10 @@ def test_next_safe_version_is_disk_aware_after_stale_restore(tmp_path):
     restore_checkpoint(store, "mismatch", v1)
     rolled_back_state = load_state(store)
     ledger_next = next_checkpoint_version(rolled_back_state, "mismatch")
-    assert ledger_next == 1   # the stale ledger thinks NO checkpoint exists yet
+    # restore_checkpoint now keeps the live checkpoint index (it is not rolled
+    # back with the snapshot), so the ledger still knows about v1 and v2. The
+    # disk-aware next_safe_version below remains as a second line of defence.
+    assert ledger_next == 3
 
     # Without the fix, creating the next checkpoint from this stale ledger
     # would try version=1 and immediately collide with the v1 directory that
