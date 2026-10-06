@@ -326,11 +326,14 @@ def draft_queries(protocol: dict[str, Any], complete_json: CompleteJSON) -> dict
         "is already in that field's text (comma-separated), then ADD any additional terms, "
         "synonyms, or drug/condition names implied by the research objective and the rest of "
         "the PICOS below that aren't already covered. Keep each list SHORT and high-signal "
-        "(roughly 3 to 6 terms) - do not explode into many near-duplicate synonyms; when "
-        "several wordings mean the same thing (e.g. a drug class plus specific brand names, "
-        "or an abbreviation plus its expansion), merge them into a single combined term "
-        "(e.g. \"GLP-1 receptor agonist OR GLP-1 RA\") rather than listing each variant as "
-        "its own separate entry.\n\n"
+        "(roughly 3 to 8 terms) - do not explode into many near-duplicate synonyms: merge "
+        "near-duplicate variants (spelling, plural, hyphenation) into the single most-used "
+        "form, and keep only the brand names or abbreviations that genuinely add recall.\n\n"
+        "Each entry must be ONE short search term (one to four words) - the query builder "
+        "searches every entry as an exact phrase in title/abstract and ORs the entries "
+        "together itself. So never put a Boolean operator (OR, AND, NOT), parentheses or "
+        "quotes inside an entry, and never write a sentence or a long description: list "
+        "\"GLP-1 receptor agonist\" and \"GLP-1 RA\" as two separate entries.\n\n"
         "A blank field means the user deliberately wants NO filter on that component: "
         "leave that term list EMPTY rather than inventing terms for it. Never fill a blank "
         "field back in.\n\n"
@@ -345,4 +348,22 @@ def draft_queries(protocol: dict[str, Any], complete_json: CompleteJSON) -> dict
         return {**{f: [] for f in _QUERY_TERM_FIELDS}, "note": f"LLM unreachable: {exc}"}
 
     out = out if isinstance(out, dict) else {}
-    return {**{f: _str_list(out.get(f)) for f in _QUERY_TERM_FIELDS}, "note": None}
+    return {**{f: _search_terms(out.get(f)) for f in _QUERY_TERM_FIELDS}, "note": None}
+
+
+_BOOLEAN_OR = re.compile(r"\s+OR\s+")
+
+
+def _search_terms(value: Any) -> list[str]:
+    """One exact-phrase search term per entry: split any Boolean OR the model put
+    inside an entry, unwrap parentheses/quotes, drop case-insensitive duplicates.
+    (The builder quotes each entry as a phrase - "a OR b" would match nothing.)"""
+    terms: list[str] = []
+    seen: set[str] = set()
+    for raw in _str_list(value):
+        for part in _BOOLEAN_OR.split(raw):
+            term = part.strip().strip("()").strip().strip('"').strip()
+            if term and term.lower() not in seen:
+                seen.add(term.lower())
+                terms.append(term)
+    return terms

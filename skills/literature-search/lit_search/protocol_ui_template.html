@@ -171,7 +171,13 @@
 const DATA = JSON.parse(document.getElementById('data').textContent);
 
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function splitTerms(s){return String(s||'').split(/[,;]/).map(t=>t.trim()).filter(Boolean);}
+// <pure:splitTerms>
+// One search term per entry. Also splits a Boolean OR inside an entry: the builder
+// quotes every term as ONE exact phrase, so "a OR b" would search that literal text.
+function splitTerms(s) {
+  return String(s || '').split(/[,;]|\s+OR\s+/).map(t => t.trim()).filter(Boolean);
+}
+// </pure:splitTerms>
 
 // ---- form state ----
 const FIELD_IDS = ['research_objective','population','intervention','comparator','outcome',
@@ -238,6 +244,18 @@ renderOptionGroup('dataSourceTypeOptions', DATA.data_source_types || [],
 let keywords = Object.fromEntries(
   Object.entries(prefill.keywords || {}).filter(([, v]) => Array.isArray(v) && v.length));
 
+// <pure:exportedKeywords>
+// What buildProtocol() exports as `keywords`: ONLY rows the user explicitly edited
+// (this `keywords` map), never the seeded terms. Exporting the effective terms made
+// the raw comma-split field text come back as "edits" in every regenerated form,
+// where they outrank the AI expansion -- so "Generate Query Drafts with AI" changed
+// nothing and the drafts stayed whole sentences as exact phrases.
+function exportedKeywords(edits, isActive) {
+  return Object.fromEntries(Object.entries(edits)
+    .filter(([c, terms]) => Array.isArray(terms) && terms.length && isActive(c)));
+}
+// </pure:exportedKeywords>
+
 function componentValue(component) {
   if (component === 'study_design') return checkedOptions('studyDesignOptions').join(', ');
   if (component === 'data_source_type') return checkedOptions('dataSourceTypeOptions').join(', ');
@@ -250,7 +268,7 @@ function seededTerms(component) {
   if (!raw) return [];                       // blank means no filter
   const exp = DATA.term_expansion;
   const key = component + '_terms';
-  if (exp && Array.isArray(exp[key]) && exp[key].length) return exp[key];
+  if (exp && Array.isArray(exp[key]) && exp[key].length) return exp[key].flatMap(splitTerms);
   return splitTerms(raw);
 }
 
@@ -638,9 +656,8 @@ function buildProtocol() {
     study_year_period: document.getElementById('study_year_period').value.trim(),
     study_type: document.getElementById('study_type').value.trim(),
     publication_types: pubTypeChoices(),
-    // effective terms, minus empties -- see the `keywords` seeding comment
-    keywords: Object.fromEntries(
-      KEYWORD_COMPONENTS.map(c => [c, currentTerms(c)]).filter(([, terms]) => terms.length)),
+    // explicit keyword edits only -- see exportedKeywords
+    keywords: exportedKeywords(keywords, c => !!componentValue(c)),
     query_overrides: queryOverrides,
     criteria: criteria,
     inclusion: flatCriteria('include'),

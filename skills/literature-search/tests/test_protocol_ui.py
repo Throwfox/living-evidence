@@ -211,7 +211,10 @@ def test_empty_keyword_lists_never_shadow_the_fields_they_were_seeded_from(tmp_p
     html = out.read_text(encoding="utf-8")
 
     assert "Array.isArray(v) && v.length" in html          # seeding drops empties
-    assert ".filter(([, terms]) => terms.length)" in html  # export drops empties
+    # export drops empties (and blanked components) - run the shipped function itself
+    assert _run_pure(html, "exportedKeywords",
+                     'exportedKeywords({population: [], outcome: ["x"], comparator: ["y"]}, c => c !== "comparator")'
+                     ) == {"outcome": ["x"]}
 
 
 def test_the_year_period_parse_tolerates_the_dash_the_ai_actually_writes(tmp_path):
@@ -307,6 +310,24 @@ def test_pico_fields_are_full_width_textareas(tmp_path):
         assert f'<input type="text" id="{field}"' not in html
 
 
+def _run_pure(html: str, name: str, call: str):
+    """Evaluate `call` against the template's own <pure:NAME> block under node; JSON result."""
+    import re
+    import shutil
+    import subprocess
+
+    import pytest
+
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node not installed")
+    m = re.search(rf"// <pure:{name}>(.*?)// </pure:{name}>", html, re.S)
+    assert m, f"{name} must stay wrapped in <pure:{name}> markers so it can be tested"
+    out = subprocess.run([node, "-e", m.group(1) + f"\nprocess.stdout.write(JSON.stringify({call}));"],
+                         capture_output=True, text=True, check=True).stdout
+    return json.loads(out)
+
+
 def _run_join_clauses(html: str, texts: list[str], not_joiner: str) -> str:
     """Execute the template's own joinClauses (the shipped JS, not a copy) under node."""
     import re
@@ -342,3 +363,97 @@ def test_each_source_declares_how_a_not_clause_joins(tmp_path):
     import re
     joins = dict(re.findall(r"(\w+): \{ label: '[^']+',\s*notJoin: '([^']*)'", html))
     assert joins == {"pubmed": " ", "medline": " ", "embase": " ", "wos": " ", "scopus": " AND "}
+
+
+# ---- real-browser checks (headless Chrome/Edge; skipped when neither is installed) ----
+
+def _browser():
+    import shutil
+    from pathlib import Path as _P
+    for cand in (shutil.which("chrome"), shutil.which("google-chrome"), shutil.which("chromium"),
+                 r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+                 r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"):
+        if cand and _P(cand).exists():
+            return cand
+    return None
+
+
+def _run_in_browser(page, script: str) -> dict:
+    """Load a copy of the generated form with `script` appended; the script must
+    leave JSON in <pre id="__out">. Returns that JSON."""
+    import re
+    import subprocess
+
+    import pytest
+
+    browser = _browser()
+    if not browser:
+        pytest.skip("no headless Chrome/Edge available")
+    probe = page.with_name("probe-" + page.name)
+    probe.write_text(page.read_text(encoding="utf-8").replace(
+        "</body>", f"<script>{script}</script></body>"), encoding="utf-8")
+    dom = subprocess.run([browser, "--headless=new", "--disable-gpu", "--virtual-time-budget=4000",
+                          "--dump-dom", probe.as_uri()], capture_output=True, text=True,
+                         encoding="utf-8", timeout=60).stdout
+    # last match: --dump-dom also serializes the probe <script>, whose source contains the tag text
+    found = re.findall(r'<pre id="__out">(.*?)</pre>', dom, re.S)
+    assert found, "probe script produced no output"
+    import html as _html
+    return json.loads(_html.unescape(found[-1]))
+
+
+_DUMP = "document.body.insertAdjacentHTML('beforeend', '<pre id=\"__out\">' + " \
+        "JSON.stringify(%s).replace(/&/g,'&amp;').replace(/</g,'&lt;') + '</pre>');"
+_SENTENCE = "adults with type 2 diabetes or obesity eligible for GLP-1 RA therapy"
+_RAW_FORM = {"research_objective": "GLP-1 RA and cancer", "population": _SENTENCE,
+             "intervention": "GLP-1 receptor agonist use (any agent)", "comparator": "",
+             "outcome": "any cancer outcome", "study_design": [], "study_year_period": "2022-2026",
+             "study_type": "", "inclusion": [], "exclusion": [], "scope_string": ""}
+_EXPANSION = {"population_terms": ["type 2 diabetes", "obesity"],
+              "intervention_terms": ["semaglutide", "GLP-1 receptor agonist"],
+              "outcome_terms": ["cancer", "neoplasm"], "note": "AI-expanded"}
+
+
+def test_ai_term_expansion_survives_the_regenerate_round_trip(tmp_path):
+    """Regression (live-reproduced): "Generate Query Drafts with AI" posted
+    buildProtocol(), whose `keywords` held the raw comma-split field text as if
+    the user had typed it; the regenerated form then ranked those "edits" above
+    the new AI expansion - so the drafts stayed whole PICO sentences as exact
+    [tiab] phrases (0 PubMed hits) while the note claimed "AI-expanded"."""
+    page = protocol_ui.generate_protocol_html(tmp_path, "s", mode="structured-backend", prefill=_RAW_FORM)
+    posted = _run_in_browser(page, _DUMP % "buildProtocol()")
+    assert posted["keywords"] == {}          # nothing hand-edited -> nothing frozen
+
+    page = protocol_ui.generate_protocol_html(tmp_path, "s", mode="structured-backend",
+                                              prefill=posted, term_expansion=_EXPANSION)
+    out = _run_in_browser(page, _DUMP % "{q: buildQuery('pubmed').generated, kw: document.getElementById('kw_population').value}")
+    assert _SENTENCE not in out["q"]
+    assert '"type 2 diabetes"[tiab] OR "obesity"[tiab]' in out["q"]
+    assert '"semaglutide"[tiab]' in out["q"]
+    assert out["kw"] == "type 2 diabetes, obesity"
+
+
+def test_hand_edited_keywords_still_win_over_the_ai_expansion(tmp_path):
+    page = protocol_ui.generate_protocol_html(
+        tmp_path, "s", mode="structured-backend",
+        prefill={**_RAW_FORM, "keywords": {"population": ["adults with T2D"]}}, term_expansion=_EXPANSION)
+    out = _run_in_browser(page, _DUMP % "{q: buildQuery('pubmed').generated, kw: buildProtocol().keywords}")
+    assert '"adults with T2D"[tiab]' in out["q"]
+    assert out["kw"] == {"population": ["adults with T2D"]}
+
+
+def test_split_terms_never_leaves_a_boolean_or_inside_a_term(tmp_path):
+    html = protocol_ui.generate_protocol_html(tmp_path, "s").read_text(encoding="utf-8")
+    assert _run_pure(html, "splitTerms", "splitTerms('semaglutide OR Ozempic, cancer; tumor')") == \
+        ["semaglutide", "Ozempic", "cancer", "tumor"]
+
+
+def test_ai_terms_with_boolean_or_are_split_before_quoting(tmp_path):
+    """Expansions already baked into existing forms (from the old prompt) carry
+    entries like "semaglutide OR Ozempic" - quoted whole, they matched nothing."""
+    exp = {**_EXPANSION, "intervention_terms": ["semaglutide OR Ozempic OR Wegovy"]}
+    page = protocol_ui.generate_protocol_html(tmp_path, "s", mode="structured-backend",
+                                              prefill=_RAW_FORM, term_expansion=exp)
+    q = _run_in_browser(page, _DUMP % "buildQuery('pubmed').generated")
+    assert '("semaglutide"[tiab] OR "Ozempic"[tiab] OR "Wegovy"[tiab])' in q
+    assert "OR Ozempic OR" not in q

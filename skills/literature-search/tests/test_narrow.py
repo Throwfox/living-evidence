@@ -450,3 +450,27 @@ def test_draft_queries_malformed_response_sanitized():
     fake = _fake_complete_json({"population_terms": "not a list", "intervention_terms": None})
     result = draft_queries(BASE_PROTOCOL, fake)
     assert result["population_terms"] == [] and result["intervention_terms"] == []
+
+
+def test_draft_queries_splits_boolean_or_out_of_terms():
+    """Regression (live): the prompt used to ask for merged terms like
+    "GLP-1 receptor agonist OR GLP-1 RA"; the builder quotes each term as ONE exact
+    phrase, so PubMed searched that literal text and the whole query hit 0."""
+    fake = _fake_complete_json({
+        "intervention_terms": ["GLP-1 receptor agonist OR GLP-1 RA", "(semaglutide OR Ozempic)",
+                               '"Wegovy"', "glp-1 ra"],
+        "outcome_terms": ["cancer"],
+    })
+    result = draft_queries(BASE_PROTOCOL, fake)
+    assert result["intervention_terms"] == ["GLP-1 receptor agonist", "GLP-1 RA", "semaglutide",
+                                            "Ozempic", "Wegovy"]   # split, unwrapped, de-duplicated
+    assert result["outcome_terms"] == ["cancer"]
+
+
+def test_draft_queries_prompt_asks_for_single_terms_without_boolean_operators():
+    fake = _fake_complete_json({"population_terms": [], "intervention_terms": [],
+                                "outcome_terms": [], "study_type_terms": []})
+    draft_queries(BASE_PROTOCOL, fake)
+    prompt = fake.calls[0]
+    assert "GLP-1 receptor agonist OR GLP-1 RA" not in prompt     # the old contradicting example
+    assert "Boolean" in prompt and "exact phrase" in prompt
