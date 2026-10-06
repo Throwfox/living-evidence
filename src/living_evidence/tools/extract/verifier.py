@@ -18,13 +18,25 @@ from living_evidence.tools.schema.models import Claim
 class VerifierUnreachable(RuntimeError):
     """Raised when the verification backend cannot be reached (fail-open)."""
 
+    def __init__(self, message: str, *, backend: str | None = None,
+                 model: str | None = None, attempts: int | None = None,
+                 failure_type: str | None = None,
+                 call_trace: list[dict[str, Any]] | None = None):
+        super().__init__(message)
+        self.backend = backend
+        self.model = model
+        self.attempts = attempts
+        self.failure_type = failure_type
+        self.call_trace = list(call_trace or [])
+
 
 @runtime_checkable
 class ClaimVerifier(Protocol):
     def verify(self, claim: Claim, source_text: str | None) -> dict[str, Any]:
         """Return a verdict dict:
         {"status": "verified"|"mismatch"|"unsupported", "reason": str,
-         "source_value": str|None}. Raise VerifierUnreachable if the backend is down.
+         "source_value": str|None, "_meta": optional diagnostics}.
+        Raise VerifierUnreachable if the backend is down.
         """
         ...
 

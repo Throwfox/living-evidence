@@ -15,9 +15,18 @@ import urllib.parse
 import urllib.request
 from collections.abc import Callable
 
-from living_evidence.tools.normalize.crosswalk import CrosswalkUnreachable
+from living_evidence.tools.normalize.crosswalk import (
+    CrosswalkNotConfigured, CrosswalkUnreachable,
+)
 
 _SEARCH = "https://data.bioontology.org/search"
+_PLACEHOLDER_KEYS = {"replace_me", "changeme", "your_api_key", "bioportal_api_key"}
+
+
+def is_configured_api_key(value: str | None) -> bool:
+    """Return false for missing and known template placeholder credentials."""
+    return bool(value and value.strip()
+                and value.strip().casefold() not in _PLACEHOLDER_KEYS)
 
 
 def _default_fetch(url: str, headers: dict[str, str]) -> bytes:
@@ -49,7 +58,18 @@ class BioPortalCrosswalkClient:
         self._fetch = fetch
         self._pagesize = pagesize
 
+    @property
+    def configured(self) -> bool:
+        """Return credential state without exposing the credential itself.
+
+        Cache and audit identities use this boolean so a fallback decision made
+        while BioPortal was not configured cannot suppress a later live lookup.
+        """
+        return is_configured_api_key(self._api_key)
+
     def lookup(self, term: str, ontologies) -> dict[str, str]:
+        if not is_configured_api_key(self._api_key):
+            raise CrosswalkNotConfigured("bioportal api key is not configured")
         want = [o.upper() for o in ontologies]      # acronyms are uppercase
         params = {"q": term, "ontologies": ",".join(want),
                   "suggest": "false", "pagesize": str(self._pagesize)}
@@ -59,16 +79,24 @@ class BioPortalCrosswalkClient:
         try:
             raw = self._fetch(url, headers)
             data = json.loads(raw)
+            if not isinstance(data, dict):
+                raise ValueError("BioPortal response root is not an object")
         except (OSError, ValueError) as exc:
             raise CrosswalkUnreachable(f"bioportal error: {exc}") from exc
         out: dict[str, str] = {}
-        for item in (data.get("collection") or []):
-            if not isinstance(item, dict):
-                continue
-            ont = _acronym((item.get("links") or {}).get("ontology"))
-            if ont is None or ont not in want or ont in out:
-                continue                          # first (top-ranked) hit per ontology wins
-            code = _code_from_id(item.get("@id"))
-            if code:
-                out[ont] = code
+        try:
+            collection = data["collection"]
+            if not isinstance(collection, list):
+                raise TypeError("BioPortal collection is not an array")
+            for item in collection:
+                if not isinstance(item, dict):
+                    raise TypeError("BioPortal collection item is not an object")
+                ont = _acronym((item.get("links") or {}).get("ontology"))
+                if ont is None or ont not in want or ont in out:
+                    continue                      # first (top-ranked) hit per ontology wins
+                code = _code_from_id(item.get("@id"))
+                if code:
+                    out[ont] = code
+        except (AttributeError, KeyError, TypeError) as exc:
+            raise CrosswalkUnreachable(f"bioportal response shape error: {exc}") from exc
         return out

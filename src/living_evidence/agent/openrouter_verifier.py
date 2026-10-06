@@ -1,18 +1,20 @@
 """OpenRouter-backed extraction verifier (agent/ layer).
 
-One bounded LLM call: given an extracted claim + the paper's source text, decide
+Bounded LLM attempts: given an extracted claim + the paper's source text, decide
 whether the claim's finding/quotes are supported by the source (preferring
 results/GRADE tables over prose). Network via an injected `post` so it is testable
-offline. Any failure raises VerifierUnreachable so the pipeline fails OPEN.
+offline. Exhausted failures raise VerifierUnreachable so the pipeline fails OPEN.
 """
 from __future__ import annotations
 
 import json
+import time
 from collections.abc import Callable
 from typing import Any
 
-from living_evidence.agent.openrouter_extractor import _ENDPOINT, _MAX_TEXT_CHARS
+from living_evidence.agent.openrouter_extractor import _ENDPOINT
 from living_evidence.agent.openrouter_judge import _default_post, _strip_fences
+from living_evidence.tools.extract.chunks import claim_evidence_context
 from living_evidence.tools.extract.verifier import VerifierUnreachable
 from living_evidence.tools.schema.models import Claim
 
@@ -28,10 +30,144 @@ _SYSTEM = (
     "an estimate the paper merely cites from other work. Actively try to find a "
     "number in the source that contradicts the claim's finding. Respond with ONLY "
     "a JSON object: {\"status\": \"verified\"|\"mismatch\"|\"unsupported\", "
+    "\"cause\": \"supported\"|\"source_conflict\"|\"model_error\"|"
+    "\"missing_supplement\"|\"qualitative_evidence\"|"
+    "\"insufficient_claim_content\"|\"source_not_found\", "
     "\"reason\": \"<short>\", \"source_value\": \"<the value the source actually "
     "supports, or null>\"}. mismatch = source contradicts; unsupported = not "
     "findable in the source; verified = grounded."
 )
+
+_VALID_STATUSES = ("verified", "mismatch", "unsupported")
+_MAX_RAW_RESPONSE_CHARS = 2_000
+PROMPT_VERSION = "claim-verification-v2-cause"
+_RESPONSE_FORMAT = {
+    "type": "json_schema", "json_schema": {
+        "name": "claim_verification", "strict": True,
+        "schema": {
+            "type": "object", "additionalProperties": False,
+            "properties": {
+                "status": {"type": "string", "enum": list(_VALID_STATUSES)},
+                "cause": {"type": "string", "enum": [
+                    "supported", "source_conflict", "model_error",
+                    "missing_supplement", "qualitative_evidence",
+                    "insufficient_claim_content", "source_not_found",
+                ]},
+                "reason": {"type": "string"},
+                "source_value": {"type": ["string", "null"]},
+            },
+            "required": ["status", "cause", "reason", "source_value"],
+        },
+    },
+}
+
+
+def _json_object(text: str) -> dict[str, Any]:
+    """Parse a model JSON object, tolerating fences and brief surrounding text."""
+    cleaned = _strip_fences(text)
+    try:
+        value = json.loads(cleaned)
+    except json.JSONDecodeError as first_error:
+        start = cleaned.find("{")
+        if start < 0:
+            raise first_error
+        value, _end = json.JSONDecoder().raw_decode(cleaned[start:])
+    if not isinstance(value, dict):
+        raise TypeError("verifier verdict is not a JSON object")
+    return value
+
+
+def _parse_verdict_response(raw: bytes) -> dict[str, Any]:
+    data = json.loads(raw)
+    content = data["choices"][0]["message"]["content"]
+    if not isinstance(content, str):
+        raise TypeError("verifier response content is not text")
+    verdict = _json_object(content)
+    status = verdict["status"]
+    if status not in _VALID_STATUSES:
+        raise ValueError(f"bad status: {status!r}")
+    if "reason" not in verdict or not isinstance(verdict["reason"], str):
+        raise TypeError("verifier verdict reason is not text")
+    source_value = verdict.get("source_value")
+    if source_value is not None and not isinstance(source_value, str):
+        raise TypeError("verifier verdict source_value is not text or null")
+    cause = verdict.get("cause")
+    if cause is None:  # backward-compatible response from a v1 provider/mock
+        cause = {"verified": "supported", "mismatch": "model_error",
+                 "unsupported": "source_not_found"}[status]
+    if cause not in {
+        "supported", "source_conflict", "model_error", "missing_supplement",
+        "qualitative_evidence", "insufficient_claim_content", "source_not_found",
+    }:
+        raise ValueError(f"bad cause: {cause!r}")
+    return {"status": status, "cause": cause, "reason": verdict["reason"],
+            "source_value": source_value,
+            "_usage": data.get("usage") if isinstance(data, dict) else None}
+
+
+def _raw_response_snippet(raw: bytes) -> str:
+    text = raw.decode("utf-8", "replace")
+    if len(text) <= _MAX_RAW_RESPONSE_CHARS:
+        return text
+    return text[:_MAX_RAW_RESPONSE_CHARS] + "…[truncated]"
+
+
+def _request_verdict(post, headers, payload, *, model: str,
+                     max_attempts: int, sleep, label: str):
+    """Call and parse a verifier endpoint with a small, bounded retry budget."""
+    if max_attempts < 1:
+        raise ValueError("max_attempts must be at least 1")
+    last_error = "unknown error"
+    failure_type = "unknown_error"
+    call_trace: list[dict[str, Any]] = []
+    for attempt in range(1, max_attempts + 1):
+        started = time.perf_counter()
+        try:
+            raw = post(_ENDPOINT, headers, payload)
+        except (OSError, ValueError) as exc:
+            last_error = f"network error: {exc}"
+            failure_type = "network_error"
+            call_trace.append({
+                "attempt": attempt, "role": label, "outcome": failure_type,
+                "error": str(exc)[:500], "raw_response": None,
+                "latency_ms": round((time.perf_counter() - started) * 1000, 3),
+                "prompt_version": PROMPT_VERSION,
+            })
+        else:
+            snippet = _raw_response_snippet(raw)
+            try:
+                verdict = _parse_verdict_response(raw)
+            except (json.JSONDecodeError, KeyError, IndexError, TypeError, ValueError) as exc:
+                last_error = f"unparseable response: {exc}"
+                failure_type = "parse_error"
+                call_trace.append({
+                    "attempt": attempt, "role": label, "outcome": failure_type,
+                    "error": str(exc)[:500], "raw_response": snippet,
+                    "latency_ms": round((time.perf_counter() - started) * 1000, 3),
+                    "prompt_version": PROMPT_VERSION,
+                })
+            else:
+                usage = verdict.pop("_usage", None)
+                call_trace.append({
+                    "attempt": attempt, "role": label, "outcome": "success",
+                    "error": None, "raw_response": snippet,
+                    "latency_ms": round((time.perf_counter() - started) * 1000, 3),
+                    "prompt_version": PROMPT_VERSION,
+                    "usage": usage,
+                })
+                verdict["_meta"] = {
+                    "backend": "openrouter", "model": model,
+                    "attempts": attempt, "failure_type": None,
+                    "call_trace": call_trace,
+                }
+                return verdict
+        if attempt < max_attempts:
+            sleep(min(2 ** (attempt - 1), 4))
+    raise VerifierUnreachable(
+        f"{label} failed after {max_attempts} attempt(s): {last_error}",
+        backend="openrouter", model=model, attempts=max_attempts,
+        failure_type=failure_type, call_trace=call_trace,
+    )
 
 
 def _claim_brief(c: Claim) -> str:
@@ -57,15 +193,34 @@ def _claim_brief(c: Claim) -> str:
 
 class OpenRouterClaimVerifier:
     def __init__(self, api_key: str, model: str,
-                 post: Callable[[str, dict, bytes], bytes] = _default_post):
+                 post: Callable[[str, dict, bytes], bytes] = _default_post,
+                 *, max_attempts: int = 2,
+                 sleep: Callable[[float], None] = time.sleep):
         self._api_key = api_key
         self._model = model
         self._post = post
+        self._max_attempts = max_attempts
+        self._sleep = sleep
 
     def verify(self, claim: Claim, source_text: str | None) -> dict[str, Any]:
+        context, context_error = claim_evidence_context(claim, source_text)
+        if context_error:
+            return {
+                "status": "unsupported", "cause": "source_not_found",
+                "reason": context_error, "source_value": None,
+                "_meta": {
+                    "backend": "deterministic_source_anchor", "model": None,
+                    "attempts": 0, "failure_type": None,
+                    "call_trace": [{
+                        "attempt": 0, "role": "source_anchor", "outcome": "unsupported",
+                        "error": context_error, "raw_response": None,
+                        "latency_ms": 0, "prompt_version": PROMPT_VERSION,
+                    }],
+                },
+            }
         user = (
             f"CLAIM:\n{_claim_brief(claim)}\n\n"
-            f"SOURCE TEXT:\n{(source_text or '(none)')[:_MAX_TEXT_CHARS]}\n\n"
+            f"SOURCE TEXT:\n{context}\n\n"
             "Verify the claim against the source as the specified JSON object."
         )
         payload = json.dumps({
@@ -73,20 +228,13 @@ class OpenRouterClaimVerifier:
             "messages": [{"role": "system", "content": _SYSTEM},
                          {"role": "user", "content": user}],
             "temperature": 0,
+            "response_format": _RESPONSE_FORMAT,
+            "provider": {"require_parameters": True},
         }).encode()
         headers = {"Authorization": f"Bearer {self._api_key}",
                    "Content-Type": "application/json"}
-        try:
-            raw = self._post(_ENDPOINT, headers, payload)
-        except (OSError, ValueError) as exc:
-            raise VerifierUnreachable(f"network error: {exc}") from exc
-        try:
-            data = json.loads(raw)
-            verdict = json.loads(_strip_fences(data["choices"][0]["message"]["content"]))
-            status = verdict["status"]
-        except (json.JSONDecodeError, KeyError, IndexError, TypeError) as exc:
-            raise VerifierUnreachable(f"unparseable verifier response: {exc}") from exc
-        if status not in ("verified", "mismatch", "unsupported"):
-            raise VerifierUnreachable(f"bad status: {status!r}")
-        return {"status": status, "reason": verdict.get("reason", ""),
-                "source_value": verdict.get("source_value")}
+        return _request_verdict(
+            self._post, headers, payload, model=self._model,
+            max_attempts=self._max_attempts,
+            sleep=self._sleep, label="verifier",
+        )

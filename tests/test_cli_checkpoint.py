@@ -68,7 +68,8 @@ def test_checkpoints_command_filters_by_phase(tmp_path, capsys):
     store = tmp_path / "store"
     _seed(store)
     cli.main(["mismatch", "--store", str(store), "--threshold", "0.25"])
-    cli.main(["canonicalize", "--store", str(store)])
+    cli.main(["canonicalize", "--store", str(store), "--allow-incomplete",
+              "--override-reason", "unit test fixture"])
     capsys.readouterr()
 
     rc = cli.main(["checkpoints", "--store", str(store), "--phase", "mismatch"])
@@ -81,6 +82,16 @@ def test_checkpoints_command_filters_by_phase(tmp_path, capsys):
     text = capsys.readouterr().out
     assert "mismatch v1" in text
     assert "canonicalize" not in text
+
+
+def test_canonicalize_cli_blocks_without_normalization_completion(tmp_path, capsys):
+    store = tmp_path / "store"
+    _seed(store)
+    rc = cli.main(["canonicalize", "--store", str(store)])
+    assert rc == 2
+    result = json.loads(capsys.readouterr().out.strip())
+    assert result["stage"] == "normalization_completion_gate"
+    assert "rerun Normalize" in result["error"]
 
 
 def test_checkpoint_restore_rolls_back_store_and_creates_safety_net(tmp_path, capsys):

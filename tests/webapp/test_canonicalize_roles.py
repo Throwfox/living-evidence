@@ -8,7 +8,8 @@ def test_canonicalize_default_keeps_all_roles(app_client):
     store = stores_root / "demo"
     seed_store(store)
 
-    r = client.post("/store/demo/canonicalize", data={})
+    r = client.post("/store/demo/canonicalize", data={
+        "allow_incomplete": "true", "override_reason": "unit test fixture"})
     assert r.status_code == 200
     state = json.loads((store / "state.json").read_text(encoding="utf-8"))
     cps = [c for c in state["checkpoints"] if c["phase"] == "canonicalize"]
@@ -20,7 +21,9 @@ def test_canonicalize_roles_filter_records_config(app_client):
     store = stores_root / "demo"
     seed_store(store)
 
-    r = client.post("/store/demo/canonicalize", data={"roles": "primary"})
+    r = client.post("/store/demo/canonicalize", data={
+        "roles": "primary", "allow_incomplete": "true",
+        "override_reason": "unit test fixture"})
     assert r.status_code == 200
     state = json.loads((store / "state.json").read_text(encoding="utf-8"))
     cps = [c for c in state["checkpoints"] if c["phase"] == "canonicalize"]

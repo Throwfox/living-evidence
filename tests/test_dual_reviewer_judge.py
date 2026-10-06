@@ -71,6 +71,32 @@ def test_disagreement_uses_tiebreaker_verdict():
     assert v.confidence == 0.95
     assert "tb-no" in v.reason
     assert "a=True" in v.reason.lower() or "a=true" in v.reason.lower()
+    assert [x["role"] for x in v.decision_trace] == [
+        "reviewer_a", "reviewer_b", "tiebreaker"]
+    tb = v.decision_trace[-1]
+    assert tb["tiebreak_input"]["reviewer_a"]["relevant"] is True
+    assert tb["tiebreak_input"]["reviewer_b"]["relevant"] is False
+    assert tb["output"]["relevant"] is False
+
+
+def test_tiebreaker_prompt_receives_both_reviewer_decisions():
+    captured = {}
+
+    def post(url, headers, body):
+        payload = json.loads(body)
+        model = payload["model"]
+        if model == TB:
+            captured.update(payload)
+            return _completion(_verdict(False, 0.95, "tb-no"))
+        if model == A:
+            return _completion(_verdict(True, 0.9, "a-yes"))
+        return _completion(_verdict(False, 0.8, "b-no"))
+
+    _judge(post).judge("q", "scope", "title", "abstract")
+    prompt = captured["messages"][1]["content"]
+    assert "Prior reviewer decisions to adjudicate" in prompt
+    assert '"reviewer_a"' in prompt and '"reviewer_b"' in prompt
+    assert '"a-yes"' in prompt and '"b-no"' in prompt
 
 
 def test_disagreement_no_tiebreaker_is_unsure_failopen():
@@ -86,8 +112,12 @@ def test_reviewer_unreachable_propagates():
         if model == B:
             raise OSError("down")
         return _completion(_verdict(True, 0.9, "a-yes"))
+    judge = _judge(post)
     with pytest.raises(JudgeUnreachable):
-        _judge(post).judge("q", "scope", "t", "a")
+        judge.judge("q", "scope", "t", "a")
+    assert [x["role"] for x in judge.last_trace] == ["reviewer_a", "reviewer_b"]
+    assert judge.last_trace[0]["outcome"] == "success"
+    assert judge.last_trace[1]["outcome"] == "network_error"
 
 
 def test_satisfies_protocol():

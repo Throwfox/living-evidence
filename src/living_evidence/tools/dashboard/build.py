@@ -49,13 +49,19 @@ def _questions(store: Path) -> list:
             q = read_node(qf)
         except Exception:
             continue
-        sids = {claim_study.get(cid) for cid in q.answered_by} - {None}
+        all_claim_ids = [*q.answered_by, *q.narrative_answered_by]
+        sids = {claim_study.get(cid) for cid in all_claim_ids} - {None}
         out.append({
             "question_id": q.question_id, "label": q.label or q.question_id,
             "key": {"population": q.key.population, "intervention": q.key.intervention,
                     "comparator": q.key.comparator, "outcome": q.key.outcome,
                     "study_system": q.key.study_system.value if q.key.study_system else None},
-            "status": q.status, "n_studies": len(sids), "n_claims": len(q.answered_by)})
+            "status": q.status, "n_studies": len(sids),
+            "quantitative_groups": q.quantitative_groups,
+            "n_quantitative_groups": len(q.quantitative_groups),
+            "n_claims": len(all_claim_ids),
+            "n_quantitative_claims": len(q.answered_by),
+            "n_narrative_claims": len(q.narrative_answered_by)})
     return out
 
 
@@ -96,6 +102,8 @@ def _claims(store: Path) -> list:
             continue
         out.append({
             "claim_id": c.claim_id, "study_id": c.study_id,
+            "claim_family_id": c.claim_family_id,
+            "estimand_id": c.estimand_id, "estimate_id": c.estimate_id,
             "question_id": question_of.get(c.claim_id),
             "role": claim_role(c), "finding_summary": _finding_summary(c.finding),
         })
@@ -106,6 +114,7 @@ def assemble_payload(store_dir) -> dict:
     store = Path(store_dir)
     mismatch = _load_json(store / "mismatch" / "map.json")
     fidelity = _load_json(store / "fidelity" / "map.json")
+    synthesis_status = _load_json(store / "formal-synthesis-status.json") or {}
     questions = _questions(store)
     claims = _claims(store)
     labels = _study_labels(store)
@@ -127,6 +136,7 @@ def assemble_payload(store_dir) -> dict:
         "study_labels": labels,
         "counts": counts,
         "present": {"mismatch": mismatch is not None, "fidelity": fidelity is not None},
+        "synthesis_status": synthesis_status,
     }
 
 
@@ -182,5 +192,10 @@ def build_dashboard(store_dir, out_path=None) -> dict:
     html = template.replace("__DATA__", blob)
     out = Path(out_path) if out_path else (store / "dashboard.html")
     out.write_text(html, encoding="utf-8")
-    return {"path": str(out), "tabs": ["clusters", "questions", "distance", "fidelity"],
-            "counts": payload["counts"]}
+    result = {"path": str(out), "tabs": ["clusters", "questions", "distance", "fidelity"],
+              "counts": payload["counts"]}
+    if payload["synthesis_status"].get("incomplete"):
+        result["watermark"] = payload["synthesis_status"].get("watermark")
+        result["normalization_exclusions"] = payload["synthesis_status"].get(
+            "normalization_not_ready_claims", 0)
+    return result

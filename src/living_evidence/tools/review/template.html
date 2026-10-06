@@ -182,6 +182,13 @@ function render(){
         <label><input type="radio" name="v_${c.content_key}" value="approve" ${cm.verdict==='approve'?'checked':''}> approve</label>
         <label><input type="radio" name="v_${c.content_key}" value="reject" ${cm.verdict==='reject'?'checked':''}> reject</label>
         <label><input type="radio" name="v_${c.content_key}" value="flag" ${cm.verdict==='flag'?'checked':''}> flag</label>
+        &nbsp; protocol relevance:
+        <select class="cr" data-ck="${c.content_key}">
+          <option value="">machine: ${esc((c.relevance&&c.relevance.disposition)||'uncertain')}</option>
+          <option value="protocol_specific" ${cm.relevance_disposition==='protocol_specific'?'selected':''}>protocol-specific</option>
+          <option value="out_of_scope" ${cm.relevance_disposition==='out_of_scope'?'selected':''}>out of scope</option>
+          <option value="uncertain" ${cm.relevance_disposition==='uncertain'?'selected':''}>uncertain / review</option>
+        </select>
         &nbsp; correct finding: <input type="text" class="fc" data-ck="${c.content_key}" placeholder="e.g. 2.50 ci 0.49-12.86 — per Table 3" value="${esc(cm._fc_raw||'')}">
         &nbsp; note: <input type="text" class="nt" data-ck="${c.content_key}" value="${esc(cm.note||'')}">
       </div>`;
@@ -245,6 +252,9 @@ function bind(){
     const ck=e.target.dataset.ck; marks.claims[ck]=marks.claims[ck]||{}; marks.claims[ck].note=e.target.value; save();});
   document.querySelectorAll('.fc').forEach(i=>i.onchange=e=>{
     const ck=e.target.dataset.ck; marks.claims[ck]=marks.claims[ck]||{}; marks.claims[ck]._fc_raw=e.target.value; save();});
+  document.querySelectorAll('.cr').forEach(i=>i.onchange=e=>{
+    const ck=e.target.dataset.ck; marks.claims[ck]=marks.claims[ck]||{};
+    marks.claims[ck].relevance_disposition=e.target.value||undefined; save();});
   document.querySelectorAll('.sv').forEach(s=>s.onchange=e=>{
     const sk=e.target.dataset.sk; marks.studies[sk]=marks.studies[sk]||{}; marks.studies[sk].verdict=e.target.value||undefined; save();});
   // promote controls
@@ -311,6 +321,7 @@ function buildExport(){
   for(const [k,v] of Object.entries(marks.studies)) if(v.verdict) out.studies[k]={verdict:v.verdict,note:v.note||''};
   for(const [k,v] of Object.entries(marks.claims)){
     const e={}; if(v.verdict) e.verdict=v.verdict; if(v.note) e.note=v.note;
+    if(v.relevance_disposition){e.relevance_disposition=v.relevance_disposition;e.relevance_reason=v.note||'human adjudication';}
     if(v._fc_raw && v._fc_raw.trim()) e.field_corrections={'finding.value':{raw:v._fc_raw.trim()}};
     if(Object.keys(e).length) out.claims[k]=e;
   }
@@ -354,3 +365,6 @@ document.getElementById('exportVocab').onclick=()=>{
 };
 render(); renderCounts();
 </script></body></html>
+  document.querySelectorAll('.cr').forEach(i=>i.onchange=e=>{
+    const ck=e.target.dataset.ck; marks.claims[ck]=marks.claims[ck]||{};
+    marks.claims[ck].relevance_disposition=e.target.value||undefined; save();});

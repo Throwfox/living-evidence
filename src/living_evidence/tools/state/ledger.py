@@ -19,7 +19,8 @@ PHASES = ("find", "digest", "gate", "judge", "extract", "fidelity",
 # Extraction schema generation. Bump when the extracted field set changes so the
 # re-extraction trigger (P5) re-runs studies extracted under an older schema.
 # 2 = Tier-1 (GRADE/Synthesis/RWE/estimand/code_list) + Tier-2 (RCTMethods/Transparency).
-SCHEMA_VERSION = 2
+# 3 = claim-level relevance, minimum-content/evidence type, and cause-specific verification.
+SCHEMA_VERSION = 4  # v4: source-linked full-document chunk extraction (EXT-001)
 
 
 class PhaseStatus(str, Enum):
@@ -159,18 +160,38 @@ def record_run(state: ProjectState, result: dict, now: str) -> None:
 
 def record_extract(state: ProjectState, result: dict, now: str) -> None:
     """Map a run_extract result onto the extract phase (unblocks it)."""
+    dispositions = result.get("fulltext_disposition_counts", {})
     state.phases["extract"] = PhaseState(
-        status=PhaseStatus.done,
+        status=(PhaseStatus.blocked if result.get("fulltext_errors")
+                else PhaseStatus.done),
         counts={"studies_extracted": result.get("studies_extracted", 0),
                 "skipped": result.get("skipped", 0),
                 "claims": result.get("claims", 0),
                 "flagged_claims": result.get("flagged_claims", 0),
                 "verify_mismatches": result.get("verify_mismatches", 0),
+                "verifier_technical_failures": result.get("verifier_technical_failures", 0),
+                "verification_attempted": result.get("verification_attempted", 0),
+                "verification_evaluable": result.get("verification_evaluable", 0),
+                "claim_id_collision_claims": result.get("claim_id_collision_claims", 0),
+                "store_integrity_errors": result.get("store_integrity_errors", 0),
                 "needs_fulltext": len(result.get("needs_fulltext", [])),
-                "pmc_errors": len(result.get("pmc_errors", []))},
+                "pmc_errors": len(result.get("pmc_errors", [])),
+                "fulltext_errors": len(result.get("fulltext_errors", [])),
+                "source_identity_quarantined_claims": result.get(
+                    "source_identity_quarantined_claims", 0),
+                "fulltext_verified": sum(dispositions.get(key, 0) for key in (
+                    "pmc_verified", "doi_oa_verified", "identity_verified",
+                    "local_user_attested")),
+                "fulltext_identity_mismatch": dispositions.get("identity_mismatch", 0),
+                "fulltext_identity_ambiguous": dispositions.get("identity_ambiguous", 0),
+                "fulltext_license_ambiguous": dispositions.get("license_ambiguous", 0),
+                "fulltext_closed_access": dispositions.get("closed_access", 0),
+                "fulltext_invalid": dispositions.get("invalid_fulltext", 0)},
         last_run=now)
     state.lineage.append(LineageEvent(date=now, kind="extract", detail=json.dumps(
-        {k: v for k, v in result.items() if k not in ("needs_fulltext", "pmc_errors")})))
+        {k: v for k, v in result.items()
+         if k not in ("needs_fulltext", "pmc_errors", "fulltext_errors",
+                      "fulltext_resolutions")})))
     state.updated = now
 
 
@@ -189,9 +210,19 @@ def record_fidelity(state: ProjectState, result: dict, now: str) -> None:
 def record_normalize(state: ProjectState, result: dict, now: str) -> None:
     """Map a run_normalize result onto the normalize phase."""
     state.phases["normalize"] = PhaseState(
-        status=PhaseStatus.done,
+        status=(PhaseStatus.done if result.get("completion_gate_passed") is True
+                else PhaseStatus.blocked),
         counts={k: result.get(k, 0) for k in
-                ("claims_coded", "fields_coded", "proposed_new", "unmapped", "needs_review")},
+                ("claims_coded", "fields_coded", "fields_attempted",
+                 "vocab_matched", "normalizer_matched", "normalizer_unreachable",
+                 "circuit_open", "retry_failures", "resumed_fields",
+                 "pending_fields", "persistence_failures",
+                 "proposed_new", "unmapped", "needs_review",
+                 "claims_excluded_by_relevance",
+                 "missing", "invalid", "explicit_unmapped",
+                 "bioportal_grounded", "bioportal_no_match",
+                 "bioportal_no_overlap", "bioportal_unreachable",
+                 "bioportal_fallback_used", "bioportal_cache_hits")},
         last_run=now)
     state.lineage.append(LineageEvent(date=now, kind="normalize", detail=json.dumps(result)))
     state.updated = now
@@ -201,7 +232,9 @@ def record_aggregate(state: ProjectState, result: dict, now: str) -> None:
     """Map a build_canonical_questions result onto the aggregate phase."""
     state.phases["aggregate"] = PhaseState(
         status=PhaseStatus.done,
-        counts={k: int(result.get(k, 0)) for k in ("questions", "provisional")},
+        counts={k: int(result.get(k, 0)) for k in (
+            "questions", "provisional", "included_quantitative_claims",
+            "included_narrative_claims", "excluded_claims")},
         last_run=now)
     state.lineage.append(LineageEvent(date=now, kind="aggregate", detail=json.dumps(result)))
     state.updated = now

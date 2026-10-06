@@ -5,7 +5,7 @@ import hashlib
 import re
 
 from living_evidence.tools.schema.models import (
-    LifecycleStatus, SourceMember, Study, TrialRef,
+    LifecycleStatus, Provenance, SourceMember, Study, TrialRef,
 )
 from living_evidence.tools.sources.design import classify_study
 from living_evidence.tools.sources.records import SourceRecord
@@ -56,7 +56,9 @@ def _keyless_seed(members: list[SourceRecord]) -> str:
     return "keyless:" + hashlib.sha1("|".join(parts).encode()).hexdigest()[:16]
 
 
-def dedup_to_studies(records: list[SourceRecord]) -> list[Study]:
+def dedup_to_studies(records: list[SourceRecord], *, query: str | None = None,
+                     retrieved_at: str | None = None,
+                     audit: list[dict] | None = None) -> list[Study]:
     """Union records sharing any normalized key into one Study each."""
     parent = list(range(len(records)))
 
@@ -113,6 +115,25 @@ def dedup_to_studies(records: list[SourceRecord]) -> list[Study]:
             sources=sources, trials=trials, title=title, year=year,
             pub_types=pub_types, study_class=study_class, study_design=study_design,
             design_code=design_code,
+            provenance=Provenance(
+                retrieved_at=retrieved_at,
+                retrieval_query=query or None,
+                retrieval_sources=sorted({m.source for m in members}),
+            ),
             lifecycle_status=LifecycleStatus.found,
         ))
+        if audit is not None:
+            key_counts = {k: sum(k in _keys(m) for m in members) for k in cluster_keys}
+            for member in members:
+                member_shared = [k for k in _keys(member) if key_counts.get(k, 0) > 1]
+                reason = (f"merged_by:{member_shared[0]}"
+                          if len(members) > 1 and member_shared else "unique_record")
+                audit.append({
+                    "source": member.source,
+                    "source_id": member.raw_id or member.pmid or member.doi,
+                    "keys": _keys(member),
+                    "study_id": study_id,
+                    "deduplication_reason": reason,
+                    "cluster_size": len(members),
+                })
     return studies

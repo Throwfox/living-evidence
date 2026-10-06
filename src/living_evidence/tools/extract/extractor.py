@@ -1,7 +1,7 @@
 """Claim extraction for the EXTRACT phase. Pluggable, fail-OPEN.
 
 A ClaimExtractor turns a study's full text (or abstract) into a list of claim
-drafts, grain = one (outcome x population). Each draft is a plain dict whose
+drafts, grain = one atomic contrast/time/analysis-specific estimate. Each draft is a plain dict whose
 fields carry a value plus a supporting `quote` and `confidence`; a field the
 extractor could not ground is left null (a signal, not a failure). Per-field
 human-review markers ride in `_review` (list of field names). The real LLM
@@ -26,7 +26,7 @@ class ExtractorUnreachable(RuntimeError):
 class ClaimExtractor(Protocol):
     def extract(self, full_text: str | None, scope: str | None,
                 title: str | None, study_type: str | None = None) -> list[dict[str, Any]]:
-        """Return a list of claim-draft dicts (one per outcome x population).
+        """Return a list of claim-draft dicts (one per atomic estimate).
 
         `study_type` (the classified design tier) lets the backend specialize its
         prompt (case_report / synthesis / primary). Raise ExtractorUnreachable if

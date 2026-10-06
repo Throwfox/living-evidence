@@ -14,6 +14,10 @@ def test_normalize_in_phases_and_recorded():
     record_extract(s, {"studies_extracted": 2, "claims": 5, "flagged_claims": 0,
                        "needs_fulltext": [], "pmc_errors": []}, now=NOW)
     record_normalize(s, {"claims_coded": 5, "fields_coded": 18, "proposed_new": 2,
-                         "unmapped": 1, "needs_review": 1}, now=NOW)
+                         "unmapped": 1, "needs_review": 1,
+                         "normalizer_unreachable": 3,
+                         "bioportal_unreachable": 2}, now=NOW)
     assert s.phases["normalize"].counts["fields_coded"] == 18
+    assert s.phases["normalize"].counts["normalizer_unreachable"] == 3
+    assert s.phases["normalize"].counts["bioportal_unreachable"] == 2
     assert any(e.kind == "normalize" for e in s.lineage)

@@ -8,6 +8,7 @@ offline. Any failure (network, non-2xx, unparseable, missing field) raises
 from __future__ import annotations
 
 import json
+import time
 import urllib.request
 from collections.abc import Callable
 
@@ -16,6 +17,25 @@ from living_evidence.tools.schema.models import Relevance
 from living_evidence.tools.sources.design import STUDY_CLASSES, STUDY_DESIGNS
 
 _ENDPOINT = "https://openrouter.ai/api/v1/chat/completions"
+PROMPT_VERSION = "screening-v1"
+
+_RESPONSE_FORMAT = {
+    "type": "json_schema",
+    "json_schema": {
+        "name": "screening_verdict", "strict": True,
+        "schema": {
+            "type": "object", "additionalProperties": False,
+            "properties": {
+                "relevant": {"type": "boolean"},
+                "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+                "reason": {"type": "string"},
+                "study_class": {"type": ["string", "null"]},
+                "study_design": {"type": ["string", "null"]},
+            },
+            "required": ["relevant", "confidence", "reason", "study_class", "study_design"],
+        },
+    },
+}
 
 _SYSTEM = (
     "You are a relevance screener for a living evidence-synthesis system. "
@@ -57,18 +77,30 @@ class OpenRouterRelevanceJudge:
         self._api_key = api_key
         self._model = model
         self._post = post
+        self.last_trace: list[dict] = []
 
     def judge(self, query: str, scope: "ScreeningProtocol | str | None",
-              title: str | None, abstract: str | None) -> Relevance:
+              title: str | None, abstract: str | None, *,
+              prior_decisions: dict[str, object] | None = None) -> Relevance:
         proto = coerce_protocol(scope)
         rendered = proto.render() if proto else ""
         target = (proto.label if proto else "") or query
         protocol_block = rendered or target
+        adjudication = (
+            "\n\nPrior reviewer decisions to adjudicate:\n"
+            + json.dumps(prior_decisions, ensure_ascii=False, sort_keys=True)
+            if prior_decisions else ""
+        )
+        question = (
+            "Adjudicate the prior reviewer decisions against the screening protocol."
+            if prior_decisions else "Does this study meet the screening protocol?"
+        )
         user = (
             f"Screening protocol:\n{protocol_block}\n\n"
+            f"Search scope:\n{query or '(none)'}\n\n"
             f"Title: {title or '(no title)'}\n"
-            f"Abstract: {abstract or '(no abstract)'}\n\n"
-            "Does this study meet the screening protocol?"
+            f"Abstract: {abstract or '(no abstract)'}"
+            f"{adjudication}\n\n{question}"
         )
         payload = json.dumps({
             "model": self._model,
@@ -77,24 +109,49 @@ class OpenRouterRelevanceJudge:
                 {"role": "user", "content": user},
             ],
             "temperature": 0,
+            "response_format": _RESPONSE_FORMAT,
+            "provider": {"require_parameters": True},
         }).encode()
         headers = {
             "Authorization": f"Bearer {self._api_key}",
             "Content-Type": "application/json",
         }
+        started = time.perf_counter()
         try:
             raw = self._post(_ENDPOINT, headers, payload)
         except (OSError, ValueError) as exc:
+            self.last_trace = [{
+                "role": "reviewer", "backend": "openrouter", "model": self._model,
+                "prompt_version": PROMPT_VERSION, "outcome": "network_error",
+                "latency_ms": round((time.perf_counter() - started) * 1000, 3),
+                "error": str(exc)[:500], "output": None,
+            }]
             raise JudgeUnreachable(f"network error: {exc}") from exc
 
         try:
             data = json.loads(raw)
             content = data["choices"][0]["message"]["content"]
+            if not isinstance(content, str):
+                raise TypeError("judge response content is not text")
             verdict = json.loads(_strip_fences(content))
             relevant = verdict["relevant"]   # KeyError -> unreachable (fail-open)
             if not isinstance(relevant, bool):
-                raise JudgeUnreachable(f"non-boolean 'relevant' value: {relevant!r}")
-        except (json.JSONDecodeError, KeyError, IndexError, TypeError) as exc:
+                raise ValueError(f"non-boolean 'relevant' value: {relevant!r}")
+            confidence = verdict["confidence"]
+            if (isinstance(confidence, bool)
+                    or not isinstance(confidence, (int, float))
+                    or not 0 <= confidence <= 1):
+                raise ValueError(f"invalid 'confidence' value: {confidence!r}")
+            reason = verdict["reason"]
+            if not isinstance(reason, str):
+                raise TypeError("judge verdict reason is not text")
+        except (json.JSONDecodeError, KeyError, IndexError, TypeError, ValueError) as exc:
+            self.last_trace = [{
+                "role": "reviewer", "backend": "openrouter", "model": self._model,
+                "prompt_version": PROMPT_VERSION, "outcome": "parse_error",
+                "latency_ms": round((time.perf_counter() - started) * 1000, 3),
+                "error": str(exc)[:500], "output": raw.decode("utf-8", "replace")[:2000],
+            }]
             raise JudgeUnreachable(f"unparseable judge response: {exc}") from exc
 
         raw_class = verdict.get("study_class")
@@ -102,11 +159,20 @@ class OpenRouterRelevanceJudge:
         raw_design = verdict.get("study_design")
         study_design = raw_design if (raw_design and raw_design in STUDY_DESIGNS) else None
 
+        trace = [{
+            "role": "reviewer", "backend": "openrouter", "model": self._model,
+            "prompt_version": PROMPT_VERSION, "outcome": "success",
+            "latency_ms": round((time.perf_counter() - started) * 1000, 3),
+            "error": None, "output": verdict,
+        }]
+        self.last_trace = trace
         return Relevance(
             relevant=bool(relevant),
-            confidence=verdict.get("confidence"),
-            reason=verdict.get("reason"),
+            confidence=float(confidence),
+            reason=reason,
             judged_against=target,  # concise label, not the full render
             study_class=study_class,
             study_design=study_design,
+            backend="openrouter", model=self._model,
+            prompt_version=PROMPT_VERSION, decision_trace=trace,
         )

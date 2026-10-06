@@ -50,3 +50,17 @@ def serve_generated_file(request: Request, slug: str, filename: str):
     if not path.is_file():
         raise HTTPException(404, "no such file")
     return FileResponse(path)
+
+
+@router.get("/store/{slug}/api/claims-view")
+def claims_view(request: Request, slug: str,
+                granularity: str = "contrast_specific"):
+    """Read-only API for the user-selected Claim view; storage never changes."""
+    if granularity not in {"contrast_specific", "outcome_population"}:
+        raise HTTPException(422, "invalid granularity")
+    from living_evidence.tools.claims.hierarchy import view_projection
+    from living_evidence.tools.schema.mdio import read_node
+    store = store_dir(request, slug)
+    claims = [read_node(path) for path in sorted((store / "claims").glob("c_*.json"))]
+    return {"granularity": granularity, "scientific_storage_mutated": False,
+            "items": view_projection(claims, granularity)}

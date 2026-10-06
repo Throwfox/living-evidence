@@ -1,6 +1,7 @@
 from living_evidence.tools.sources.pmc import (
-    pmcid_for_pmid, jats_to_text, fetch_pmc_fulltext,
+    pmcid_for_pmid, jats_to_text, fetch_pmc_fulltext, fetch_pmc_xml,
 )
+import urllib.error
 
 ELINK_JSON = b'''{"linksets":[{"dbfrom":"pubmed","linksetdbs":[
  {"dbto":"pmc","linkname":"pubmed_pmc","links":["10500001"]}]}]}'''
@@ -25,6 +26,19 @@ def test_pmcid_for_pmid_parses_link():
 
 def test_pmcid_for_pmid_none_when_no_link():
     assert pmcid_for_pmid("40000001", fetch=lambda u: ELINK_EMPTY) is None
+
+
+def test_pmcid_for_pmid_ignores_reference_links():
+    references_only = b'''{"linksets":[{"dbfrom":"pubmed","linksetdbs":[
+     {"dbto":"pmc","linkname":"pubmed_pmc_refs","links":["13538808"]}]}]}'''
+    seen = []
+
+    def fetch(url):
+        seen.append(url)
+        return references_only
+
+    assert pmcid_for_pmid("41123105", fetch=fetch) is None
+    assert "linkname=pubmed_pmc" in seen[0]
 
 
 def test_jats_to_text_flattens_title_abstract_body():
@@ -96,6 +110,34 @@ def test_persistent_malformed_json_raises_transient():
         pmcid_for_pmid("40000001", fetch=lambda u: b'{bad', sleep=lambda s: None)
 
 
+def test_non_object_elink_json_is_retried_as_transient():
+    from living_evidence.tools.sources.pmc import PmcTransientError
+    import pytest
+    calls = {"n": 0}
+
+    def invalid(_):
+        calls["n"] += 1
+        return b"[]"
+
+    with pytest.raises(PmcTransientError, match="JSON object"):
+        pmcid_for_pmid("40000001", fetch=invalid, sleep=lambda _: None)
+    assert calls["n"] == 4
+
+
+def test_missing_linksets_is_not_mistaken_for_genuine_no_link():
+    from living_evidence.tools.sources.pmc import PmcTransientError
+    import pytest
+    calls = {"n": 0}
+
+    def invalid(_):
+        calls["n"] += 1
+        return b'{"warning":"temporary backend response"}'
+
+    with pytest.raises(PmcTransientError, match="missing linksets"):
+        pmcid_for_pmid("40000001", fetch=invalid, sleep=lambda _: None)
+    assert calls["n"] == 4
+
+
 JATS_TABLE = b'''<pmc-articleset><article xmlns:xlink="http://www.w3.org/1999/xlink">
  <front><article-meta><article-title>T</article-title>
   <abstract><p>Abstract.</p></abstract></article-meta></front>
@@ -126,3 +168,56 @@ def test_fetch_pmc_xml_returns_raw_bytes():
         return ELINK_JSON if "elink" in url else JATS
     xml, pmcid = fetch_pmc_xml("40000001", fetch=fetch)
     assert pmcid == "10500001" and b"<body>" in xml
+
+
+def test_fetch_pmc_xml_retries_rejected_api_key_without_key_and_audits():
+    seen = []
+    audit = {}
+
+    def fetch(url):
+        seen.append(url)
+        if "api_key=" in url:
+            raise urllib.error.HTTPError(url, 400, "bad key", {}, None)
+        return ELINK_JSON if "elink" in url else JATS
+
+    xml, pmcid = fetch_pmc_xml(
+        "40000001", fetch=fetch, api_key="invalid", audit=audit,
+        sleep=lambda _: None)
+
+    assert pmcid == "10500001" and xml == JATS
+    assert audit["api_key_fallback_used"] is True
+    assert audit["api_key_fallback_statuses"] == [400, 400]
+    assert sum("api_key=" in url for url in seen) == 2
+    assert sum("api_key=" not in url for url in seen) == 2
+
+
+def test_fetch_pmc_xml_tries_all_links_and_selects_embedded_exact_pmid():
+    links = (b'{"linksets":[{"linksetdbs":[{"dbto":"pmc",'
+             b'"linkname":"pubmed_pmc","links":["100","200"]}]}]}')
+    wrong = (b'<article><front><article-meta>'
+             b'<article-id pub-id-type="pmid">99999999</article-id>'
+             b'</article-meta></front><body><p>wrong</p></body></article>')
+    correct = (b'<article><front><article-meta>'
+               b'<article-id pub-id-type="pmid">40000001</article-id>'
+               b'</article-meta></front><body><p>right</p></body></article>')
+
+    def fetch(url):
+        if "elink" in url:
+            return links
+        return wrong if "id=100" in url else correct
+
+    xml, pmcid = fetch_pmc_xml("40000001", fetch=fetch)
+    assert pmcid == "200" and xml == correct
+
+
+def test_malformed_pmc_xml_is_retried_before_success():
+    calls = {"xml": 0}
+
+    def fetch(url):
+        if "elink" in url:
+            return ELINK_JSON
+        calls["xml"] += 1
+        return b"<bad" if calls["xml"] < 3 else JATS
+
+    xml, pmcid = fetch_pmc_xml("40000001", fetch=fetch, sleep=lambda _: None)
+    assert pmcid == "10500001" and xml == JATS and calls["xml"] == 3

@@ -29,14 +29,29 @@ class DualReviewerRelevanceJudge:
         self._tiebreaker_enabled = bool(tiebreaker_enabled and tiebreaker_model)
         self._tb = (OpenRouterRelevanceJudge(api_key, tiebreaker_model, post=post)
                     if self._tiebreaker_enabled else None)
+        self.last_trace: list[dict] = []
 
     def judge(self, query: str, scope: "ScreeningProtocol | str | None",
               title: str | None, abstract: str | None) -> Relevance:
         proto = coerce_protocol(scope)
         target = (proto.label if proto else "") or query
         # JudgeUnreachable from either reviewer propagates -> pipeline fails OPEN.
-        va = self._a.judge(query, scope, title, abstract)
-        vb = self._b.judge(query, scope, title, abstract)
+        try:
+            va = self._a.judge(query, scope, title, abstract)
+        finally:
+            self.last_trace = [{**x, "role": "reviewer_a"} for x in self._a.last_trace]
+        try:
+            vb = self._b.judge(query, scope, title, abstract)
+        finally:
+            self.last_trace = [
+                *[{**x, "role": "reviewer_a"} for x in self._a.last_trace],
+                *[{**x, "role": "reviewer_b"} for x in self._b.last_trace],
+            ]
+        trace = [
+            *[{**item, "role": "reviewer_a"} for item in va.decision_trace],
+            *[{**item, "role": "reviewer_b"} for item in vb.decision_trace],
+        ]
+        self.last_trace = trace
 
         if va.relevant == vb.relevant:
             return Relevance(
@@ -46,11 +61,30 @@ class DualReviewerRelevanceJudge:
                 judged_against=target,
                 study_class=va.study_class,
                 study_design=va.study_design,
+                backend="openrouter", model=f"{va.model}+{vb.model}",
+                prompt_version=va.prompt_version, decision_trace=trace,
             )
 
         # Disagreement.
         if self._tb is not None:
-            vt = self._tb.judge(query, scope, title, abstract)
+            tiebreak_input = {
+                "reviewer_a": va.model_dump(mode="json"),
+                "reviewer_b": vb.model_dump(mode="json"),
+            }
+            try:
+                vt = self._tb.judge(
+                    query, scope, title, abstract,
+                    prior_decisions=tiebreak_input,
+                )
+            finally:
+                tb_trace = getattr(self._tb, "last_trace", [])
+                self.last_trace = [
+                    *trace,
+                    *[{**item, "role": "tiebreaker",
+                       "tiebreak_input": tiebreak_input} for item in tb_trace],
+                ]
+            trace = self.last_trace
+            self.last_trace = trace
             return Relevance(
                 relevant=vt.relevant,
                 confidence=vt.confidence,
@@ -59,6 +93,8 @@ class DualReviewerRelevanceJudge:
                 judged_against=target,
                 study_class=vt.study_class,
                 study_design=vt.study_design,
+                backend="openrouter", model=f"{va.model}+{vb.model}+{vt.model}",
+                prompt_version=vt.prompt_version, decision_trace=trace,
             )
 
         # No tiebreaker -> unsure -> pipeline fail-OPEN keeps the study.
@@ -66,4 +102,6 @@ class DualReviewerRelevanceJudge:
             relevant=None,
             reason=f"reviewers disagree, no tiebreaker [A={va.relevant} B={vb.relevant}]",
             judged_against=target,
+            backend="openrouter", model=f"{va.model}+{vb.model}",
+            prompt_version=va.prompt_version, decision_trace=trace,
         )

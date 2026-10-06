@@ -52,6 +52,13 @@ def _first_page(text: str, limit: int = 3000) -> str:
     return _norm(head)
 
 
+def _identifier_header(text: str, limit: int = 5000) -> str:
+    """Return first-page/header text so references cannot drive exact matching."""
+    value = text or ""
+    ff = value.find("\f")
+    return value[:ff] if 0 <= ff < limit else value[:limit]
+
+
 def _containment(title_n: str, page_n: str) -> float:
     """Fraction of the (normalized) title found, in order, in the page text."""
     if not title_n:
@@ -64,17 +71,29 @@ def _containment(title_n: str, page_n: str) -> float:
 def match_study(text, studies, *, title_threshold: float = 0.85,
                 margin: float = 0.10) -> MatchResult:
     """studies: list of (study_id, identifiers_dict, title)."""
-    by_doi = {(ident.get("doi") or "").lower(): sid
-              for sid, ident, _ in studies if ident.get("doi")}
-    by_pmid = {str(ident.get("pmid")): sid
-               for sid, ident, _ in studies if ident.get("pmid")}
+    by_doi: dict[str, list[str]] = {}
+    by_pmid: dict[str, list[str]] = {}
+    for sid, ident, _ in studies:
+        if ident.get("doi"):
+            normalized = extract_dois(str(ident.get("doi")))
+            if normalized:
+                by_doi.setdefault(normalized[0], []).append(sid)
+        if ident.get("pmid"):
+            stored = re.search(r"\d{7,9}", str(ident.get("pmid")))
+            if stored:
+                by_pmid.setdefault(stored.group(0), []).append(sid)
 
-    for d in extract_dois(text):
-        if d in by_doi:
-            return MatchResult(by_doi[d], "doi", 1.0)
-    for p in extract_pmids(text):
-        if p in by_pmid:
-            return MatchResult(by_pmid[p], "pmid", 1.0)
+    header = _identifier_header(text)
+    doi_hits = list(dict.fromkeys(
+        sid for doi in extract_dois(header) for sid in by_doi.get(doi, [])))
+    pmid_hits = list(dict.fromkeys(
+        sid for pmid in extract_pmids(header) for sid in by_pmid.get(pmid, [])))
+    exact_hits = list(dict.fromkeys([*doi_hits, *pmid_hits]))
+    if len(exact_hits) == 1:
+        return MatchResult(exact_hits[0], "doi" if doi_hits else "pmid", 1.0)
+    if len(exact_hits) > 1:
+        return MatchResult(None, None, 1.0,
+                           candidates=[(sid, 1.0) for sid in exact_hits])
 
     page = _first_page(text)
     scored = sorted(

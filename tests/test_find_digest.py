@@ -5,6 +5,7 @@ from living_evidence.tools.schema.mdio import read_md
 from living_evidence.tools.schema.validator import validate_file
 from living_evidence.tools.find.relevance import FakeJudge, JudgeUnreachable
 from living_evidence.tools.schema.models import Relevance
+import json
 
 
 def test_run_writes_studies_trials_and_queue(tmp_path):
@@ -36,6 +37,13 @@ def test_run_writes_studies_trials_and_queue(tmp_path):
     s = read_md(studies[0])
     assert s.verification.status == "verified"
     assert s.lifecycle_status.value == "gated"
+    assert s.provenance.retrieval_query is None
+    assert s.provenance.retrieval_sources == ["pubmed"]
+    assert s.provenance.retrieved_at is not None
+    assert s.screening_input["title"] == "A"
+    assert s.screening_input["abstract"] == "abstract A"
+    assert s.screening_input_sha256
+    assert s.screening_run_id == result["run_id"]
     assert "nct" not in s.identifiers
     assert any(r.nct == "NCT1" and r.relation == "reports_results" for r in s.trials)
     assert validate_file(studies[0]) == []
@@ -44,6 +52,15 @@ def test_run_writes_studies_trials_and_queue(tmp_path):
     assert t.nct == "NCT1"
     assert s.study_id in t.studies
     assert validate_file(trial_files[0]) == []
+
+    run_dir = tmp_path / "_audit" / "runs" / result["run_id"]
+    retrieval = json.loads((run_dir / "retrieval-ledger.json").read_text())
+    screening = json.loads((run_dir / "screening-ledger.json").read_text())
+    assert len(retrieval["deduplication"]) == 2
+    assert all(x["deduplication_reason"] for x in retrieval["deduplication"])
+    assert {x["final_disposition"] for x in screening} == {"accepted", "queued"}
+    assert screening[0]["human_input_ref"] == screening[0]["model_input_ref"]
+    assert set(screening[0]["input"]) == {"protocol", "search_scope", "title", "abstract"}
 
 
 def test_run_is_idempotent_same_ids(tmp_path):
@@ -95,6 +112,9 @@ def test_relevant_study_is_gated_and_stamped(tmp_path):
     s = read_md(next((tmp_path / "studies").glob("s_*.json")))
     assert s.relevance.relevant is True
     assert s.verification.status == "verified"
+    assert s.relevance.screening_method == "judge"
+    assert s.relevance.screened_at is not None
+    assert s.provenance.retrieval_query == "q"
 
 
 def test_judge_unreachable_fails_open_keeps_study(tmp_path):
@@ -110,6 +130,7 @@ def test_judge_unreachable_fails_open_keeps_study(tmp_path):
     s = read_md(next((tmp_path / "studies").glob("s_*.json")))
     assert s.relevance is not None
     assert s.relevance.relevant is None          # unjudged
+    assert s.relevance.screening_method == "judge_unreachable"
     assert s.verification.status == "verified"
 
 

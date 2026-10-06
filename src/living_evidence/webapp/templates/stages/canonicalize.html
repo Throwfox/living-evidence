@@ -17,6 +17,10 @@
       <option value="sensitivity">Sensitivity</option>
     </select>
     <input type="hidden" name="roles" id="roles_hidden">
+    <label><input type="checkbox" name="allow_incomplete" value="true" style="width:auto;display:inline">
+      Allow incomplete normalization (audited override)</label>
+    <label>Override reason</label>
+    <input type="text" name="override_reason" placeholder="Required when override is checked">
     <div class="actions"><button type="submit">Run canonicalize</button></div>
   </form>
 </div>

@@ -6,6 +6,8 @@ def _base_draft(**extra):
         "outcome": {"label": "colorectal cancer", "quote": "CRC", "confidence": 0.9},
         "population": {"label": "T2D", "quote": "type 2 diabetes", "confidence": 0.9},
         "intervention": {"label": "GLP-1 RA", "quote": "GLP-1", "confidence": 0.9},
+        "finding": {"effect": "HR", "value": 1.0, "quote": "HR 1.0"},
+        "claim_relevance": {"disposition": "protocol_specific", "reason": "in scope"},
     }
     d.update(extra)
     return d

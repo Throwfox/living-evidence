@@ -1,0 +1,514 @@
+import json
+
+import pytest
+
+from living_evidence.agent.dual_normalizer import DualFieldNormalizer
+from living_evidence.agent.bioportal_normalizer import BioPortalFirstNormalizer
+from living_evidence.tools.normalize.crosswalk import FakeCrosswalkClient
+from living_evidence.tools.normalize.governance import (
+    DIMENSIONS, proposal_integrity, vocabulary_identity,
+)
+from living_evidence.tools.normalize.promote import apply_proposal_review
+from living_evidence.tools.normalize.vocab import Vocab, VocabEntry, normalize_alias
+from living_evidence.tools.pipeline.normalize_run import run_normalize
+from living_evidence.tools.schema.mdio import read_node, write_node
+from living_evidence.tools.schema.models import Claim, ClaimRelevance, Facet, Finding
+
+
+def _setup(tmp_path):
+    store = tmp_path / "store"
+    (store / "claims").mkdir(parents=True)
+    root = tmp_path / "vocab"
+    root.mkdir()
+    values = {
+        "populations": [("adult", "Adults")],
+        "interventions": [("drug", "GLP-1 RA")],
+        "comparators": [],
+        "outcomes": [("known", "Known outcome")],
+        "data_sources": [], "confounders": [],
+    }
+    for dim in DIMENSIONS:
+        payload = [{"code": code, "label": label, "status": "validated"}
+                   for code, label in values[dim]]
+        (root / f"{dim}.json").write_text(json.dumps(payload), encoding="utf-8")
+    return store, root
+
+
+def _claim(cid, outcome):
+    return Claim(
+        claim_id=cid, study_id="s_1", frame="PICO", content_key=f"ck_{cid}",
+        population=Facet(label="Adults"), intervention=Facet(label="GLP-1 RA"),
+        outcome=Facet(label=outcome), finding=Finding(value=1.0, quote="estimate 1.0"),
+        relevance=ClaimRelevance(disposition="protocol_specific", reason="in scope"),
+    )
+
+
+class CountingNormalizer:
+    prompt_version = "counting-v1"
+
+    def __init__(self, verdicts, identity="counting-fixed"):
+        self.verdicts = verdicts
+        self.cache_identity = identity
+        self.calls = 0
+
+    def normalize(self, label, dimension, vocab):
+        self.calls += 1
+        value = self.verdicts[label] if label in self.verdicts else {
+            "code": None, "confidence": 0.0, "proposed_new": None}
+        return json.loads(json.dumps(value))
+
+
+def _proposal(code, label, synonyms=None):
+    return {"code": None, "confidence": 0.5,
+            "proposed_new": {"code": code, "label": label,
+                             "synonyms": synonyms or []}}
+
+
+def _pool(store, run_id):
+    return json.loads((store / "_audit" / "runs" / run_id /
+                       "proposal-pool.json").read_text(encoding="utf-8"))
+
+
+def _delta(store, run_id):
+    return json.loads((store / "_audit" / "runs" / run_id /
+                       "proposed-vocabulary-delta.json").read_text(encoding="utf-8"))
+
+
+def test_conservative_aliases_match_but_ambiguity_falls_through(tmp_path):
+    path = tmp_path / "outcomes.json"
+    vocab = Vocab("outcomes", path, {
+        "a": VocabEntry(code="a", label="Progression–free   survival"),
+    })
+    assert normalize_alias("  PROGRESSION-free survival ") == normalize_alias(
+        "Progression–free   survival")
+    assert vocab.match("  PROGRESSION-free survival ").code == "a"
+    vocab.entries["b"] = VocabEntry(code="b", label="Progression-free survival")
+    assert vocab.match("progression-free survival") is None
+
+
+def test_repeated_proposal_uses_one_pool_record_and_never_mutates_vocab(tmp_path):
+    store, root = _setup(tmp_path)
+    write_node(_claim("c_1", "Novel outcome"), store / "claims" / "c_1.json")
+    write_node(_claim("c_2", "Novel outcome"), store / "claims" / "c_2.json")
+    normalizer = CountingNormalizer({"Novel outcome": _proposal("novel", "Novel outcome")})
+    before = {p.name: p.read_bytes() for p in root.glob("*.json")}
+    result = run_normalize(store, normalizer, vocab_root=root)
+    after = {p.name: p.read_bytes() for p in root.glob("*.json")}
+    pool = _pool(store, result["run_id"])
+    pending = [row for row in pool["records"].values()
+               if row["status"] == "review_pending"]
+    assert normalizer.calls == 1
+    assert before == after
+    assert len(pending) == 1 and pending[0]["occurrence_count"] == 2
+    assert pending[0]["decision_identity"]["verdict_hash"]
+    assert pending[0]["decision_identity"]["semantic_cache_key"]
+    assert all(item["work_key"] for item in pending[0]["occurrences"])
+    assert result["semantic_cache"]["run_hits"] == 1
+    assert result["proposal_pool"]["occurrences_by_status"]["review_pending"] == 2
+    assert result["proposal_pool"]["accounting_passed"] is True
+    assert result["proposal_integrity"]["passed"] is True
+
+
+def test_stable_existing_and_unmapped_decisions_reuse_across_completed_runs(tmp_path):
+    store, root = _setup(tmp_path)
+    write_node(_claim("c_1", "Existing wording"), store / "claims" / "c_1.json")
+    first_n = CountingNormalizer({"Existing wording": {
+        "code": "known", "confidence": 0.9, "proposed_new": None}})
+    first = run_normalize(store, first_n, vocab_root=root)
+    second_n = CountingNormalizer({"Existing wording": {
+        "code": "known", "confidence": 0.9, "proposed_new": None}})
+    second = run_normalize(store, second_n, vocab_root=root)
+    assert first_n.calls == 1 and second_n.calls == 0
+    assert second["semantic_cache"]["persistent_hits"] >= 1
+    assert read_node(store / "claims" / "c_1.json").outcome.code == "known"
+
+
+def test_explicit_unmapped_reuses_but_prompt_change_invalidates(tmp_path):
+    store, root = _setup(tmp_path)
+    write_node(_claim("c_1", "No concept"), store / "claims" / "c_1.json")
+    verdicts = {"No concept": {
+        "code": None, "confidence": 0.0, "proposed_new": None}}
+    first_n = CountingNormalizer(verdicts)
+    run_normalize(store, first_n, vocab_root=root)
+    second_n = CountingNormalizer(verdicts)
+    second = run_normalize(store, second_n, vocab_root=root)
+    assert first_n.calls == 1 and second_n.calls == 0
+    assert second["semantic_cache"]["persistent_hits"] >= 1
+    third_n = CountingNormalizer(verdicts)
+    third_n.prompt_version = "counting-v2"
+    third = run_normalize(store, third_n, vocab_root=root)
+    assert third_n.calls == 1
+    assert third["semantic_cache"]["misses"] >= 1
+
+
+def test_proposal_is_not_reused_across_completed_runs(tmp_path):
+    store, root = _setup(tmp_path)
+    write_node(_claim("c_1", "Novel"), store / "claims" / "c_1.json")
+    verdict = {"Novel": _proposal("novel", "Novel")}
+    first_n = CountingNormalizer(verdict)
+    first = run_normalize(store, first_n, vocab_root=root)
+    first_id = next(iter(_pool(store, first["run_id"])["records"]))
+    second_n = CountingNormalizer(verdict)
+    second = run_normalize(store, second_n, vocab_root=root)
+    second_id = next(iter(_pool(store, second["run_id"])["records"]))
+    assert first_n.calls == 1 and second_n.calls == 1
+    assert first_id == second_id
+    assert second["semantic_cache"]["persistent_hits"] == 0
+
+
+def test_unmapped_rerun_clears_stale_proposal_code_and_reference(tmp_path):
+    store, root = _setup(tmp_path)
+    write_node(_claim("c_1", "Novel"), store / "claims" / "c_1.json")
+    run_normalize(
+        store, CountingNormalizer({"Novel": _proposal("novel", "Novel")}, "proposal"),
+        vocab_root=root)
+    assert read_node(store / "claims" / "c_1.json").outcome.code == "novel"
+    result = run_normalize(
+        store, CountingNormalizer({"Novel": {
+            "code": None, "confidence": 0.0, "proposed_new": None}}, "unmapped"),
+        vocab_root=root)
+    claim = read_node(store / "claims" / "c_1.json")
+    assert claim.outcome.code is None and claim.proposal_refs == {}
+    assert result["synthesis_ready"] is False
+
+
+def test_vocabulary_change_invalidates_persistent_cache(tmp_path):
+    store, root = _setup(tmp_path)
+    write_node(_claim("c_1", "Existing wording"), store / "claims" / "c_1.json")
+    verdicts = {"Existing wording": {
+        "code": "known", "confidence": 0.9, "proposed_new": None}}
+    run_normalize(store, CountingNormalizer(verdicts), vocab_root=root)
+    payload = json.loads((root / "outcomes.json").read_text(encoding="utf-8"))
+    payload.append({"code": "other", "label": "Other", "status": "validated"})
+    (root / "outcomes.json").write_text(json.dumps(payload), encoding="utf-8")
+    second_n = CountingNormalizer(verdicts)
+    second = run_normalize(store, second_n, vocab_root=root)
+    assert second_n.calls == 1
+    assert second["semantic_cache"]["persistent_hits"] == 0
+
+
+def test_code_collision_is_quarantined_without_overwrite(tmp_path):
+    store, root = _setup(tmp_path)
+    write_node(_claim("c_1", "Wrong reuse"), store / "claims" / "c_1.json")
+    before = (root / "outcomes.json").read_bytes()
+    result = run_normalize(
+        store, CountingNormalizer({"Wrong reuse": _proposal("known", "Different concept")}),
+        vocab_root=root)
+    pool = _pool(store, result["run_id"])
+    assert (root / "outcomes.json").read_bytes() == before
+    assert {row["status"] for row in pool["records"].values()} == {"quarantined"}
+    assert result["by_dimension"]["outcomes"]["proposal_quarantined"] == 1
+    assert result["completion_gate_passed"] is False
+
+
+def test_conflicting_pool_proposals_keep_isolated_codes_and_block_synthesis(tmp_path):
+    store, root = _setup(tmp_path)
+    write_node(_claim("c_1", "Alpha"), store / "claims" / "c_1.json")
+    write_node(_claim("c_2", "Beta"), store / "claims" / "c_2.json")
+    result = run_normalize(store, CountingNormalizer({
+        "Alpha": _proposal("shared", "Alpha concept"),
+        "Beta": _proposal("shared", "Beta concept"),
+    }), vocab_root=root)
+    pool = _pool(store, result["run_id"])
+    assert {row["status"] for row in pool["records"].values()} == {"quarantined"}
+    first = read_node(store / "claims" / "c_1.json")
+    second = read_node(store / "claims" / "c_2.json")
+    assert first.outcome.code.startswith("shared--q-")
+    assert second.outcome.code.startswith("shared--q-")
+    assert first.outcome.code != second.outcome.code
+    assert first.proposal_refs["outcome"]
+    assert second.proposal_refs["outcome"]
+    assert result["quarantined_claims_cleared"] == 2  # legacy metric name
+    assert result["quarantined_claims_isolated"] == 2
+    assert result["proposal_integrity"]["passed"] is True
+    assert result["technical_complete"] is True
+    assert "require semantic proposal adjudication" in " ".join(
+        result["completion_gate_reasons"])
+    assert result["completion_gate_passed"] is False
+
+
+def test_same_code_with_explicit_alias_reuses_one_run_local_proposal(tmp_path):
+    store, root = _setup(tmp_path)
+    write_node(_claim("c_1", "Overall survival"), store / "claims" / "c_1.json")
+    write_node(_claim("c_2", "Overall survival (OS)"), store / "claims" / "c_2.json")
+    result = run_normalize(store, CountingNormalizer({
+        "Overall survival": _proposal(
+            "overall-survival", "Overall survival", ["Overall survival (OS)"]),
+        "Overall survival (OS)": _proposal(
+            "overall-survival", "Overall survival (OS)", ["Overall survival"]),
+    }), vocab_root=root)
+    pool = _pool(store, result["run_id"])
+    rows = list(pool["records"].values())
+    assert len(rows) == 1
+    assert rows[0]["status"] == "review_pending"
+    assert rows[0]["occurrence_count"] == 2
+    assert result["proposal_quarantined"] == 0
+
+
+def test_unknown_returned_code_is_recovered_as_review_gated_proposal(tmp_path):
+    store, root = _setup(tmp_path)
+    write_node(_claim("c_1", "Novel outcome"), store / "claims" / "c_1.json")
+    result = run_normalize(store, CountingNormalizer({
+        "Novel outcome": {
+            "code": "novel-outcome", "confidence": 0.6, "proposed_new": None,
+        },
+    }), vocab_root=root)
+    claim = read_node(store / "claims" / "c_1.json")
+    assert claim.outcome.code == "novel-outcome"
+    assert claim.proposal_refs["outcome"]
+    assert result["invalid"] == 0
+
+
+def test_unknown_returned_code_with_empty_proposal_object_is_recovered(tmp_path):
+    store, root = _setup(tmp_path)
+    write_node(_claim("c_1", "Novel outcome"), store / "claims" / "c_1.json")
+    result = run_normalize(store, CountingNormalizer({
+        "Novel outcome": {
+            "code": "novel-outcome", "confidence": 0.6, "proposed_new": {},
+        },
+    }), vocab_root=root)
+    claim = read_node(store / "claims" / "c_1.json")
+    assert claim.outcome.code == "novel-outcome"
+    assert claim.proposal_refs["outcome"]
+    assert result["invalid"] == 0
+
+
+def test_malformed_proposal_is_audited_in_pool_accounting(tmp_path):
+    store, root = _setup(tmp_path)
+    write_node(_claim("c_1", "Malformed"), store / "claims" / "c_1.json")
+    result = run_normalize(store, CountingNormalizer({"Malformed": {
+        "code": None, "confidence": 0.1,
+        "proposed_new": {"code": "missing-label"}}}), vocab_root=root)
+    pool = _pool(store, result["run_id"])
+    assert len(pool["records"]) == 1
+    assert next(iter(pool["records"].values()))["status"] == "quarantined"
+    assert result["proposal_pool"]["occurrences"] == 1
+    assert result["proposal_pool"]["accounting_passed"] is True
+
+
+def test_interrupted_proposal_resume_is_idempotent(tmp_path, monkeypatch):
+    store, root = _setup(tmp_path)
+    write_node(_claim("c_1", "Novel"), store / "claims" / "c_1.json")
+    import living_evidence.tools.pipeline.normalize_run as module
+    real_write = module.write_node
+    normalizer = CountingNormalizer({"Novel": _proposal("novel", "Novel")})
+    monkeypatch.setattr(module, "write_node",
+                        lambda *a, **k: (_ for _ in ()).throw(KeyboardInterrupt()))
+    with pytest.raises(KeyboardInterrupt):
+        run_normalize(store, normalizer, vocab_root=root)
+    monkeypatch.setattr(module, "write_node", real_write)
+    resumed_n = CountingNormalizer({"Novel": _proposal("novel", "Novel")})
+    resumed = run_normalize(store, resumed_n, vocab_root=root)
+    pool = _pool(store, resumed["run_id"])
+    assert resumed_n.calls == 0
+    assert len(pool["records"]) == 1
+    assert next(iter(pool["records"].values()))["occurrence_count"] == 1
+    assert resumed["proposal_integrity"]["passed"] is True
+
+
+def test_interrupted_quarantine_resume_readmits_pool_without_backend(tmp_path, monkeypatch):
+    store, root = _setup(tmp_path)
+    write_node(_claim("c_1", "Alpha"), store / "claims" / "c_1.json")
+    write_node(_claim("c_2", "Beta"), store / "claims" / "c_2.json")
+    verdicts = {
+        "Alpha": _proposal("shared", "Alpha concept"),
+        "Beta": _proposal("shared", "Beta concept"),
+    }
+    import living_evidence.tools.pipeline.normalize_run as module
+    real_write = module.write_node
+    writes = 0
+
+    def interrupt_after_collision(*args, **kwargs):
+        nonlocal writes
+        writes += 1
+        if writes == 2:
+            raise KeyboardInterrupt()
+        return real_write(*args, **kwargs)
+
+    monkeypatch.setattr(module, "write_node", interrupt_after_collision)
+    with pytest.raises(KeyboardInterrupt):
+        run_normalize(store, CountingNormalizer(verdicts), vocab_root=root)
+    monkeypatch.setattr(module, "write_node", real_write)
+    resumed_n = CountingNormalizer(verdicts)
+    resumed = run_normalize(store, resumed_n, vocab_root=root)
+    assert resumed_n.calls == 0
+    assert resumed["proposal_integrity"]["passed"] is True
+
+
+def test_traversal_order_does_not_change_proposal_identities(tmp_path):
+    verdicts = {
+        "Alpha": _proposal("alpha", "Alpha outcome"),
+        "Beta": _proposal("beta", "Beta outcome"),
+    }
+    ids = []
+    for name, order in (("a", ["Alpha", "Beta"]), ("b", ["Beta", "Alpha"])):
+        store, root = _setup(tmp_path / name)
+        for index, label in enumerate(order):
+            write_node(_claim(f"c_{index}", label), store / "claims" / f"c_{index}.json")
+        before = vocabulary_identity(root)["fingerprint"]
+        result = run_normalize(store, CountingNormalizer(verdicts), vocab_root=root)
+        ids.append(set(_pool(store, result["run_id"])["records"]))
+        assert vocabulary_identity(root)["fingerprint"] == before
+    assert ids[0] == ids[1]
+
+
+def test_dual_final_cache_avoids_component_calls_on_second_run(tmp_path):
+    store, root = _setup(tmp_path)
+    write_node(_claim("c_1", "Existing wording"), store / "claims" / "c_1.json")
+    verdict = {"Existing wording": {
+        "code": "known", "confidence": 0.9, "proposed_new": None}}
+    a1, b1 = CountingNormalizer(verdict, "a"), CountingNormalizer(verdict, "b")
+    run_normalize(store, DualFieldNormalizer.from_normalizers(a1, b1), vocab_root=root)
+    a2, b2 = CountingNormalizer(verdict, "a"), CountingNormalizer(verdict, "b")
+    second = run_normalize(
+        store, DualFieldNormalizer.from_normalizers(a2, b2), vocab_root=root)
+    assert a1.calls == b1.calls == 1
+    assert a2.calls == b2.calls == 0
+    assert second["semantic_cache"]["persistent_hits"] >= 1
+
+
+def test_dual_component_cache_survives_reconciliation_policy_change(tmp_path):
+    store, root = _setup(tmp_path)
+    write_node(_claim("c_1", "Existing wording"), store / "claims" / "c_1.json")
+    verdict = {"Existing wording": {
+        "code": "known", "confidence": 0.9, "proposed_new": None}}
+    first = DualFieldNormalizer.from_normalizers(
+        CountingNormalizer(verdict, "a"), CountingNormalizer(verdict, "b"))
+    run_normalize(store, first, vocab_root=root)
+    a2, b2 = CountingNormalizer(verdict, "a"), CountingNormalizer(verdict, "b")
+    second_dual = DualFieldNormalizer.from_normalizers(a2, b2)
+    second_dual.reconciliation_policy_version = "dual-reconciliation-v3"
+    second = run_normalize(store, second_dual, vocab_root=root)
+    # Final cache misses because policy changed; compatible A/B decisions hit.
+    assert a2.calls == b2.calls == 0
+    metrics = json.loads((store / "_audit" / "runs" / second["run_id"] /
+                          "semantic-cache-metrics.json").read_text(encoding="utf-8"))
+    assert any(row["cache_level"] == "final_reconciliation"
+               and row["cache_disposition"] == "miss" for row in metrics)
+    assert sum(row["cache_level"] == "component"
+               and row["cache_disposition"] == "persistent_hit" for row in metrics) == 2
+
+
+def test_unresolved_dual_disagreement_is_not_persisted_as_explicit_unmapped(tmp_path):
+    store, root = _setup(tmp_path)
+    write_node(_claim("c_1", "Disputed"), store / "claims" / "c_1.json")
+    a_verdict = {"Disputed": {
+        "code": "known", "confidence": 0.9, "proposed_new": None}}
+    b_verdict = {"Disputed": {
+        "code": None, "confidence": 0.0, "proposed_new": None}}
+    a1, b1 = CountingNormalizer(a_verdict, "a"), CountingNormalizer(b_verdict, "b")
+    run_normalize(store, DualFieldNormalizer.from_normalizers(a1, b1), vocab_root=root)
+    a2, b2 = CountingNormalizer(a_verdict, "a"), CountingNormalizer(b_verdict, "b")
+    second = run_normalize(
+        store, DualFieldNormalizer.from_normalizers(a2, b2), vocab_root=root)
+    # Component evidence is reusable, but final disagreement must be recomputed.
+    assert a2.calls == b2.calls == 0
+    metrics = json.loads((store / "_audit" / "runs" / second["run_id"] /
+                          "semantic-cache-metrics.json").read_text(encoding="utf-8"))
+    assert any(row["cache_level"] == "final_reconciliation"
+               and row["cache_disposition"] == "miss" for row in metrics)
+
+
+def test_reusing_bioportal_normalizer_does_not_leak_store_cache(tmp_path):
+    store_a, root_a = _setup(tmp_path / "a")
+    store_b, root_b = _setup(tmp_path / "b")
+    write_node(_claim("c_1", "Existing wording"), store_a / "claims" / "c_1.json")
+    write_node(_claim("c_1", "Existing wording"), store_b / "claims" / "c_1.json")
+    fallback = CountingNormalizer({"Existing wording": {
+        "code": "known", "confidence": 0.9, "proposed_new": None}})
+    normalizer = BioPortalFirstNormalizer(FakeCrosswalkClient(), fallback)
+    run_normalize(store_a, normalizer, vocab_root=root_a)
+    run_normalize(store_b, normalizer, vocab_root=root_b)
+    assert fallback.calls == 2
+
+
+def test_delta_is_version_bound_and_activation_is_single_manifest_switch(tmp_path):
+    store, root = _setup(tmp_path)
+    write_node(_claim("c_1", "Novel"), store / "claims" / "c_1.json")
+    result = run_normalize(
+        store, CountingNormalizer({"Novel": _proposal("novel", "Novel")}),
+        vocab_root=root)
+    delta = _delta(store, result["run_id"])
+    proposal_id = delta["proposals"][0]["proposal_id"]
+    package = {"delta": delta, "decisions": {proposal_id: {"action": "publish"}}}
+    preview = apply_proposal_review(package, vocab_root=root, apply=False)
+    assert preview["published"] == 1
+    assert not (root / ".vocab-manifest.json").exists()
+    applied = apply_proposal_review(package, vocab_root=root, apply=True, now="T1")
+    assert applied["applied"] is True
+    assert Vocab.load("outcomes", root=root).entries["novel"].status == "validated"
+    assert vocabulary_identity(root)["fingerprint"] == applied["fingerprint"]
+    claim = read_node(store / "claims" / "c_1.json")
+    assert claim.outcome.code == "novel" and claim.proposal_refs == {}
+    assert proposal_integrity(store, root)["passed"] is True
+
+
+def test_rejected_proposal_is_removed_from_claim_without_orphan(tmp_path):
+    store, root = _setup(tmp_path)
+    write_node(_claim("c_1", "Novel"), store / "claims" / "c_1.json")
+    result = run_normalize(
+        store, CountingNormalizer({"Novel": _proposal("novel", "Novel")}),
+        vocab_root=root)
+    delta = _delta(store, result["run_id"])
+    proposal_id = delta["proposals"][0]["proposal_id"]
+    applied = apply_proposal_review(
+        {"delta": delta, "decisions": {
+            proposal_id: {"action": "reject", "reason": "not atomic"}}},
+        vocab_root=root, apply=True, now="TREJECT")
+    claim = read_node(store / "claims" / "c_1.json")
+    assert applied["rejected"] == 1 and applied["impacted_claims"] == 1
+    assert claim.outcome.code is None and claim.proposal_refs == {}
+    assert claim.needs_review is True
+    assert proposal_integrity(store, root)["passed"] is True
+
+
+def test_stale_delta_is_refused(tmp_path):
+    store, root = _setup(tmp_path)
+    write_node(_claim("c_1", "Novel"), store / "claims" / "c_1.json")
+    result = run_normalize(
+        store, CountingNormalizer({"Novel": _proposal("novel", "Novel")}),
+        vocab_root=root)
+    delta = _delta(store, result["run_id"])
+    proposal_id = delta["proposals"][0]["proposal_id"]
+    payload = json.loads((root / "outcomes.json").read_text(encoding="utf-8"))
+    payload.append({"code": "changed", "label": "Changed", "status": "validated"})
+    (root / "outcomes.json").write_text(json.dumps(payload), encoding="utf-8")
+    with pytest.raises(ValueError, match="stale proposal delta"):
+        apply_proposal_review(
+            {"delta": delta, "decisions": {proposal_id: {"action": "publish"}}},
+            vocab_root=root, apply=True)
+
+
+def test_activation_failure_leaves_old_release_active(tmp_path):
+    store, root = _setup(tmp_path)
+    write_node(_claim("c_1", "Novel"), store / "claims" / "c_1.json")
+    result = run_normalize(
+        store, CountingNormalizer({"Novel": _proposal("novel", "Novel")}),
+        vocab_root=root)
+    delta = _delta(store, result["run_id"])
+    proposal_id = delta["proposals"][0]["proposal_id"]
+    before = vocabulary_identity(root)
+    with pytest.raises(RuntimeError, match="activation stopped"):
+        apply_proposal_review(
+            {"delta": delta, "decisions": {proposal_id: {"action": "publish"}}},
+            vocab_root=root, apply=True, now="TFAIL",
+            activation_hook=lambda: (_ for _ in ()).throw(
+                RuntimeError("activation stopped")))
+    assert vocabulary_identity(root)["fingerprint"] == before["fingerprint"]
+    assert not (root / ".vocab-manifest.json").exists()
+
+
+def test_cache_metrics_record_prompt_size_latency_and_avoided_calls(tmp_path):
+    store, root = _setup(tmp_path)
+    for index in range(2):
+        write_node(_claim(f"c_{index}", "Existing wording"),
+                   store / "claims" / f"c_{index}.json")
+    result = run_normalize(store, CountingNormalizer({"Existing wording": {
+        "code": "known", "confidence": 0.9, "proposed_new": None}}), vocab_root=root)
+    rows = json.loads((store / "_audit" / "runs" / result["run_id"] /
+                       "semantic-cache-metrics.json").read_text(encoding="utf-8"))
+    assert {row["cache_disposition"] for row in rows} >= {"miss", "run_hit"}
+    assert all(row["prompt_characters_estimated"] > 0 for row in rows)
+    assert all(row["prompt_tokens_estimated"] > 0 for row in rows)
+    assert all(row["latency_ms"] >= 0 for row in rows)
+    assert result["semantic_cache"]["avoided_calls"] >= 1

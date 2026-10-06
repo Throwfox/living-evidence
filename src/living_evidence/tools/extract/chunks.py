@@ -1,0 +1,704 @@
+"""Deterministic, source-linked full-document chunking for claim extraction.
+
+The planner is deliberately model-independent.  It creates one immutable plan
+per source-text hash, prefers paragraph/section boundaries, adds bounded
+back-context, and records contiguous core ranges whose union covers every
+non-whitespace source character.  Model adapters may then process the chunks in
+any order without changing their identities.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+import unicodedata
+from dataclasses import asdict, dataclass
+from typing import Any
+
+
+DEFAULT_MAX_CHARS = 12_000
+DEFAULT_OVERLAP_CHARS = 1_200
+DEFAULT_MAX_CHUNKS = 64
+
+
+@dataclass(frozen=True)
+class TextBlock:
+    index: int
+    start_char: int
+    end_char: int
+    text: str
+    kind: str
+    section: str | None
+
+
+@dataclass(frozen=True)
+class SourceChunk:
+    chunk_id: str
+    ordinal: int
+    start_char: int
+    end_char: int
+    core_start_char: int
+    core_end_char: int
+    section: str | None
+    block_start: int
+    block_end: int
+    text: str
+    document_sha256: str
+
+    def reference(self) -> dict[str, Any]:
+        value = asdict(self)
+        value.pop("text")
+        value["characters"] = len(self.text)
+        value["sha256"] = hashlib.sha256(self.text.encode("utf-8")).hexdigest()
+        return value
+
+
+@dataclass(frozen=True)
+class ChunkPlan:
+    document_sha256: str
+    characters: int
+    non_whitespace_characters: int
+    max_chunk_characters: int
+    overlap_characters: int
+    max_chunks: int
+    chunks: tuple[SourceChunk, ...]
+    coverage_complete: bool
+    covered_non_whitespace_characters: int
+
+    def manifest(self) -> dict[str, Any]:
+        return {
+            "document_sha256": self.document_sha256,
+            "characters": self.characters,
+            "non_whitespace_characters": self.non_whitespace_characters,
+            "max_chunk_characters": self.max_chunk_characters,
+            "overlap_characters": self.overlap_characters,
+            "max_chunks": self.max_chunks,
+            "chunk_count": len(self.chunks),
+            "coverage_complete": self.coverage_complete,
+            "covered_non_whitespace_characters": self.covered_non_whitespace_characters,
+            "chunks": [chunk.reference() for chunk in self.chunks],
+        }
+
+
+class ChunkPlanError(ValueError):
+    """The source cannot be represented within the configured safe budget."""
+
+
+def _kind(text: str) -> str:
+    first = text.lstrip()[:80].lower()
+    if first.startswith(("table ", "table\n", "table:")):
+        return "table"
+    if first.startswith(("figure ", "fig. ", "fig ", "figure\n")):
+        return "figure"
+    compact = " ".join(text.split())
+    heading_terms = (
+        "abstract", "introduction", "background", "methods", "method",
+        "materials and methods", "patients and methods", "study design",
+        "statistical analysis", "results", "discussion", "conclusion",
+        "conclusions", "limitations", "funding", "conflicts of interest",
+        "data availability", "supplementary material", "references",
+    )
+    unmarked = compact.lstrip("# ").casefold()
+    if compact.startswith("#") or unmarked in heading_terms:
+        return "heading"
+    return "paragraph"
+
+
+def text_blocks(text: str) -> list[TextBlock]:
+    """Return exact non-empty double-newline-delimited source spans."""
+    raw: list[tuple[int, int, str, str]] = []
+    cursor = 0
+    for separator in re.finditer(r"\n\s*\n", text):
+        left, right = cursor, separator.start()
+        while left < right and text[left].isspace():
+            left += 1
+        while right > left and text[right - 1].isspace():
+            right -= 1
+        if left < right:
+            value = text[left:right]
+            raw.append((left, right, value, _kind(value)))
+        cursor = separator.end()
+    left, right = cursor, len(text)
+    while left < right and text[left].isspace():
+        left += 1
+    while right > left and text[right - 1].isspace():
+        right -= 1
+    if left < right:
+        value = text[left:right]
+        raw.append((left, right, value, _kind(value)))
+
+    blocks: list[TextBlock] = []
+    section: str | None = None
+    for index, (start, end, value, kind) in enumerate(raw):
+        if kind == "heading":
+            section = " ".join(value.split())[:300]
+        blocks.append(TextBlock(index, start, end, value, kind, section))
+    return blocks
+
+
+def _safe_cut(text: str, start: int, target: int, hard_end: int) -> int:
+    """Prefer a sentence/newline/space near target without creating tiny tails."""
+    if target >= hard_end:
+        return hard_end
+    floor = start + max(1, int((target - start) * 0.70))
+    candidates = [
+        text.rfind("\n", floor, target + 1),
+        text.rfind(". ", floor, target + 1),
+        text.rfind("; ", floor, target + 1),
+        text.rfind(" ", floor, target + 1),
+    ]
+    cut = max(candidates)
+    if cut < floor:
+        return target
+    if text[cut:cut + 2] in (". ", "; "):
+        cut += 1
+    return max(start + 1, cut)
+
+
+def _core_ranges(text: str, blocks: list[TextBlock], max_chars: int
+                 ) -> list[tuple[int, int, int, int, str | None]]:
+    ranges: list[tuple[int, int, int, int, str | None]] = []
+    group_start: int | None = None
+    group_end: int | None = None
+    first_block = last_block = -1
+    section: str | None = None
+
+    def flush() -> None:
+        nonlocal group_start, group_end, first_block, last_block, section
+        if group_start is not None and group_end is not None:
+            ranges.append((group_start, group_end, first_block, last_block, section))
+        group_start = group_end = None
+        first_block = last_block = -1
+        section = None
+
+    for block in blocks:
+        if block.end_char - block.start_char > max_chars:
+            flush()
+            start = block.start_char
+            while start < block.end_char:
+                cut = _safe_cut(text, start, start + max_chars, block.end_char)
+                ranges.append((start, cut, block.index, block.index, block.section))
+                start = cut
+            continue
+        if group_start is None:
+            group_start, group_end = block.start_char, block.end_char
+            first_block = last_block = block.index
+            section = block.section
+            continue
+        if block.end_char - group_start <= max_chars:
+            group_end = block.end_char
+            last_block = block.index
+            continue
+        flush()
+        group_start, group_end = block.start_char, block.end_char
+        first_block = last_block = block.index
+        section = block.section
+    flush()
+    return ranges
+
+
+def plan_chunks(text: str | None, *, max_chars: int = DEFAULT_MAX_CHARS,
+                overlap_chars: int = DEFAULT_OVERLAP_CHARS,
+                max_chunks: int = DEFAULT_MAX_CHUNKS) -> ChunkPlan:
+    source = text or ""
+    if max_chars < 1:
+        raise ValueError("max_chars must be positive")
+    if overlap_chars < 0 or overlap_chars >= max_chars:
+        raise ValueError("overlap_chars must be non-negative and smaller than max_chars")
+    if max_chunks < 1:
+        raise ValueError("max_chunks must be positive")
+    document_sha = hashlib.sha256(source.encode("utf-8")).hexdigest()
+    blocks = text_blocks(source)
+    cores = _core_ranges(source, blocks, max_chars)
+    if len(cores) > max_chunks:
+        raise ChunkPlanError(
+            f"document needs {len(cores)} chunks, exceeding configured maximum {max_chunks}"
+        )
+
+    chunks: list[SourceChunk] = []
+    previous: SourceChunk | None = None
+    for ordinal, (core_start, core_end, block_start, block_end, section) in enumerate(cores, 1):
+        start = core_start
+        if previous is not None and overlap_chars:
+            candidate = max(previous.core_start_char, core_start - overlap_chars)
+            prior_blocks = [b for b in blocks
+                            if b.start_char >= candidate and b.end_char <= core_start]
+            if prior_blocks:
+                candidate = prior_blocks[0].start_char
+            start = max(previous.start_char, candidate)
+            if core_end - start > max_chars:
+                start = core_end - max_chars
+        end = core_end
+        token = f"{document_sha}:{ordinal}:{core_start}:{core_end}"
+        chunk_id = "ch_" + hashlib.sha1(token.encode("utf-8")).hexdigest()[:12]
+        chunk = SourceChunk(
+            chunk_id=chunk_id, ordinal=ordinal,
+            start_char=start, end_char=end,
+            core_start_char=core_start, core_end_char=core_end,
+            section=section, block_start=block_start, block_end=block_end,
+            text=source[start:end], document_sha256=document_sha,
+        )
+        chunks.append(chunk)
+        previous = chunk
+
+    total_non_ws = sum(not c.isspace() for c in source)
+    covered_non_ws = sum(
+        not c.isspace()
+        for start, end, *_rest in cores
+        for c in source[start:end]
+    )
+    coverage_complete = covered_non_ws == total_non_ws
+    if source.strip() and (not chunks or not coverage_complete):
+        raise ChunkPlanError(
+            f"incomplete chunk plan: covered {covered_non_ws}/{total_non_ws} non-whitespace characters"
+        )
+    return ChunkPlan(
+        document_sha256=document_sha,
+        characters=len(source),
+        non_whitespace_characters=total_non_ws,
+        max_chunk_characters=max_chars,
+        overlap_characters=overlap_chars,
+        max_chunks=max_chunks,
+        chunks=tuple(chunks),
+        coverage_complete=coverage_complete,
+        covered_non_whitespace_characters=covered_non_ws,
+    )
+
+
+def _quotes(draft: dict[str, Any]) -> list[tuple[str, str]]:
+    result: list[tuple[str, str]] = []
+    for name in ("population", "intervention", "comparator", "outcome", "finding"):
+        value = draft.get(name)
+        if isinstance(value, dict) and isinstance(value.get("quote"), str):
+            quote = value["quote"].strip()
+            if quote:
+                result.append((name, quote))
+    return result
+
+
+_SOURCE_EQUIVALENTS = str.maketrans({
+    "\u2212": "-", "\u2010": "-", "\u2011": "-", "\u2012": "-",
+    "\u2013": "-", "\u2014": "-", "\u2015": "-",
+    "\u2018": "'", "\u2019": "'", "\u201c": '"', "\u201d": '"',
+})
+
+
+def _canonical_with_offsets(value: str) -> tuple[str, list[int]]:
+    """Normalize harmless rendering differences while retaining source offsets."""
+    characters: list[str] = []
+    offsets: list[int] = []
+    source_offset = 0
+    while source_offset < len(value):
+        source_character = value[source_offset]
+        if source_character in {"\u00ad", "\u200b", "\ufeff"}:
+            source_offset += 1
+            continue
+        if source_character.isspace():
+            whitespace_start = source_offset
+            contains_line_break = False
+            while source_offset < len(value) and value[source_offset].isspace():
+                contains_line_break = contains_line_break or value[source_offset] in "\r\n"
+                source_offset += 1
+            next_character = value[source_offset] if source_offset < len(value) else ""
+            # PDF renderers often leave a printed line-end hyphen followed by
+            # a newline. Fold only that whitespace so ``GLP-\n1RA`` safely
+            # matches ``GLP-1RA`` while offsets still slice the original text.
+            line_wrapped_hyphen = (
+                contains_line_break and characters and characters[-1] == "-"
+                and bool(next_character) and next_character.isalnum()
+            )
+            if not line_wrapped_hyphen and characters and characters[-1] != " ":
+                characters.append(" ")
+                offsets.append(whitespace_start)
+            continue
+        expanded = unicodedata.normalize("NFKC", source_character)
+        expanded = expanded.translate(_SOURCE_EQUIVALENTS).casefold()
+        for character in expanded:
+            characters.append(character)
+            offsets.append(source_offset)
+        source_offset += 1
+    if characters and characters[-1] == " ":
+        characters.pop()
+        offsets.pop()
+    return "".join(characters), offsets
+
+
+def source_quote_matches(source: str, quote: str, *, unique: bool = False
+                         ) -> list[tuple[int, int]]:
+    """Return exact source ranges equal after safe Unicode/whitespace folding.
+
+    Returned ranges always slice the original source; normalized/model text is
+    never stored as if it were a verbatim source span.
+    """
+    needle, _ = _canonical_with_offsets(quote.strip())
+    haystack, offsets = _canonical_with_offsets(source)
+    if not needle or not offsets:
+        return []
+    positions: list[int] = []
+    cursor = 0
+    while True:
+        position = haystack.find(needle, cursor)
+        if position < 0:
+            break
+        positions.append(position)
+        cursor = position + max(1, len(needle))
+    if unique and len(positions) != 1:
+        return []
+    return [(offsets[position], offsets[position + len(needle) - 1] + 1)
+            for position in positions]
+
+
+def _source_span(field: str, chunk: SourceChunk, start: int, end: int
+                 ) -> dict[str, Any]:
+    return {
+        "field": field, "quote": chunk.text[start:end],
+        "chunk_id": chunk.chunk_id, "section": chunk.section,
+        "document_sha256": chunk.document_sha256,
+        "start_char": chunk.start_char + start,
+        "end_char": chunk.start_char + end, "valid": True,
+    }
+
+
+def _best_ellipsis_fragment(quote: str, chunk: SourceChunk
+                            ) -> dict[str, Any] | None:
+    fragments = [part.strip() for part in re.split(r"(?:\.{3,}|\u2026)", quote)
+                 if len(" ".join(part.split())) >= 12]
+    if len(fragments) < 2:
+        return None
+    candidates: list[tuple[int, int]] = []
+    cursor = 0
+    for fragment in fragments:
+        matches = [(start, end) for start, end in source_quote_matches(
+            chunk.text[cursor:], fragment)][:1]
+        if not matches:
+            return None
+        start, end = matches[0]
+        start += cursor
+        end += cursor
+        candidates.append((start, end))
+        cursor = end
+    start, end = max(candidates, key=lambda pair: pair[1] - pair[0])
+    return _source_span("", chunk, start, end)
+
+
+def _set_field_quote(draft: dict[str, Any], field: str, quote: str) -> None:
+    value = draft.get(field)
+    if isinstance(value, dict):
+        value = dict(value)
+        value["quote"] = quote
+        draft[field] = value
+
+
+def anchor_draft(draft: dict[str, Any], chunk: SourceChunk) -> dict[str, Any]:
+    """Attach exact source spans; unresolved model quotes are review flags.
+
+    Existing underscore provenance is intentionally discarded.  A model may
+    echo or rewrite an input draft during adjudication, but only deterministic
+    matching against the persisted source is allowed to mint a valid anchor.
+    """
+    anchored = dict(draft)
+    evidence: list[dict[str, Any]] = []
+    review = list(anchored.get("_review") or [])
+    for field, quote in _quotes(anchored):
+        matches = source_quote_matches(chunk.text, quote)
+        if not matches:
+            fragment = _best_ellipsis_fragment(quote, chunk)
+            if fragment is not None:
+                fragment["field"] = field
+                evidence.append(fragment)
+                _set_field_quote(anchored, field, fragment["quote"])
+                review.append(f"source quote repaired from ellipsis: {field}")
+                continue
+            review.append(f"unresolved source quote: {field}")
+            evidence.append({
+                "field": field, "quote": quote, "chunk_id": chunk.chunk_id,
+                "section": chunk.section, "document_sha256": chunk.document_sha256,
+                "start_char": None, "end_char": None, "valid": False,
+            })
+            continue
+        local_start, local_end = matches[0]
+        span = _source_span(field, chunk, local_start, local_end)
+        evidence.append(span)
+        if span["quote"] != quote:
+            _set_field_quote(anchored, field, span["quote"])
+            review.append(f"source quote normalized to verbatim text: {field}")
+    if not evidence:
+        review.append("missing source evidence anchor")
+    anchored["_source_evidence"] = _dedupe_dicts(evidence)
+    anchored["_review"] = sorted(set(review))
+    anchored["_source_chunk"] = chunk.reference()
+    return anchored
+
+
+def repair_draft_evidence(draft: dict[str, Any], plan: ChunkPlan,
+                          source_text: str) -> dict[str, Any]:
+    """Repair unresolved spans against the immutable full document.
+
+    Chunk-local safe normalization is preferred. A document-wide relocation is
+    accepted only when the normalized quote has exactly one occurrence.
+    """
+    repaired = dict(draft)
+    evidence: list[dict[str, Any]] = []
+    review = list(repaired.get("_review") or [])
+    chunks = {chunk.chunk_id: chunk for chunk in plan.chunks}
+    for span in list(repaired.get("_source_evidence") or []):
+        if not isinstance(span, dict) or span.get("valid"):
+            evidence.append(span)
+            continue
+        field = str(span.get("field") or "unknown")
+        replacement = repair_evidence_span(span, plan, source_text, chunks=chunks)
+        if replacement is None:
+            evidence.append(span)
+            continue
+        evidence.append(replacement)
+        _set_field_quote(repaired, field, replacement["quote"])
+        review.append(f"source quote deterministically repaired: {field}")
+        unresolved = f"unresolved source quote: {field}"
+        review = [reason for reason in review if reason != unresolved]
+    repaired["_source_evidence"] = _dedupe_dicts(evidence)
+    repaired["_review"] = sorted(set(review))
+    return repaired
+
+
+def repair_evidence_span(span: dict[str, Any], plan: ChunkPlan,
+                         source_text: str, *,
+                         chunks: dict[str, SourceChunk] | None = None
+                         ) -> dict[str, Any] | None:
+    """Return an exact replacement for one invalid span, or ``None``.
+
+    This function deliberately refuses general fuzzy matching. It accepts only
+    reversible normalization, ordered ellipsis fragments within the referenced
+    chunk, or a unique document-wide normalized match.
+    """
+    if not isinstance(span, dict) or span.get("valid"):
+        return dict(span) if isinstance(span, dict) else None
+    field = str(span.get("field") or "unknown")
+    quote = str(span.get("quote") or "")
+    by_id = chunks or {chunk.chunk_id: chunk for chunk in plan.chunks}
+    chunk = by_id.get(span.get("chunk_id"))
+    if chunk is not None:
+        matches = source_quote_matches(chunk.text, quote)
+        if matches:
+            return _source_span(field, chunk, *matches[0])
+        replacement = _best_ellipsis_fragment(quote, chunk)
+        if replacement is not None:
+            replacement["field"] = field
+            return replacement
+    matches = source_quote_matches(source_text, quote, unique=True)
+    if not matches:
+        return None
+    document_start, document_end = matches[0]
+    owner = next((candidate for candidate in plan.chunks
+                  if candidate.core_start_char <= document_start <
+                  candidate.core_end_char), None)
+    if owner is None:
+        return None
+    return {
+        "field": field, "quote": source_text[document_start:document_end],
+        "chunk_id": owner.chunk_id, "section": owner.section,
+        "document_sha256": plan.document_sha256,
+        "start_char": document_start, "end_char": document_end,
+        "valid": True,
+    }
+
+
+def _dedupe_dicts(values: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    found: dict[str, dict[str, Any]] = {}
+    for value in values:
+        found.setdefault(json.dumps(value, sort_keys=True, ensure_ascii=False, default=str), value)
+    return list(found.values())
+
+
+def _norm(value: Any) -> Any:
+    if isinstance(value, str):
+        return " ".join(value.casefold().split())
+    if isinstance(value, list):
+        return [_norm(v) for v in value]
+    if isinstance(value, dict):
+        return {k: _norm(v) for k, v in sorted(value.items())
+                if v not in (None, "", [], {}) and k not in {"quote", "confidence"}}
+    return value
+
+
+def _label(draft: dict[str, Any], name: str) -> str:
+    value = draft.get(name)
+    return _norm(value.get("label", "")) if isinstance(value, dict) else ""
+
+
+def _identity(draft: dict[str, Any]) -> tuple[str, ...]:
+    attrs = draft.get("estimate_attributes") or {}
+    estimand = draft.get("estimand") or {}
+    return (
+        str(_norm(draft.get("frame") or "")),
+        _label(draft, "population"), _label(draft, "intervention"),
+        _label(draft, "comparator"), _label(draft, "outcome"),
+        str(_norm(attrs.get("analysis_id") or "")),
+        str(_norm(attrs.get("arm_ids") or [])),
+        str(_norm(attrs.get("comparison_direction") or "")),
+        str(_norm(attrs.get("analysis_population") or estimand.get("analysis_population") or "")),
+        str(_norm(attrs.get("time_frame") or estimand.get("time_frame") or "")),
+        str(_norm(attrs.get("outcome_measure") or estimand.get("outcome_measure") or "")),
+    )
+
+
+def _signature(draft: dict[str, Any]) -> str:
+    kept = {k: v for k, v in draft.items()
+            if not k.startswith("_") and k not in {"synthesis", "transparency"}}
+    return json.dumps(_norm(kept), sort_keys=True, ensure_ascii=False, default=str)
+
+
+def _merge_metadata(values: list[dict[str, Any]], prefix: str
+                    ) -> tuple[dict[str, Any], list[str]]:
+    merged: dict[str, Any] = {}
+    conflicts: list[str] = []
+    for value in values:
+        for key, candidate in value.items():
+            if candidate in (None, "", [], {}):
+                continue
+            if key not in merged or merged[key] in (None, "", [], {}):
+                merged[key] = candidate
+            elif isinstance(merged[key], list) and isinstance(candidate, list):
+                merged[key] = list(dict.fromkeys([*merged[key], *candidate]))
+            elif _norm(merged[key]) != _norm(candidate):
+                conflicts.append(f"{prefix}.{key}: {merged[key]!r} != {candidate!r}")
+    return merged, conflicts
+
+
+def consolidate_drafts(drafts: list[dict[str, Any]]
+                       ) -> tuple[list[dict[str, Any]], list[str]]:
+    """Conservatively merge equivalent overlap drafts and surface conflicts."""
+    metadata_values = {
+        name: [d[name] for d in drafts if isinstance(d.get(name), dict)]
+        for name in ("synthesis", "transparency")
+    }
+    metadata_sources = _dedupe_dicts([
+        {"field": name, "source_chunk": draft["_source_chunk"]}
+        for draft in drafts
+        for name in ("synthesis", "transparency")
+        if isinstance(draft.get(name), dict) and isinstance(draft.get("_source_chunk"), dict)
+    ])
+    output: list[dict[str, Any]] = []
+    position: dict[tuple[tuple[str, ...], str], int] = {}
+    identities: dict[tuple[str, ...], list[int]] = {}
+    for incoming in drafts:
+        draft = dict(incoming)
+        ident = _identity(draft)
+        signature = _signature(draft)
+        key = (ident, signature)
+        if key in position:
+            index = position[key]
+            current = dict(output[index])
+            current["_source_evidence"] = _dedupe_dicts([
+                *list(current.get("_source_evidence") or []),
+                *list(draft.get("_source_evidence") or []),
+            ])
+            current["_review"] = sorted(set([
+                *list(current.get("_review") or []),
+                *list(draft.get("_review") or []),
+            ]))
+            output[index] = current
+            continue
+        same_identity = identities.get(ident, [])
+        if same_identity:
+            reason = "cross-chunk claim conflict: same identity with differing content"
+            draft["_review"] = sorted(set([*list(draft.get("_review") or []), reason]))
+            for index in same_identity:
+                prior = dict(output[index])
+                prior["_review"] = sorted(set([*list(prior.get("_review") or []), reason]))
+                output[index] = prior
+        position[key] = len(output)
+        identities.setdefault(ident, []).append(len(output))
+        output.append(draft)
+
+    conflicts: list[str] = []
+    for name in ("synthesis", "transparency"):
+        values = metadata_values[name]
+        merged, found = _merge_metadata(values, name)
+        conflicts.extend(found)
+        for draft in output:
+            draft.pop(name, None)
+        if merged and output:
+            output[0][name] = merged
+    if conflicts and output:
+        output[0]["_study_metadata_conflicts"] = conflicts
+        output[0]["_review"] = sorted(set([
+            *list(output[0].get("_review") or []), "study metadata conflict",
+        ]))
+    if metadata_sources and output:
+        output[0]["_study_metadata_sources"] = metadata_sources
+    return output, conflicts
+
+
+def claim_evidence_context(claim: Any, source_text: str | None, *,
+                           window_chars: int = 2_000,
+                           max_chars: int = DEFAULT_MAX_CHARS
+                           ) -> tuple[str | None, str | None]:
+    """Resolve source-linked local context for verification.
+
+    New Claims use exact EvidenceSpan offsets bound to a document hash.  Legacy
+    Claims get a whole-document quote search and are accepted only when the
+    source is itself bounded; a long source with neither anchors nor locatable
+    quotes is never silently reduced to its prefix.
+    """
+    source = source_text or ""
+    if not source:
+        return None, "source text is empty"
+    source_sha = hashlib.sha256(source.encode("utf-8")).hexdigest()
+    ranges: list[tuple[int, int]] = []
+    evidence = list(getattr(claim, "evidence", None) or [])
+    if evidence:
+        for item in evidence:
+            if not getattr(item, "valid", False):
+                continue
+            if getattr(item, "document_sha256", None) != source_sha:
+                return None, "claim evidence is bound to a different source version"
+            start = getattr(item, "start_char", None)
+            end = getattr(item, "end_char", None)
+            quote = getattr(item, "quote", None)
+            if not isinstance(start, int) or not isinstance(end, int) or not quote:
+                continue
+            if start < 0 or end > len(source) or start >= end or source[start:end] != quote:
+                return None, "claim evidence offset or quote is stale"
+            ranges.append((max(0, start - window_chars), min(len(source), end + window_chars)))
+        if not ranges:
+            return None, "claim has no valid source evidence span"
+    else:
+        quotes: list[str] = []
+        for name in ("population", "intervention", "comparator", "outcome"):
+            facet = getattr(claim, name, None)
+            quote = getattr(facet, "quote", None) if facet is not None else None
+            if isinstance(quote, str) and quote:
+                quotes.append(quote)
+        finding = getattr(claim, "finding", None)
+        finding_quote = getattr(finding, "quote", None) if finding is not None else None
+        if isinstance(finding_quote, str) and finding_quote:
+            quotes.append(finding_quote)
+        for quote in quotes:
+            start = source.find(quote)
+            if start >= 0:
+                ranges.append((max(0, start - window_chars),
+                               min(len(source), start + len(quote) + window_chars)))
+        if not ranges:
+            if len(source) <= max_chars:
+                return source, None
+            return None, "long source has no resolvable Claim evidence"
+
+    ranges.sort()
+    merged: list[list[int]] = []
+    for start, end in ranges:
+        if merged and start <= merged[-1][1]:
+            merged[-1][1] = max(merged[-1][1], end)
+        else:
+            merged.append([start, end])
+    pieces: list[str] = []
+    used = 0
+    for start, end in merged:
+        allowance = max_chars - used
+        if allowance <= 0:
+            break
+        piece = source[start:min(end, start + allowance)]
+        pieces.append(f"[source characters {start}:{start + len(piece)}]\n{piece}")
+        used += len(piece)
+    if not pieces:
+        return None, "evidence context exceeded configured verifier budget"
+    return "\n\n".join(pieces), None

@@ -30,18 +30,10 @@ from typing import Any
 
 from living_evidence.agent.openrouter_judge import _strip_fences
 from living_evidence.tools.normalize.normalizer import NormalizerUnreachable
-from living_evidence.tools.normalize.vocab import Vocab
-
-_SYSTEM = (
-    "You map a verbatim study field label to a canonical code from a controlled "
-    "vocabulary for a living evidence synthesis on GLP-1 receptor agonists and "
-    "cancer. Choose the SINGLE best existing code whose concept matches the label. "
-    "Distinct concepts get distinct codes — never merge a narrower concept into a "
-    "broader one (e.g. MACE is NOT the same as a general grade>=2 cardiac-events "
-    "category). If NO existing code fits, set code=null and propose a new entry "
-    "{code (kebab-case), label, synonyms[]} as proposed_new; otherwise proposed_new "
-    "is null."
+from living_evidence.tools.normalize.prompting import (
+    PROMPT_VERSION, SYSTEM_PROMPT, user_prompt,
 )
+from living_evidence.tools.normalize.vocab import Vocab
 
 _JSON_SCHEMA = json.dumps({
     "type": "object",
@@ -54,20 +46,13 @@ _JSON_SCHEMA = json.dumps({
 })
 
 
-def _vocab_brief(vocab: Vocab) -> str:
-    lines = []
-    for e in vocab.entries.values():
-        syn = "; ".join(e.synonyms)
-        lines.append(f"- {e.code}: {e.label}" + (f" (syn: {syn})" if syn else "")
-                     + (f" [def: {e.definition}]" if e.definition else ""))
-    return "\n".join(lines) or "(empty vocabulary)"
-
-
 def _default_run(argv: list[str], timeout: int) -> subprocess.CompletedProcess:
     return subprocess.run(argv, capture_output=True, text=True, timeout=timeout)
 
 
 class ClaudeCliFieldNormalizer:
+    prompt_version = PROMPT_VERSION
+
     def __init__(self, model: str | None = None, cmd: str = "claude", timeout: int = 120,
                  run: Callable[[list[str], int], subprocess.CompletedProcess] = _default_run):
         self._model = model
@@ -76,10 +61,9 @@ class ClaudeCliFieldNormalizer:
         self._run = run
 
     def normalize(self, label: str, dimension: str, vocab: Vocab) -> dict[str, Any]:
-        user = (f"Dimension: {dimension}\n\nControlled vocabulary:\n{_vocab_brief(vocab)}\n\n"
-                f"Label to map: {label!r}\n\nReturn the JSON object.")
+        user = user_prompt(label, dimension, vocab)
         argv = [self._cmd, "-p", user, "--output-format", "json", "--tools", "",
-                "--system-prompt", _SYSTEM, "--json-schema", _JSON_SCHEMA]
+                "--system-prompt", SYSTEM_PROMPT, "--json-schema", _JSON_SCHEMA]
         if self._model:
             argv += ["--model", self._model]
         try:

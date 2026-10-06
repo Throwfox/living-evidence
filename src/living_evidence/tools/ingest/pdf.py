@@ -27,3 +27,21 @@ def pdf_to_text(path) -> str:
     finally:
         doc.close()
     return "\f".join(parts)
+
+
+def pdf_bytes_to_text(raw: bytes) -> str:
+    """Extract page-delimited text from an in-memory PDF download."""
+    try:
+        import fitz  # PyMuPDF
+    except ImportError as exc:  # pragma: no cover
+        raise IngestError(f"PyMuPDF (pymupdf) not installed: {exc}") from exc
+    try:
+        doc = fitz.open(stream=raw, filetype="pdf")
+    except Exception as exc:
+        raise IngestError(f"cannot open downloaded PDF: {exc}") from exc
+    try:
+        return "\f".join(page.get_text() for page in doc)
+    except Exception as exc:
+        raise IngestError(f"cannot parse downloaded PDF: {exc}") from exc
+    finally:
+        doc.close()

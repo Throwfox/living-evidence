@@ -31,5 +31,8 @@ def digest(study: Study, abstract: str | None = None,
         fetched, body = "abstract", abstract
     else:
         fetched, body = None, ""
-    updated = study.model_copy(update={"provenance": Provenance(fetched=fetched)})
+    provenance = study.provenance or Provenance()
+    updated = study.model_copy(update={
+        "provenance": provenance.model_copy(update={"fetched": fetched}),
+    })
     return updated, body
