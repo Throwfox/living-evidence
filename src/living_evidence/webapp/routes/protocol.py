@@ -157,10 +157,16 @@ async def protocol_save(request: Request, slug: str):
     set_protocol(state, protocol, now=now)
 
     if queries_raw:
-        queries = json.loads(queries_raw)
-        pubmed_drafts = queries.get("queries_by_source", {}).get("pubmed") or []
+        from living_evidence.tools.sources.literature_search_sources import EXTRA_SOURCES
+        by_source = json.loads(queries_raw).get("queries_by_source", {})
+        pubmed_drafts = by_source.get("pubmed") or []
         if pubmed_drafts and pubmed_drafts[0].get("text"):
             state.query = pubmed_drafts[0]["text"]
+        # Keep the Embase/WoS drafts too - the Find page searches them.
+        for src in EXTRA_SOURCES:
+            drafts = by_source.get(src) or []
+            if drafts and drafts[0].get("text"):
+                state.source_queries[src] = drafts[0]["text"]
 
     save_state(state, store)
     return RedirectResponse(f"/store/{slug}", status_code=303)

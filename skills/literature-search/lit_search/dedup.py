@@ -40,7 +40,7 @@ def _title_similarity(a, b) -> float:
     return difflib.SequenceMatcher(None, _normalize_title(a), _normalize_title(b)).ratio()
 
 
-def _pmid_of(rec: dict) -> str | None:
+def pmid_of(rec: dict) -> str | None:
     paper_id = rec.get("paper_id", "")
     if isinstance(paper_id, str) and paper_id.startswith("PMID:"):
         return paper_id.split(":", 1)[1]
@@ -61,7 +61,7 @@ def dedup(records: list[dict], *, title_threshold: float = 0.90) -> tuple[list[d
     by_pmid: dict[str, dict] = {}
     no_pmid: list[dict] = []
     for rec in records:
-        pmid = _pmid_of(rec)
+        pmid = pmid_of(rec)
         if not pmid:
             no_pmid.append(rec)
         elif pmid in by_pmid:

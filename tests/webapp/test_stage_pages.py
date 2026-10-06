@@ -138,3 +138,46 @@ def test_review_page_generate_and_import(app_client):
     r = client.post("/store/demo/review/generate", follow_redirects=False)
     assert r.status_code == 303
     assert list(store.glob("review-*.html"))
+
+
+def test_find_page_prefills_embase_and_wos_queries_from_protocol(app_client):
+    client, stores_root, config_path = app_client
+    store = _seed(stores_root)
+    state = _state(store)
+    state["source_queries"] = {"embase": "'semaglutide'/exp", "wos": 'TS=("semaglutide")'}
+    (store / "state.json").write_text(json.dumps(state), encoding="utf-8")
+
+    page = client.get("/store/demo/find").text
+    assert 'name="embase_query"' in page and 'name="wos_query"' in page
+    assert "&#39;semaglutide&#39;/exp" in page or "'semaglutide'/exp" in page
+    assert "TS=(&#34;semaglutide&#34;)" in page or 'TS=("semaglutide")' in page
+
+
+def test_find_post_searches_extra_sources_and_shows_per_source_errors(app_client, monkeypatch):
+    client, stores_root, config_path = app_client
+    store = _seed(stores_root)
+    config_path.write_text(json.dumps({"citation_verify_cmd": ["true"],
+                                       "literature_search_home": str(stores_root / "lit")}),
+                           encoding="utf-8")
+    import living_evidence.tools.sources.pubmed as pm
+    import living_evidence.tools.sources.clinicaltrials as ct
+    import living_evidence.tools.pipeline.find_digest as fd
+    import living_evidence.tools.sources.literature_search_sources as lss
+    monkeypatch.setattr(pm, "search_pubmed", lambda *a, **k: [])
+    monkeypatch.setattr(ct, "search_clinicaltrials", lambda *a, **k: [])
+    fake = {"accepted": 0, "queued": 0, "rejected": 0, "flagged": 0, "total": 0, "trials": 0}
+    monkeypatch.setattr(fd, "run_find_digest", lambda *a, **k: dict(fake))
+    asked = {}
+
+    def fake_fetch(queries, *, home, retmax, **kw):
+        asked.update(queries)
+        return [], {"embase": 0, "wos": 0}, {"embase": "AUTH_FAIL (embase): HTTP 401: Invalid API Key"}
+
+    monkeypatch.setattr(lss, "fetch_extra_records", fake_fetch)
+
+    r = client.post("/store/demo/find", data={"query": "glp-1 cancer", "retmax": "25",
+                                              "embase_query": "'glp 1'/exp", "wos_query": 'TS=("glp-1")'})
+    assert r.status_code == 200
+    assert asked == {"embase": "'glp 1'/exp", "wos": 'TS=("glp-1")'}
+    assert "AUTH_FAIL (embase)" in r.text
+    assert _state(store)["source_queries"] == {"embase": "'glp 1'/exp", "wos": 'TS=("glp-1")'}  # remembered

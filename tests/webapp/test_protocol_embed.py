@@ -176,3 +176,24 @@ def test_save_400s_when_literature_search_home_not_configured(app_client):
                      files={"protocol_file": ("protocol-demo.json",
                                               json.dumps(LIT_SEARCH_PROTOCOL_JSON), "application/json")})
     assert r.status_code == 400
+
+
+def test_save_with_queries_file_keeps_embase_and_wos_drafts_for_find(app_client):
+    """The form builds a draft per source; only PubMed's used to survive the save,
+    so the Find page had nothing to search Embase/WoS with."""
+    client, stores_root, config_path = app_client
+    _configure(config_path)
+    client.post("/stores", data={"slug": "demo"})
+    queries = {"slug": "demo", "queries_by_source": {
+        **QUERIES_JSON["queries_by_source"],
+        "wos": [{"round": 1, "style": "draft", "text": 'TS=("drug X")'}],
+        "scopus": [{"round": 1, "style": "draft", "text": 'TITLE-ABS-KEY("drug X")'}],
+    }}
+
+    client.post("/store/demo/protocol/save",
+                files={"protocol_file": ("protocol-demo.json",
+                                         json.dumps(LIT_SEARCH_PROTOCOL_JSON), "application/json"),
+                       "queries_file": ("queries-demo.json", json.dumps(queries), "application/json")})
+
+    state = json.loads((stores_root / "demo" / "state.json").read_text(encoding="utf-8"))
+    assert state["source_queries"] == {"embase": "'drug x':ab,ti", "wos": 'TS=("drug X")'}

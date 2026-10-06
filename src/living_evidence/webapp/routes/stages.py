@@ -73,14 +73,17 @@ def _papers(store: Path, dirname: str) -> list[dict]:
 
 # ---- find -----------------------------------------------------------------
 
-FIND_DESCRIPTION = ("Searches PubMed + ClinicalTrials.gov for your query, screens every result "
-                    "against your protocol with an AI relevance judge, and citation-gates each "
-                    "one. Only title + abstract are looked at here -- full text is fetched later, "
-                    "during Extract, and only for studies that end up accepted.")
+FIND_DESCRIPTION = ("Searches PubMed + ClinicalTrials.gov for your query -- plus Embase and Web of "
+                    "Science when you give them a query -- screens every result against your "
+                    "protocol with an AI relevance judge, and citation-gates each one. Papers found "
+                    "in several databases are merged. Only title + abstract are looked at here -- "
+                    "full text is fetched later, during Extract, and only for studies that end up "
+                    "accepted.")
 
 
 def _find_context(request: Request, store: Path, state, default_query: str, result, warning=None):
     return {"phase": state.phases.get("find"), "default_query": default_query, "result": result,
+            "source_queries": dict(state.source_queries),
             "description": FIND_DESCRIPTION, "warning": warning,
             "version_rows": _versions(state, [("Find (this stage)", "find")]),
             "accepted": _papers(store, "studies"), "queued": _papers(store, "_queue"),
@@ -98,7 +101,7 @@ def find_page(request: Request, slug: str, warning: str | None = None):
 
 @router.post("/store/{slug}/find")
 def find_run(request: Request, slug: str, query: str = Form(...), retmax: int = Form(25),
-             focus: str = Form("")):
+             focus: str = Form(""), embase_query: str = Form(""), wos_query: str = Form("")):
     store = _store_dir(request, slug)
     from living_evidence.tools.sources import pubmed, clinicaltrials
     from living_evidence.tools.digest.gate import SubprocessGate
@@ -131,6 +134,16 @@ def find_run(request: Request, slug: str, query: str = Form(...), retmax: int = 
     api_key = cfg.get("ncbi_api_key")
     records = pubmed.search_pubmed(query, retmax=retmax, api_key=api_key)
     trials = (clinicaltrials.search_clinicaltrials(query, page_size=retmax) if fetch_trials else [])
+    # Embase / WoS (optional, each fail-open) - same call `LE find` makes.
+    import os
+    from living_evidence.tools.intent.literature_search import resolve_literature_search_home
+    from living_evidence.tools.sources import literature_search_sources as _lss
+    extra_queries = {"embase": embase_query, "wos": wos_query}
+    extra_records, extra_counts, extra_errors = _lss.fetch_extra_records(
+        extra_queries, home=resolve_literature_search_home(cfg, request.app.state.config_path, env=os.environ),
+        retmax=retmax)
+    source_counts = {"pubmed": len(records), **extra_counts}
+    records = records + extra_records
     gate = SubprocessGate(gate_cmd if isinstance(gate_cmd, list) else [gate_cmd])
 
     judge = None
@@ -149,7 +162,12 @@ def find_run(request: Request, slug: str, query: str = Form(...), retmax: int = 
                                           query=query, scope=scope, excluded_tiers=excluded_tiers,
                                           review_min_confidence=rf.get("min_confidence",
                                                                        _find_digest.DEFAULT_REVIEW_MIN_CONFIDENCE))
+    result["sources"] = source_counts
+    if extra_errors:
+        result["source_errors"] = extra_errors
     record_run(state, result, now=_now())
+    # Remember exactly what was submitted (a cleared box drops that source).
+    state.source_queries = {k: v.strip() for k, v in extra_queries.items() if v.strip()}
     save_state(state, store)
     checkpoint_after(state, store, "find",
                      config={"retmax": retmax, "focus": focus,

@@ -1,7 +1,8 @@
 """Source-adapter tests.
 
 pubmed/medline/web take an injected HTTP fetcher, so they're fully testable
-here. The Embase API adapter (also injected) is covered in test_embase.py.
+here. The Embase and WoS API adapters (also injected) are covered in
+test_embase.py / test_wos.py.
 scopus still wraps a script that calls httpx directly with no injected
 client, so scopus.search() needs real credentials and isn't unit-tested -
 a known gap, not a silent one.

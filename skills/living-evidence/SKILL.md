@@ -1,9 +1,9 @@
 ---
 name: living-evidence
-description: Front door to the GLP-1 Living Evidence Synthesis system. Use to run a living evidence-synthesis workflow — clarify research intent (PICOS + inclusion/exclusion), search and screen literature (PubMed + ClinicalTrials.gov with LLM relevance judging and citation verification), and track workflow state across phases. Trigger on "living evidence", "/living-evidence", "run an evidence synthesis", "screen GLP-1 literature", "find and screen papers into the evidence store", or "where are we in the evidence workflow".
-version: 0.2.2
+description: Front door to the GLP-1 Living Evidence Synthesis system. Use to run a living evidence-synthesis workflow — clarify research intent (PICOS + inclusion/exclusion), search and screen literature (PubMed + ClinicalTrials.gov, plus optional Embase and Web of Science, with LLM relevance judging and citation verification), and track workflow state across phases. Trigger on "living evidence", "/living-evidence", "run an evidence synthesis", "screen GLP-1 literature", "find and screen papers into the evidence store", or "where are we in the evidence workflow".
+version: 0.3.0
 created: 2026-06-14
-updated: 2026-08-05
+updated: 2026-10-05
 ---
 
 # Living Evidence — Front-Door Orchestrator
@@ -57,6 +57,32 @@ defaults, not a general default):
 `LE intent-refine` AI-assist option, and the output contract (`$STORE/studies|_rejected|_queue/*.json`)
 that Phase 2 (extract) below reads from. Never run Phase 0/1 unprompted — confirm before searching
 (find makes live API calls).
+
+**Databases — PubMed always, Embase and Web of Science optional.** `LE find` always searches PubMed
+(+ ClinicalTrials.gov unless `--focus rwd`). It also searches Embase and/or Web of Science when given a
+query **in that database's own syntax**:
+
+```bash
+LE find '<PubMed query>' --store "$STORE" --config "$CFG" --retmax 25 --focus rwd \
+  --embase-query '<Embase query>' \
+  --wos-query 'TS=(...) AND PY=(2022-2026) NOT DT=(Editorial OR Letter OR "Meeting Abstract" OR Review)'
+```
+
+- Take each query from the protocol form's per-source drafts (the web Protocol save keeps the Embase/WoS
+  drafts and the web Find page prefills them), and show the user all of them in the clause-by-clause
+  breakdown before running. Quote queries with single quotes: WoS queries contain double quotes.
+- Keys live in `skills/literature-search/.env` (`ELSEVIER_API_KEY` [+ `ELSEVIER_INSTTOKEN`],
+  `WOS_STARTER_API_KEY`); `config.json` needs `literature_search_home`. `LE find` shells out to
+  literature-search's `cli.py search` for these two and backfills WoS abstracts from PubMed.
+- Papers found in several databases merge into one study by PMID/DOI, and every record goes through the
+  same design screen, relevance judge and citation gate. An Embase/WoS-only paper with no PMID or DOI
+  can't be verified, so it lands in `_queue/` (gate is fail-closed).
+- **Each extra database fails open.** The output JSON carries `sources` (records per database, before
+  merging) and, when one failed, `source_errors` (e.g. `AUTH_FAIL (embase): …` or
+  `QUERY_ERROR (wos): …`). The rest of the search still ran. Report every `source_errors` entry to the
+  user verbatim. A `QUERY_ERROR` means fix that query clause; an `AUTH_FAIL` means a missing, rejected
+  or unentitled key (don't retry).
+- `LE refresh` (Phase 5) still searches PubMed only.
 
 **Web form for the PICOS interview.** `literature-search` can generate a fillable web page instead
 of (or after) the conversational interview — a self-contained `protocol-<slug>.html` with a PICO/
@@ -166,7 +192,7 @@ LE refresh --store "$STORE" --config "$CFG"            # incremental: find new �
 LE refresh --store "$STORE" --config "$CFG" --full     # force a full re-run of every phase
 ```
 
-- Incremental `find` uses per-source watermarks (only papers newer than the last run). Re-extraction triggers on no-claims / stale-schema / abstract→full-text upgrade / `--force`. Analysis stages (normalize→…→dashboard) re-run after.
+- Incremental `find` uses per-source watermarks (only papers newer than the last run). It searches PubMed (+ ClinicalTrials.gov) only — Embase/WoS are not part of refresh yet; re-run `LE find` with `--embase-query`/`--wos-query` to update those. Re-extraction triggers on no-claims / stale-schema / abstract→full-text upgrade / `--force`. Analysis stages (normalize→…→dashboard) re-run after.
 - The orchestrator hard-stops on a find/extract failure (the chain can't proceed) and soft-collects analysis-stage failures (reported, non-fatal). Reviews re-attach by content key — only `stale` entries need attention.
 - Present the per-phase summary + the new dashboard. This is the steady-state command once a project is established.
 
@@ -175,6 +201,7 @@ LE refresh --store "$STORE" --config "$CFG" --full     # force a full re-run of 
 - **Command prints `{"error": ...}`** → surface it verbatim; do not retry blindly. Common: "no state.json … run `init` first" (run Phase 0 step 5), "corrupt state.json" (stop, tell the user), "citation_verify_cmd not set" (config is incomplete).
 - **No `openrouter_api_key`** → `find` runs with the relevance judge disabled; warn the user that nothing will be screened out.
 - **Network / adapter failure** → the relevance judge is fail-OPEN (a study is kept and marked unjudged on judge outage), and the citation gate is fail-CLOSED (unverifiable → `_queue/`). Report counts honestly.
+- **`source_errors` in a find result** → an optional database (Embase/WoS) was skipped while the rest of the search ran. Surface each message verbatim and say which databases the results actually came from (`sources`).
 
 ## Delegation & layering (why this skill is thin)
 

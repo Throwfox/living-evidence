@@ -3,10 +3,15 @@
 
 Subcommands:
     search      Run one query against one source, write matching records to a JSON file.
-                API-backed sources (embase) exit 2 with an AUTH_FAIL hint when the key
-                is missing or rejected - switch that source to its manual export.
+                API-backed sources (embase, wos) exit 2 with an AUTH_FAIL hint when the
+                key is missing or rejected - switch that source to its manual export -
+                and exit 1 with QUERY_ERROR (the API's own message) on a bad query.
     embase-parse  Parse an embase.com RIS export (the no-API fallback for Embase).
-    wos-parse   Parse a browser-exported WoS file (JSON/RIS) into common record format.
+    wos-parse   Parse a webofscience.com export (RIS/JSON) - the no-API fallback for WoS.
+    backfill-abstracts  Fill missing abstracts from PubMed (by PMID, else DOI lookup).
+                Required after a WoS API search: the Starter API returns no abstracts.
+    sources-check  Print per-source availability JSON (keys present? manual export?);
+                with --state, also record it in search_state.json.
     db-search   Search a CSV/Excel database by PICO keywords.
     dedup       Cross-source dedup a set of record files into all_records_dedup.json.
     screen      LLM pre-screen deduped records, resuming from an existing
@@ -41,9 +46,9 @@ Subcommands:
                 inclusion/exclusion) for the deterministic query builder to
                 use. Same network caveat.
 
-Per-source heterogeneity is real, not glossed over: pubmed/medline/web/embase/scopus
-take a query string ("search"), with Embase also accepting a manual RIS export
-("embase-parse"); WoS requires a browser-exported file first ("wos-parse"); the
+Per-source heterogeneity is real, not glossed over: pubmed/medline/web/embase/wos/scopus
+take a query string ("search"), with Embase and WoS also accepting a manual RIS
+export ("embase-parse" / "wos-parse"); the
 CSV/Excel database takes PICO keyword lists, not a query string ("db-search");
 Paperclip has no deterministic search call at all (see
 lit_search/sources/paperclip.py) and isn't wired into this CLI.
@@ -64,6 +69,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from lit_search import abstracts as _abstracts
+from lit_search import availability as _availability
 from lit_search import dedup as _dedup
 from lit_search import env as _env
 from lit_search import http as _http
@@ -76,6 +83,7 @@ from lit_search import state as _state
 from lit_search.sources import database as _database
 from lit_search.sources import embase as _embase
 from lit_search.sources import medline as _medline
+from lit_search.sources import paperclip as _paperclip
 from lit_search.sources import pubmed as _pubmed
 from lit_search.sources import scopus as _scopus
 from lit_search.sources import web as _web
@@ -111,6 +119,8 @@ def _read_records(path: str) -> list[dict]:
 _AUTH_FALLBACK = {
     "embase": "export RIS from embase.com, then "
               "`cli.py embase-parse --input <file.ris> --output embase_manual.json`",
+    "wos": "export RIS from webofscience.com, then "
+           "`cli.py wos-parse --input <savedrecs.ris> --output wos_manual.json`",
 }
 
 
@@ -126,17 +136,26 @@ def cmd_search(args: argparse.Namespace) -> None:
                                      api_key=os.environ.get("ELSEVIER_API_KEY", ""),
                                      insttoken=os.environ.get("ELSEVIER_INSTTOKEN"),
                                      max_results=args.max_results, round_=args.round)
+        elif args.source == "wos":
+            records = _wos.search(args.query, _http.urllib_get_json,
+                                  api_key=os.environ.get("WOS_STARTER_API_KEY", ""),
+                                  db=args.wos_db, max_results=args.max_results, round_=args.round)
         elif args.source == "scopus":
             records = _scopus.search(args.query, max_results=args.max_results)
         else:
             raise SystemExit(
                 f"'{args.source}' is not a query-based source for this command - "
-                f"use wos-parse / db-search instead (see this file's module docstring)."
+                f"use db-search instead (see this file's module docstring)."
             )
     except _http.AuthError as e:
         print(f"AUTH_FAIL ({args.source}): {e}. Fallback: {_AUTH_FALLBACK.get(args.source, 'none')}",
               file=sys.stderr)
         raise SystemExit(2)
+    except _http.HttpError as e:
+        # Non-auth, non-retryable (e.g. 400 bad query syntax) or retries exhausted - the
+        # API's own message says what to fix; no traceback.
+        print(f"QUERY_ERROR ({args.source}): {e}", file=sys.stderr)
+        raise SystemExit(1)
     _write_records(args.output, records)
     print(f"Retrieved {len(records)} records -> {args.output}", file=sys.stderr)
 
@@ -148,9 +167,27 @@ def cmd_embase_parse(args: argparse.Namespace) -> None:
 
 
 def cmd_wos_parse(args: argparse.Namespace) -> None:
-    records = _wos.parse_export(args.input)
+    records = _wos.parse_export(args.input, round_=args.round)
     _write_records(args.output, records)
     print(f"Parsed {len(records)} records -> {args.output}", file=sys.stderr)
+
+
+def cmd_backfill_abstracts(args: argparse.Namespace) -> None:
+    records = _read_records(args.records)
+    # pubmed.search/fetch add api_key to params themselves
+    filled = _abstracts.backfill_abstracts(records, _http_get_json, _http_get_text, api_key=args.ncbi_api_key)
+    _write_records(args.output or args.records, records)
+    still = sum(1 for r in records if not r.get("abstract"))
+    print(f"Filled {filled} abstracts; {still} still missing (-> human review)", file=sys.stderr)
+
+
+def cmd_sources_check(args: argparse.Namespace) -> None:
+    report = _availability.check_sources(os.environ, paperclip_authenticated=_paperclip.is_authenticated())
+    print(json.dumps(report, indent=2))
+    if args.state:
+        st = _state.SearchState.load(args.state)
+        _availability.apply_to_state(st, report)
+        st.save(args.state)
 
 
 def cmd_db_search(args: argparse.Namespace) -> None:
@@ -308,11 +345,13 @@ def main() -> None:
     sub = parser.add_subparsers(dest="command", required=True)
 
     p_search = sub.add_parser("search", help="Run one query against one source")
-    p_search.add_argument("--source", required=True, choices=sorted(list(QUERY_SOURCES) + ["embase", "scopus"]))
+    p_search.add_argument("--source", required=True,
+                          choices=sorted(list(QUERY_SOURCES) + ["embase", "scopus", "wos"]))
     p_search.add_argument("--query", required=True)
     p_search.add_argument("--output", required=True)
     p_search.add_argument("--max-results", type=int, default=500)
     p_search.add_argument("--round", type=int, default=1, help="Search round recorded on each record")
+    p_search.add_argument("--wos-db", default="WOS", help="WoS Starter `db` (WOS = Core Collection)")
     p_search.set_defaults(func=cmd_search)
 
     p_embase = sub.add_parser("embase-parse", help="Parse an embase.com RIS export (no-API fallback)")
@@ -321,10 +360,21 @@ def main() -> None:
     p_embase.add_argument("--round", type=int, default=1)
     p_embase.set_defaults(func=cmd_embase_parse)
 
-    p_wos = sub.add_parser("wos-parse", help="Parse a browser-exported WoS file")
+    p_wos = sub.add_parser("wos-parse", help="Parse a webofscience.com export (RIS/JSON; no-API fallback)")
     p_wos.add_argument("--input", required=True)
     p_wos.add_argument("--output", required=True)
+    p_wos.add_argument("--round", type=int, default=1)
     p_wos.set_defaults(func=cmd_wos_parse)
+
+    p_backfill = sub.add_parser("backfill-abstracts", help="Fill missing abstracts from PubMed (PMID, then DOI)")
+    p_backfill.add_argument("--records", required=True, help="all_records_dedup.json")
+    p_backfill.add_argument("--output", help="Defaults to rewriting --records in place")
+    p_backfill.add_argument("--ncbi-api-key")
+    p_backfill.set_defaults(func=cmd_backfill_abstracts)
+
+    p_check = sub.add_parser("sources-check", help="Print source availability JSON; update search_state.json")
+    p_check.add_argument("--state", help="search_state.json to record embase_config/wos_config in")
+    p_check.set_defaults(func=cmd_sources_check)
 
     p_db = sub.add_parser("db-search", help="Search a CSV/Excel database by PICO keywords")
     p_db.add_argument("--db", required=True)

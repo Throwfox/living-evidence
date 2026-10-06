@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -85,6 +86,11 @@ def main(argv: list[str] | None = None) -> int:
                         help="topic/scope string the relevance judge screens against")
     p_find.add_argument("--focus", choices=["rwd", "all"], default=None,
                         help="design focus preset (default: config design_screen.focus, else rwd)")
+    p_find.add_argument("--embase-query", default=None,
+                        help="also search Embase with this query (Embase syntax) via literature-search")
+    p_find.add_argument("--wos-query", default=None,
+                        help="also search Web of Science with this query (WoS TS=/PY=/DT= syntax) "
+                             "via literature-search")
 
     p_init = sub.add_parser("init", help="create a new state.json ledger in the store")
     p_init.add_argument("store")
@@ -465,6 +471,15 @@ def main(argv: list[str] | None = None) -> int:
         records = pubmed.search_pubmed(args.query, retmax=args.retmax, api_key=api_key)
         trials = (clinicaltrials.search_clinicaltrials(args.query, page_size=args.retmax)
                   if fetch_trials else [])
+        # Embase / WoS (optional, each fail-open): appended after PubMed so its
+        # copy of a shared paper is the one dedup sees first.
+        from living_evidence.tools.intent.literature_search import resolve_literature_search_home
+        from living_evidence.tools.sources import literature_search_sources as _lss
+        extra_records, extra_counts, extra_errors = _lss.fetch_extra_records(
+            {"embase": args.embase_query, "wos": args.wos_query},
+            home=resolve_literature_search_home(cfg, cfg_path, env=os.environ), retmax=args.retmax)
+        source_counts = {"pubmed": len(records), **extra_counts}
+        records = records + extra_records
         gate = SubprocessGate(gate_cmd if isinstance(gate_cmd, list) else [gate_cmd])
 
         judge = None
@@ -488,6 +503,9 @@ def main(argv: list[str] | None = None) -> int:
                                               judge=judge, query=args.query, scope=scope,
                                               excluded_tiers=excluded_tiers,
                                               review_min_confidence=review_min_conf)
+        result["sources"] = source_counts
+        if extra_errors:
+            result["source_errors"] = extra_errors
 
         if state is not None:
             record_run(state, result, now=_now())

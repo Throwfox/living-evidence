@@ -24,6 +24,7 @@ class SearchState:
     current_phase: int = 1
     resource_paths: list = field(default_factory=list)
     wos_session: dict = field(default_factory=lambda: {"authenticated": False})
+    wos_config: dict = field(default_factory=lambda: {"api_key_present": False})
     embase_config: dict = field(default_factory=lambda: {
         "api_key_present": False, "insttoken_present": False,
     })

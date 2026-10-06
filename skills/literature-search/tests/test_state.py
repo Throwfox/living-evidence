@@ -7,6 +7,7 @@ def test_new_state_has_documented_defaults():
     s = state.SearchState(slug="demo", base_folder=".")
     assert s.current_phase == 1
     assert s.wos_session == {"authenticated": False}
+    assert s.wos_config == {"api_key_present": False}
     assert s.embase_config == {"api_key_present": False, "insttoken_present": False}
     assert set(s.phase_counts) == set(state.PHASE_COUNT_KEYS)
     assert all(v == 0 for v in s.phase_counts.values())

@@ -321,6 +321,7 @@ conversational interview instead.
     "current_phase": 1,
     "resource_paths": [],
     "wos_session": { "authenticated": false },
+    "wos_config": { "api_key_present": false },
     "embase_config": { "api_key_present": false, "insttoken_present": false },
     "queries_by_source": {},
     "queries": [],
@@ -338,8 +339,9 @@ conversational interview instead.
   1=Protocol, 2=Search, 3=Dedup+Pre-screen, 4=Screening Gate, 5=Score, ...) — this file is the same
   `search_state.json` a downstream project-specific skill (e.g. `tte-paper-search`'s Phase 5 Score)
   continues reading and updating after this skill hands off, so keep it numeric, not a semantic
-  string. Set `embase_config.api_key_present`/`insttoken_present` and `wos_session.authenticated`
-  from the same availability probes used in "Resource path selection" below. Advance `current_phase`
+  string. Run `python scripts/cli.py sources-check --state search_state.json` to fill
+  `embase_config`/`wos_config` (the same probe "Resource path selection" below uses); leave
+  `wos_session` as-is, kept only for older downstream readers. Advance `current_phase`
   as each phase below completes: 2 once Protocol's query review is approved, 3 once Search
   finishes, 4 once Dedup+Pre-screen's automatic routing finishes, 5 once the Screening Gate's human
   review queue is empty — 5 is the handoff point to whatever downstream phase reads this file next.
@@ -347,7 +349,10 @@ conversational interview instead.
 ### Resource path selection (standalone mode only)
 
 Determine available sources, present them, and let the user multi-select (structured-backend mode
-skips this — it always searches PubMed [+ ClinicalTrials.gov when `--focus all`] via `LE find`):
+skips this — it always searches PubMed [+ ClinicalTrials.gov when `--focus all`] via `LE find`, plus
+Embase/WoS when given `--embase-query`/`--wos-query`; see Phase — Search). Run `python scripts/cli.py sources-check` and
+present its JSON as the table below; `api: false` with `manual_export: true` still means the source
+is selectable, just through a manual export:
 
 | Source | Guide | Availability check |
 |---|---|---|
@@ -355,7 +360,7 @@ skips this — it always searches PubMed [+ ClinicalTrials.gov when `--focus all
 | Paperclip | `data_source/paperclip/guide.md` | `paperclip config` shows `Auth: ✓` |
 | PubMed | `data_source/pubmed/guide.md` | always available |
 | MEDLINE | `data_source/medline/guide.md` | always available (PubMed E-utilities + `medline[sb]`) |
-| Web of Science | `data_source/wos/guide.md` | `chrome-devtools` MCP registered + active WoS session |
+| Web of Science | `data_source/wos/guide.md` | `WOS_STARTER_API_KEY` set (env or skill `.env`) → Starter API; else manual RIS export from webofscience.com — always selectable |
 | Embase | `data_source/embase/guide.md` | `ELSEVIER_API_KEY` set (env or skill `.env`, + Embase API entitlement) → API; else manual RIS export from embase.com — always selectable |
 | Scopus | `data_source/scopus/guide.md` | `SCOPUS_API_KEY` env var set |
 | Web Search | `data_source/web/guide.md` | fallback only, always available |
@@ -377,13 +382,19 @@ up front to what "accepted" is going to mean, not discovering it paper-by-paper.
 **Structured-backend mode:**
 
 ```bash
-LE find "<query>" --store "$STORE" --config "$CFG" --retmax 25 --focus rwd
+LE find '<PubMed query>' --store "$STORE" --config "$CFG" --retmax 25 --focus rwd \
+  [--embase-query '<Embase query>'] [--wos-query '<WoS query>']
 ```
+
+`--embase-query`/`--wos-query` are optional, in each database's own syntax (the per-source table
+under Standalone mode below). `LE find` runs them through this skill's `cli.py search` (keys from this
+skill's `.env`), merges duplicates by PMID/DOI, and screens and gates every record the same way.
+Each extra database fails open: its result JSON's `source_errors` names a skipped database and why.
 
 Show, before running it — as a **clause-by-clause breakdown**, by default, never something the user
 has to ask for (a real dry run only got a breakdown on its second attempt, after the user
 interrupted to request one — make it the first thing shown, not a fallback):
-1. Each named clause of the query separately (e.g. `design`, `topic`, `date_range`, `pub_types`,
+1. Each named clause of each query (PubMed, plus Embase/WoS if given) separately (e.g. `design`, `topic`, `date_range`, `pub_types`,
    `excluded_pub_types` — whichever apply), built to encode the confirmed publication-type filters
    (RCT / systematic review / meta-analysis — see the per-source table under Standalone mode below,
    and say explicitly when one is instead left to the relevance judge because it was folded into
@@ -465,16 +476,15 @@ Once approved, execute each approved query with `lit_search`'s CLI (`scripts/cli
 the raw curl/jq in each guide — the guides remain the syntax reference, this is the execution layer:
 
 ```bash
-# pubmed / medline / web / embase / scopus — one query-based command
-python scripts/cli.py search --source <source> --query "<query text>" \
+# pubmed / medline / web / embase / wos / scopus — one query-based command
+python scripts/cli.py search --source <source> --query '<query text>' \
   --output "{source}_q{round}.json" --round {round}
-# embase: exit code 2 = AUTH_FAIL (no key / invalid / not entitled) — switch it to the RIS export
+# embase / wos: exit code 2 = AUTH_FAIL (no key / invalid / not entitled) — switch to the export
+#               exit code 1 = QUERY_ERROR (API rejected the syntax) — fix the clause, rerun
 
-# Embase without API access — parse a manual embase.com RIS export instead
+# Embase / WoS without API access — parse a manual RIS export instead
 python scripts/cli.py embase-parse --input embase_export.ris --output embase_manual.json
-
-# Web of Science — browser-export first (per data_source/wos/guide.md), then parse
-python scripts/cli.py wos-parse --input wos_export.json --output wos_q1.json
+python scripts/cli.py wos-parse    --input savedrecs.ris     --output wos_manual.json
 
 # CSV/Excel database — PICO keywords, not a query string
 python scripts/cli.py db-search --db <path> --P "..." --I "..." --C "..." --O "..." --DS "..." \
@@ -516,9 +526,14 @@ Present results by reading the store, not re-deriving:
 
 **Standalone mode:**
 
-1. For each deduped record missing an abstract, fetch one (PubMed `efetch` batch for PMIDs, CrossRef
-   for DOI-only records; leave `abstract: null` if neither resolves — these go straight to human
-   review).
+1. Fill missing abstracts:
+   ```bash
+   python scripts/cli.py backfill-abstracts --records all_records_dedup.json [--ncbi-api-key <key>]
+   ```
+   This rewrites the file in place, filling abstracts from PubMed by PMID, or else by DOI lookup.
+   It's **required when WoS ran through the API** (the Starter API returns no abstracts) and useful
+   after RIS imports. Records still unresolved stay `abstract: null` and go straight to human
+   review. CrossRef is not consulted.
 2. Run, pointing at the `protocol.json` written during Protocol:
    ```bash
    python scripts/cli.py screen --records all_records_dedup.json --results screening_results.jsonl \
@@ -578,11 +593,11 @@ standalone one sees the same kind of summary, not a different shape entirely.
 - **Ambiguous backend** (config present but `citation_verify_cmd` unset/broken): fail open into
   standalone mode with an explicit warning — do not silently run structured-backend mode against a
   non-functional gate.
-- **Per-source adapter unavailable** (no Paperclip auth, no WoS MCP, missing API key env var): mark
-  that source unavailable in the resource-path selection step; never fail the whole run over one
-  missing source. Embase is the exception: with no key it's still available through its manual RIS
-  export. If `cli.py search --source embase` exits 2 (`AUTH_FAIL`) mid-run, offer that export
-  rather than dropping Embase silently, and don't retry the API.
+- **Per-source adapter unavailable** (no Paperclip auth, missing API key): mark that source
+  unavailable in the resource-path selection step; never fail the whole run over one missing
+  source. Embase and WoS are the exception: with no key they're still available through their
+  manual RIS export. If `cli.py search --source embase|wos` exits 2 (`AUTH_FAIL`) mid-run, offer
+  that export rather than dropping the source silently, and don't retry the API.
 - **Network/LLM outage during standalone screening**: fail open — surface the record to human review
   rather than dropping it silently.
 - **Command prints an error** (structured-backend mode): surface it verbatim, same as

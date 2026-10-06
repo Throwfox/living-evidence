@@ -93,6 +93,9 @@ class ProjectState(BaseModel):
     decisions: list[Decision] = Field(default_factory=list)
     lineage: list[LineageEvent] = Field(default_factory=list)
     watermarks: dict[str, str] = Field(default_factory=dict)  # source -> last-pull UTC date (P5)
+    # Embase / WoS query per source (protocol-form drafts, or last run) - the Find
+    # page's prefill; PubMed's lives in `query`.
+    source_queries: dict[str, str] = Field(default_factory=dict)
     checkpoints: list[Checkpoint] = Field(default_factory=list)
 
 

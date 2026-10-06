@@ -24,14 +24,14 @@ ELSEVIER_INSTTOKEN=
 
 Paste the **bare key only**. The Elsevier developer portal shows it as `API Key 7b79…`, and copying the `API Key ` label along with it makes every call fail with 401. A real environment variable of the same name overrides the file. Blank lines mean "not configured".
 
-Availability check — a key is present iff:
+Availability:
 
 ```bash
-python -c "import sys; sys.path.insert(0,'.'); from lit_search.env import *; import os; load_env_file(SKILL_ENV_PATH); print('ok' if os.environ.get('ELSEVIER_API_KEY') else 'missing')"
+python scripts/cli.py sources-check --state search_state.json
 ```
 
-- `ok` → set `resource_path: embase`, API mode
-- `missing` → still selectable; tell the user it'll be the manual RIS path (§Step 4)
+- `embase.api: true` → API mode (this checks only that a key is present; the smoke test below checks it works)
+- `embase.api: false` → still selectable; tell the user it'll be the manual RIS path (§Step 4)
 
 Verify a key end-to-end (live call, 5 records): `python -m pytest -m smoke` from `skills/literature-search/`.
 

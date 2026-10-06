@@ -1,4 +1,4 @@
-"""Live checks against the real Embase API. Opt-in:
+"""Live checks against the real Embase and WoS Starter APIs. Opt-in:
     python -m pytest -m smoke        (key from env or skills/literature-search/.env)
 If the parse assertions fail, save the raw response (http.urllib_get_text output)
 over tests/fixtures/embase_search_page.xml (scrubbed) and fix the parser against
@@ -9,7 +9,7 @@ import pytest
 
 from lit_search import http
 from lit_search.env import SKILL_ENV_PATH, load_env_file
-from lit_search.sources import embase
+from lit_search.sources import embase, wos
 
 # Private copy: never mutate os.environ, or the key would leak into every other test.
 _ENV = dict(os.environ)
@@ -32,3 +32,17 @@ def test_embase_live():
     assert all(r["paper_id"].startswith("EMBASE:") and r["title"] for r in recs)
     assert any(r["abstract"] for r in recs)
     assert any(r["pmid"] for r in recs)
+
+
+@pytest.mark.skipif(not _ENV.get("WOS_STARTER_API_KEY"), reason="WOS_STARTER_API_KEY not set")
+def test_wos_starter_live():
+    try:
+        recs = wos.search("TS=(semaglutide) AND PY=(2024) NOT DT=(Editorial OR Letter)", http.urllib_get_json,
+                          api_key=_ENV["WOS_STARTER_API_KEY"], max_results=60)
+    except http.AuthError as e:
+        pytest.fail(f"WoS Starter rejected the key ({e}). Check WOS_STARTER_API_KEY is the bare key.",
+                    pytrace=False)
+    assert len(recs) == 60                     # > one 50-record page: exercises pagination
+    assert len({r["paper_id"] for r in recs}) == 60
+    assert all(r["paper_id"].startswith("WOS:") and r["title"] for r in recs)
+    assert any(r["doi"] for r in recs) and any(r["pmid"] for r in recs)

@@ -5,8 +5,12 @@
   <p class="muted small">{{ description }}</p>
   {% if phase %}<span class="badge b-{{ phase.status }}">{{ phase.status }}</span>{% endif %}
   <form method="post" action="/store/{{ slug }}/find">
-    <label>Query</label>
+    <label>Query <span class="muted small">PubMed syntax -- also sent to ClinicalTrials.gov (filters dropped)</span></label>
     <textarea name="query" required>{{ default_query }}</textarea>
+    <label>Embase query <span class="muted small">optional -- Embase syntax; leave blank to skip Embase</span></label>
+    <textarea name="embase_query">{{ source_queries.get("embase", "") }}</textarea>
+    <label>Web of Science query <span class="muted small">optional -- WoS TS=/PY=/DT= syntax; leave blank to skip</span></label>
+    <textarea name="wos_query">{{ source_queries.get("wos", "") }}</textarea>
     <label>Max results</label>
     <input type="number" name="retmax" value="25">
     <label>Design focus</label>
@@ -28,6 +32,16 @@
     <strong>{{ result.queued }}</strong> queued for review,
     <strong>{{ result.rejected }}</strong> rejected
     {% if result.flagged %}, <strong>{{ result.flagged }}</strong> flagged{% endif %}.</p>
+  {% if result.sources %}
+  <p class="muted small">Records per database (before merging duplicates):
+    {% for src, n in result.sources.items() %}{{ src }} {{ n }}{% if not loop.last %} · {% endif %}{% endfor %}</p>
+  {% endif %}
+  {% if result.source_errors %}
+  <div class="notice">
+    <strong>Some databases were skipped -- the rest of the search still ran:</strong>
+    <ul>{% for src, err in result.source_errors.items() %}<li><code>{{ src }}</code>: {{ err }}</li>{% endfor %}</ul>
+  </div>
+  {% endif %}
   <details><summary>Raw result</summary><pre>{{ result | tojson(indent=2) }}</pre></details>
 </div>
 {% include "_next_stage.html" %}
