@@ -49,6 +49,21 @@ def _versions(state, rows: list[tuple[str, str]]) -> list[dict]:
     return _version_rows(state, rows)
 
 
+def _save_unique_upload(directory: Path, filename: str, raw: bytes) -> Path:
+    """Sanitize and save an upload without a check-then-write race."""
+    name = Path(filename).name
+    candidate = directory / name
+    counter = 1
+    while True:
+        try:
+            with candidate.open("xb") as stream:
+                stream.write(raw)
+            return candidate
+        except FileExistsError:
+            candidate = directory / f"{Path(name).stem}-{counter}{Path(name).suffix}"
+            counter += 1
+
+
 def _papers(store: Path, dirname: str) -> list[dict]:
     """List every study under `<store>/<dirname>/` for display: id, title,
     abstract text (`body`), and verification note -- lets a human see with
@@ -67,6 +82,8 @@ def _papers(store: Path, dirname: str) -> list[dict]:
             "body": study.body or "(no abstract text captured)",
             "verification_note": study.verification.note if study.verification else None,
             "needs_review": study.needs_review, "review_reasons": study.review_reasons,
+            "screening_input": study.screening_input,
+            "screening_input_sha256": study.screening_input_sha256,
         })
     return out
 
@@ -135,7 +152,9 @@ def find_run(request: Request, slug: str, query: str = Form(...), retmax: int = 
     fetch_trials = resolve_focus_name(focus, explicit) != "rwd"
 
     api_key = cfg.get("ncbi_api_key")
-    records = pubmed.search_pubmed(query, retmax=retmax, api_key=api_key)
+    retrieval_audit = {}
+    records = pubmed.search_pubmed(query, retmax=retmax, api_key=api_key,
+                                   audit=retrieval_audit)
     trials = (clinicaltrials.search_clinicaltrials(query, page_size=retmax) if fetch_trials else [])
     # Embase / WoS (optional, each fail-open) - same call `LE find` makes.
     import os
@@ -164,7 +183,8 @@ def find_run(request: Request, slug: str, query: str = Form(...), retmax: int = 
     result = _find_digest.run_find_digest(records, trials, gate=gate, store_dir=str(store), judge=judge,
                                           query=query, scope=scope, excluded_tiers=excluded_tiers,
                                           review_min_confidence=rf.get("min_confidence",
-                                                                       _find_digest.DEFAULT_REVIEW_MIN_CONFIDENCE))
+                                                                       _find_digest.DEFAULT_REVIEW_MIN_CONFIDENCE),
+                                          retrieval_audit=retrieval_audit)
     result["sources"] = source_counts
     if extra_errors:
         result["source_errors"] = extra_errors
@@ -250,10 +270,14 @@ def _run_extract(request: Request, store: Path):
 
     from living_evidence.agent.dual_extractor import DualExtractorReconciler
     ex = cfg.get("extract", {})
+    chunking = ex.get("chunking", {})
     extractor = DualExtractorReconciler(
         api_key=or_key, a_model=ex.get("extractor_a_model", "anthropic/claude-haiku-4.5"),
         b_model=ex.get("extractor_b_model", "google/gemini-3-flash-preview"),
-        judge_model=ex.get("judge_model", "anthropic/claude-sonnet-4.6"))
+        judge_model=ex.get("judge_model", "anthropic/claude-sonnet-4.6"),
+        max_chunk_chars=int(chunking.get("max_chars", 12000)),
+        overlap_chars=int(chunking.get("overlap_chars", 1200)),
+        max_chunks=int(chunking.get("max_chunks", 64)))
 
     from living_evidence.agent.dual_verifier import DualVerifier
     vf = cfg.get("verify", {})
@@ -264,19 +288,26 @@ def _run_extract(request: Request, store: Path):
         judge_model=vf.get("judge_model", ex.get("judge_model", "anthropic/claude-sonnet-4.6")))
 
     result = run_extract(str(store), extractor, scope=scope, fetch=pubmed._default_fetch,
-                         api_key=api_key, verifier=verifier)
+                         api_key=api_key, verifier=verifier,
+                         unpaywall_email=cfg.get("unpaywall_email"))
     record_extract(state, result, now=_now())
     save_state(state, store)
     checkpoint_after(state, store, "extract",
                      config={"extractor_a_model": ex.get("extractor_a_model", "anthropic/claude-haiku-4.5"),
                              "extractor_b_model": ex.get("extractor_b_model", "google/gemini-3-flash-preview"),
                              "judge_model": ex.get("judge_model", "anthropic/claude-sonnet-4.6"),
+                             "chunking": chunking,
                              "verify_enabled": vf.get("enabled") is not False},
                      counts=result, now=_now())
     return state, result
 
 
 def _extract_next_stage(slug: str, result: dict) -> dict:
+    if result.get("fulltext_errors"):
+        return {"message": (f"{len(result['fulltext_errors'])} full-text acquisitions failed "
+                            "transiently or technically; retry Extract before treating this "
+                            "stage as complete."),
+                "links": [("Review available claims", f"/store/{slug}/review")]}
     if result.get("needs_fulltext"):
         return {"message": (f"{len(result['needs_fulltext'])} studies need full text -- drop PDFs "
                             "below, or move on and come back later."),
@@ -308,7 +339,7 @@ async def extract_ingest_and_rerun(request: Request, slug: str, files: list[Uplo
     dest.mkdir(parents=True, exist_ok=True)
     for f in files:
         if f.filename:
-            (dest / Path(f.filename).name).write_bytes(await f.read())
+            _save_unique_upload(dest, f.filename, await f.read())
 
     ingest_result = run_ingest(str(store))
     state = load_state(store)
@@ -404,20 +435,21 @@ def normalize_page(request: Request, slug: str, warning: str | None = None):
                                                        ("Extract (upstream)", "extract")])})
 
 
-@router.post("/store/{slug}/normalize")
-def normalize_run(request: Request, slug: str, bioportal: bool = Form(False)):
+def _run_normalize(request: Request, store: Path, bioportal: bool = False):
     from living_evidence.tools.pipeline.normalize_run import run_normalize
     from living_evidence.tools.state.ledger import record_normalize
 
-    store = _store_dir(request, slug)
+    from living_evidence.tools.schema.cli import _llm_backend_key, _LLM_BACKEND_KEY_FIELD
+
     cfg = _config(request)
     if bioportal:
         cfg.setdefault("normalize", {})["bioportal_first"] = True
-    api_key = cfg.get("openrouter_api_key")
+    backend, api_key = _llm_backend_key(cfg)
     if not api_key:
-        raise HTTPException(400, "openrouter_api_key not set; normalization needs an LLM backend")
+        key_field = _LLM_BACKEND_KEY_FIELD.get(backend, "openrouter_api_key")
+        raise HTTPException(400, f"{key_field} not set; normalization needs an LLM backend")
     normalizer = _build_normalizer(cfg, api_key)
-    result = run_normalize(str(store), normalizer)
+    result = run_normalize(str(store), normalizer, run_config=cfg.get("normalize", {}))
 
     state = load_state(store)
     record_normalize(state, result, now=_now())
@@ -426,19 +458,32 @@ def normalize_run(request: Request, slug: str, bioportal: bool = Form(False)):
     checkpoint_after(state, store, "normalize",
                      config={"dual": bool(nz.get("dual")), "model": nz.get("model"),
                              "a_model": nz.get("a_model"), "b_model": nz.get("b_model"),
-                             "bioportal_first": bool(nz.get("bioportal_first"))},
+                             "bioportal_first": bool(nz.get("bioportal_first")),
+                             "llm_backend": backend, "resilience": nz.get("resilience", {})},
                      counts=result, now=_now())
+    return state, result
+
+
+@router.post("/store/{slug}/normalize")
+def normalize_run(request: Request, slug: str, bioportal: bool = Form(False)):
+    store = _store_dir(request, slug)
+    state, result = _run_normalize(request, store, bioportal=bioportal)
     return _render(request, slug, "normalize", "stages/normalize.html",
                    {"phase": state.phases.get("normalize"), "result": result,
                     "description": NORMALIZE_DESCRIPTION,
                     "version_rows": _versions(state, [("Normalize (this stage)", "normalize"),
                                                        ("Extract (upstream)", "extract")]),
-                    "next_stage": {"message": "Normalize is done. Move on to Canonicalize.",
-                                   "links": [("Canonicalize", f"/store/{slug}/canonicalize")]}})
+                    "next_stage": ({"message": "Normalize passed the completion gate. Move on to Canonicalize.",
+                                    "links": [("Canonicalize", f"/store/{slug}/canonicalize")]}
+                                   if result.get("completion_gate_passed") else
+                                   {"message": "Normalize is incomplete. Review the result and resume Normalize; Canonicalize is blocked.",
+                                    "links": [("Run Normalize again", f"/store/{slug}/normalize")]})})
 
 
-CANONICALIZE_DESCRIPTION = ("Merges claims that are identical on every coded facet into a single "
-                           "CanonicalQuestion, so downstream steps compare questions, not raw claims.")
+CANONICALIZE_DESCRIPTION = (
+    "Builds PICO-grained CanonicalQuestion navigation groups while retaining "
+    "contrast/time/analysis-specific quantitative compatibility groups. Numeric "
+    "synthesis may combine Estimates only within one compatibility group.")
 
 
 @router.get("/store/{slug}/canonicalize")
@@ -452,18 +497,44 @@ def canonicalize_page(request: Request, slug: str, warning: str | None = None):
                                                        ("Normalize (upstream)", "normalize")])})
 
 
-@router.post("/store/{slug}/canonicalize")
-def canonicalize_run(request: Request, slug: str, hierarchical: bool = Form(False)):
+def _run_canonicalize(request: Request, store: Path, hierarchical: bool = False, roles: str = "",
+                      allow_incomplete: bool = False, override_reason: str | None = None):
     from living_evidence.tools.canonical.rollup import build_canonical_questions
+    from living_evidence.tools.claims.role import parse_roles
     from living_evidence.tools.state.ledger import record_aggregate
 
-    store = _store_dir(request, slug)
-    result = build_canonical_questions(str(store), hierarchical=hierarchical)
+    try:
+        role_set = parse_roles(roles)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    try:
+        result = build_canonical_questions(
+            str(store), hierarchical=hierarchical, roles=role_set,
+            allow_incomplete=allow_incomplete, override_reason=override_reason)
+    except Exception as exc:
+        from living_evidence.tools.normalize.resilience import NormalizationGateError
+        if isinstance(exc, NormalizationGateError):
+            raise HTTPException(409, str(exc)) from exc
+        raise
     state = load_state(store)
     record_aggregate(state, result, now=_now())
     save_state(state, store)
-    checkpoint_after(state, store, "canonicalize", config={"hierarchical": hierarchical},
+    checkpoint_after(state, store, "canonicalize",
+                     config={"hierarchical": hierarchical, "roles": roles or "all",
+                             "allow_incomplete": allow_incomplete,
+                             "override_reason": override_reason if allow_incomplete else None},
                      counts=result, now=_now())
+    return state, result
+
+
+@router.post("/store/{slug}/canonicalize")
+def canonicalize_run(request: Request, slug: str, hierarchical: bool = Form(False),
+                     roles: str = Form(""), allow_incomplete: bool = Form(False),
+                     override_reason: str = Form("")):
+    store = _store_dir(request, slug)
+    state, result = _run_canonicalize(
+        request, store, hierarchical=hierarchical, roles=roles,
+        allow_incomplete=allow_incomplete, override_reason=override_reason)
     return _render(request, slug, "canonicalize", "stages/canonicalize.html",
                    {"phase": state.phases.get("aggregate"), "result": result,
                     "description": CANONICALIZE_DESCRIPTION,
@@ -479,24 +550,28 @@ MISMATCH_DESCRIPTION = ("Computes a facet-by-facet distance between every pair o
                        "\"the same question\".")
 
 
+def _picos_options(store: Path) -> dict:
+    from living_evidence.tools.mismatch.picos_filter import available_picos_values
+    return available_picos_values(store)
+
+
 @router.get("/store/{slug}/mismatch")
 def mismatch_page(request: Request, slug: str, warning: str | None = None):
     store = _store_dir(request, slug)
     state = load_state(store)
     return _render(request, slug, "mismatch", "stages/mismatch.html",
                    {"phase": state.phases.get("mismatch"), "result": None, "warning": warning,
-                    "description": MISMATCH_DESCRIPTION,
+                    "description": MISMATCH_DESCRIPTION, "filter_result": None,
+                    "picos_options": _picos_options(store),
                     "version_rows": _versions(state, [("Mismatch (this stage)", "mismatch"),
                                                        ("Canonicalize (upstream)", "canonicalize")])})
 
 
-@router.post("/store/{slug}/mismatch")
-def mismatch_run(request: Request, slug: str, threshold: float = Form(0.25)):
+def _run_mismatch(request: Request, store: Path, threshold: float = 0.25):
     from living_evidence.tools.mismatch.compute import build_distance_map
     from living_evidence.tools.mismatch.cluster import build_clusters
     from living_evidence.tools.state.ledger import record_mismatch
 
-    store = _store_dir(request, slug)
     dmap = build_distance_map(str(store))
     clus = build_clusters(str(store), threshold=threshold)
     out = {"pairs": dmap["pairs"], "clusters": clus["clusters"], "threshold": clus["threshold"]}
@@ -509,10 +584,53 @@ def mismatch_run(request: Request, slug: str, threshold: float = Form(0.25)):
     state = load_state(store)
     record_mismatch(state, result, now=_now())
     save_state(state, store)
-    checkpoint_after(state, store, "mismatch", config={"threshold": threshold}, counts=result, now=_now())
+    checkpoint_after(state, store, "mismatch", config={"threshold": threshold, "mode": "cluster"},
+                     counts=result, now=_now())
+    return state, result
+
+
+def _run_picos_filter(request: Request, store: Path, criteria: dict[str, list[str]]):
+    from living_evidence.tools.mismatch.picos_filter import filter_by_picos
+    from living_evidence.tools.state.ledger import record_mismatch
+
+    result = filter_by_picos(str(store), criteria)
+    mm_dir = store / "mismatch"
+    mm_dir.mkdir(parents=True, exist_ok=True)
+    (mm_dir / "filter.json").write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n",
+                                        encoding="utf-8")
+
+    state = load_state(store)
+    counts = {"total_questions": result["total_questions"]}
+    record_mismatch(state, counts, now=_now())
+    save_state(state, store)
+    checkpoint_after(state, store, "mismatch", config={"mode": "filter", "criteria": result["criteria"]},
+                     counts=counts, now=_now())
+    return state, result
+
+
+@router.post("/store/{slug}/mismatch")
+def mismatch_run(request: Request, slug: str, threshold: float = Form(0.25), mode: str = Form("cluster"),
+                 picos_population: list[str] = Form([]), picos_intervention: list[str] = Form([]),
+                 picos_comparator: list[str] = Form([]), picos_outcome: list[str] = Form([])):
+    store = _store_dir(request, slug)
+
+    if mode == "filter":
+        criteria = {"population": picos_population, "intervention": picos_intervention,
+                   "comparator": picos_comparator, "outcome": picos_outcome}
+        state, filter_result = _run_picos_filter(request, store, criteria)
+        return _render(request, slug, "mismatch", "stages/mismatch.html",
+                       {"phase": state.phases.get("mismatch"), "result": None,
+                        "filter_result": filter_result, "description": MISMATCH_DESCRIPTION,
+                        "picos_options": _picos_options(store),
+                        "version_rows": _versions(state, [("Mismatch (this stage)", "mismatch"),
+                                                           ("Canonicalize (upstream)", "canonicalize")]),
+                        "next_stage": {"message": "Filter applied. Move on to Fidelity.",
+                                       "links": [("Fidelity", f"/store/{slug}/fidelity")]}})
+
+    state, result = _run_mismatch(request, store, threshold=threshold)
     return _render(request, slug, "mismatch", "stages/mismatch.html",
-                   {"phase": state.phases.get("mismatch"), "result": result,
-                    "description": MISMATCH_DESCRIPTION,
+                   {"phase": state.phases.get("mismatch"), "result": result, "filter_result": None,
+                    "description": MISMATCH_DESCRIPTION, "picos_options": _picos_options(store),
                     "version_rows": _versions(state, [("Mismatch (this stage)", "mismatch"),
                                                        ("Canonicalize (upstream)", "canonicalize")]),
                     "next_stage": {"message": "Mismatch is done. Move on to Fidelity.",
@@ -535,13 +653,11 @@ def fidelity_page(request: Request, slug: str, warning: str | None = None):
                                                        ("Extract (upstream)", "extract")])})
 
 
-@router.post("/store/{slug}/fidelity")
-def fidelity_run(request: Request, slug: str):
+def _run_fidelity(request: Request, store: Path):
     from living_evidence.tools.fidelity.run import run_fidelity
     from living_evidence.tools.fidelity.judge import FakeFidelityJudge
     from living_evidence.tools.state.ledger import record_fidelity
 
-    store = _store_dir(request, slug)
     cfg = _config(request)
     or_key = cfg.get("openrouter_api_key")
     judge_state = "on"
@@ -562,6 +678,13 @@ def fidelity_run(request: Request, slug: str):
                      config={"judge": judge_state, "model": fc.get("model") if or_key else None},
                      counts=result, now=_now())
     result["judge"] = judge_state
+    return state, result
+
+
+@router.post("/store/{slug}/fidelity")
+def fidelity_run(request: Request, slug: str):
+    store = _store_dir(request, slug)
+    state, result = _run_fidelity(request, store)
     return _render(request, slug, "fidelity", "stages/fidelity.html",
                    {"phase": state.phases.get("fidelity"), "result": result,
                     "description": FIDELITY_DESCRIPTION,
@@ -582,11 +705,15 @@ def dashboard_page(request: Request, slug: str):
                    {"has_dashboard": has_dashboard, "result": None, "description": DASHBOARD_DESCRIPTION})
 
 
+def _run_dashboard(request: Request, store: Path):
+    from living_evidence.tools.dashboard.build import build_dashboard
+    return build_dashboard(str(store))
+
+
 @router.post("/store/{slug}/dashboard")
 def dashboard_run(request: Request, slug: str):
-    from living_evidence.tools.dashboard.build import build_dashboard
     store = _store_dir(request, slug)
-    result = build_dashboard(str(store))
+    result = _run_dashboard(request, store)
     return _render(request, slug, "dashboard", "stages/dashboard.html",
                    {"has_dashboard": True, "result": result, "description": DASHBOARD_DESCRIPTION,
                     "next_stage": {"message": "This is the end of the pipeline for this run. Open "

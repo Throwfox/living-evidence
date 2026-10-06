@@ -1,11 +1,12 @@
 {% extends "base.html" %}
 {% block content %}
+<div style="font-size:11px;font-family:var(--mono);color:var(--mut);margin-bottom:8px;letter-spacing:.06em">STORE / {{ slug }}</div>
 <p class="muted small">The usual order: Protocol &rarr; Find &rarr; Extract &rarr; Review (optional)
-  &rarr; Normalize &rarr; Canonicalize &rarr; Mismatch &rarr; Fidelity &rarr; Dashboard. Use the tabs
-  above to move between them; each page tells you what to do next when it's done.</p>
+  &rarr; Normalize &rarr; Canonicalize &rarr; Mismatch &rarr; Fidelity &rarr; Dashboard. Use the sidebar
+  to move between them; each page tells you what to do next when it's done.</p>
 
-<div class="card" style="border-color:var(--amber)">
-  <h3>Next action</h3>
+<div class="card" style="background:rgba(0,212,170,.06);border-color:rgba(0,212,170,.25)">
+  <h3 style="color:var(--accent)">Next action</h3>
   <p>{{ next_action }}</p>
 </div>
 
@@ -20,15 +21,18 @@
   <div class="actions"><a class="btn" href="/store/{{ slug }}/protocol">{{ 'Edit protocol' if protocol else 'Set up protocol' }}</a></div>
 </div>
 
-<div class="card">
-  <h3>Pipeline status</h3>
-  {% for p in phases %}
-  <div class="row">
-    <span class="badge b-{{ p.status }}">{{ p.status }}</span>
-    <strong>{{ p.name }}</strong>
-    <span class="muted small">{{ p.counts }}</span>
-  </div>
-  {% endfor %}
+<div class="card" style="padding:0;overflow:hidden">
+  <h3 style="padding:14px 20px 0">Pipeline status</h3>
+  <table>
+    <tr><th>Stage</th><th>Status</th><th>Counts</th></tr>
+    {% for p in phases %}
+    <tr>
+      <td style="color:var(--ink);font-weight:500">{{ p.name }}</td>
+      <td><span class="badge b-{{ p.status }}">{{ p.status }}</span></td>
+      <td class="muted small" style="font-family:var(--mono)">{{ p.counts | tojson }}</td>
+    </tr>
+    {% endfor %}
+  </table>
 </div>
 
 <div class="card">

@@ -13,15 +13,26 @@ from living_evidence.tools.review.generate import _claim_payload, _links
 from living_evidence.tools.review.reviews_io import reviews_path
 from living_evidence.tools.schema.mdio import read_node
 
-_CORRECTNESS = ("mismatch", "unsupported")
-_CORR_ORDER = {"mismatch": 0, "unsupported": 1}
+_CORRECTNESS = ("mismatch", "unsupported", "technical_failure")
+_CORR_ORDER = {"mismatch": 0, "unsupported": 1, "technical_failure": 2}
 
 
 def _bundle(claim, study) -> dict:
     b = _claim_payload(claim)
     b["review_reasons"] = list(claim.review_reasons)
     ec = claim.extraction_check
-    b["extraction_check"] = ({"status": ec.status, "note": ec.note} if ec else None)
+    if ec:
+        check = {"status": ec.status, "note": ec.note}
+        for field in ("checked_at", "backend", "model", "attempts", "failure_type",
+                      "cause", "prompt_version", "input_reference"):
+            value = getattr(ec, field)
+            if value is not None:
+                check[field] = value
+        if ec.call_trace:
+            check["call_trace"] = ec.call_trace
+        b["extraction_check"] = check
+    else:
+        b["extraction_check"] = None
     b["study_id"] = claim.study_id
     b["study_title"] = study.title if study else None
     b["links"] = _links(study.identifiers) if study else []
@@ -39,11 +50,11 @@ def build_queue(store_dir: str | Path, slug: str,
         s = read_node(sf)
         studies[s.study_id] = s
 
-    recorded: set[str] = set()
+    recorded: dict[str, dict] = {}
     rp = reviews_path(store_dir, slug)
     if rp.exists():
         data = json.loads(rp.read_text(encoding="utf-8"))
-        recorded = set((data.get("claims") or {}).keys())
+        recorded = dict(data.get("claims") or {})
 
     flagged = skipped = 0
     correctness = []
@@ -55,7 +66,11 @@ def build_queue(store_dir: str | Path, slug: str,
         if not c.needs_review:
             continue
         flagged += 1
-        if c.content_key in recorded:
+        decision = recorded.get(c.content_key)
+        scope_resolved = (c.relevance.disposition != "uncertain" or
+                          (decision or {}).get("relevance_disposition") in
+                          ("protocol_specific", "out_of_scope"))
+        if decision and decision.get("verdict") and scope_resolved:
             skipped += 1
             continue
         ec = c.extraction_check

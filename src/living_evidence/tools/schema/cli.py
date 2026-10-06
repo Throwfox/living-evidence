@@ -7,6 +7,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import sys
@@ -21,11 +22,34 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+_LLM_BACKEND_KEY_FIELD = {"openrouter": "openrouter_api_key", "openai": "openai_api_key",
+                         "anthropic": "anthropic_api_key"}
+# claude-cli authenticates via the installed `claude` CLI's own login (a
+# Claude.ai subscription), not a config-held API key -- no key field to check.
+_KEYLESS_BACKENDS = {"claude-cli"}
+
+
+def _llm_backend_key(cfg: dict) -> tuple[str, str | None]:
+    """Which LLM backend is configured (default: openrouter, the original/only
+    backend) and its resolved API key (a truthy placeholder for keyless
+    backends, so existing "key missing" checks at call sites need no special
+    case). Only the single (non-dual) normalizer path honors this today --
+    the dual-reviewer stages (extract/fidelity/relevance-judge) remain
+    OpenRouter-only; making a 2-reviewer-consensus class work across every
+    backend is a separate, bigger piece of work."""
+    backend = cfg.get("llm_backend", "openrouter")
+    if backend in _KEYLESS_BACKENDS:
+        return backend, "cli"
+    key_field = _LLM_BACKEND_KEY_FIELD.get(backend, "openrouter_api_key")
+    return backend, cfg.get(key_field)
+
+
 def _build_normalizer(cfg: dict, api_key: str):
     """Single or dual-normalizer+judge by config. `normalize.dual: true` composes
-    two reviewers + a tiebreaker (the relevance-judge trio defaults); else one LLM.
-    When `normalize.bioportal_first` is set (and a bioportal_api_key exists), the
-    chosen normalizer is wrapped in a BioPortal-first grounding layer."""
+    two OpenRouter reviewers + a tiebreaker (the relevance-judge trio defaults);
+    else one LLM, backend selectable via `llm_backend` (openrouter/openai/
+    anthropic). When `normalize.bioportal_first` is set (and a bioportal_api_key
+    exists), the chosen normalizer is wrapped in a BioPortal-first grounding layer."""
     nz = cfg.get("normalize", {})
     if nz.get("dual"):
         from living_evidence.agent.dual_normalizer import DualFieldNormalizer
@@ -36,15 +60,33 @@ def _build_normalizer(cfg: dict, api_key: str):
             tiebreaker_model=nz.get("tiebreaker_model", "anthropic/claude-sonnet-4.6"),
             tiebreaker_enabled=nz.get("tiebreaker_enabled", True))
     else:
-        from living_evidence.agent.openrouter_normalizer import OpenRouterFieldNormalizer
-        base = OpenRouterFieldNormalizer(api_key, nz.get("model", "anthropic/claude-sonnet-4.6"))
+        backend, _ = _llm_backend_key(cfg)
+        if backend == "openai":
+            from living_evidence.agent.openai_client import OpenAIFieldNormalizer
+            base = OpenAIFieldNormalizer(api_key, nz.get("model", "gpt-4.1"))
+        elif backend == "anthropic":
+            from living_evidence.agent.anthropic_client import AnthropicFieldNormalizer
+            base = AnthropicFieldNormalizer(api_key, nz.get("model", "claude-sonnet-4-6"))
+        elif backend == "claude-cli":
+            from living_evidence.agent.claude_cli_client import ClaudeCliFieldNormalizer
+            base = ClaudeCliFieldNormalizer(model=nz.get("model"),
+                                            cmd=nz.get("claude_cli_cmd", "claude"))
+        else:
+            from living_evidence.agent.openrouter_normalizer import OpenRouterFieldNormalizer
+            base = OpenRouterFieldNormalizer(api_key, nz.get("model", "anthropic/claude-sonnet-4.6"))
     if nz.get("bioportal_first"):
         bp_key = cfg.get("bioportal_api_key")
         if not bp_key:
             print(json.dumps({"warning": "normalize.bioportal_first set but "
                               "bioportal_api_key missing — running LLM-only"}))
             return base
-        from living_evidence.agent.bioportal import BioPortalCrosswalkClient
+        from living_evidence.agent.bioportal import (
+            BioPortalCrosswalkClient, is_configured_api_key,
+        )
+        if not is_configured_api_key(bp_key):
+            print(json.dumps({"warning": "normalize.bioportal_first set but "
+                              "bioportal_api_key is a template placeholder — "
+                              "recording BioPortal as not configured and running fallback"}))
         from living_evidence.agent.bioportal_normalizer import BioPortalFirstNormalizer
         from living_evidence.tools.normalize.crosswalk import DEFAULT_ONTOLOGIES
         onts = nz.get("bioportal_ontologies") or DEFAULT_ONTOLOGIES
@@ -57,11 +99,11 @@ def checkpoint_after(state, store_dir, phase: str, config: dict, counts: dict, n
     after a phase handler's existing record_<phase>(...) + save_state(...)
     pair, inside whatever `state is not None`/state.json-exists guard is
     already there. Returns the new version number."""
-    from living_evidence.tools.state.checkpoint import existing_versions, snapshot_store
+    from living_evidence.tools.state.checkpoint import snapshot_store, next_safe_version
     from living_evidence.tools.state.io import save_state
-    from living_evidence.tools.state.ledger import record_checkpoint
-    checkpoint = record_checkpoint(state, phase, config=config, counts=counts, now=now,
-                                   on_disk=existing_versions(store_dir, phase))
+    from living_evidence.tools.state.ledger import record_checkpoint, next_checkpoint_version
+    version = next_safe_version(store_dir, phase, next_checkpoint_version(state, phase))
+    checkpoint = record_checkpoint(state, phase, config=config, counts=counts, now=now, version=version)
     snapshot_store(store_dir, phase, checkpoint.version)
     save_state(state, store_dir)
     return checkpoint.version
@@ -77,8 +119,24 @@ def main(argv: list[str] | None = None) -> int:
     p_read = sub.add_parser("read", help="read a store .md file as JSON")
     p_read.add_argument("path")
 
+    p_claim_view = sub.add_parser(
+        "claims-view", help="read the same Estimate set at family or contrast granularity")
+    p_claim_view.add_argument("--store", required=True)
+    p_claim_view.add_argument(
+        "--granularity", choices=["contrast_specific", "outcome_population"],
+        default="contrast_specific")
+
     p_find = sub.add_parser("find", help="run FIND+DIGEST for a query into the store")
-    p_find.add_argument("query")
+    p_find.add_argument("query", nargs="?",
+                        help="search query, or a provenance label when --pmid-file is used")
+    p_find.add_argument("--query-file", default=None,
+                        help="read the exact query/provenance string from a UTF-8 file")
+    p_find.add_argument("--pmid-file", default=None,
+                        help="fetch this frozen JSON PMID array instead of executing ESearch")
+    p_find.add_argument("--raw-pubmed-dir", default=None,
+                        help="where fixed-cohort EFetch XML is frozen (default: STORE/_inputs/pubmed_raw)")
+    p_find.add_argument("--pubmed-batch-size", type=int, default=100,
+                        help="bounded EFetch batch size for --pmid-file (default: 100)")
     p_find.add_argument("--store", default="store")
     p_find.add_argument("--retmax", type=int, default=25)
     p_find.add_argument("--config", default="config.json")
@@ -135,6 +193,10 @@ def main(argv: list[str] | None = None) -> int:
     p_canon = sub.add_parser("canonicalize", help="roll coded claims into CanonicalQuestions")
     p_canon.add_argument("--store", required=True)
     p_canon.add_argument("--hierarchical", action="store_true")
+    p_canon.add_argument("--allow-incomplete", action="store_true",
+                         help="audited override of the normalization completion gate")
+    p_canon.add_argument("--override-reason", default=None,
+                         help="required justification when --allow-incomplete is used")
     p_canon.add_argument("--outcomes", default=None,
                          help="focus filter: comma-separated claim roles "
                               "(primary,secondary,subgroup,sensitivity), 'main' "
@@ -200,6 +262,14 @@ def main(argv: list[str] | None = None) -> int:
     p_vpromote.add_argument("--store", default=None, help="store dir to record the ledger phase")
     p_vpromote.add_argument("--vocab-root", default=None,
                             help="override vocab directory (default: built-in VOCAB_ROOT)")
+    p_vreconcile = vsub.add_parser(
+        "reconcile", help="build a recommendation-only semantic review package")
+    p_vreconcile.add_argument("--vocab-root", default=None)
+    p_vreconcile.add_argument("--baseline-root", default=None)
+    p_vreconcile.add_argument("--store", default=None,
+                              help="optional store for a non-mutating occurrence dry run")
+    p_vreconcile.add_argument("--out", required=True,
+                              help="output JSON review package (never activates vocab)")
 
     p_reviews = sub.add_parser("reviews", help="reviews overlay operations")
     reviews_sub = p_reviews.add_subparsers(dest="reviews_cmd", required=True)
@@ -211,8 +281,13 @@ def main(argv: list[str] | None = None) -> int:
     p_rrecord.add_argument("content_key")
     p_rrecord.add_argument("verdict", choices=["approve", "reject", "flag"])
     p_rrecord.add_argument("--store", required=True)
-    p_rrecord.add_argument("--kind", choices=["claim", "study"], default="claim")
+    p_rrecord.add_argument("--kind",
+                           choices=["claim", "estimate", "estimand", "claim_family", "study"],
+                           default="claim")
     p_rrecord.add_argument("--note", default="")
+    p_rrecord.add_argument("--relevance",
+                           choices=["protocol_specific", "out_of_scope", "uncertain"],
+                           default=None, help="explicit claim-level scope adjudication")
     p_rrecord.add_argument("--correct", action="append", default=[],
                            metavar="PATH=RAW", help="repeatable; split on the first '='")
 
@@ -420,6 +495,21 @@ def main(argv: list[str] | None = None) -> int:
             except json.JSONDecodeError as exc:
                 print(json.dumps({"error": f"{args.config} is not valid JSON: {exc}"}))
                 return 1
+        if args.query and args.query_file:
+            print(json.dumps({"error": "provide either query or --query-file, not both"}))
+            return 1
+        if args.query_file:
+            query_path = Path(args.query_file)
+            if not query_path.is_file():
+                print(json.dumps({"error": f"query file not found: {query_path}"}))
+                return 1
+            query = query_path.read_text(encoding="utf-8").strip()
+        else:
+            query = (args.query or "").strip()
+        if not query:
+            print(json.dumps({"error": "find requires query or --query-file"}))
+            return 1
+
         api_key = cfg.get("ncbi_api_key")
         gate_cmd = cfg.get("citation_verify_cmd")
         if not gate_cmd:
@@ -468,18 +558,60 @@ def main(argv: list[str] | None = None) -> int:
         excluded_tiers = resolve_excluded_tiers(focus, explicit)
         fetch_trials = resolve_focus_name(focus, explicit) != "rwd"
 
-        records = pubmed.search_pubmed(args.query, retmax=args.retmax, api_key=api_key)
-        trials = (clinicaltrials.search_clinicaltrials(args.query, page_size=args.retmax)
-                  if fetch_trials else [])
+        retrieval_audit = {}
+        if args.pmid_file:
+            cohort_path = Path(args.pmid_file)
+            if not cohort_path.is_file():
+                print(json.dumps({"error": f"PMID file not found: {cohort_path}"}))
+                return 1
+            try:
+                cohort = json.loads(cohort_path.read_text(encoding="utf-8"))
+            except json.JSONDecodeError as exc:
+                print(json.dumps({"error": f"PMID file is not valid JSON: {exc}"}))
+                return 1
+            if not isinstance(cohort, list):
+                print(json.dumps({"error": "PMID file must contain a JSON array"}))
+                return 1
+            raw_dir = (Path(args.raw_pubmed_dir) if args.raw_pubmed_dir
+                       else Path(args.store) / "_inputs" / "pubmed_raw")
+            if raw_dir.exists() and any(raw_dir.iterdir()):
+                print(json.dumps({"error": f"raw PubMed directory is not empty: {raw_dir}"}))
+                return 1
+            try:
+                records = pubmed.fetch_pubmed_ids(
+                    cohort, api_key=api_key, audit=retrieval_audit,
+                    raw_dir=raw_dir, batch_size=args.pubmed_batch_size,
+                )
+            except ValueError as exc:
+                print(json.dumps({"error": str(exc)}))
+                return 1
+            retrieval_audit.update({
+                "query": query,
+                "cohort_file": str(cohort_path),
+                "cohort_file_sha256": hashlib.sha256(cohort_path.read_bytes()).hexdigest(),
+                "raw_pubmed_dir": str(raw_dir),
+            })
+            # This mode is deliberately PMID-cohort-only. Never expand it with a
+            # live ClinicalTrials.gov search, even under the broader focus.
+            trials = []
+        else:
+            records = pubmed.search_pubmed(query, retmax=args.retmax, api_key=api_key,
+                                           audit=retrieval_audit)
+            trials = (clinicaltrials.search_clinicaltrials(query, page_size=args.retmax)
+                      if fetch_trials else [])
         # Embase / WoS (optional, each fail-open): appended after PubMed so its
-        # copy of a shared paper is the one dedup sees first.
-        from living_evidence.tools.intent.literature_search import resolve_literature_search_home
-        from living_evidence.tools.sources import literature_search_sources as _lss
-        extra_records, extra_counts, extra_errors = _lss.fetch_extra_records(
-            {"embase": args.embase_query, "wos": args.wos_query},
-            home=resolve_literature_search_home(cfg, cfg_path, env=os.environ), retmax=args.retmax)
-        source_counts = {"pubmed": len(records), **extra_counts}
-        records = records + extra_records
+        # copy of a shared paper is the one dedup sees first. Skipped in the
+        # PMID-cohort mode, which is deliberately PubMed-cohort-only.
+        source_counts = {"pubmed": len(records)}
+        extra_errors = {}
+        if not args.pmid_file:
+            from living_evidence.tools.intent.literature_search import resolve_literature_search_home
+            from living_evidence.tools.sources import literature_search_sources as _lss
+            extra_records, extra_counts, extra_errors = _lss.fetch_extra_records(
+                {"embase": args.embase_query, "wos": args.wos_query},
+                home=resolve_literature_search_home(cfg, cfg_path, env=os.environ), retmax=args.retmax)
+            source_counts.update(extra_counts)
+            records = records + extra_records
         gate = SubprocessGate(gate_cmd if isinstance(gate_cmd, list) else [gate_cmd])
 
         judge = None
@@ -500,9 +632,10 @@ def main(argv: list[str] | None = None) -> int:
         review_min_conf = rf.get("min_confidence", _find_digest.DEFAULT_REVIEW_MIN_CONFIDENCE)
 
         result = _find_digest.run_find_digest(records, trials, gate=gate, store_dir=args.store,
-                                              judge=judge, query=args.query, scope=scope,
+                                              judge=judge, query=query, scope=scope,
                                               excluded_tiers=excluded_tiers,
-                                              review_min_confidence=review_min_conf)
+                                              review_min_confidence=review_min_conf,
+                                              retrieval_audit=retrieval_audit)
         result["sources"] = source_counts
         if extra_errors:
             result["source_errors"] = extra_errors
@@ -512,6 +645,11 @@ def main(argv: list[str] | None = None) -> int:
             save_state(state, args.store)
             checkpoint_after(state, args.store, "find",
                              config={"retmax": args.retmax, "focus": focus,
+                                     "retrieval_mode": ("fixed_pmids" if args.pmid_file
+                                                        else "query"),
+                                     "pmid_file_sha256": retrieval_audit.get("cohort_file_sha256"),
+                                     "pubmed_batch_size": (args.pubmed_batch_size
+                                                           if args.pmid_file else None),
                                      "relevance_judge": cfg.get("relevance_judge") if or_key else None},
                              counts=result, now=_now())
 
@@ -551,11 +689,16 @@ def main(argv: list[str] | None = None) -> int:
 
         from living_evidence.agent.dual_extractor import DualExtractorReconciler
         ex = cfg.get("extract", {})
+        chunking = ex.get("chunking", {})
         extractor = DualExtractorReconciler(
             api_key=or_key,
             a_model=ex.get("extractor_a_model", "anthropic/claude-haiku-4.5"),
             b_model=ex.get("extractor_b_model", "google/gemini-3-flash-preview"),
             judge_model=ex.get("judge_model", "anthropic/claude-sonnet-4.6"),
+            max_chunk_chars=int(chunking.get("max_chars", 12000)),
+            overlap_chars=int(chunking.get("overlap_chars", 1200)),
+            max_chunks=int(chunking.get("max_chunks", 64)),
+            max_attempts=int(ex.get("max_attempts", 2)),
         )
 
         # Verification folded into extract (dual verifier + judge); per-key
@@ -573,6 +716,7 @@ def main(argv: list[str] | None = None) -> int:
         on_progress = make_emitter(args.store, quiet=args.quiet)
         result = run_extract(args.store, extractor, scope=scope,
                              fetch=pubmed._default_fetch, api_key=api_key, verifier=verifier,
+                             unpaywall_email=cfg.get("unpaywall_email"),
                              on_progress=on_progress)
         finalize_progress(args.store, "extract")
 
@@ -583,6 +727,7 @@ def main(argv: list[str] | None = None) -> int:
                              config={"extractor_a_model": ex.get("extractor_a_model", "anthropic/claude-haiku-4.5"),
                                      "extractor_b_model": ex.get("extractor_b_model", "google/gemini-3-flash-preview"),
                                      "judge_model": ex.get("judge_model", "anthropic/claude-sonnet-4.6"),
+                                     "chunking": chunking,
                                      "verify_enabled": vf.get("enabled") is not False},
                              counts=result, now=_now())
 
@@ -596,14 +741,16 @@ def main(argv: list[str] | None = None) -> int:
         cfg = json.loads(Path(args.config).read_text(encoding="utf-8")) if Path(args.config).exists() else {}
         if getattr(args, "bioportal", False):
             cfg.setdefault("normalize", {})["bioportal_first"] = True
-        api_key = cfg.get("openrouter_api_key")
+        backend, api_key = _llm_backend_key(cfg)
         if not api_key:
-            print(json.dumps({"error": "openrouter_api_key not set; normalization needs an LLM backend"}))
+            key_field = _LLM_BACKEND_KEY_FIELD.get(backend, "openrouter_api_key")
+            print(json.dumps({"error": f"{key_field} not set; normalization needs an LLM backend"}))
             return 1
         normalizer = _build_normalizer(cfg, api_key)
         from living_evidence.tools.progress import make_emitter, finalize_progress
         on_progress = make_emitter(args.store, quiet=args.quiet)
-        result = run_normalize(args.store, normalizer, on_progress=on_progress)
+        result = run_normalize(args.store, normalizer, on_progress=on_progress,
+                               run_config=cfg.get("normalize", {}))
         finalize_progress(args.store, "normalize")
         if state_path(args.store).exists():
             state = load_state(args.store)
@@ -613,7 +760,8 @@ def main(argv: list[str] | None = None) -> int:
             checkpoint_after(state, args.store, "normalize",
                              config={"dual": bool(nz.get("dual")), "model": nz.get("model"),
                                      "a_model": nz.get("a_model"), "b_model": nz.get("b_model"),
-                                     "bioportal_first": bool(nz.get("bioportal_first"))},
+                                     "bioportal_first": bool(nz.get("bioportal_first")),
+                                     "resilience": nz.get("resilience", {})},
                              counts=result, now=_now())
         print(json.dumps(result))
         return 0
@@ -627,7 +775,13 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps({"error": "bioportal_api_key not set in config.json "
                                        "(crosswalk needs verified ontology lookups)"}))
             return 1
-        from living_evidence.agent.bioportal import BioPortalCrosswalkClient
+        from living_evidence.agent.bioportal import (
+            BioPortalCrosswalkClient, is_configured_api_key,
+        )
+        if not is_configured_api_key(key):
+            print(json.dumps({"error": "bioportal_api_key is not configured "
+                                       "(crosswalk needs verified ontology lookups)"}))
+            return 1
         client = BioPortalCrosswalkClient(key)
         onts = tuple(args.ontologies.split(",")) if args.ontologies else DEFAULT_ONTOLOGIES
         vocab = Vocab.load(args.vocab)
@@ -646,8 +800,17 @@ def main(argv: list[str] | None = None) -> int:
         except ValueError as exc:
             print(json.dumps({"error": str(exc)}))
             return 1
-        result = build_canonical_questions(args.store, hierarchical=args.hierarchical,
-                                           roles=roles)
+        try:
+            result = build_canonical_questions(
+                args.store, hierarchical=args.hierarchical, roles=roles,
+                allow_incomplete=args.allow_incomplete,
+                override_reason=args.override_reason)
+        except Exception as exc:
+            from living_evidence.tools.normalize.resilience import NormalizationGateError
+            if isinstance(exc, NormalizationGateError):
+                print(json.dumps({"error": str(exc), "stage": "normalization_completion_gate"}))
+                return 2
+            raise
         if state_path(args.store).exists():
             state = load_state(args.store)
             record_aggregate(state, result, now=_now())
@@ -790,8 +953,9 @@ def main(argv: list[str] | None = None) -> int:
             excluded = resolve_excluded_tiers(focus, explicit)
             fetch_trials = resolve_focus_name(focus, explicit) != "rwd"
             query = state.query or p.scope_string
+            retrieval_audit = {}
             records = pubmed.search_pubmed(query, retmax=args.retmax, api_key=ncbi_key,
-                                           mindate=mindate)
+                                           mindate=mindate, audit=retrieval_audit)
             trials = (clinicaltrials.search_clinicaltrials(query, page_size=args.retmax)
                       if fetch_trials else [])
             gate = SubprocessGate(gate_cmd if isinstance(gate_cmd, list) else [gate_cmd])
@@ -810,7 +974,8 @@ def main(argv: list[str] | None = None) -> int:
                 records, trials, gate=gate, store_dir=args.store, judge=judge,
                 query=query, scope=scope, excluded_tiers=excluded,
                 review_min_confidence=rf.get("min_confidence",
-                                             _find_digest.DEFAULT_REVIEW_MIN_CONFIDENCE))
+                                             _find_digest.DEFAULT_REVIEW_MIN_CONFIDENCE),
+                retrieval_audit=retrieval_audit)
             st = _state(); record_run(st, result, now=_now()); save_state(st, args.store)
             checkpoint_after(st, args.store, "find",
                              config={"retmax": args.retmax, "focus": ds.get("focus"),
@@ -828,7 +993,8 @@ def main(argv: list[str] | None = None) -> int:
                 api_key=or_key,
                 a_model=ex.get("extractor_a_model", "anthropic/claude-haiku-4.5"),
                 b_model=ex.get("extractor_b_model", "google/gemini-3-flash-preview"),
-                judge_model=ex.get("judge_model", "anthropic/claude-sonnet-4.6"))
+                judge_model=ex.get("judge_model", "anthropic/claude-sonnet-4.6"),
+                max_attempts=int(ex.get("max_attempts", 2)))
             vf = cfg.get("verify", {})
             verifier = None if vf.get("enabled") is False else DualVerifier(
                 api_key=or_key,
@@ -837,6 +1003,7 @@ def main(argv: list[str] | None = None) -> int:
                 judge_model=vf.get("judge_model", ex.get("judge_model", "anthropic/claude-sonnet-4.6")))
             res = run_extract(args.store, extractor, scope=None, fetch=pubmed._default_fetch,
                               api_key=ncbi_key, verifier=verifier,
+                              unpaywall_email=cfg.get("unpaywall_email"),
                               force_extract=args.force_extract, on_progress=on_progress)
             st = _state(); record_extract(st, res, now=_now()); save_state(st, args.store)
             checkpoint_after(st, args.store, "extract",
@@ -862,17 +1029,28 @@ def main(argv: list[str] | None = None) -> int:
             return res
 
         def _normalize():
-            if not or_key:
-                return {"skipped_all": "no openrouter_api_key"}
-            normalizer = _build_normalizer(cfg, or_key)
-            res = run_normalize(args.store, normalizer, on_progress=on_progress)
+            backend, nz_key = _llm_backend_key(cfg)
+            if not nz_key:
+                key_field = _LLM_BACKEND_KEY_FIELD.get(backend, "openrouter_api_key")
+                from living_evidence.tools.normalize.resilience import NormalizationGateError
+                raise NormalizationGateError(
+                    f"normalization cannot run: no {key_field}; downstream stages are blocked")
+            normalizer = _build_normalizer(cfg, nz_key)
+            res = run_normalize(args.store, normalizer, on_progress=on_progress,
+                                run_config=cfg.get("normalize", {}))
             st = _state(); record_normalize(st, res, now=_now()); save_state(st, args.store)
             nz = cfg.get("normalize", {})
             checkpoint_after(st, args.store, "normalize",
                              config={"dual": bool(nz.get("dual")), "model": nz.get("model"),
                                      "a_model": nz.get("a_model"), "b_model": nz.get("b_model"),
-                                     "bioportal_first": bool(nz.get("bioportal_first"))},
+                                     "bioportal_first": bool(nz.get("bioportal_first")),
+                                     "resilience": nz.get("resilience", {})},
                              counts=res, now=_now())
+            if not res.get("completion_gate_passed", False):
+                from living_evidence.tools.normalize.resilience import NormalizationGateError
+                raise NormalizationGateError("; ".join(
+                    res.get("completion_gate_reasons", []) or
+                    ["normalization completion gate did not pass"]))
             return res
 
         def _canonicalize():
@@ -916,7 +1094,7 @@ def main(argv: list[str] | None = None) -> int:
 
         tail = [("rescreen", _rescreen, False),
                 ("extract", _extract, True), ("fidelity", _fidelity, False),
-                ("normalize", _normalize, False), ("canonicalize", _canonicalize, False),
+                ("normalize", _normalize, True), ("canonicalize", _canonicalize, False),
                 ("mismatch", _mismatch, False), ("dashboard", _dashboard, False)]
         result = run_refresh(args.store, now=_now(), find_fn=find_fn, tail_stages=tail,
                              since=args.since, full=args.full, on_progress=on_progress)
@@ -1005,6 +1183,42 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(result))
         return 0
 
+    if args.command == "claims-view":
+        from living_evidence.tools.claims.hierarchy import view_projection
+        claims = [read_node(path) for path in sorted(
+            (Path(args.store) / "claims").glob("c_*.json"))]
+        print(json.dumps({"granularity": args.granularity,
+                          "scientific_storage_mutated": False,
+                          "items": view_projection(claims, args.granularity)}))
+        return 0
+
+    if args.command == "vocab" and args.vocab_cmd == "reconcile":
+        from living_evidence.tools.normalize.semantic_registry import (
+            build_semantic_release, graph_integrity, inventory_report,
+            occurrence_migration_dry_run, write_review_package,
+        )
+        from living_evidence.tools.normalize.vocab import VOCAB_ROOT
+        root = Path(args.vocab_root) if args.vocab_root else VOCAB_ROOT
+        release = build_semantic_release(root)
+        package = write_review_package(args.out, release)
+        result = {
+            "mode": "recommendation_only", "publication_enabled": False,
+            "release_id": release.release_id,
+            "inventory": inventory_report(root, args.baseline_root),
+            "integrity": graph_integrity(release), "out": str(Path(args.out)),
+        }
+        if args.store:
+            result["migration_dry_run"] = occurrence_migration_dry_run(
+                args.store, release)
+        # The emitted package contains full records; stdout stays concise.
+        result["package_counts"] = {
+            "concepts": len(package["concepts"]),
+            "bindings": len(package["bindings"]),
+            "relations": len(package["relations"]),
+        }
+        print(json.dumps(result))
+        return 0
+
     if args.command == "reviews" and args.reviews_cmd == "import":
         from living_evidence.tools.review.reviews_io import import_reviews, reviews_path
         from living_evidence.tools.review.overlay import Overlay
@@ -1018,7 +1232,9 @@ def main(argv: list[str] | None = None) -> int:
             return 1
         present = set()
         for cf in (Path(args.store) / "claims").glob("c_*.json"):
-            present.add(read_node(cf).content_key)
+            node = read_node(cf)
+            present.add(node.content_key)
+            present.update((node.review_keys or {}).values())
         present.discard(None)
         ov = Overlay.load(reviews_path(args.store, slug))
         rollup = ov.rollup(present)
@@ -1047,7 +1263,8 @@ def main(argv: list[str] | None = None) -> int:
         try:
             rollup = record_verdict(args.store, slug, args.content_key, args.verdict,
                                     kind=args.kind, note=args.note,
-                                    corrections=corrections or None)
+                                    corrections=corrections or None,
+                                    relevance_disposition=args.relevance)
         except (ValueError, OSError, json.JSONDecodeError) as exc:
             print(json.dumps({"error": f"cannot record verdict: {exc}"}))
             return 1
@@ -1083,7 +1300,7 @@ def main(argv: list[str] | None = None) -> int:
         from living_evidence.tools.state.io import state_path, load_state, save_state
         from living_evidence.tools.state.ledger import next_checkpoint_version, record_checkpoint
         from living_evidence.tools.state.checkpoint import (
-            checkpoint_dir, existing_versions, snapshot_store, restore_checkpoint)
+            checkpoint_dir, snapshot_store, restore_checkpoint, next_safe_version)
         if not state_path(args.store).exists():
             print(json.dumps({"error": f"no state.json in {args.store}; run `init` first"}))
             return 1
@@ -1105,15 +1322,13 @@ def main(argv: list[str] | None = None) -> int:
         # Safety net: always snapshot the live store under the SAME phase
         # before overwriting it, so an accidental restore is itself
         # recoverable via `checkpoint-restore --phase <phase> --version <this one>`.
-        # on_disk read once, before the safety snapshot exists, so the version
-        # recorded below is the one actually snapshotted.
-        on_disk = existing_versions(args.store, args.phase)
-        safety_version = next_checkpoint_version(state, args.phase, on_disk=on_disk)
+        safety_version = next_safe_version(args.store, args.phase,
+                                           next_checkpoint_version(state, args.phase))
         snapshot_store(args.store, args.phase, safety_version)
         prior_counts = dict(state.phases[args.phase].counts) if args.phase in state.phases else {}
         record_checkpoint(state, args.phase,
                           config={"reason": "pre-restore-safety-net", "restoring_to": args.version},
-                          counts=prior_counts, now=now, on_disk=on_disk)
+                          counts=prior_counts, now=now, version=safety_version)
         save_state(state, args.store)
         restore_checkpoint(args.store, args.phase, args.version)
         result = {"restored": {"phase": args.phase, "version": args.version},

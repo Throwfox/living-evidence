@@ -3,7 +3,7 @@ from pathlib import Path
 from living_evidence.tools.pipeline.normalize_run import run_normalize
 from living_evidence.tools.normalize.normalizer import FakeNormalizer
 from living_evidence.tools.schema.mdio import read_node, write_node
-from living_evidence.tools.schema.models import Claim, Facet
+from living_evidence.tools.schema.models import Claim, ClaimRelevance, Facet, Finding
 
 
 def _store(tmp_path):
@@ -20,7 +20,9 @@ def _store(tmp_path):
 def _claim(cid, outcome, intervention="GLP-1 RA", population="T2D"):
     return Claim(claim_id=cid, study_id="s_1", frame="PICO",
                  intervention=Facet(label=intervention), outcome=Facet(label=outcome),
-                 population=Facet(label=population), content_key="ck_"+cid)
+                 population=Facet(label=population), content_key="ck_"+cid,
+                 finding=Finding(effect="HR", value=1.0, quote="HR 1.0"),
+                 relevance=ClaimRelevance(disposition="protocol_specific", reason="in scope"))
 
 
 def test_prefilter_sets_code_without_llm(tmp_path):
@@ -33,16 +35,22 @@ def test_prefilter_sets_code_without_llm(tmp_path):
     assert res["fields_coded"] >= 1
 
 
-def test_llm_proposes_new_entry_appended_to_vocab(tmp_path):
+def test_llm_proposal_is_pooled_without_mutating_vocab(tmp_path):
     store, vroot = _store(tmp_path)
     write_node(_claim("c_2", "incident colorectal cancer"), store / "claims" / "c_2.json")
     fn = FakeNormalizer(by_label={"incident colorectal cancer": {
         "code": None, "confidence": 0.4,
         "proposed_new": {"code": "crc-incidence", "label": "Colorectal cancer incidence",
                          "synonyms": ["incident colorectal cancer"]}}})
-    run_normalize(store, fn, vocab_root=vroot)
+    before = (vroot / "outcomes.json").read_bytes()
+    result = run_normalize(store, fn, vocab_root=vroot)
     outcomes = json.loads((vroot / "outcomes.json").read_text(encoding="utf-8"))
-    assert any(e["code"] == "crc-incidence" and e["status"] == "provisional" for e in outcomes)
+    assert not any(e["code"] == "crc-incidence" for e in outcomes)
+    assert (vroot / "outcomes.json").read_bytes() == before
+    claim = read_node(store / "claims" / "c_2.json")
+    assert claim.outcome.code == "crc-incidence"
+    assert claim.proposal_refs["outcome"].startswith("p_")
+    assert result["proposal_integrity"]["passed"] is True
 
 
 def test_unreachable_leaves_uncoded_and_flags(tmp_path):
@@ -53,6 +61,50 @@ def test_unreachable_leaves_uncoded_and_flags(tmp_path):
     assert c.outcome.code is None
     assert c.needs_review is True
     assert res["needs_review"] >= 1
+    assert res["normalizer_unreachable"] == 1
+    assert res["fields_attempted"] == 3
+    assert res["by_dimension"]["outcomes"]["unreachable"] == 1
+    assert res["by_dimension"]["comparators"]["missing"] == 1
+    assert res["by_dimension"]["outcomes"]["denominator"] == 1
+    terminal = ("vocab_matched", "normalizer_matched", "proposed",
+                "explicit_unmapped", "unreachable", "invalid")
+    assert res["fields_attempted"] == sum(
+        sum(metrics[k] for k in terminal)
+        for metrics in res["by_dimension"].values())
+
+
+def test_placeholder_required_facet_is_reported_missing_not_attempted(tmp_path):
+    store, vroot = _store(tmp_path)
+    write_node(_claim("c_missing", "(unspecified)"),
+               store / "claims" / "c_missing.json")
+    res = run_normalize(store, FakeNormalizer(), vocab_root=vroot)
+    assert res["by_dimension"]["outcomes"]["missing"] == 1
+    assert res["by_dimension"]["outcomes"]["attempted"] == 0
+    assert res["by_dimension"]["outcomes"]["source_denominator"] == 1
+    assert res["by_dimension"]["data_sources"]["not_applicable"] == 1
+    assert res["by_dimension"]["data_sources"]["missing"] == 0
+
+
+def test_malformed_proposal_is_reported_invalid_instead_of_crashing(tmp_path):
+    store, vroot = _store(tmp_path)
+    write_node(_claim("c_invalid", "new outcome"),
+               store / "claims" / "c_invalid.json")
+    fn = FakeNormalizer(by_label={"new outcome": {
+        "code": None, "proposed_new": {"code": "broken-without-label"}}})
+    res = run_normalize(store, fn, vocab_root=vroot)
+    assert res["by_dimension"]["outcomes"]["invalid"] == 1
+    assert res["invalid"] >= 1
+
+
+def test_nonobject_normalizer_output_is_reported_invalid(tmp_path):
+    store, vroot = _store(tmp_path)
+    write_node(_claim("c_nonobject", "new outcome"),
+               store / "claims" / "c_nonobject.json")
+    class BadNormalizer:
+        def normalize(self, label, dimension, vocab):
+            return ["not", "an", "object"]
+    res = run_normalize(store, BadNormalizer(), vocab_root=vroot)
+    assert res["by_dimension"]["outcomes"]["invalid"] == 1
 
 
 def _seed_io_vocab(vroot):

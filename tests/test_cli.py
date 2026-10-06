@@ -97,6 +97,50 @@ def test_cli_find_accepts_scope_and_runs_without_openrouter_key(tmp_path, monkey
     assert rc == 0
 
 
+def test_cli_find_fixed_pmids_uses_query_file_and_never_esearches(tmp_path, monkeypatch):
+    cfg = tmp_path / "config.json"
+    cfg.write_text(json.dumps({"citation_verify_cmd": ["true"]}))
+    cohort = tmp_path / "pmids.json"
+    cohort.write_text(json.dumps(["31985950", "40763222", "30354042"]))
+    query_file = tmp_path / "query.txt"
+    query_file.write_text("frozen exact query")
+    raw_dir = tmp_path / "raw"
+
+    import living_evidence.tools.sources.pubmed as pm
+    import living_evidence.tools.sources.clinicaltrials as ct
+    captured = {}
+
+    def fixed(ids, **kwargs):
+        captured["ids"] = ids
+        captured["raw_dir"] = kwargs["raw_dir"]
+        captured["batch_size"] = kwargs["batch_size"]
+        kwargs["audit"].update({
+            "mode": "fixed_pmids", "requested_ids": ids,
+            "records": {}, "retrieved_ids": [], "missing_ids": ids,
+        })
+        return []
+
+    def forbidden(*_args, **_kwargs):
+        raise AssertionError("fixed cohort must not execute a live search")
+
+    monkeypatch.setattr(pm, "fetch_pubmed_ids", fixed)
+    monkeypatch.setattr(pm, "search_pubmed", forbidden)
+    monkeypatch.setattr(ct, "search_clinicaltrials", forbidden)
+
+    from living_evidence.tools.schema.cli import main
+    rc = main([
+        "find", "--query-file", str(query_file), "--pmid-file", str(cohort),
+        "--raw-pubmed-dir", str(raw_dir), "--pubmed-batch-size", "2",
+        "--store", str(tmp_path / "store"), "--config", str(cfg),
+    ])
+    assert rc == 0
+    assert captured == {
+        "ids": ["31985950", "40763222", "30354042"],
+        "raw_dir": raw_dir,
+        "batch_size": 2,
+    }
+
+
 def test_cli_find_builds_dual_judge_when_openrouter_key_present(tmp_path, monkeypatch):
     cfg = tmp_path / "config.json"
     cfg.write_text(json.dumps({

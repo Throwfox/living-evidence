@@ -1,17 +1,33 @@
 {% extends "base.html" %}
 {% block content %}
+<div style="display:flex;align-items:center;gap:8px;margin-bottom:20px">
+  <span style="width:28px;height:28px;background:var(--accent);border-radius:5px;
+    display:flex;align-items:center;justify-content:center;flex-shrink:0;
+    font:700 12px var(--mono);color:var(--accent-ink)">LE</span>
+  <span style="font-size:14px;font-weight:600;color:var(--ink)">living-evidence</span>
+</div>
+<h1 style="font-size:28px;font-weight:600;color:var(--ink);letter-spacing:-0.02em;margin:0 0 10px">Evidence synthesis stores</h1>
+<p class="muted" style="max-width:540px;line-height:1.7;margin:0 0 32px">
+  Each store is an isolated project with its own protocol, paper set, claim graph, and checkpoint
+  history. Select one to continue, or create a new store below.
+</p>
+
 <div class="card">
   <h3>Stores</h3>
   {% if slugs %}
-  <ul class="plain">
+  <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(220px, 1fr));gap:10px">
     {% for s in slugs %}
-    <li><a href="/store/{{ s }}">{{ s }}</a></li>
+    <a href="/store/{{ s }}" style="display:block;background:var(--card-alt);border:1px solid var(--line);
+      border-radius:8px;padding:14px 16px;color:var(--ink);text-decoration:none">
+      <span class="muted small" style="font-family:var(--mono)">stores/</span>{{ s }}
+    </a>
     {% endfor %}
-  </ul>
+  </div>
   {% else %}
   <div class="notice">No stores yet -- create one below.</div>
   {% endif %}
 </div>
+
 <div class="card">
   <h3>New store</h3>
   <form method="post" action="/stores">

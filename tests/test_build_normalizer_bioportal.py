@@ -3,6 +3,7 @@ from living_evidence.tools.schema.cli import _build_normalizer, main
 from living_evidence.agent.bioportal_normalizer import BioPortalFirstNormalizer
 from living_evidence.agent.openrouter_normalizer import OpenRouterFieldNormalizer
 from living_evidence.agent.dual_normalizer import DualFieldNormalizer
+from living_evidence.tools.normalize.resilience import normalizer_identity
 
 
 def test_no_bioportal_flag_returns_plain_base():
@@ -15,6 +16,22 @@ def test_bioportal_first_with_key_wraps_base():
     nz = _build_normalizer(cfg, "or-key")
     assert isinstance(nz, BioPortalFirstNormalizer)
     assert isinstance(nz._fallback, OpenRouterFieldNormalizer)
+
+
+def test_bioportal_cache_identity_changes_when_service_becomes_configured():
+    without_key = _build_normalizer(
+        {"bioportal_api_key": "REPLACE_ME",
+         "normalize": {"bioportal_first": True}}, "or-key")
+    with_key = _build_normalizer(
+        {"bioportal_api_key": "real-bioportal-key",
+         "normalize": {"bioportal_first": True}}, "or-key")
+
+    without_identity = normalizer_identity(without_key)
+    with_identity = normalizer_identity(with_key)
+
+    assert without_identity["service_configured"] is False
+    assert with_identity["service_configured"] is True
+    assert without_identity != with_identity
 
 
 def test_bioportal_first_wraps_dual_fallback():

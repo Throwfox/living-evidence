@@ -1,6 +1,6 @@
 """Map reconciled extractor draft dicts onto Claim schema nodes.
 
-The extractor backend returns loose draft dicts (one per outcome x population),
+The extractor backend returns loose draft dicts (one per atomic estimate),
 each field {label/value, quote, confidence} with nulls allowed and a `_review`
 list of fields the judge could not confidently resolve. This module turns those
 into validated Claim nodes: deterministic claim_id, Facet/Finding/Estimand/
@@ -10,13 +10,19 @@ missing required facets, and low-confidence facets.
 from __future__ import annotations
 
 import hashlib
+import json
+import math
 from typing import Any
 
+from living_evidence.tools.claim_policy import (
+    RELEVANCE_PROMPT_VERSION, assess_claim_content_parts, coerce_claim_relevance,
+)
+from living_evidence.tools.claims.hierarchy import attach_hierarchy
 from living_evidence.tools.review.identity import claim_content_key
 from living_evidence.tools.schema.models import (
-    AbsoluteEffect, Arm, Claim, CountSet, DataAsset, Estimand, Facet, Finding,
-    GradeAssessment, GradeDomain, Provenance, RCTMethods, RWEMethods, Synthesis,
-    Transparency,
+    AbsoluteEffect, Arm, Claim, CountSet, DataAsset, Estimand, EstimateAttributes, EvidenceSpan,
+    Facet, Finding, GradeAssessment, GradeDomain, Provenance, RCTMethods,
+    RWEMethods, Synthesis, Transparency,
 )
 
 # Facets below this confidence are surfaced for human review.
@@ -39,11 +45,20 @@ def _facet(d: Any) -> Facet | None:
                  is_primary=ip if isinstance(ip, bool) else None)
 
 
+def _coerce_ci(value: Any) -> list[float] | None:
+    if not isinstance(value, (list, tuple)) or len(value) != 2:
+        return None
+    try:
+        ci = [float(value[0]), float(value[1])]
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return ci if all(math.isfinite(x) for x in ci) else None
+
+
 def _finding(d: Any) -> Finding | None:
     if not isinstance(d, dict):
         return None
-    ci = d.get("ci")
-    ci = [float(x) for x in ci] if isinstance(ci, (list, tuple)) and len(ci) == 2 else None
+    ci = _coerce_ci(d.get("ci"))
     if d.get("effect") is None and d.get("value") is None and not d.get("quote"):
         return None
     val = d.get("value")
@@ -55,7 +70,8 @@ def _finding(d: Any) -> Finding | None:
 def _estimand(d: Any) -> Estimand | None:
     keys = ("time_zero", "treatment_strategy", "causal_contrast",
             "intercurrent_event_strategy", "variable_endpoint",
-            "population_summary_measure", "intercurrent_events")
+            "population_summary_measure", "intercurrent_events", "comparator_strategy",
+            "time_frame", "outcome_measure", "analysis_population")
     if not isinstance(d, dict) or not any(d.get(k) for k in keys):
         return None
     ice = d.get("intercurrent_events")
@@ -67,7 +83,27 @@ def _estimand(d: Any) -> Estimand | None:
         intercurrent_event_strategy=d.get("intercurrent_event_strategy"),
         intercurrent_events=ice,
         time_zero=d.get("time_zero"),
-        causal_contrast=d.get("causal_contrast"))
+        causal_contrast=d.get("causal_contrast"),
+        comparator_strategy=d.get("comparator_strategy"),
+        time_frame=d.get("time_frame"),
+        outcome_measure=d.get("outcome_measure"),
+        analysis_population=d.get("analysis_population"))
+
+
+def _estimate_attributes(d: Any) -> EstimateAttributes:
+    if not isinstance(d, dict):
+        return EstimateAttributes()
+    arms = d.get("arm_ids")
+    return EstimateAttributes(
+        analysis_id=d.get("analysis_id"),
+        arm_ids=[str(value) for value in arms] if isinstance(arms, (list, tuple)) else [],
+        shared_control_id=d.get("shared_control_id"),
+        comparison_direction=d.get("comparison_direction"),
+        analysis_population=d.get("analysis_population"),
+        estimator=d.get("estimator"),
+        time_frame=d.get("time_frame"),
+        outcome_measure=d.get("outcome_measure"),
+    )
 
 
 # ICH E9(R1) intercurrent-event strategies; CONSORT/ICH analysis-set contrasts.
@@ -238,6 +274,17 @@ def _claim_id(study_id: str, outcome: Facet, population: Facet,
     return "c_" + hashlib.sha1(seed.encode()).hexdigest()[:10]
 
 
+def _collision_id(base_id: str, draft: dict[str, Any], occurrence: int) -> str:
+    """Create a deterministic technical ID that prevents duplicate-key overwrite.
+
+    This does not decide the future parent/child claim model. It only preserves
+    every extracted estimate and flags the ambiguous identity for review.
+    """
+    payload = json.dumps(draft, sort_keys=True, ensure_ascii=False, default=str)
+    seed = f"{base_id}|{occurrence}|{payload}"
+    return "c_" + hashlib.sha1(seed.encode()).hexdigest()[:10]
+
+
 def _default_frame(study_type: str | None) -> str:
     return "ICO" if study_type == "case_report" else "PICO"
 
@@ -259,12 +306,23 @@ def _rob_tool(study_type: str | None, pub_types: list[str] | None) -> str | None
 def build_claims(study_id: str, drafts: list[dict[str, Any]],
                  fetched: str | None = None, study_key: str | None = None,
                  study_type: str | None = None,
-                 pub_types: list[str] | None = None) -> list[Claim]:
+                 pub_types: list[str] | None = None,
+                 collision_audit: list[dict[str, Any]] | None = None,
+                 scope: str | None = None,
+                 input_reference: dict[str, Any] | None = None,
+                 extractor_backend: str | None = None,
+                 extractor_model: str | None = None,
+                 relevance_prompt_version: str = RELEVANCE_PROMPT_VERSION) -> list[Claim]:
     """Build Claim nodes from reconciled draft dicts for one study. `study_type`
     sets the default `frame` and (with `pub_types`) the `rob_tool`."""
     rob_tool = _rob_tool(study_type, pub_types)
     claims: list[Claim] = []
-    for d in drafts:
+    base_positions: dict[str, int] = {}
+    base_draft_indices: dict[str, int] = {}
+    payload_positions: dict[str, dict[str, int]] = {}
+    payload_draft_indices: dict[str, dict[str, int]] = {}
+    used_ids: set[str] = set()
+    for draft_index, d in enumerate(drafts):
         reasons: list[str] = list(d.get("_review") or [])
 
         outcome = _facet(d.get("outcome")) or Facet(label=_PLACEHOLDER)
@@ -283,23 +341,99 @@ def build_claims(study_id: str, drafts: list[dict[str, Any]],
                                  population) if study_key else None
 
         estimand = _estimand(d.get("estimand"))
+        estimate_attributes = _estimate_attributes(d.get("estimate_attributes"))
         reasons += _estimand_enum_reasons(estimand)
         grade = _grade(d.get("grade"))
         grade_certainty = (grade.overall_certainty if grade
                            else d.get("grade_certainty"))   # derived, with legacy fallback
         rwe = _rwe(d.get("rwe"))
         rct = _rct(d.get("rct"))
+        raw_finding = d.get("finding")
+        finding = _finding(raw_finding)
+        if (isinstance(raw_finding, dict) and raw_finding.get("ci") is not None and
+                _coerce_ci(raw_finding.get("ci")) is None):
+            reasons.append("invalid confidence interval omitted")
+        relevance = coerce_claim_relevance(
+            d.get("claim_relevance"), scope=scope,
+            input_reference=input_reference, backend=extractor_backend,
+            model=extractor_model, prompt_version=relevance_prompt_version,
+        )
+        content_assessment = assess_claim_content_parts(
+            population=population, intervention=intervention,
+            outcome=outcome, finding=finding,
+        )
+        if relevance.disposition == "uncertain":
+            reasons.append(f"claim relevance: uncertain — {relevance.reason}")
+        if content_assessment.disposition == "insufficient_content":
+            reasons += [f"claim content: {reason}" for reason in content_assessment.reasons]
+
+        base_id = _claim_id(study_id, outcome, population, intervention, comparator)
+        canonical_payload = json.dumps(d, sort_keys=True, ensure_ascii=False, default=str)
+        claim_id = base_id
+        if base_id in used_ids:
+            prior_position = payload_positions[base_id].get(canonical_payload)
+            if prior_position is not None:
+                kept = claims[prior_position]
+                if collision_audit is not None:
+                    collision_audit.append({
+                        "study_id": study_id, "base_claim_id": base_id,
+                        "disposition": "identical_merged",
+                        "kept_claim_id": kept.claim_id,
+                        "duplicate_draft_index": draft_index,
+                        "provenance": {"draft_indices": [
+                            payload_draft_indices[base_id][canonical_payload], draft_index]},
+                    })
+                continue
+            collision_reason = (
+                "claim identity collision: same study/outcome/population/"
+                f"intervention/comparator ({base_id})"
+            )
+            first_index = base_positions[base_id]
+            first = claims[first_index]
+            claims[first_index] = first.model_copy(update={
+                "needs_review": True,
+                "review_reasons": sorted(set([*first.review_reasons, collision_reason])),
+            })
+            reasons.append(collision_reason)
+            occurrence = draft_index + 1
+            claim_id = _collision_id(base_id, d, occurrence)
+            while claim_id in used_ids:
+                occurrence += 1
+                claim_id = _collision_id(base_id, d, occurrence)
+            if collision_audit is not None:
+                collision_audit.append({
+                    "study_id": study_id, "base_claim_id": base_id,
+                    "disposition": "differing_quarantined",
+                    "claim_ids": [claims[first_index].claim_id, claim_id],
+                    "draft_indices": [base_draft_indices[base_id], draft_index],
+                    "reason": collision_reason,
+                })
+        else:
+            base_positions[base_id] = len(claims)
+            base_draft_indices[base_id] = draft_index
+            payload_positions[base_id] = {}
+            payload_draft_indices[base_id] = {}
+
+        evidence = []
+        for raw_evidence in d.get("_source_evidence") or []:
+            if not isinstance(raw_evidence, dict):
+                continue
+            try:
+                evidence.append(EvidenceSpan.model_validate(raw_evidence))
+            except (TypeError, ValueError):
+                reasons.append("invalid source evidence anchor")
 
         claim = Claim(
-            claim_id=_claim_id(study_id, outcome, population, intervention, comparator),
+            claim_id=claim_id,
             study_id=study_id,
             frame=d.get("frame") or _default_frame(study_type),
             rob_tool=rob_tool,
             intervention=intervention, comparator=comparator,
             outcome=outcome, population=population,
             estimand=estimand,
+            estimate_attributes=estimate_attributes,
             data_asset=_data_asset(d.get("data_asset")),
-            finding=_finding(d.get("finding")),
+            finding=finding,
             grade=grade,
             grade_certainty=grade_certainty,
             rwe=rwe,
@@ -308,8 +442,15 @@ def build_claims(study_id: str, drafts: list[dict[str, Any]],
             needs_review=bool(reasons),
             review_reasons=sorted(set(reasons)),
             content_key=ckey,
+            relevance=relevance,
+            content_assessment=content_assessment,
+            evidence=evidence,
         )
+        claim = attach_hierarchy(claim, study_key=study_key)
         claims.append(claim)
+        used_ids.add(claim_id)
+        payload_positions[base_id][canonical_payload] = len(claims) - 1
+        payload_draft_indices[base_id][canonical_payload] = draft_index
     return claims
 
 

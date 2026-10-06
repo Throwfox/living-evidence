@@ -23,3 +23,5 @@ SLIDE-OUTLINE.md
 # API keys (e.g. skills/literature-search/.env); templates stay tracked
 .env
 !.env.example
+MILESTONE-2-CHANGES.md
+CALL-PREP-RECAP.md

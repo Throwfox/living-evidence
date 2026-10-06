@@ -2117,5 +2117,234 @@
     "broader": [],
     "narrower": [],
     "status": "provisional"
+  },
+  {
+    "code": "lung-cancer-incidence",
+    "label": "Lung cancer incidence",
+    "definition": null,
+    "synonyms": [
+      "lung cancer occurrence",
+      "incidence of lung cancer",
+      "lung malignancy incidence",
+      "new lung cancer cases",
+      "lung cancer diagnosis rate",
+      "pulmonary cancer incidence",
+      "lung cancer incidence rate"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "kidney-transplant-waitlisting",
+    "label": "Kidney transplant waitlisting",
+    "definition": null,
+    "synonyms": [
+      "renal transplant waitlisting",
+      "kidney transplant waiting list placement",
+      "listing for kidney transplant",
+      "renal transplant waiting list",
+      "kidney transplantation waitlist status",
+      "placement on kidney transplant waitlist"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "acute-pancreatitis",
+    "label": "Acute pancreatitis",
+    "definition": null,
+    "synonyms": [
+      "acute pancreatitis incidence",
+      "acute pancreatitis occurrence",
+      "acute pancreatitis adverse event",
+      "acute pancreatitis diagnosis",
+      "acute pancreatic inflammation",
+      "pancreatitis acute",
+      "acute pancreatitis event"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "lung-cancer-incidence-age-lt65",
+    "label": "Lung cancer incidence in patients aged <65 years",
+    "definition": null,
+    "synonyms": [
+      "lung cancer incidence under 65 years",
+      "lung cancer occurrence in patients younger than 65",
+      "lung malignancy incidence age <65",
+      "new lung cancer cases in patients aged less than 65 years",
+      "lung cancer diagnosis rate in patients under 65",
+      "pulmonary cancer incidence age under 65",
+      "lung cancer incidence in younger patients (<65 years)"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "acute-lower-respiratory-infection-incidence",
+    "label": "Other acute lower respiratory/lung infection incidence",
+    "definition": null,
+    "synonyms": [
+      "acute lower lung infection incidence",
+      "other acute lower respiratory infection incidence",
+      "lower respiratory tract infection incidence",
+      "acute lower respiratory tract infection",
+      "LRTI incidence",
+      "acute lower lung infection occurrence",
+      "lower lung infection incidence",
+      "acute lower respiratory infection occurrence"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "incident-thyroid-tumor-benign-and-malignant",
+    "label": "Incident thyroid tumor (benign and malignant)",
+    "definition": null,
+    "synonyms": [
+      "incident thyroid tumor benign and malignant",
+      "new thyroid tumor benign or malignant",
+      "thyroid tumor incidence benign and malignant",
+      "incident thyroid neoplasm benign and malignant",
+      "thyroid tumor occurrence benign and malignant",
+      "new-onset thyroid tumor benign or malignant",
+      "thyroid neoplasm incidence benign and malignant",
+      "incident thyroid neoplasm any type"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "influenza-pneumonia-incidence",
+    "label": "Influenza and pneumonia incidence",
+    "definition": null,
+    "synonyms": [
+      "influenza incidence",
+      "pneumonia incidence",
+      "influenza and pneumonia occurrence",
+      "incidence of influenza and pneumonia",
+      "influenza or pneumonia incidence",
+      "respiratory infection influenza pneumonia incidence",
+      "influenza and pneumonia diagnosis rate"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "biliary-complications",
+    "label": "Biliary complications",
+    "definition": null,
+    "synonyms": [
+      "biliary adverse events",
+      "biliary tract complications",
+      "cholelithiasis and related biliary complications",
+      "gallbladder and bile duct complications",
+      "biliary system complications",
+      "biliary complication incidence",
+      "biliary events"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "suppurative-lung-disease-incidence",
+    "label": "Suppurative lung disease incidence",
+    "definition": null,
+    "synonyms": [
+      "suppurative lung disease occurrence",
+      "incidence of suppurative lung disease",
+      "suppurative pulmonary disease incidence",
+      "lung abscess and suppurative lung disease incidence",
+      "suppurative lower respiratory disease incidence",
+      "purulent lung disease incidence"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "pulmonary-fibrosis-incidence",
+    "label": "Pulmonary fibrosis incidence",
+    "definition": null,
+    "synonyms": [
+      "pulmonary fibrosis occurrence",
+      "incidence of pulmonary fibrosis",
+      "lung fibrosis incidence",
+      "pulmonary fibrosis diagnosis rate",
+      "new pulmonary fibrosis cases",
+      "interstitial lung disease fibrosis incidence",
+      "pulmonary fibrosis incidence rate"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "diabetic-retinopathy",
+    "label": "Diabetic retinopathy",
+    "definition": null,
+    "synonyms": [
+      "diabetic retinopathy incidence",
+      "diabetic retinopathy occurrence",
+      "diabetic retinopathy diagnosis",
+      "diabetic eye disease",
+      "retinopathy in diabetes",
+      "diabetic retinopathy adverse event",
+      "new-onset diabetic retinopathy",
+      "diabetic retinopathy rate"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "bmi-change-post-dialysis-initiation",
+    "label": "Body mass index change after dialysis initiation",
+    "definition": null,
+    "synonyms": [
+      "BMI change after dialysis initiation",
+      "body mass index change post-dialysis",
+      "BMI change following dialysis start",
+      "change in BMI after starting dialysis",
+      "body mass index change dialysis initiation",
+      "BMI change post-dialysis initiation",
+      "body mass index change after starting dialysis"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
   }
 ]

@@ -57,13 +57,20 @@
 {% include "_next_stage.html" %}
 {% endif %}
 
-<div class="card">
-  <h3>Queued <span class="muted small">citation could not be verified -- needs a human decision</span></h3>
+<div class="card" style="border-color:rgba(245,158,11,.3)">
+  <h3 style="color:var(--amber)">Queued <span class="muted small" style="color:var(--mut)">citation could not be verified -- needs a human decision</span></h3>
   {% if queued %}
   {% for p in queued %}
   <div class="row" style="flex-direction:column;align-items:stretch">
     <strong>{{ p.title }}</strong>
     {% if p.verification_note %}<span class="muted small">{{ p.verification_note }}</span>{% endif %}
+    {% if p.screening_input %}<details><summary>Frozen screening input</summary>
+      <p class="small"><strong>Protocol:</strong> {{ p.screening_input.protocol }}</p>
+      <p class="small"><strong>Search scope:</strong> {{ p.screening_input.search_scope }}</p>
+      <p class="small"><strong>Title:</strong> {{ p.screening_input.title }}</p>
+      <p class="small"><strong>Abstract:</strong> {{ p.screening_input.abstract }}</p>
+      <p class="muted small">Input hash: {{ p.screening_input_sha256 }}</p>
+    </details>{% endif %}
     <details><summary>Show abstract</summary><p class="small">{{ p.body }}</p></details>
     <div class="actions">
       <form method="post" action="/store/{{ slug }}/find/queue/accept" style="margin:0">
@@ -82,13 +89,20 @@
   {% endif %}
 </div>
 
-<div class="card">
-  <h3>Accepted <span class="muted small">optional -- see what the AI accepted; reject if it got one wrong</span></h3>
+<div class="card" style="border-color:rgba(34,197,94,.3)">
+  <h3 style="color:var(--green)">Accepted <span class="muted small" style="color:var(--mut)">optional -- see what the AI accepted; reject if it got one wrong</span></h3>
   {% if accepted %}
   {% for p in accepted %}
   <div class="row" style="flex-direction:column;align-items:stretch">
     <strong>{{ p.title }}</strong>
     {% if p.needs_review %}<span class="chip-warn" style="font-size:11px;padding:2px 8px;border-radius:6px;background:var(--amber);color:#1a1300">flagged: {{ p.review_reasons | join(", ") }}</span>{% endif %}
+    {% if p.screening_input %}<details><summary>Frozen screening input</summary>
+      <p class="small"><strong>Protocol:</strong> {{ p.screening_input.protocol }}</p>
+      <p class="small"><strong>Search scope:</strong> {{ p.screening_input.search_scope }}</p>
+      <p class="small"><strong>Title:</strong> {{ p.screening_input.title }}</p>
+      <p class="small"><strong>Abstract:</strong> {{ p.screening_input.abstract }}</p>
+      <p class="muted small">Input hash: {{ p.screening_input_sha256 }}</p>
+    </details>{% endif %}
     <details><summary>Show abstract</summary><p class="small">{{ p.body }}</p></details>
   </div>
   {% endfor %}
@@ -97,12 +111,19 @@
   {% endif %}
 </div>
 
-<div class="card">
-  <h3>Rejected <span class="muted small">read-only</span></h3>
+<div class="card" style="border-color:rgba(239,68,68,.25)">
+  <h3 style="color:var(--red)">Rejected <span class="muted small" style="color:var(--mut)">read-only</span></h3>
   {% if rejected %}
   {% for p in rejected %}
   <div class="row" style="flex-direction:column;align-items:stretch">
     <strong>{{ p.title }}</strong>
+    {% if p.screening_input %}<details><summary>Frozen screening input</summary>
+      <p class="small"><strong>Protocol:</strong> {{ p.screening_input.protocol }}</p>
+      <p class="small"><strong>Search scope:</strong> {{ p.screening_input.search_scope }}</p>
+      <p class="small"><strong>Title:</strong> {{ p.screening_input.title }}</p>
+      <p class="small"><strong>Abstract:</strong> {{ p.screening_input.abstract }}</p>
+      <p class="muted small">Input hash: {{ p.screening_input_sha256 }}</p>
+    </details>{% endif %}
     <details><summary>Show abstract</summary><p class="small">{{ p.body }}</p></details>
   </div>
   {% endfor %}

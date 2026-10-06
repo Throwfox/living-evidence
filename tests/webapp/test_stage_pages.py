@@ -6,6 +6,9 @@ that one should need real network/LLM access to prove the wiring works."""
 import json
 
 from tests.webapp.conftest import seed_store
+from living_evidence.webapp.routes.stages import (
+    _extract_next_stage, _save_unique_upload,
+)
 
 
 def _seed(stores_root, slug="demo"):
@@ -16,6 +19,23 @@ def _seed(stores_root, slug="demo"):
 
 def _state(store):
     return json.loads((store / "state.json").read_text(encoding="utf-8"))
+
+
+def test_extract_next_stage_does_not_call_technical_failure_done():
+    message = _extract_next_stage(
+        "demo", {"needs_fulltext": [], "fulltext_errors": [{"study_id": "s_1"}]})[
+            "message"]
+    assert "retry Extract" in message
+    assert "Extract is done" not in message
+
+
+def test_upload_path_sanitizes_name_and_never_overwrites(tmp_path):
+    (tmp_path / "paper.pdf").write_bytes(b"first")
+    (tmp_path / "paper-1.pdf").write_bytes(b"second")
+    selected = _save_unique_upload(tmp_path, "../../paper.pdf", b"third")
+    assert selected == tmp_path / "paper-2.pdf"
+    assert (tmp_path / "paper.pdf").read_bytes() == b"first"
+    assert selected.read_bytes() == b"third"
 
 
 def test_mismatch_page_get_and_post(app_client):
@@ -39,9 +59,18 @@ def test_canonicalize_page_get_and_post(app_client):
     r = client.get("/store/demo/canonicalize")
     assert r.status_code == 200
 
-    r = client.post("/store/demo/canonicalize", data={})
+    r = client.post("/store/demo/canonicalize", data={
+        "allow_incomplete": "true", "override_reason": "unit test fixture"})
     assert r.status_code == 200
     assert _state(store)["phases"]["aggregate"]["status"] == "done"
+
+
+def test_canonicalize_web_blocks_without_normalization_completion(app_client):
+    client, stores_root, _ = app_client
+    _seed(stores_root)
+    response = client.post("/store/demo/canonicalize", data={})
+    assert response.status_code == 409
+    assert "rerun Normalize" in response.json()["detail"]
 
 
 def test_dashboard_page_get_and_post(app_client):

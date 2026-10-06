@@ -1,9 +1,13 @@
 """FIND + DIGEST runner: two streams -> studies/ + _queue/ + _rejected/ + trials/."""
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from pathlib import Path
+import hashlib
+import json
 
 from living_evidence.tools.digest.fetch import digest
+from living_evidence.tools.audit import start_run, write_artifact
 from living_evidence.tools.digest.gate import CitationGate, gate_study
 from living_evidence.tools.find.relevance import (
     JudgeUnreachable, RelevanceJudge, ScreeningProtocol, coerce_protocol,
@@ -75,8 +79,9 @@ def run_find_digest(records: list[SourceRecord], trials: list[TrialRecord],
                     query: str = "",
                     scope: "ScreeningProtocol | str | None" = None,
                     excluded_tiers: "set[str] | None" = None,
-                    review_min_confidence: float = DEFAULT_REVIEW_MIN_CONFIDENCE
-                    ) -> dict[str, int]:
+                    review_min_confidence: float = DEFAULT_REVIEW_MIN_CONFIDENCE,
+                    retrieval_audit: dict | None = None,
+                    ) -> dict:
     """Dedup publications, build + cross-link trials, judge relevance (optional),
     gate the relevant studies, and write the store.
 
@@ -99,7 +104,21 @@ def run_find_digest(records: list[SourceRecord], trials: list[TrialRecord],
     for d in (studies_dir, queue_dir, rejected_dir, trials_dir):
         d.mkdir(parents=True, exist_ok=True)
 
-    studies = dedup_to_studies(records)
+    run_id, run_dir = start_run(store, "find")
+
+    run_time = datetime.now(timezone.utc).isoformat()
+    dedup_audit: list[dict] = []
+    studies = dedup_to_studies(records, query=query, retrieved_at=run_time,
+                               audit=dedup_audit)
+    if retrieval_audit is None:
+        retrieval_audit = {
+            "source": "provided_records", "query": query,
+            "records": {
+                str(r.raw_id or r.pmid or r.doi or i): {
+                    "attempts": None, "final_disposition": "provided_to_pipeline"
+                } for i, r in enumerate(records)
+            },
+        }
     trial_nodes = trials_from_records(trials)
     link_studies_trials(studies, trial_nodes)
 
@@ -108,7 +127,32 @@ def run_find_digest(records: list[SourceRecord], trials: list[TrialRecord],
         write_node(t, trials_dir / f"{t.trial_id}.json")
 
     accepted = queued = rejected = flagged = 0
+    screening_audit: list[dict] = []
+    protocol = coerce_protocol(scope)
+    frozen_protocol = protocol.render() if protocol is not None else (scope_label or query)
     for study in studies:
+        abstract = _abstract_for(study, records)
+        frozen_input = {
+            "protocol": frozen_protocol,
+            "search_scope": query,
+            "title": study.title,
+            "abstract": abstract,
+        }
+        frozen_json = json.dumps(frozen_input, sort_keys=True, ensure_ascii=False)
+        input_sha256 = hashlib.sha256(frozen_json.encode()).hexdigest()
+        study = study.model_copy(update={
+            "screening_input": frozen_input,
+            "screening_input_sha256": input_sha256,
+            "screening_run_id": run_id,
+        })
+        screen_event = {
+            "study_id": study.study_id,
+            "input": frozen_input,
+            "input_sha256": input_sha256,
+            "human_input_ref": "this frozen input",
+            "model_input_ref": "this frozen input",
+            "decisions": [],
+        }
         # Layer-1 deterministic screen: a study whose class (or design subtype) is
         # already known AND excluded by the focus is rejected before the (costly) judge.
         if (study.study_class is not None and study.study_class in excluded) or \
@@ -118,19 +162,34 @@ def run_find_digest(records: list[SourceRecord], trials: list[TrialRecord],
             study = study.model_copy(update={"relevance": Relevance(
                 relevant=False,
                 reason=f"excluded by study class: {matched}",
-                judged_against=scope_label)})
+                judged_against=scope_label,
+                screened_at=run_time, screening_method="design_rule")})
+            screen_event["decisions"].append({
+                "reviewer": "design_rule", "output": study.relevance.model_dump(mode="json")
+            })
+            screen_event["final_disposition"] = "rejected"
+            screen_event["final_decision"] = study.relevance.model_dump(mode="json")
+            screening_audit.append(screen_event)
             _place(study, rejected_dir, (studies_dir, queue_dir))
             rejected += 1
             continue
-
-        abstract = _abstract_for(study, records)
 
         if judge is not None:
             try:
                 verdict = judge.judge(query, scope, study.title, abstract)
             except JudgeUnreachable as exc:
                 verdict = Relevance(relevant=None, reason=f"judge unreachable: {exc}",
-                                    judged_against=scope_label)
+                                    judged_against=scope_label, screened_at=run_time,
+                                    screening_method="judge_unreachable",
+                                    decision_trace=getattr(judge, "last_trace", []))
+            else:
+                verdict = verdict.model_copy(update={
+                    "screened_at": verdict.screened_at or run_time,
+                    "screening_method": verdict.screening_method or "judge",
+                })
+            screen_event["decisions"].extend(verdict.decision_trace or [{
+                "reviewer": "judge", "output": verdict.model_dump(mode="json")
+            }])
             # Layer-2 backstop: adopt the judge's class/design only when Layer 1
             # left the study unclassified.
             upd: dict = {"relevance": verdict}
@@ -148,12 +207,23 @@ def run_find_digest(records: list[SourceRecord], trials: list[TrialRecord],
                 study = study.model_copy(update={"relevance": Relevance(
                     relevant=False,
                     reason=f"excluded by study class: {matched}",
-                    judged_against=scope_label)})
+                    judged_against=scope_label,
+                    screened_at=run_time, screening_method="judge_class_rule")})
+                screen_event["decisions"].append({
+                    "reviewer": "judge_class_rule",
+                    "output": study.relevance.model_dump(mode="json"),
+                })
+                screen_event["final_disposition"] = "rejected"
+                screen_event["final_decision"] = study.relevance.model_dump(mode="json")
+                screening_audit.append(screen_event)
                 _place(study, rejected_dir, (studies_dir, queue_dir))
                 rejected += 1
                 continue
 
             if verdict.relevant is False:  # explicit False only; None (unjudged) proceeds
+                screen_event["final_disposition"] = "rejected"
+                screen_event["final_decision"] = verdict.model_dump(mode="json")
+                screening_audit.append(screen_event)
                 _place(study, rejected_dir, (studies_dir, queue_dir))
                 rejected += 1
                 continue
@@ -179,9 +249,32 @@ def run_find_digest(records: list[SourceRecord], trials: list[TrialRecord],
                     flagged += 1
             _place(gated, studies_dir, (queue_dir, rejected_dir), body=body)
             accepted += 1
+            screen_event["final_disposition"] = "accepted"
+            screen_event["final_decision"] = (gated.relevance.model_dump(mode="json")
+                                                if gated.relevance else None)
         else:
             _place(gated, queue_dir, (studies_dir, rejected_dir), body=body)
             queued += 1
+            screen_event["final_disposition"] = "queued"
+            screen_event["final_decision"] = (gated.relevance.model_dump(mode="json")
+                                                if gated.relevance else None)
+        if not screen_event["decisions"]:
+            screen_event["decisions"].append({
+                "reviewer": "no_judge", "output": None,
+                "note": "No relevance judge configured; citation gate determined placement.",
+            })
+        screening_audit.append(screen_event)
 
-    return {"accepted": accepted, "queued": queued, "rejected": rejected,
-            "flagged": flagged, "total": len(studies), "trials": len(trial_nodes)}
+    write_artifact(run_dir / "screening-ledger.json", screening_audit)
+    study_dispositions = {x["study_id"]: x["final_disposition"] for x in screening_audit}
+    for item in dedup_audit:
+        item["pipeline_final_disposition"] = study_dispositions.get(item["study_id"])
+    write_artifact(run_dir / "retrieval-ledger.json", {
+        **retrieval_audit, "deduplication": dedup_audit,
+    })
+    result = {"accepted": accepted, "queued": queued, "rejected": rejected,
+              "flagged": flagged, "total": len(studies), "trials": len(trial_nodes),
+              "run_id": run_id,
+              "retrieval_unresolved": len(retrieval_audit.get("missing_ids", []))}
+    write_artifact(run_dir / "result.json", result)
+    return result

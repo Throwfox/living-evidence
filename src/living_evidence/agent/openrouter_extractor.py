@@ -1,23 +1,26 @@
-"""OpenRouter-backed claim extractor (agent/ layer).
-
-One bounded LLM call: paper text -> list of claim drafts (grain = outcome x
-population), each field carrying a verbatim supporting quote + confidence. Network
-via an injected `post` so it is testable offline. Any failure (network, non-2xx,
-unparseable, wrong shape) raises ExtractorUnreachable so the pipeline fails OPEN.
-"""
+"""OpenRouter-backed, source-linked full-document claim extractor."""
 from __future__ import annotations
 
 import json
+import time
 from collections.abc import Callable
 from typing import Any
 
 from living_evidence.agent.openrouter_judge import _default_post, _strip_fences
+from living_evidence.tools.extract.chunks import (
+    DEFAULT_MAX_CHARS, DEFAULT_MAX_CHUNKS, DEFAULT_OVERLAP_CHARS,
+    ChunkPlanError, SourceChunk, anchor_draft, consolidate_drafts, plan_chunks,
+    repair_draft_evidence,
+)
 from living_evidence.tools.extract.extractor import ExtractorUnreachable
 
 _ENDPOINT = "https://openrouter.ai/api/v1/chat/completions"
+PROMPT_VERSION = "claim-extraction-v4-verbatim-evidence"
+_MAX_RAW_RESPONSE_CHARS = 2000
 
-# Keep prompts bounded; full JATS bodies can be very long.
-_MAX_TEXT_CHARS = 24000
+# A compatibility name imported by older modules.  It now means a per-call
+# chunk ceiling, never a document-prefix ceiling.
+_MAX_TEXT_CHARS = DEFAULT_MAX_CHARS
 
 # Base rule (all study types): only this study's own findings, never cited
 # literature. A per-tier block is spliced in between head and tail by
@@ -78,9 +81,16 @@ _TIER_BLOCKS = {
 }
 
 _BASE_TAIL = (
-    "From the paper text, extract every distinct claim the study makes, where ONE "
-    "claim = ONE (outcome x population) pair. For each claim emit a JSON object "
+    "From the paper text, extract every distinct atomic estimate the study makes. "
+    "Two results are separate when any contrast, subgroup/analysis population, "
+    "time frame, outcome measure, effect measure, analysis, or arm differs. Never "
+    "collapse results merely because outcome and population match; unknown fields "
+    "do not prove equivalence. For each estimate emit a JSON object "
     "with these fields:\n"
+    '  "claim_relevance": {"disposition": "protocol_specific"|"out_of_scope"|'
+    '"uncertain", "reason": str}. Judge EACH claim independently against the '
+    'provided Scope. A study may be eligible while one of its findings is out of '
+    'scope. Use uncertain when the scope or evidence is insufficient;\n'
     '  "frame": one of "PICO", "PICO+estimand", "ICO";\n'
     '  "population","intervention","comparator","outcome": each an object '
     '{"label": str, "quote": <verbatim span>, "confidence": 0..1, '
@@ -96,7 +106,13 @@ _BASE_TAIL = (
     '"population_summary_measure": str|null, "intercurrent_event_strategy": one of '
     '"treatment_policy"|"composite"|"hypothetical"|"principal_stratum"|"while_on_treatment"|null, '
     '"intercurrent_events": [str], "time_zero": str|null, '
-    '"causal_contrast": "ITT"|"per-protocol"|null};\n'
+    '"causal_contrast": "ITT"|"per-protocol"|null, "comparator_strategy": str|null, '
+    '"time_frame": str|null, "outcome_measure": str|null, '
+    '"analysis_population": str|null};\n'
+    '  "estimate_attributes": {"analysis_id": str|null, "arm_ids": [str], '
+    '"shared_control_id": str|null, "comparison_direction": str|null, '
+    '"analysis_population": str|null, "estimator": str|null, '
+    '"time_frame": str|null, "outcome_measure": str|null};\n'
     '  "data_asset": {"source": str|null, "linkage": str|null, "relevance": str|null, '
     '"reliability": str|null};\n'
     '  "rwe": for observational / real-world-evidence / target-trial-emulation '
@@ -114,9 +130,15 @@ _BASE_TAIL = (
     '{"funding": str|null, "conflicts": str|null, "code_availability": str|null, '
     '"protocol_url": str|null, "data_sharing": str|null}.\n'
     "Leave any field value null (or omit a list) if the paper does not state it — a "
-    "null is a signal, never a guess. Every non-null label/finding MUST have a "
-    "verbatim quote copied from the text. Respond with ONLY a JSON array of claim "
-    "objects (empty array if no extractable claim)."
+    "null is a signal, never a guess. Every non-null label/finding MUST have one "
+    "single, contiguous, verbatim quote copied character-for-character from the "
+    "Paper text block. Never paraphrase, join separate passages with ellipses, or "
+    "quote the Scope/Title unless those same words occur inside Paper text. If no "
+    "contiguous supporting span exists, set the quote to null. Respond with ONLY a "
+    "JSON array of claim "
+    "objects (empty array if no extractable claim). Retain out-of-scope findings "
+    "with their disposition; downstream policy, not the extractor, excludes them "
+    "from formal synthesis."
 )
 
 
@@ -128,19 +150,101 @@ def _system_for(study_type: str | None) -> str:
     return " ".join(parts)
 
 
+def _json_array(text: str) -> list[Any]:
+    """Parse one model JSON array while tolerating fences and trailing prose.
+
+    OpenRouter providers occasionally return a valid array followed by a brief
+    explanation (or an extra fenced block).  Strict ``json.loads`` turns that
+    otherwise usable response into a study-level extraction failure.  The
+    fallback deliberately decodes only the first complete array; malformed or
+    truncated arrays still fail and are handled by the bounded retry loop.
+    """
+    cleaned = _strip_fences(text).strip()
+    try:
+        value = json.loads(cleaned)
+    except json.JSONDecodeError as first_error:
+        start = cleaned.find("[")
+        if start < 0:
+            raise first_error
+        value, _end = json.JSONDecoder().raw_decode(cleaned[start:])
+    if not isinstance(value, list):
+        raise TypeError(f"expected a JSON array, got {type(value).__name__}")
+    return value
+
+
+def _raw_response_snippet(raw: bytes) -> str:
+    text = raw.decode("utf-8", "replace")
+    if len(text) <= _MAX_RAW_RESPONSE_CHARS:
+        return text
+    return text[:_MAX_RAW_RESPONSE_CHARS] + "…[truncated]"
+
+
 class OpenRouterClaimExtractor:
     def __init__(self, api_key: str, model: str,
-                 post: Callable[[str, dict, bytes], bytes] = _default_post):
+                 post: Callable[[str, dict, bytes], bytes] = _default_post,
+                 *, max_chunk_chars: int = DEFAULT_MAX_CHARS,
+                 overlap_chars: int = DEFAULT_OVERLAP_CHARS,
+                 max_chunks: int = DEFAULT_MAX_CHUNKS,
+                 max_attempts: int = 1,
+                 sleep: Callable[[float], None] = time.sleep):
         self._api_key = api_key
         self._model = model
         self._post = post
+        self._max_chunk_chars = max_chunk_chars
+        self._overlap_chars = overlap_chars
+        self._max_chunks = max_chunks
+        self._max_attempts = max(1, int(max_attempts))
+        self._sleep = sleep
+        self.last_trace: list[dict[str, Any]] = []
+        self.last_chunk_plan: dict[str, Any] | None = None
+        self.last_metadata_conflicts: list[str] = []
 
     def extract(self, full_text: str | None, scope: str | None,
                 title: str | None, study_type: str | None = None) -> list[dict[str, Any]]:
-        text = (full_text or "")[:_MAX_TEXT_CHARS]
+        self.last_trace = []
+        self.last_metadata_conflicts = []
+        try:
+            plan = plan_chunks(
+                full_text, max_chars=self._max_chunk_chars,
+                overlap_chars=self._overlap_chars, max_chunks=self._max_chunks,
+            )
+        except (ChunkPlanError, ValueError) as exc:
+            self.last_chunk_plan = {
+                "coverage_complete": False, "error": str(exc),
+                "characters": len(full_text or ""),
+            }
+            self.last_trace = [{
+                "role": "extractor", "backend": "openrouter", "model": self._model,
+                "prompt_version": PROMPT_VERSION, "attempt": 0,
+                "latency_ms": 0, "error": f"chunk_plan_error: {exc}", "output": None,
+            }]
+            raise ExtractorUnreachable(f"chunk plan failed: {exc}") from exc
+        self.last_chunk_plan = plan.manifest()
+        if not plan.chunks:
+            return []
+        all_drafts: list[dict[str, Any]] = []
+        for chunk in plan.chunks:
+            drafts, trace = self.extract_chunk(
+                chunk, scope, title, study_type=study_type,
+            )
+            self.last_trace.append(trace)
+            all_drafts.extend(drafts)
+        final, conflicts = consolidate_drafts(all_drafts)
+        final = [repair_draft_evidence(draft, plan, full_text or "")
+                 for draft in final]
+        self.last_metadata_conflicts = conflicts
+        return final
+
+    def extract_chunk(self, chunk: SourceChunk, scope: str | None,
+                      title: str | None, study_type: str | None = None
+                      ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+        """Run exactly one bounded call for a preplanned source chunk."""
+        text = chunk.text
         user = (
             f"Scope: {scope or '(none)'}\n\n"
             f"Title: {title or '(no title)'}\n\n"
+            f"Source chunk: {chunk.chunk_id} ({chunk.ordinal})\n"
+            f"Section: {chunk.section or '(unknown)'}\n"
             f"Paper text:\n{text or '(no text)'}\n\n"
             "Extract the claims as the specified JSON array."
         )
@@ -156,17 +260,69 @@ class OpenRouterClaimExtractor:
             "Authorization": f"Bearer {self._api_key}",
             "Content-Type": "application/json",
         }
-        try:
-            raw = self._post(_ENDPOINT, headers, payload)
-        except (OSError, ValueError) as exc:
-            raise ExtractorUnreachable(f"network error: {exc}") from exc
+        attempt_history: list[dict[str, Any]] = []
+        last_error = "unknown error"
+        last_exception: Exception | None = None
+        for attempt in range(1, self._max_attempts + 1):
+            started = time.perf_counter()
+            try:
+                raw = self._post(_ENDPOINT, headers, payload)
+            except (OSError, ValueError) as exc:
+                last_exception = exc
+                last_error = f"network error: {exc}"
+                attempt_history.append({
+                    "attempt": attempt, "outcome": "network_error",
+                    "error": str(exc)[:500], "raw_response": None,
+                    "latency_ms": round((time.perf_counter() - started) * 1000, 3),
+                })
+            else:
+                try:
+                    data = json.loads(raw)
+                    content = data["choices"][0]["message"]["content"]
+                    if not isinstance(content, str):
+                        raise TypeError("extractor response content is not text")
+                    drafts = _json_array(content)
+                except (json.JSONDecodeError, KeyError, IndexError, TypeError) as exc:
+                    last_exception = exc
+                    last_error = f"unparseable extractor response: {exc}"
+                    attempt_history.append({
+                        "attempt": attempt, "outcome": "parse_error",
+                        "error": str(exc)[:500],
+                        "raw_response": _raw_response_snippet(raw),
+                        "latency_ms": round((time.perf_counter() - started) * 1000, 3),
+                    })
+                else:
+                    attempt_history.append({
+                        "attempt": attempt, "outcome": "success", "error": None,
+                        "raw_response": _raw_response_snippet(raw),
+                        "latency_ms": round((time.perf_counter() - started) * 1000, 3),
+                        "usage": data.get("usage") if isinstance(data, dict) else None,
+                    })
+                    result = [anchor_draft(d, chunk) for d in drafts
+                              if isinstance(d, dict)]
+                    trace = {
+                        "role": "extractor", "backend": "openrouter",
+                        "model": self._model, "prompt_version": PROMPT_VERSION,
+                        "attempt": attempt,
+                        "latency_ms": sum(x["latency_ms"] for x in attempt_history),
+                        "error": None, "output": drafts, "chunk": chunk.reference(),
+                        "usage": data.get("usage") if isinstance(data, dict) else None,
+                        "attempt_history": attempt_history,
+                    }
+                    return result, trace
+            if attempt < self._max_attempts:
+                self._sleep(min(2 ** (attempt - 1), 4))
 
-        try:
-            data = json.loads(raw)
-            content = data["choices"][0]["message"]["content"]
-            drafts = json.loads(_strip_fences(content))
-        except (json.JSONDecodeError, KeyError, IndexError, TypeError) as exc:
-            raise ExtractorUnreachable(f"unparseable extractor response: {exc}") from exc
-        if not isinstance(drafts, list):
-            raise ExtractorUnreachable(f"expected a JSON array, got {type(drafts).__name__}")
-        return [d for d in drafts if isinstance(d, dict)]
+        trace = {
+            "role": "extractor", "backend": "openrouter", "model": self._model,
+            "prompt_version": PROMPT_VERSION, "attempt": self._max_attempts,
+            "latency_ms": sum(x["latency_ms"] for x in attempt_history),
+            "error": str(last_exception)[:500] if last_exception else last_error[:500],
+            "output": (attempt_history[-1].get("raw_response")
+                       if attempt_history else None),
+            "chunk": chunk.reference(), "attempt_history": attempt_history,
+        }
+        self.last_trace.append(trace)
+        raise ExtractorUnreachable(
+            f"extractor failed after {self._max_attempts} attempt(s): {last_error}"
+        ) from last_exception

@@ -22,7 +22,10 @@ def _avg(a, b):
     return sum(present) / len(present) if present else None
 
 
-_UNCODED = {"code": None, "confidence": None, "proposed_new": None}
+_UNCODED = {
+    "code": None, "confidence": None, "proposed_new": None,
+    "_cacheable": False, "_decision_disposition": "reviewer_disagreement",
+}
 
 
 def _reconcile(va: dict, vb: dict, tiebreak: Callable[[], dict] | None) -> dict:
@@ -47,6 +50,9 @@ def _reconcile(va: dict, vb: dict, tiebreak: Callable[[], dict] | None) -> dict:
 
 
 class DualFieldNormalizer:
+    prompt_version = "dual-normalizer-v2"
+    reconciliation_policy_version = "dual-reconciliation-v2"
+
     def __init__(self, api_key: str, a_model: str, b_model: str,
                  tiebreaker_model: str | None = None, tiebreaker_enabled: bool = True,
                  post: Callable[[str, dict, bytes], bytes] = _default_post):
@@ -66,5 +72,13 @@ class DualFieldNormalizer:
         # NormalizerUnreachable from either reviewer propagates -> pipeline fail-OPEN.
         va = self._a.normalize(label, dimension, vocab)
         vb = self._b.normalize(label, dimension, vocab)
-        tb = (lambda: self._tb.normalize(label, dimension, vocab)) if self._tb else None
-        return _reconcile(va, vb, tb)
+        used_tiebreaker: list[dict[str, Any]] = []
+
+        def tiebreak():
+            verdict = self._tb.normalize(label, dimension, vocab)
+            used_tiebreaker.append(verdict)
+            return verdict
+
+        out = _reconcile(va, vb, tiebreak if self._tb else None)
+        self._last_component_verdicts = [va, vb, *used_tiebreaker]
+        return out

@@ -19,7 +19,10 @@ def _seed_store(tmp_path):
               content_key="ck_xyz")
     write_node(c, tmp_path / "claims" / "c_1.json")
     (tmp_path / "fulltext" / "s_1.xml").write_bytes(
-        b'<pmc-articleset><article><front><article-meta><article-title>T</article-title>'
+        b'<pmc-articleset><article><front><article-meta>'
+        b'<article-id pub-id-type="pmid">42164611</article-id>'
+        b'<article-id pub-id-type="doi">10.1/x</article-id>'
+        b'<article-title>Barrett study</article-title>'
         b'<abstract><p>incident EC RR 1.0 observed.</p></abstract></article-meta></front>'
         b'<body><sec><p>Results.</p></sec></body></article></pmc-articleset>')
 
@@ -71,6 +74,45 @@ def test_source_panel_uses_txt_fulltext_not_abstract(tmp_path):
     st = json.loads(payload)["studies"][0]
     assert "greater protection" in st["fulltext"]      # full text shown
     assert "ABSTRACT ONLY" not in st["fulltext"]        # not the abstract fallback
+
+
+def test_source_panel_does_not_fall_back_to_wrong_legacy_xml(tmp_path):
+    _seed_store(tmp_path)
+    wrong = (b'<article><front><article-meta>'
+             b'<article-id pub-id-type="pmid">99999999</article-id>'
+             b'<article-title>Wrong article</article-title>'
+             b'</article-meta></front><body><p>WRONG SOURCE BODY</p></body></article>')
+    (tmp_path / "fulltext" / "s_1.xml").write_bytes(wrong)
+    out = generate_review_html(tmp_path, slug="glp1-cancer")
+    html = out.read_text(encoding="utf-8")
+    start = html.index('<script id="data"')
+    payload = html[html.index('>', start) + 1: html.index('</script>', start)]
+    study = json.loads(payload)["studies"][0]
+    assert "WRONG SOURCE BODY" not in study["fulltext"]
+    assert study["fulltext_status"] == "invalid_or_unavailable"
+    assert "failed identity or integrity validation" in study["fulltext"]
+
+
+def test_invalid_saved_fulltext_never_masquerades_as_abstract_evidence(tmp_path):
+    _seed_store(tmp_path)
+    from living_evidence.tools.schema.mdio import read_node, write_node
+
+    study_path = tmp_path / "studies" / "s_1.json"
+    study = read_node(study_path).model_copy(update={
+        "body": "ABSTRACT MUST NOT BE SHOWN AS FULL-TEXT EVIDENCE",
+    })
+    write_node(study, study_path)
+    (tmp_path / "fulltext" / "s_1.xml").write_bytes(b"<broken")
+
+    out = generate_review_html(tmp_path, slug="glp1-cancer")
+    html = out.read_text(encoding="utf-8")
+    start = html.index('<script id="data"')
+    payload = html[html.index('>', start) + 1: html.index('</script>', start)]
+    rendered = json.loads(payload)["studies"][0]
+
+    assert rendered["fulltext_status"] == "invalid_or_unavailable"
+    assert "ABSTRACT MUST NOT" not in rendered["fulltext"]
+    assert "Re-run Extract" in rendered["fulltext"]
 
 
 def test_template_is_static_committed_file():
