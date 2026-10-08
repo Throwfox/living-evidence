@@ -121,7 +121,7 @@ def test_one_reviewer_down_survivor_relevant_is_kept_and_flagged():
     v = _judge(post).judge("q", "scope", "t", "a")
     assert v.relevant is True and v.confidence == 0.9
     assert "a-yes" in v.reason and "reviewer B unreachable" in v.reason
-    assert any("single reviewer" in f and "B" in f for f in v.flags)
+    assert v.flags == ["single reviewer (reviewer B unreachable)"]
     assert v.study_class is None and v.study_design is None   # no consensus possible (D2)
 
 
@@ -131,6 +131,10 @@ def test_one_reviewer_down_survivor_irrelevant_becomes_unsure_not_reject():
     assert v.relevant is None             # fail-open: one reviewer never rejects
     assert "b-no" in v.reason and "verdict=False" in v.reason
     assert any("reviewer A" in f for f in v.flags)
+    assert v.model == B and v.backend == "openrouter"
+    outcomes = {(t.get("role"), t.get("outcome")) for t in v.decision_trace}
+    assert ("reviewer_b", "success") in outcomes
+    assert ("reviewer_a", "network_error") in outcomes
 
 
 def test_one_reviewer_down_does_not_call_tiebreaker():
@@ -141,7 +145,7 @@ def test_one_reviewer_down_does_not_call_tiebreaker():
         calls.append(json.loads(body)["model"])
         return inner(url, headers, body)
     _judge(post).judge("q", "scope", "t", "a")
-    assert TB not in calls
+    assert calls == [A, B]        # both reviewers asked; tiebreaker never called
 
 
 def test_one_reviewer_down_audit_trail_keeps_both_traces():
@@ -152,16 +156,18 @@ def test_one_reviewer_down_audit_trail_keeps_both_traces():
     assert ("reviewer_a", "success") in outcomes
     assert ("reviewer_b", "network_error") in outcomes
     assert v.backend == "openrouter" and v.model == A and v.prompt_version
-    assert j.last_trace == v.decision_trace or {(t.get("role"), t.get("outcome")) for t in j.last_trace} == outcomes
+    assert j.last_trace == v.decision_trace
 
 
 def test_both_reviewers_down_still_raises_and_records_both_traces():
     def post(url, headers, body):
         raise OSError("down")
     j = _judge(post)
-    with pytest.raises(JudgeUnreachable):
+    with pytest.raises(JudgeUnreachable) as exc:
         j.judge("q", "scope", "t", "a")
+    assert "both reviewers unreachable" in str(exc.value)
     assert {t.get("role") for t in j.last_trace} == {"reviewer_a", "reviewer_b"}
+    assert all(t.get("outcome") == "network_error" for t in j.last_trace)
 
 
 def test_satisfies_protocol():
@@ -183,6 +189,8 @@ def test_agreement_with_class_consensus_forwards_class():
     # The audit trail survives the consensus change.
     assert v.decision_trace
     assert A in v.model and B in v.model
+    assert v.backend == "openrouter" and v.prompt_version
+    assert [t["role"] for t in v.decision_trace] == ["reviewer_a", "reviewer_b"]
 
 
 def test_class_disagreement_leaves_class_unresolved_and_flags():

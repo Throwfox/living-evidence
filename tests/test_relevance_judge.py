@@ -1,4 +1,6 @@
-from living_evidence.tools.find.relevance import RelevanceJudge, FakeJudge, JudgeUnreachable
+from living_evidence.tools.find.relevance import (
+    RelevanceJudge, FakeJudge, JudgeUnreachable, ScreeningProtocol,
+)
 from living_evidence.tools.schema.models import Relevance
 
 
@@ -26,9 +28,6 @@ def test_fakejudge_satisfies_protocol():
 
 def test_judge_unreachable_is_exception():
     assert issubclass(JudgeUnreachable, RuntimeError)
-
-
-from living_evidence.tools.find.relevance import ScreeningProtocol
 
 
 def test_render_includes_design_exclusion_policy_sorted():

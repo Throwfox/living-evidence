@@ -81,15 +81,43 @@ def test_judge_receives_active_design_exclusions(tmp_path):
                        doi="10.1/a", title="Some cohort study", year=2026,
                        abstract="a", pub_types=["Journal Article"])
     gate = FakeGate({"pmid:1": {"status": "verified", "title": "Some cohort study", "year": 2026}})
-    for scope in ("plain scope", None,
+    for scope in ("plain scope", None, "",
                   ScreeningProtocol(research_question="RQ", scope_string="sc")):
         seen.clear()
         run_find_digest([rec], [], gate=gate, store_dir=tmp_path, judge=Spy(),
                         query="the query", scope=scope, excluded_tiers={"synthesis", "interventional"})
         assert isinstance(seen[0], ScreeningProtocol)
         assert seen[0].design_exclusions == ["interventional", "synthesis"]
+        if scope in (None, ""):
+            # no usable scope -> the query becomes the scope summary
+            assert seen[0].scope_string == "the query"
     # label (judged_against) is unchanged by the injection
     assert seen[0].label == "sc"
+
+
+def test_frozen_screening_input_records_the_policy_the_judge_saw(tmp_path):
+    from living_evidence.tools.schema.models import Relevance
+
+    class Spy:
+        def judge(self, query, scope, title, abstract):
+            return Relevance(relevant=True, confidence=1.0, reason="x", judged_against="s")
+
+    rec = SourceRecord(source="pubmed", venue_type="peer-reviewed-journal", pmid="1",
+                       doi="10.1/a", title="Some cohort study", year=2026,
+                       abstract="a", pub_types=["Journal Article"])
+    gate = FakeGate({"pmid:1": {"status": "verified", "title": "Some cohort study", "year": 2026}})
+
+    def frozen_protocol(store, judge):
+        result = run_find_digest([rec], [], gate=gate, store_dir=store, judge=judge,
+                                 query="the query", scope="s", excluded_tiers={"synthesis"})
+        assert result["accepted"] == 1
+        (path,) = (store / "studies").glob("*")
+        return read_md(path).screening_input["protocol"]
+
+    with_judge = frozen_protocol(tmp_path / "a", Spy())
+    assert "Design-exclusion policy" in with_judge and "- synthesis" in with_judge
+    # no judge -> no policy was shown to anyone, so none is recorded
+    assert "Design-exclusion policy" not in frozen_protocol(tmp_path / "b", None)
 
 
 def test_no_exclusions_leaves_scope_untouched(tmp_path):

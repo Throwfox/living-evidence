@@ -58,6 +58,7 @@ def rescreen_store(store_dir, excluded_tiers, *, scope_label: str = "") -> dict:
     rejected_dir = store / "_rejected"
     claims_dir = store / "claims"
     excluded = set(excluded_tiers)
+    now = datetime.now(timezone.utc).isoformat()   # one timestamp for the whole run
 
     rescreened = 0
     claims_purged = 0
@@ -85,7 +86,7 @@ def rescreen_store(store_dir, excluded_tiers, *, scope_label: str = "") -> dict:
             study = study.model_copy(update={
                 "claims": [],
                 "relevance": mark_excluded(study.relevance, matched, scope_label).model_copy(update={
-                    "screened_at": datetime.now(timezone.utc).isoformat(),
+                    "screened_at": now,
                     "screening_method": "rescreen_class_rule"}),
             })
             write_node(study, rejected_dir / f"{study.study_id}.json")

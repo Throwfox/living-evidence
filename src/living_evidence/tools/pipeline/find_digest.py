@@ -107,10 +107,13 @@ def run_find_digest(records: list[SourceRecord], trials: list[TrialRecord],
     excluded = DEFAULT_EXCLUDED_TIERS if excluded_tiers is None else set(excluded_tiers)
     # Tell the reviewers which designs the pipeline will screen out, so they
     # re-assess design against the live policy (the pipeline still does the
-    # rejection). With no scope at all, the query itself becomes the scope
-    # summary — identical to the old fallback label.
+    # rejection). With no usable scope (None, an empty string, or an empty
+    # protocol) the query becomes the scope summary — identical to the old
+    # fallback label.
     if judge is not None and excluded:
-        proto = coerce_protocol(scope) or ScreeningProtocol(scope_string=query)
+        proto = coerce_protocol(scope)
+        if proto is None or not proto.render():
+            proto = ScreeningProtocol(scope_string=query)
         scope = proto.model_copy(update={"design_exclusions": sorted(excluded)})
     store = Path(store_dir)
     studies_dir = store / "studies"

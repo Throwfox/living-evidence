@@ -53,7 +53,7 @@ def test_mark_excluded_preserves_judge_output():
     assert r.study_class == "synthesis" and r.flags == ["x"]
     assert r.judged_against == "s"                      # prior label wins
     assert r.reason.startswith("excluded by study class: synthesis (reviewer-assessed)")
-    assert "relevant" in r.reason and "on topic" in r.reason and "0.9" in r.reason
+    assert "| judge: relevant (0.9): on topic" in r.reason
 
 
 def test_mark_excluded_empty_prior_is_treated_as_no_prior():
@@ -69,4 +69,11 @@ def test_mark_excluded_bare_verdict_is_treated_as_no_prior():
 def test_mark_excluded_class_only_prior_takes_preserve_path():
     r = mark_excluded(Relevance(relevant=True, study_class="synthesis"), "x", "s")
     assert r.study_class == "synthesis"
+    assert "| judge: relevant" in r.reason
+
+
+def test_mark_excluded_provenance_only_prior_takes_preserve_path():
+    r = mark_excluded(Relevance(relevant=True, backend="openrouter", model="m"),
+                      "x", "s")
+    assert r.backend == "openrouter" and r.model == "m"
     assert "| judge: relevant" in r.reason

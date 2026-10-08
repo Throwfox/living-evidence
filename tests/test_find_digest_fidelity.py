@@ -104,7 +104,8 @@ def test_no_duplicate_review_reasons(tmp_path):
 
 def test_single_reviewer_outage_end_to_end_is_flagged_not_rejected(tmp_path):
     """Real DualReviewerRelevanceJudge with reviewer B down: the study is kept
-    (never rejected on one reviewer) and the flag reaches review_reasons."""
+    (never rejected on one reviewer, even though the
+    withheld class is excluded) and the flag reaches review_reasons."""
     t = "End to end cohort"
     A, B = "model-a", "model-b"
 
@@ -118,7 +119,8 @@ def test_single_reviewer_outage_end_to_end_is_flagged_not_rejected(tmp_path):
     judge = DualReviewerRelevanceJudge(api_key="k", reviewer_a_model=A, reviewer_b_model=B,
                                        tiebreaker_model=None, tiebreaker_enabled=False, post=post)
     res = run_find_digest([_rec("7", t)], [], gate=_ok_gate("7", t), store_dir=tmp_path,
-                          judge=judge, query="q", scope="s", excluded_tiers=set())
+                          judge=judge, query="q", scope="s",
+                          excluded_tiers={"observational"})
     assert res["rejected"] == 0 and res["accepted"] == 1
     s = _only(tmp_path / "studies")[0]
     assert s.relevance.relevant is None
