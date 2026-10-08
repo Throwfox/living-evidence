@@ -131,7 +131,8 @@ class FakeJudge:
 def _is_blank_verdict(r: Relevance) -> bool:
     # No information beyond the boolean (e.g. a bare Relevance(relevant=True)).
     return (not r.reason and r.confidence is None and not r.decision_trace
-            and not r.flags and r.study_class is None and r.study_design is None
+            and not r.flags and not r.unconfirmed_fields
+            and r.study_class is None and r.study_design is None
             and r.backend is None and r.model is None and r.prompt_version is None)
 
 

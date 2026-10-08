@@ -126,3 +126,106 @@ def test_single_reviewer_outage_end_to_end_is_flagged_not_rejected(tmp_path):
     assert s.relevance.relevant is None
     assert s.needs_review is True
     assert any("single reviewer" in r for r in s.review_reasons)
+
+
+# ---------------------------------------------------------------------------
+# D1 refinement: a class/design supplied by only ONE reviewer never excludes.
+# ---------------------------------------------------------------------------
+
+def test_unconfirmed_excluded_class_does_not_reject_pubmed_classified_study(tmp_path):
+    t = "A case report of semaglutide"            # Layer 1 -> observational/case_report
+    judge = FakeJudge({t: Relevance(relevant=True, confidence=0.95, reason="on topic",
+                                    judged_against="s", study_class="synthesis",
+                                    unconfirmed_fields=["study_class"])})
+    res = run_find_digest([_rec("20", t, ["Case Reports"])], [], gate=_ok_gate("20", t),
+                          store_dir=tmp_path, judge=judge, query="q", scope="s",
+                          excluded_tiers={"synthesis"})
+    assert res["rejected"] == 0 and res["accepted"] == 1
+    s = _only(tmp_path / "studies")[0]
+    assert s.study_class == "observational"
+    assert s.needs_review is True
+    assert any("supplied by one reviewer only" in r and "synthesis" in r
+               for r in s.review_reasons)
+    assert len(s.review_reasons) == len(set(s.review_reasons))
+
+
+def test_unconfirmed_excluded_class_is_not_adopted_on_unclassified_study(tmp_path):
+    t = "An untyped paper about semaglutide"      # Layer 1 -> unclassified
+    judge = FakeJudge({t: Relevance(relevant=True, confidence=0.95, reason="on topic",
+                                    judged_against="s", study_class="synthesis",
+                                    study_design="meta_analysis",
+                                    unconfirmed_fields=["study_class", "study_design"])})
+    res = run_find_digest([_rec("21", t)], [], gate=_ok_gate("21", t), store_dir=tmp_path,
+                          judge=judge, query="q", scope="s", excluded_tiers={"synthesis"})
+    assert res["rejected"] == 0 and res["accepted"] == 1
+    s = _only(tmp_path / "studies")[0]
+    assert s.study_class is None and s.study_design is None     # never adopted
+    assert s.relevance.study_class == "synthesis"               # kept on the verdict
+    assert any("study class unresolved" in r for r in s.review_reasons)
+    assert sum("supplied by one reviewer only" in r for r in s.review_reasons) == 1
+    assert len(s.review_reasons) == len(set(s.review_reasons))
+
+
+def test_unconfirmed_excluded_class_survives_to_queued_study(tmp_path):
+    t = "A case report of semaglutide"
+    judge = FakeJudge({t: Relevance(relevant=True, confidence=0.95, reason="on topic",
+                                    judged_against="s", study_class="synthesis",
+                                    unconfirmed_fields=["study_class"])})
+    res = run_find_digest([_rec("22", t, ["Case Reports"])], [], gate=FakeGate({}),
+                          store_dir=tmp_path, judge=judge, query="q", scope="s",
+                          excluded_tiers={"synthesis"})
+    assert res["queued"] == 1 and res["rejected"] == 0
+    q = _only(tmp_path / "_queue")[0]
+    assert q.needs_review is True
+    assert any("supplied by one reviewer only" in r for r in q.review_reasons)
+
+
+def test_confirmed_excluded_class_still_rejects(tmp_path):
+    """Regression guard: with nothing unconfirmed the reviewer class still excludes."""
+    t = "A case report of semaglutide"
+    judge = FakeJudge({t: Relevance(relevant=True, confidence=0.95, reason="on topic",
+                                    judged_against="s", study_class="synthesis",
+                                    unconfirmed_fields=[])})
+    res = run_find_digest([_rec("23", t, ["Case Reports"])], [], gate=_ok_gate("23", t),
+                          store_dir=tmp_path, judge=judge, query="q", scope="s",
+                          excluded_tiers={"synthesis"})
+    assert res["rejected"] == 1 and res["accepted"] == 0
+    assert "reviewer-assessed" in _only(tmp_path / "_rejected")[0].relevance.reason
+
+
+def test_unconfirmed_class_not_excluded_is_skipped_without_policy_flag(tmp_path):
+    t = "An untyped paper about semaglutide"
+    judge = FakeJudge({t: Relevance(relevant=True, confidence=0.95, reason="on topic",
+                                    judged_against="s", study_class="observational",
+                                    study_design="cohort", unconfirmed_fields=["study_class"])})
+    res = run_find_digest([_rec("24", t)], [], gate=_ok_gate("24", t), store_dir=tmp_path,
+                          judge=judge, query="q", scope="s", excluded_tiers={"synthesis"})
+    assert res["accepted"] == 1 and res["rejected"] == 0
+    s = _only(tmp_path / "studies")[0]
+    assert s.study_class is None
+    assert not any("excluded by policy" in r for r in s.review_reasons)
+    assert not any("supplied by one reviewer only" in r for r in s.review_reasons)
+
+
+def test_single_sourced_class_end_to_end_is_not_rejected(tmp_path):
+    """Real dual judge: reviewer A returns an out-of-vocabulary class (-> None),
+    B returns the excluded 'synthesis'. One model alone must not exclude."""
+    t = "A case report of semaglutide"
+    A, B = "model-a", "model-b"
+
+    def post(url, headers, body):
+        model = json.loads(body)["model"]
+        verdict = {"relevant": True, "confidence": 0.95, "reason": f"{model}-yes",
+                   "study_class": "not_a_real_class" if model == A else "synthesis"}
+        return json.dumps({"choices": [{"message": {"content": json.dumps(verdict)}}]}).encode()
+
+    judge = DualReviewerRelevanceJudge(api_key="k", reviewer_a_model=A, reviewer_b_model=B,
+                                       tiebreaker_model=None, tiebreaker_enabled=False, post=post)
+    res = run_find_digest([_rec("25", t, ["Case Reports"])], [], gate=_ok_gate("25", t),
+                          store_dir=tmp_path, judge=judge, query="q", scope="s",
+                          excluded_tiers={"synthesis"})
+    assert res["rejected"] == 0 and res["accepted"] == 1
+    s = _only(tmp_path / "studies")[0]
+    assert s.study_class == "observational"
+    assert s.relevance.unconfirmed_fields == ["study_class"]
+    assert any("supplied by one reviewer only" in r for r in s.review_reasons)

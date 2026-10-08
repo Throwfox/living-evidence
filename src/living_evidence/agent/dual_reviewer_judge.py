@@ -10,7 +10,8 @@ keeps the study) and withholds class/design, which need reviewer consensus. If
 BOTH are unreachable, `JudgeUnreachable` propagates so the pipeline fails OPEN
 (keeps the study). When the reviewers agree on relevance, study class/design is
 forwarded only if they agree on it too; a disagreement leaves it unresolved and
-raises a review flag.
+raises a review flag, and a value only one reviewer supplied is forwarded but
+named in `unconfirmed_fields` (the pipeline never excludes on it).
 """
 from __future__ import annotations
 
@@ -26,21 +27,32 @@ def _avg_confidence(a: float | None, b: float | None) -> float | None:
     return sum(present) / len(present) if present else None
 
 
-def _consensus_class(va: Relevance, vb: Relevance) -> tuple[str | None, str | None, list[str]]:
-    """Class/design both reviewers agree on. A reviewer that returned none
-    abstains (the other's value stands). A real disagreement leaves the field
-    unresolved and raises a review flag instead of letting one model decide."""
+def _consensus_class(va: Relevance, vb: Relevance
+                     ) -> tuple[str | None, str | None, list[str], list[str]]:
+    """Class/design for two agreeing reviewers: ``(cls, design, flags, unconfirmed)``.
+
+    A value both reviewers gave is confirmed. A value only ONE reviewer gave is
+    still returned but named in ``unconfirmed`` - the pipeline never excludes on
+    (or adopts) it, so one model cannot decide a rejection (a malformed class
+    from one reviewer arrives here as None). A real disagreement leaves the field
+    unresolved and raises a review flag."""
     flags: list[str] = []
+    unconfirmed: list[str] = []
     ca, cb = va.study_class, vb.study_class
     if ca and cb and ca != cb:
         flags.append(f"reviewers disagree on study class ({ca} vs {cb})")
-        return None, None, flags
+        return None, None, flags, unconfirmed
     cls = ca or cb
+    if cls and not (ca and cb):
+        unconfirmed.append("study_class")
     da, db = va.study_design, vb.study_design
     if da and db and da != db:
         flags.append(f"reviewers disagree on study design ({da} vs {db})")
-        return cls, None, flags
-    return cls, da or db, flags
+        return cls, None, flags, unconfirmed
+    design = da or db
+    if design and not (da and db):
+        unconfirmed.append("study_design")
+    return cls, design, flags, unconfirmed
 
 
 class DualReviewerRelevanceJudge:
@@ -100,7 +112,7 @@ class DualReviewerRelevanceJudge:
         self.last_trace = trace
 
         if va.relevant == vb.relevant:
-            cls, design, flags = _consensus_class(va, vb)
+            cls, design, flags, unconfirmed = _consensus_class(va, vb)
             return Relevance(
                 relevant=va.relevant,
                 confidence=_avg_confidence(va.confidence, vb.confidence),
@@ -109,6 +121,7 @@ class DualReviewerRelevanceJudge:
                 study_class=cls,
                 study_design=design,
                 flags=flags,
+                unconfirmed_fields=unconfirmed,
                 backend="openrouter", model=f"{va.model}+{vb.model}",
                 prompt_version=va.prompt_version, decision_trace=trace,
             )
@@ -133,6 +146,15 @@ class DualReviewerRelevanceJudge:
                 ]
             trace = self.last_trace
             self.last_trace = trace
+            # The tiebreaker's class/design is confirmed only if it matches a
+            # reviewer's; otherwise one model alone supplied it.
+            unconfirmed = []
+            if vt.study_class is not None and vt.study_class not in (
+                    va.study_class, vb.study_class):
+                unconfirmed.append("study_class")
+            if vt.study_design is not None and vt.study_design not in (
+                    va.study_design, vb.study_design):
+                unconfirmed.append("study_design")
             return Relevance(
                 relevant=vt.relevant,
                 confidence=vt.confidence,
@@ -141,6 +163,7 @@ class DualReviewerRelevanceJudge:
                 judged_against=target,
                 study_class=vt.study_class,
                 study_design=vt.study_design,
+                unconfirmed_fields=unconfirmed,
                 backend="openrouter", model=f"{va.model}+{vb.model}+{vt.model}",
                 prompt_version=vt.prompt_version, decision_trace=trace,
             )

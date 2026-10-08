@@ -204,10 +204,34 @@ def test_class_disagreement_leaves_class_unresolved_and_flags():
     assert any("study class" in f for f in v.flags)
 
 
-def test_one_reviewer_abstaining_on_class_defers_to_the_other():
+def test_one_reviewer_supplying_class_is_kept_but_marked_unconfirmed():
     post = _router({A: (True, 0.9, "a", None, None), B: (True, 0.9, "b", "synthesis", "meta_analysis")})
     v = _judge(post).judge("q", "scope", "t", "a")
     assert v.study_class == "synthesis" and v.study_design == "meta_analysis" and v.flags == []
+    assert sorted(v.unconfirmed_fields) == ["study_class", "study_design"]
+
+
+def test_both_reviewers_agreeing_leaves_nothing_unconfirmed():
+    post = _router({A: (True, 0.9, "a", "synthesis", "meta_analysis"),
+                    B: (True, 0.9, "b", "synthesis", "meta_analysis")})
+    v = _judge(post).judge("q", "scope", "t", "a")
+    assert v.study_class == "synthesis" and v.study_design == "meta_analysis"
+    assert v.unconfirmed_fields == []
+
+
+def test_same_class_design_from_one_reviewer_only_marks_design_unconfirmed():
+    post = _router({A: (True, 0.9, "a", "synthesis", None),
+                    B: (True, 0.9, "b", "synthesis", "meta_analysis")})
+    v = _judge(post).judge("q", "scope", "t", "a")
+    assert v.study_class == "synthesis" and v.study_design == "meta_analysis"
+    assert v.unconfirmed_fields == ["study_design"]
+
+
+def test_class_disagreement_has_nothing_unconfirmed():
+    post = _router({A: (True, 0.9, "a", "preclinical_human", None),
+                    B: (True, 0.9, "b", "observational", None)})
+    v = _judge(post).judge("q", "scope", "t", "a")
+    assert v.study_class is None and v.unconfirmed_fields == []
 
 
 def test_same_class_different_design_flags_design_only():
@@ -229,3 +253,44 @@ def test_tiebreak_forwards_study_class_from_tiebreaker():
     assert v.relevant is False
     assert v.study_class == "preclinical_human"
     assert v.study_design == "rct"
+
+
+def test_tiebreak_class_matching_neither_reviewer_is_unconfirmed():
+    post = _router({
+        A: (True,  0.9, "a-yes", "observational", "cohort"),
+        B: (False, 0.9, "b-no",  "non_research", None),
+        TB: (False, 0.95, "tb-no", "preclinical_human", "rct"),
+    })
+    v = _judge(post).judge("q", "scope", "t", "a")
+    assert sorted(v.unconfirmed_fields) == ["study_class", "study_design"]
+
+
+def test_tiebreak_class_matching_one_reviewer_is_confirmed():
+    post = _router({
+        A: (True,  0.9, "a-yes", "observational", "cohort"),
+        B: (False, 0.9, "b-no",  "non_research", None),
+        TB: (False, 0.95, "tb-no", "non_research", "cohort"),
+    })
+    v = _judge(post).judge("q", "scope", "t", "a")
+    assert v.study_class == "non_research" and v.study_design == "cohort"
+    assert v.unconfirmed_fields == []
+
+
+def test_tiebreak_class_only_design_unconfirmed():
+    post = _router({
+        A: (True,  0.9, "a-yes", "observational", "cohort"),
+        B: (False, 0.9, "b-no",  "observational", "case_control"),
+        TB: (False, 0.95, "tb-no", "observational", "rct"),
+    })
+    v = _judge(post).judge("q", "scope", "t", "a")
+    assert v.unconfirmed_fields == ["study_design"]
+
+
+def test_tiebreak_returning_no_class_has_nothing_unconfirmed():
+    post = _router({
+        A: (True,  0.9, "a-yes", "observational", "cohort"),
+        B: (False, 0.9, "b-no",  "non_research", None),
+        TB: (False, 0.95, "tb-no"),
+    })
+    v = _judge(post).judge("q", "scope", "t", "a")
+    assert v.study_class is None and v.unconfirmed_fields == []

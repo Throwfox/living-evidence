@@ -201,6 +201,7 @@ class Relevance(BaseModel):
     prompt_version: str | None = None
     decision_trace: list[dict[str, Any]] = Field(default_factory=list)
     flags: list[str] = Field(default_factory=list)  # review reasons raised by the judge (single reviewer, class disagreement)
+    unconfirmed_fields: list[str] = Field(default_factory=list)  # study_class/study_design values supplied by only ONE reviewer (never used to exclude)
 
 
 class ClaimRelevance(BaseModel):

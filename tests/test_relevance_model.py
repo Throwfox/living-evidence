@@ -77,3 +77,17 @@ def test_mark_excluded_provenance_only_prior_takes_preserve_path():
                       "x", "s")
     assert r.backend == "openrouter" and r.model == "m"
     assert "| judge: relevant" in r.reason
+
+
+def test_unconfirmed_fields_defaults_to_empty_and_round_trips():
+    assert Relevance().unconfirmed_fields == []
+    r = Relevance(relevant=True, study_class="synthesis", unconfirmed_fields=["study_class"])
+    assert Relevance.model_validate(r.model_dump(mode="json")).unconfirmed_fields == ["study_class"]
+    # an old stored verdict without the key still loads
+    assert Relevance.model_validate({"relevant": True}).unconfirmed_fields == []
+
+
+def test_mark_excluded_unconfirmed_only_prior_takes_preserve_path():
+    r = mark_excluded(Relevance(relevant=True, unconfirmed_fields=["study_class"]), "x", "s")
+    assert r.unconfirmed_fields == ["study_class"]
+    assert "| judge: relevant" in r.reason

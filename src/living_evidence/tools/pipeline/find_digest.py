@@ -205,20 +205,26 @@ def run_find_digest(records: list[SourceRecord], trials: list[TrialRecord],
             screen_event["decisions"].extend(verdict.decision_trace or [{
                 "reviewer": "judge", "output": verdict.model_dump(mode="json")
             }])
+            # A class/design only ONE reviewer supplied is never adopted and never
+            # excludes (D1): it stays on `verdict` for the auditor.
+            agreed_class = (None if "study_class" in verdict.unconfirmed_fields
+                            else verdict.study_class)
+            agreed_design = (None if "study_design" in verdict.unconfirmed_fields
+                             else verdict.study_design)
             # Layer-2 backstop: adopt the judge's class/design only when Layer 1
             # left the study unclassified.
             layer1_class = study.study_class
             upd: dict = {"relevance": verdict}
-            if study.study_class is None and verdict.study_class is not None:
-                upd["study_class"] = verdict.study_class
-                upd["study_design"] = verdict.study_design
-                upd["design_code"] = _design_code(verdict.study_class, verdict.study_design)
+            if study.study_class is None and agreed_class is not None:
+                upd["study_class"] = agreed_class
+                upd["study_design"] = agreed_design
+                upd["design_code"] = _design_code(agreed_class, agreed_design)
             study = study.model_copy(update=upd)
 
             # Reject on the stored class/design (Layer 1, or adopted from the judge) or on
-            # the reviewers' consensus class. A stored deterministic class is never overwritten.
+            # the reviewers' agreed class. A stored deterministic class is never overwritten.
             matched = (excluded_match(study.study_class, study.study_design, excluded)
-                       or excluded_match(verdict.study_class, verdict.study_design, excluded))
+                       or excluded_match(agreed_class, agreed_design, excluded))
             if matched:
                 via = "reviewer-assessed" + (f"; deterministic class: {layer1_class}" if layer1_class else "")
                 study = study.model_copy(update={"relevance": mark_excluded(
@@ -234,6 +240,17 @@ def run_find_digest(records: list[SourceRecord], trials: list[TrialRecord],
                 _place(study, rejected_dir, (studies_dir, queue_dir))
                 rejected += 1
                 continue
+
+            # Fail-OPEN: the only thing saving the study is that the excluded value
+            # came from one reviewer alone -> keep it, flag it for a human.
+            single = excluded_match(verdict.study_class, verdict.study_design, excluded)
+            if single:
+                reason = (f"design '{single}' excluded by policy but supplied by one "
+                          f"reviewer only; kept for review")
+                if reason not in study.review_reasons:
+                    study = study.model_copy(update={
+                        "needs_review": True,
+                        "review_reasons": [*study.review_reasons, reason]})
 
             if verdict.relevant is False:  # explicit False only; None (unjudged) proceeds
                 screen_event["final_disposition"] = "rejected"
