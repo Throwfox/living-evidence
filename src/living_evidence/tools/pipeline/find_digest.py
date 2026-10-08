@@ -93,9 +93,17 @@ def run_find_digest(records: list[SourceRecord], trials: list[TrialRecord],
     screening intent — a ScreeningProtocol (carrying the full PICOS +
     inclusion/exclusion) or a plain scope string. Judging is fail-OPEN — a
     `JudgeUnreachable` keeps the study (marked unjudged) and lets it proceed.
+    The active design exclusions are passed to the judge via the protocol.
     """
     scope_label = (coerce_protocol(scope).label if scope is not None else "") or query
     excluded = DEFAULT_EXCLUDED_TIERS if excluded_tiers is None else set(excluded_tiers)
+    # Tell the reviewers which designs the pipeline will screen out, so they
+    # re-assess design against the live policy (the pipeline still does the
+    # rejection). With no scope at all, the query itself becomes the scope
+    # summary — identical to the old fallback label.
+    if judge is not None and excluded:
+        proto = coerce_protocol(scope) or ScreeningProtocol(scope_string=query)
+        scope = proto.model_copy(update={"design_exclusions": sorted(excluded)})
     store = Path(store_dir)
     studies_dir = store / "studies"
     queue_dir = store / "_queue"

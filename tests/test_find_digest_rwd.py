@@ -65,3 +65,45 @@ def test_rwd_pipeline_screens_interventional(tmp_path):
     accepted = [read_md(p) for p in (tmp_path / "studies").glob("s_*.json")]
     assert len(accepted) == 1
     assert "design type" not in (accepted[0].relevance.reason or "")
+
+
+def test_judge_receives_active_design_exclusions(tmp_path):
+    from living_evidence.tools.find.relevance import ScreeningProtocol
+    from living_evidence.tools.schema.models import Relevance
+    seen = []
+
+    class Spy:
+        def judge(self, query, scope, title, abstract):
+            seen.append(scope)
+            return Relevance(relevant=True, confidence=1.0, reason="x", judged_against="s")
+
+    rec = SourceRecord(source="pubmed", venue_type="peer-reviewed-journal", pmid="1",
+                       doi="10.1/a", title="Some cohort study", year=2026,
+                       abstract="a", pub_types=["Journal Article"])
+    gate = FakeGate({"pmid:1": {"status": "verified", "title": "Some cohort study", "year": 2026}})
+    for scope in ("plain scope", None,
+                  ScreeningProtocol(research_question="RQ", scope_string="sc")):
+        seen.clear()
+        run_find_digest([rec], [], gate=gate, store_dir=tmp_path, judge=Spy(),
+                        query="the query", scope=scope, excluded_tiers={"synthesis", "interventional"})
+        assert isinstance(seen[0], ScreeningProtocol)
+        assert seen[0].design_exclusions == ["interventional", "synthesis"]
+    # label (judged_against) is unchanged by the injection
+    assert seen[0].label == "sc"
+
+
+def test_no_exclusions_leaves_scope_untouched(tmp_path):
+    seen = []
+
+    class Spy:
+        def judge(self, query, scope, title, abstract):
+            seen.append(scope)
+            from living_evidence.tools.schema.models import Relevance
+            return Relevance(relevant=True, confidence=1.0, reason="x", judged_against="s")
+
+    rec = SourceRecord(source="pubmed", venue_type="peer-reviewed-journal", pmid="2",
+                       doi="10.1/b", title="Other cohort study", year=2026,
+                       abstract="a", pub_types=["Journal Article"])
+    run_find_digest([rec], [], gate=FakeGate({}), store_dir=tmp_path, judge=Spy(),
+                    query="q", scope="plain", excluded_tiers=set())
+    assert seen[0] == "plain"
