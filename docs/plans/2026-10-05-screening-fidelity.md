@@ -764,3 +764,8 @@ Deviations from the plan as executed (spec note: `docs/specs/2026-10-05-screenin
 - **Cleanup commit `b6b3b23`.** Tightened assertions, a `scope=""` fallback, and a single `now` per rescreen run.
 - **Task 8 (added).** Queued studies now show their review flags on the Find page (`feat(webapp): show review flags on queued studies in Find`), plus the docs in this commit.
 - **Final test count.** 1034 passed before Task 8, plus 1 new test for the Find-page flag chip = 1035 passed (`-m "not smoke"`).
+- **Task 9 (final-review fixes).** The whole-branch review found that a reviewer returning no class (including a malformed one, which `openrouter_judge` maps to `None`) counted as abstaining, so the other model alone could exclude a record, contradicting D1.
+  - `Relevance.unconfirmed_fields` records `study_class` / `study_design` values supplied by only one reviewer (default `[]` = trusted, so old stored studies and non-dual judges behave as before). The dual judge sets it, and a tiebreaker value is confirmed only if it matches a reviewer's.
+  - `run_find_digest` never adopts or excludes on an unconfirmed field; if it would have excluded, the study is kept with a "supplied by one reviewer only" review reason (accepted and queued alike).
+  - `rescreen` now also tests the reviewer-agreed class stored on `relevance` (skipping unconfirmed fields).
+  - `PROMPT_VERSION` bumped to `screening-v2` (the system prompt changed in `ca1dd7d`); the one live-value assertion in `tests/test_openrouter_judge.py` was updated.
