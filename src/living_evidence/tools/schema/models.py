@@ -195,7 +195,7 @@ class Relevance(BaseModel):
     study_class: str | None = None   # judge-assigned ontology class (Layer-2 backstop)
     study_design: str | None = None  # judge-assigned subcategory (optional)
     screened_at: str | None = None
-    screening_method: str | None = None  # design_rule|judge|judge_unreachable|judge_class_rule
+    screening_method: str | None = None  # design_rule|judge|judge_unreachable|judge_class_rule|rescreen_class_rule
     backend: str | None = None
     model: str | None = None
     prompt_version: str | None = None

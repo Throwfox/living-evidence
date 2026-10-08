@@ -59,3 +59,14 @@ def test_mark_excluded_preserves_judge_output():
 def test_mark_excluded_empty_prior_is_treated_as_no_prior():
     r = mark_excluded(Relevance(), "non_research", "s")
     assert r.reason == "excluded by study class: non_research"
+
+
+def test_mark_excluded_bare_verdict_is_treated_as_no_prior():
+    r = mark_excluded(Relevance(relevant=True), "x", "s")
+    assert r.reason == "excluded by study class: x"
+
+
+def test_mark_excluded_class_only_prior_takes_preserve_path():
+    r = mark_excluded(Relevance(relevant=True, study_class="synthesis"), "x", "s")
+    assert r.study_class == "synthesis"
+    assert "| judge: relevant" in r.reason

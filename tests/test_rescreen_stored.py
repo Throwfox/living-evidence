@@ -100,3 +100,37 @@ def test_rescreen_noop_when_nothing_excluded(tmp_path):
     assert out == {"rescreened": 0, "claims_purged": 0, "ejected": []}
     assert (tmp_path / "studies" / "s_pre.json").exists()
     assert (tmp_path / "claims" / "c_pre1.json").exists()
+
+
+def test_rescreen_preserves_prior_judge_verdict(tmp_path):
+    (tmp_path / "studies").mkdir()
+    s = _study("s_judged", study_class="preclinical_human").model_copy(update={
+        "relevance": Relevance(
+            relevant=True, confidence=0.88, reason="topical", judged_against="s",
+            backend="openrouter", model="a+b", prompt_version="screening-v1",
+            decision_trace=[{"role": "reviewer_a", "outcome": "success"}],
+            screened_at="2026-01-01T00:00:00+00:00", screening_method="judge")})
+    write_node(s, tmp_path / "studies" / "s_judged.json")
+    rescreen_store(tmp_path, {"preclinical_human"}, scope_label="lbl")
+    rej = read_node(tmp_path / "_rejected" / "s_judged.json")
+    assert rej.relevance.relevant is False
+    assert rej.relevance.confidence == 0.88
+    assert rej.relevance.reason.startswith("excluded by study class: preclinical_human")
+    assert "topical" in rej.relevance.reason
+    assert rej.relevance.decision_trace == [{"role": "reviewer_a", "outcome": "success"}]
+    assert rej.relevance.backend == "openrouter" and rej.relevance.model == "a+b"
+    # the rejection was made by the rescreen rule, not by the original judge:
+    assert rej.relevance.screening_method == "rescreen_class_rule"
+    assert rej.relevance.screened_at and rej.relevance.screened_at != "2026-01-01T00:00:00+00:00"
+
+
+def test_rescreen_without_prior_keeps_legacy_reason_and_stamps_method(tmp_path):
+    (tmp_path / "studies").mkdir()
+    s = _study("s_bare", study_class="preclinical_human").model_copy(
+        update={"relevance": Relevance()})
+    write_node(s, tmp_path / "studies" / "s_bare.json")
+    rescreen_store(tmp_path, {"preclinical_human"}, scope_label="lbl")
+    rej = read_node(tmp_path / "_rejected" / "s_bare.json")
+    assert rej.relevance.reason == "excluded by study class: preclinical_human"
+    assert rej.relevance.screening_method == "rescreen_class_rule"
+    assert rej.relevance.screened_at

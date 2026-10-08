@@ -14,20 +14,18 @@ reclassification propagates the same way an intake screen would have.
 """
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from pathlib import Path
 
+from living_evidence.tools.find.relevance import mark_excluded
 from living_evidence.tools.schema.mdio import read_node, write_node
-from living_evidence.tools.schema.models import Relevance
+from living_evidence.tools.sources.design import excluded_match
 
 
 def _excluded_match(study, excluded: "set[str]") -> "str | None":
     """The class or design subtype that puts this study in the excluded set, or
     None. Class is checked before design (mirrors `run_find_digest`)."""
-    if study.study_class is not None and study.study_class in excluded:
-        return study.study_class
-    if study.study_design is not None and study.study_design in excluded:
-        return study.study_design
-    return None
+    return excluded_match(study.study_class, study.study_design, excluded)
 
 
 def rescreen_store(store_dir, excluded_tiers, *, scope_label: str = "") -> dict:
@@ -40,6 +38,11 @@ def rescreen_store(store_dir, excluded_tiers, *, scope_label: str = "") -> dict:
     hygiene in `find_digest.py` so no stale copy lingers.
 
     Returns ``{"rescreened": n, "claims_purged": m, "ejected": [study_id, ...]}``.
+    The study's prior judge verdict is preserved on the rejected record (see
+    `mark_excluded`): its confidence/trace/backend survive and the verdict is
+    appended to the reason. The rejection itself is stamped
+    `screening_method="rescreen_class_rule"` with a fresh `screened_at`.
+
     A no-op (nothing matches) returns zeroes and an empty list — safe to run on
     every refresh. The downstream analysis stages (canonicalize/mismatch/…) must
     be re-run by the caller to drop the purged claims from the synthesis.
@@ -81,10 +84,9 @@ def rescreen_store(store_dir, excluded_tiers, *, scope_label: str = "") -> dict:
             rejected_dir.mkdir(parents=True, exist_ok=True)
             study = study.model_copy(update={
                 "claims": [],
-                "relevance": Relevance(
-                    relevant=False,
-                    reason=f"excluded by study class: {matched}",
-                    judged_against=scope_label),
+                "relevance": mark_excluded(study.relevance, matched, scope_label).model_copy(update={
+                    "screened_at": datetime.now(timezone.utc).isoformat(),
+                    "screening_method": "rescreen_class_rule"}),
             })
             write_node(study, rejected_dir / f"{study.study_id}.json")
             # Remove from both non-target buckets (a study_id should live in one

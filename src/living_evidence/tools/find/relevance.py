@@ -128,6 +128,12 @@ class FakeJudge:
                          judged_against=(proto.label if proto else query))
 
 
+def _is_blank_verdict(r: Relevance) -> bool:
+    # No information beyond the boolean (e.g. a bare Relevance(relevant=True)).
+    return (not r.reason and r.confidence is None and not r.decision_trace
+            and not r.flags and r.study_class is None and r.study_design is None)
+
+
 def mark_excluded(prior: Relevance | None, matched: str, scope_label: str,
                   via: str | None = None) -> Relevance:
     """Relevance for a design-class rejection that KEEPS whatever the judge said.
@@ -141,7 +147,7 @@ def mark_excluded(prior: Relevance | None, matched: str, scope_label: str,
     reason = f"excluded by study class: {matched}"
     if via:
         reason += f" ({via})"
-    if prior is None or (prior.relevant is None and not prior.reason):
+    if prior is None or _is_blank_verdict(prior):
         return Relevance(relevant=False, reason=reason, judged_against=scope_label)
     word = {True: "relevant", False: "irrelevant", None: "unjudged"}[prior.relevant]
     reason += f" | judge: {word}"
