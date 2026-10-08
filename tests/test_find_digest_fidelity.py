@@ -6,6 +6,7 @@ from living_evidence.tools.find.relevance import FakeJudge
 from living_evidence.tools.pipeline.find_digest import run_find_digest
 from living_evidence.tools.schema.mdio import read_md
 from living_evidence.tools.schema.models import Relevance
+from living_evidence.tools.sources.design import _code_for
 from living_evidence.tools.sources.records import SourceRecord
 
 
@@ -229,3 +230,40 @@ def test_single_sourced_class_end_to_end_is_not_rejected(tmp_path):
     assert s.study_class == "observational"
     assert s.relevance.unconfirmed_fields == ["study_class"]
     assert any("supplied by one reviewer only" in r for r in s.review_reasons)
+
+
+def test_irrelevant_verdict_with_unconfirmed_excluded_class_is_not_flagged_kept(tmp_path):
+    """A study rejected as off-topic must not be persisted with a 'kept for review' reason."""
+    cases = [("30", "A case report of semaglutide", ["Case Reports"]),     # PubMed-classified
+             ("31", "An untyped paper about semaglutide", ["Journal Article"])]  # unclassified
+    for pmid, t, pub_types in cases:
+        judge = FakeJudge({t: Relevance(relevant=False, confidence=0.9, reason="off topic",
+                                        judged_against="s", study_class="synthesis",
+                                        unconfirmed_fields=["study_class"])})
+        res = run_find_digest([_rec(pmid, t, pub_types)], [], gate=_ok_gate(pmid, t),
+                              store_dir=tmp_path, judge=judge, query="q", scope="s",
+                              excluded_tiers={"synthesis"})
+        assert res["rejected"] == 1 and res["accepted"] == 0
+    rejected = _only(tmp_path / "_rejected")
+    assert len(rejected) == 2
+    for rej in rejected:
+        assert rej.needs_review is False
+        assert not any("kept for review" in r or "supplied by one reviewer only" in r
+                       for r in rej.review_reasons)
+
+
+def test_unconfirmed_excluded_design_is_neither_adopted_nor_coded(tmp_path):
+    t = "An untyped paper about semaglutide"      # Layer 1 -> unclassified
+    judge = FakeJudge({t: Relevance(relevant=True, confidence=0.95, reason="on topic",
+                                    judged_against="s", study_class="observational",
+                                    study_design="case_report",
+                                    unconfirmed_fields=["study_design"])})
+    res = run_find_digest([_rec("32", t)], [], gate=_ok_gate("32", t), store_dir=tmp_path,
+                          judge=judge, query="q", scope="s", excluded_tiers={"case_report"})
+    assert res["rejected"] == 0 and res["accepted"] == 1
+    s = _only(tmp_path / "studies")[0]
+    assert s.study_class == "observational"
+    assert s.study_design is None                                  # not adopted
+    assert s.design_code == _code_for("observational", None)       # class-only code
+    assert any("case_report" in r and "supplied by one reviewer only" in r
+               for r in s.review_reasons)

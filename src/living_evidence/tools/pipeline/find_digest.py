@@ -241,7 +241,16 @@ def run_find_digest(records: list[SourceRecord], trials: list[TrialRecord],
                 rejected += 1
                 continue
 
-            # Fail-OPEN: the only thing saving the study is that the excluded value
+            if verdict.relevant is False:  # explicit False only; None (unjudged) proceeds
+                screen_event["final_disposition"] = "rejected"
+                screen_event["final_decision"] = verdict.model_dump(mode="json")
+                screening_audit.append(screen_event)
+                _place(study, rejected_dir, (studies_dir, queue_dir))
+                rejected += 1
+                continue
+
+            # Fail-OPEN (after the off-topic rejection, so rejected studies are not
+            # flagged): the only thing saving the study is that the excluded value
             # came from one reviewer alone -> keep it, flag it for a human.
             single = excluded_match(verdict.study_class, verdict.study_design, excluded)
             if single:
@@ -251,14 +260,6 @@ def run_find_digest(records: list[SourceRecord], trials: list[TrialRecord],
                     study = study.model_copy(update={
                         "needs_review": True,
                         "review_reasons": [*study.review_reasons, reason]})
-
-            if verdict.relevant is False:  # explicit False only; None (unjudged) proceeds
-                screen_event["final_disposition"] = "rejected"
-                screen_event["final_decision"] = verdict.model_dump(mode="json")
-                screening_audit.append(screen_event)
-                _place(study, rejected_dir, (studies_dir, queue_dir))
-                rejected += 1
-                continue
 
             # Fail-OPEN: still unclassified after the judge -> keep, flag for a human.
             if study.study_class is None:
