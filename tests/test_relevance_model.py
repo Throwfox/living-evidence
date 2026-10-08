@@ -1,3 +1,4 @@
+from living_evidence.tools.find.relevance import mark_excluded
 from living_evidence.tools.schema.models import Study, Relevance, VenueType
 from living_evidence.tools.schema.mdio import write_md, read_md
 from living_evidence.tools.schema.validator import validate_file
@@ -27,3 +28,34 @@ def test_study_with_relevance_round_trips(tmp_path):
 def test_relevance_relevant_may_be_none_for_unjudged():
     r = Relevance(relevant=None, reason="judge unreachable", judged_against="q")
     assert r.relevant is None
+
+
+def test_relevance_flags_default_empty_and_roundtrips():
+    assert Relevance().flags == []
+    r = Relevance(relevant=True, flags=["single reviewer (reviewer B unreachable)"])
+    assert Relevance.model_validate(r.model_dump()).flags == r.flags
+
+
+def test_mark_excluded_without_prior_keeps_legacy_reason_exactly():
+    r = mark_excluded(None, "preclinical_human", "scope")
+    assert r.relevant is False
+    assert r.reason == "excluded by study class: preclinical_human"
+    assert r.judged_against == "scope"
+
+
+def test_mark_excluded_preserves_judge_output():
+    prior = Relevance(relevant=True, confidence=0.9, reason="on topic",
+                      judged_against="s", study_class="synthesis",
+                      flags=["x"])
+    r = mark_excluded(prior, "synthesis", "fallback", via="reviewer-assessed")
+    assert r.relevant is False
+    assert r.confidence == 0.9
+    assert r.study_class == "synthesis" and r.flags == ["x"]
+    assert r.judged_against == "s"                      # prior label wins
+    assert r.reason.startswith("excluded by study class: synthesis (reviewer-assessed)")
+    assert "relevant" in r.reason and "on topic" in r.reason and "0.9" in r.reason
+
+
+def test_mark_excluded_empty_prior_is_treated_as_no_prior():
+    r = mark_excluded(Relevance(), "non_research", "s")
+    assert r.reason == "excluded by study class: non_research"

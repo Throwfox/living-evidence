@@ -119,3 +119,31 @@ class FakeJudge:
         return Relevance(relevant=self._default_relevant, confidence=1.0,
                          reason="fake-default",
                          judged_against=(proto.label if proto else query))
+
+
+def mark_excluded(prior: Relevance | None, matched: str, scope_label: str,
+                  via: str | None = None) -> Relevance:
+    """Relevance for a design-class rejection that KEEPS whatever the judge said.
+
+    Without a prior verdict the reason is exactly the legacy
+    ``excluded by study class: <matched>`` (tests/consumers match on it). With a
+    prior verdict, its relevance/confidence/reason are appended to the reason and
+    its confidence, class, design and flags are preserved, so the audit trail
+    survives the rejection.
+    """
+    reason = f"excluded by study class: {matched}"
+    if via:
+        reason += f" ({via})"
+    if prior is None or (prior.relevant is None and not prior.reason):
+        return Relevance(relevant=False, reason=reason, judged_against=scope_label)
+    word = {True: "relevant", False: "irrelevant", None: "unjudged"}[prior.relevant]
+    reason += f" | judge: {word}"
+    if prior.confidence is not None:
+        reason += f" ({prior.confidence})"
+    if prior.reason:
+        reason += f": {prior.reason}"
+    return prior.model_copy(update={
+        "relevant": False,
+        "reason": reason,
+        "judged_against": prior.judged_against or scope_label,
+    })
