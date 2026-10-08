@@ -129,17 +129,41 @@ def test_satisfies_protocol():
 # Task-fix tests: DualReviewerRelevanceJudge must forward study_class/study_design
 # ---------------------------------------------------------------------------
 
-def test_agreement_forwards_study_class_from_adopted_reviewer():
-    """When both reviewers agree, the returned verdict carries reviewer A's study_class."""
+def test_agreement_with_class_consensus_forwards_class():
+    post = _router({
+        A: (True, 0.9, "a-yes", "observational", "cohort"),
+        B: (True, 0.8, "b-yes", "observational", "cohort"),
+    })
+    v = _judge(post).judge("q", "scope", "title", "abs")
+    assert (v.study_class, v.study_design, v.flags) == ("observational", "cohort", [])
+    # The audit trail survives the consensus change.
+    assert v.decision_trace
+    assert A in v.model and B in v.model
+
+
+def test_class_disagreement_leaves_class_unresolved_and_flags():
     post = _router({
         A: (True, 0.9, "a-yes", "preclinical_human", "cohort"),
         B: (True, 0.8, "b-yes", "observational", "case_control"),
     })
     v = _judge(post).judge("q", "scope", "title", "abs")
     assert v.relevant is True
-    # The dual judge adopts reviewer A's verdict on agreement (va is used as the base).
-    assert v.study_class == "preclinical_human"
-    assert v.study_design == "cohort"
+    assert v.study_class is None and v.study_design is None
+    assert any("study class" in f for f in v.flags)
+
+
+def test_one_reviewer_abstaining_on_class_defers_to_the_other():
+    post = _router({A: (True, 0.9, "a", None, None), B: (True, 0.9, "b", "synthesis", "meta_analysis")})
+    v = _judge(post).judge("q", "scope", "t", "a")
+    assert v.study_class == "synthesis" and v.study_design == "meta_analysis" and v.flags == []
+
+
+def test_same_class_different_design_flags_design_only():
+    post = _router({A: (True, 0.9, "a", "synthesis", "narrative_review"),
+                    B: (True, 0.9, "b", "synthesis", "systematic_review")})
+    v = _judge(post).judge("q", "scope", "t", "a")
+    assert v.study_class == "synthesis" and v.study_design is None
+    assert any("study design" in f for f in v.flags)
 
 
 def test_tiebreak_forwards_study_class_from_tiebreaker():

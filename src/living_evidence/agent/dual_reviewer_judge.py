@@ -4,7 +4,9 @@ Two independent reviewers (different model families) screen each study; a more-
 capable tiebreaker adjudicates disagreements. Implements the tools-layer
 `RelevanceJudge` Protocol, so the pipeline is unchanged. Composes three
 `OpenRouterRelevanceJudge` instances. Any reviewer `JudgeUnreachable` propagates
-so the pipeline fails OPEN (keeps the study).
+so the pipeline fails OPEN (keeps the study). When the reviewers agree on
+relevance, study class/design is forwarded only if they agree on it too; a
+disagreement leaves it unresolved and raises a review flag.
 """
 from __future__ import annotations
 
@@ -18,6 +20,23 @@ from living_evidence.tools.schema.models import Relevance
 def _avg_confidence(a: float | None, b: float | None) -> float | None:
     present = [c for c in (a, b) if c is not None]
     return sum(present) / len(present) if present else None
+
+
+def _consensus_class(va: Relevance, vb: Relevance) -> tuple[str | None, str | None, list[str]]:
+    """Class/design both reviewers agree on. A reviewer that returned none
+    abstains (the other's value stands). A real disagreement leaves the field
+    unresolved and raises a review flag instead of letting one model decide."""
+    flags: list[str] = []
+    ca, cb = va.study_class, vb.study_class
+    if ca and cb and ca != cb:
+        flags.append(f"reviewers disagree on study class ({ca} vs {cb})")
+        return None, None, flags
+    cls = ca or cb
+    da, db = va.study_design, vb.study_design
+    if da and db and da != db:
+        flags.append(f"reviewers disagree on study design ({da} vs {db})")
+        return cls, None, flags
+    return cls, da or db, flags
 
 
 class DualReviewerRelevanceJudge:
@@ -54,13 +73,15 @@ class DualReviewerRelevanceJudge:
         self.last_trace = trace
 
         if va.relevant == vb.relevant:
+            cls, design, flags = _consensus_class(va, vb)
             return Relevance(
                 relevant=va.relevant,
                 confidence=_avg_confidence(va.confidence, vb.confidence),
                 reason=f"A({va.confidence}): {va.reason} | B({vb.confidence}): {vb.reason}",
                 judged_against=target,
-                study_class=va.study_class,
-                study_design=va.study_design,
+                study_class=cls,
+                study_design=design,
+                flags=flags,
                 backend="openrouter", model=f"{va.model}+{vb.model}",
                 prompt_version=va.prompt_version, decision_trace=trace,
             )
