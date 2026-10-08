@@ -134,3 +134,29 @@ def test_rescreen_without_prior_keeps_legacy_reason_and_stamps_method(tmp_path):
     assert rej.relevance.reason == "excluded by study class: preclinical_human"
     assert rej.relevance.screening_method == "rescreen_class_rule"
     assert rej.relevance.screened_at
+
+
+def _agreed_class_study(sid, unconfirmed):
+    """Stored class differs from the reviewers' class (PubMed won at intake)."""
+    return _study(sid, study_class="observational").model_copy(update={
+        "relevance": Relevance(relevant=True, confidence=0.9, reason="topical",
+                               study_class="synthesis", unconfirmed_fields=unconfirmed)})
+
+
+def test_rescreen_ejects_on_reviewer_agreed_class_stored_only_on_relevance(tmp_path):
+    (tmp_path / "studies").mkdir()
+    write_node(_agreed_class_study("s_agreed", []), tmp_path / "studies" / "s_agreed.json")
+    out = rescreen_store(tmp_path, {"synthesis"}, scope_label="lbl")
+    assert out["ejected"] == ["s_agreed"]
+    rej = read_node(tmp_path / "_rejected" / "s_agreed.json")
+    assert rej.study_class == "observational"        # stored class untouched
+    assert rej.relevance.reason.startswith("excluded by study class: synthesis")
+
+
+def test_rescreen_never_ejects_on_unconfirmed_reviewer_class(tmp_path):
+    (tmp_path / "studies").mkdir()
+    write_node(_agreed_class_study("s_single", ["study_class"]),
+               tmp_path / "studies" / "s_single.json")
+    out = rescreen_store(tmp_path, {"synthesis"}, scope_label="lbl")
+    assert out == {"rescreened": 0, "claims_purged": 0, "ejected": []}
+    assert (tmp_path / "studies" / "s_single.json").exists()

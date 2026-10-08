@@ -17,7 +17,7 @@ from living_evidence.tools.schema.models import Relevance
 from living_evidence.tools.sources.design import STUDY_CLASSES, STUDY_DESIGNS
 
 _ENDPOINT = "https://openrouter.ai/api/v1/chat/completions"
-PROMPT_VERSION = "screening-v1"
+PROMPT_VERSION = "screening-v2"
 
 _RESPONSE_FORMAT = {
     "type": "json_schema",

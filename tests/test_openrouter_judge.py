@@ -31,7 +31,7 @@ def test_parses_relevant_verdict():
     assert captured["body"]["model"] == "anthropic/claude-sonnet-4-6"
     assert captured["body"]["response_format"]["type"] == "json_schema"
     assert captured["body"]["provider"]["require_parameters"] is True
-    assert v.prompt_version == "screening-v1"
+    assert v.prompt_version == "screening-v2"
     assert v.decision_trace[0]["model"] == "anthropic/claude-sonnet-4-6"
 
 
@@ -154,3 +154,15 @@ def test_prompt_carries_design_exclusion_policy_and_classification_rule():
     assert "Design-exclusion policy" in user and "- synthesis" in user
     assert "design-exclusion policy" in system.lower()
     assert "not by whether" in system          # D3: classify by actual design
+
+
+def test_prompt_version_reflects_the_design_exclusion_prompt():
+    """_SYSTEM gained the design-exclusion policy text, so verdicts must not carry v1."""
+    from living_evidence.agent.openrouter_judge import PROMPT_VERSION
+    assert PROMPT_VERSION == "screening-v2"
+    judge = OpenRouterRelevanceJudge(
+        "k", "m", post=lambda url, headers, body: _completion(
+            '{"relevant": true, "confidence": 0.9, "reason": "r"}'))
+    v = judge.judge("q", "scope", "t", "a")
+    assert v.prompt_version == "screening-v2"
+    assert {t["prompt_version"] for t in v.decision_trace} == {"screening-v2"}

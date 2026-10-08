@@ -8,7 +8,8 @@ strands the study (and its already-extracted claims) in the synthesis even thoug
 the active focus excludes it.
 
 `rescreen_store` closes that gap: it ejects any stored study whose current
-`study_class`/`study_design` is in the excluded set, moving it to `_rejected/`
+`study_class`/`study_design` (or the class both reviewers agreed on, kept on its
+`relevance`) is in the excluded set, moving it to `_rejected/`
 with the same reason FIND uses and cascade-deleting its claim files, so a
 reclassification propagates the same way an intake screen would have.
 """
@@ -24,8 +25,22 @@ from living_evidence.tools.sources.design import excluded_match
 
 def _excluded_match(study, excluded: "set[str]") -> "str | None":
     """The class or design subtype that puts this study in the excluded set, or
-    None. Class is checked before design (mirrors `run_find_digest`)."""
-    return excluded_match(study.study_class, study.study_design, excluded)
+    None. Class is checked before design (mirrors `run_find_digest`).
+
+    The stored class/design is checked first, then the class/design the reviewers
+    assessed (kept on `study.relevance` when PubMed's class differed) - except any
+    field flagged in `relevance.unconfirmed_fields`, which only one reviewer
+    supplied and so never excludes (same rule as `run_find_digest`)."""
+    matched = excluded_match(study.study_class, study.study_design, excluded)
+    if matched is not None:
+        return matched
+    rel = study.relevance
+    if rel is None:
+        return None
+    return excluded_match(
+        None if "study_class" in rel.unconfirmed_fields else rel.study_class,
+        None if "study_design" in rel.unconfirmed_fields else rel.study_design,
+        excluded)
 
 
 def rescreen_store(store_dir, excluded_tiers, *, scope_label: str = "") -> dict:
