@@ -83,4 +83,11 @@ study on class. The full set is `design_rule`, `judge`, `judge_unreachable`, `ju
 - `judge=None, scope=""` still freezes an empty protocol.
 - Class and design are confirmed independently: a confirmed class can carry a design that only one
   reviewer supplied (listed in `unconfirmed_fields`; it is neither adopted nor used to exclude).
-  Studies stored before this rule have an empty `unconfirmed_fields` and are trusted as before.
+  Studies stored before this rule have an empty `unconfirmed_fields`. For `find` and the judges
+  this is unchanged behaviour. For `rescreen` it is new: it previously ignored `relevance.*`
+  entirely, so records stored before this branch now have their `relevance.study_class/design`
+  trusted when rescreen runs. A read-only probe over the 50 stores on disk found zero newly
+  matching studies.
+- On the tiebreak path the class and the design can each be confirmed by a different reviewer (the
+  tiebreaker's class matches A, its design matches B). The tiebreaker also sees both reviewers'
+  outputs, so its "match" can be copying rather than independent agreement.

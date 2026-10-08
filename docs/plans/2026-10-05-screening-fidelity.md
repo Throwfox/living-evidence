@@ -769,3 +769,4 @@ Deviations from the plan as executed (spec note: `docs/specs/2026-10-05-screenin
   - `run_find_digest` never adopts or excludes on an unconfirmed field; if it would have excluded, the study is kept with a "supplied by one reviewer only" review reason (accepted and queued alike).
   - `rescreen` now also tests the reviewer-agreed class stored on `relevance` (skipping unconfirmed fields).
   - `PROMPT_VERSION` bumped to `screening-v2` (the system prompt changed in `ca1dd7d`); the one live-value assertion in `tests/test_openrouter_judge.py` was updated.
+  - Task 10 fix: the "supplied by one reviewer only" flag now runs after the off-topic (`relevant is False`) rejection, so rejected studies are no longer persisted with `needs_review` and a "kept for review" reason.
