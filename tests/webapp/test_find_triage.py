@@ -71,3 +71,19 @@ def test_accept_unknown_queued_study_404s(app_client):
 
     r = client.post("/store/demo/find/queue/accept", data={"study_id": "nope"})
     assert r.status_code == 404
+
+
+def test_find_page_shows_review_flags_on_queued_studies(app_client):
+    client, stores_root, config_path = app_client
+    store = stores_root / "demo"
+    _seed_with_queue(store, stores_root)
+    write_node(Study(study_id="s_q2", venue_type=VenueType.peer_reviewed_journal,
+                     title="Flagged queued paper", body="abstract two",
+                     verification=Verification(status="unverified", note="citation not found"),
+                     needs_review=True, review_reasons=["low confidence (0.5)"]),
+               store / "_queue" / "s_q2.json")
+
+    page = client.get("/store/demo/find").text
+    assert page.count("flagged: low confidence (0.5)") == 1
+    # the unflagged queued study (s_q1) gets no chip: exactly one chip on the page
+    assert page.count("flagged:") == 1
