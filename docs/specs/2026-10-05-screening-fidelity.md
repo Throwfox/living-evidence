@@ -1,0 +1,75 @@
+# Design: screening fidelity (methods text vs code)
+
+Date: 2026-10-05
+
+## Problem
+
+The published methods text says reviewers reassess each record against the prespecified
+design-exclusion policy, that excluded-design records are rejected, that a record is not discarded
+when a reviewer is unavailable, and that records needing review are retained, marked, and passed to
+citation verification. The FIND screening code did not do all of that. Four gaps, from the audit:
+
+| # | Gap |
+|---|-----|
+| G1 | Reviewers never saw the design-exclusion policy; their class was ignored whenever PubMed had already classified the study. |
+| G2 | One reviewer raising `JudgeUnreachable` discarded the other reviewer's verdict. |
+| G3 | Class-based rejection overwrote `Relevance`, losing the judge's reason and confidence. |
+| G4 | Review flags were computed only for accepted studies; queued studies lost low-confidence, tiebreak and unjudged flags. |
+
+Implementation plan: `docs/plans/2026-10-05-screening-fidelity.md`.
+
+## Decisions
+
+- **D1: consensus is needed to exclude on reviewer class.** A deterministic PubMed class is not
+  overridden by one LLM. A record is rejected on reviewer-assessed class only when both reviewers
+  return the same class (or the tiebreaker decided). If they disagree, class/design is left
+  unresolved and a review flag is raised.
+- **D2: a lone reviewer never rejects.** If one reviewer is down, the survivor's `relevant=True` is
+  kept as `True`; `relevant=False` becomes `relevant=None` (unsure, fail-open keep). The survivor's
+  class is not used for exclusion. Both outcomes carry a review flag.
+- **D3: reviewers are told the policy, but the pipeline rejects.** The prompt asks the reviewer to
+  classify by the study's actual design, not by whether it is excluded, so the model is not biased
+  toward a verdict. The pipeline performs the rejection, which keeps "excluded" deterministic and
+  auditable.
+- **D4: the `flagged` counter is unchanged.** It still counts accepted-and-flagged studies only. No
+  new result key; flags are visible per study via `needs_review` / `review_reasons`.
+
+## Shipped behavior
+
+- `ScreeningProtocol.design_exclusions` is injected by `run_find_digest` and shown to both
+  reviewers.
+- Class/design needs both-reviewer consensus; disagreement gives unresolved class plus a flag.
+- With one reviewer down the verdict is a single-reviewer verdict: it never rejects and is flagged.
+- A reviewer-assessed excluded class rejects even when PubMed classified the study; the stored
+  class is not overwritten.
+- `mark_excluded` preserves the judge's verdict, confidence, `decision_trace`, backend and model, and
+  stamps `screening_method` and `screened_at`. A prior verdict with no content (no reason,
+  confidence, trace, flags, class, design, backend, model or prompt_version) counts as no prior.
+- Review flags (`needs_review` / `review_reasons`, including `Relevance.flags` raised by the judge)
+  are recorded for queued studies as well as accepted ones. The Find page shows them on queued
+  cards.
+- `rescreen` preserves the prior verdict when it ejects a study.
+- Queued promotion (`accept_queued_study`) carries the review flags forward.
+
+## Audit-trail fields
+
+The branch already records a frozen screening input (with sha256), a per-run screening ledger,
+`decision_trace`, `screening_method` and `screened_at`. This work keeps them intact on rejection and
+adds one value to `screening_method`: `rescreen_class_rule`, stamped by `rescreen` when it ejects a
+study on class. The full set is `design_rule`, `judge`, `judge_unreachable`, `judge_class_rule` and
+`rescreen_class_rule`.
+
+## Not doing
+
+- The tiebreaker as a substitute for a failed reviewer.
+- Retry/backoff on reviewer calls.
+- A separate config source for design exclusions (the existing `excluded_tiers` that `find` and
+  `refresh` already resolve is reused).
+
+## Known limitations
+
+- `_single` keeps the survivor's confidence while mapping an irrelevant verdict to `relevant=None`,
+  so a confident-but-unsure result can suppress the low-confidence flag. The "unjudged (judge
+  unreachable)" flag text also fires for this case; the single-reviewer flag disambiguates.
+- `judge=None, scope=""` still freezes an empty protocol.
+- In a rare split, design may be taken from a different reviewer than the class.

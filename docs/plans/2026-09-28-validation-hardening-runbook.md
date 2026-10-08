@@ -386,7 +386,7 @@ Status: **implemented and tested in the combined simple-fix batch**.
 - Digest and extraction updates preserve retrieval provenance when advancing
   `fetched` from abstract to full text.
 - Relevance decisions now record screening time and method:
-  `design_rule`, `judge`, `judge_unreachable`, or `judge_class_rule`.
+  `design_rule`, `judge`, `judge_unreachable`, `judge_class_rule`, or `rescreen_class_rule`.
 - Existing stored Study/Relevance objects remain readable because all new fields
   are optional or defaulted.
 

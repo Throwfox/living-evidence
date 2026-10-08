@@ -748,3 +748,19 @@ git commit -m "docs: record screening-fidelity decisions; correct gate-unreachab
 | "…retained, marked as requiring review, and passed to citation verification." | Task 6 (e): flags recorded for accepted and queued studies; judge-raised flags surfaced |
 
 Suggested wording tweak for the methods text (still accurate to code): "The frozen screening protocol" → "the versioned screening protocol"; the NCT step remains effectively inert for `find` (identifiers carry only PMID/DOI) — either drop "NCT" from the sentence or open a separate ticket to populate `identifiers["nct"]`.
+
+
+---
+
+## Execution addendum (2026-10-08)
+
+Deviations from the plan as executed (spec note: `docs/specs/2026-10-05-screening-fidelity.md`):
+
+- **Base branch.** Work branched from `lit-search-embase-wos`, not `main`, because the screening code lived on that branch. It runs in a separate worktree (`screening-fidelity`), so the main checkout's unrelated uncommitted changes were never touched.
+- **Audit trail added after the plan was written.** The code gained a frozen screening input (+ sha256), a per-run screening ledger, `decision_trace`, `screening_method` and `screened_at`. Tasks 5-7 were adapted to preserve `decision_trace`, `screening_method`, `screened_at`, `backend`, `model` and `prompt_version` rather than overwrite them.
+- **Task 5.** The judge uses `_try` / `_single` helpers and writes a combined, role-labelled `decision_trace` (reviewer A / reviewer B / tiebreaker / single survivor).
+- **Task 6.** Class-based rejections set `screening_method` (`design_rule`, `judge_class_rule`) and `screened_at`, and use `via="reviewer-assessed[; deterministic class: X]"` in `mark_excluded`.
+- **Task 7.** `rescreen` stamps `screening_method="rescreen_class_rule"` with a fresh `screened_at`. `mark_excluded`'s "no prior" rule was widened: a prior verdict with no content at all (no reason, confidence, trace, flags, class, design, backend, model or prompt_version) counts as no prior.
+- **Cleanup commit `b6b3b23`.** Tightened assertions, a `scope=""` fallback, and a single `now` per rescreen run.
+- **Task 8 (added).** Queued studies now show their review flags on the Find page (`feat(webapp): show review flags on queued studies in Find`), plus the docs in this commit.
+- **Final test count.** 1034 passed before Task 8, plus 1 new test for the Find-page flag chip = 1035 passed (`-m "not smoke"`).
