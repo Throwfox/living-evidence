@@ -35,6 +35,7 @@ class ScreeningProtocol(BaseModel):
     study_design: str | None = None
     inclusion: list[str] = Field(default_factory=list)
     exclusion: list[str] = Field(default_factory=list)
+    design_exclusions: list[str] = Field(default_factory=list)
     scope_string: str = ""
 
     @property
@@ -71,6 +72,12 @@ class ScreeningProtocol(BaseModel):
             parts.append(
                 "Exclusion criteria:\n"
                 + "\n".join(f"{i}. {c}" for i, c in enumerate(self.exclusion, 1))
+            )
+        if self.design_exclusions:
+            parts.append(
+                "Design-exclusion policy (study classes/designs screened out by the "
+                "pipeline after your classification):\n"
+                + "\n".join(f"- {d}" for d in sorted(self.design_exclusions))
             )
         if self.scope_string:
             parts.append(f"Scope summary: {self.scope_string}")

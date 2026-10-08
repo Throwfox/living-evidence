@@ -26,3 +26,18 @@ def test_fakejudge_satisfies_protocol():
 
 def test_judge_unreachable_is_exception():
     assert issubclass(JudgeUnreachable, RuntimeError)
+
+
+from living_evidence.tools.find.relevance import ScreeningProtocol
+
+
+def test_render_includes_design_exclusion_policy_sorted():
+    p = ScreeningProtocol(research_question="RQ",
+                          design_exclusions=["synthesis", "interventional"])
+    out = p.render()
+    assert "Design-exclusion policy" in out
+    assert out.index("- interventional") < out.index("- synthesis")
+
+
+def test_render_omits_policy_block_when_empty():
+    assert "Design-exclusion policy" not in ScreeningProtocol(research_question="RQ").render()

@@ -137,3 +137,20 @@ def test_explicit_null_relevant_raises_judge_unreachable():
     judge = OpenRouterRelevanceJudge(api_key="k", model="m", post=fake_post)
     with pytest.raises(JudgeUnreachable):
         judge.judge("q", "s", "t", "a")
+
+
+def test_prompt_carries_design_exclusion_policy_and_classification_rule():
+    from living_evidence.tools.find.relevance import ScreeningProtocol
+    captured = {}
+
+    def fake_post(url, headers, body):
+        captured["body"] = json.loads(body)
+        return _completion('{"relevant": true, "confidence": 0.9, "reason": "ok"}')
+
+    proto = ScreeningProtocol(research_question="RQ", design_exclusions=["synthesis"])
+    OpenRouterRelevanceJudge("k", "m", post=fake_post).judge("q", proto, "t", "a")
+    system = captured["body"]["messages"][0]["content"]
+    user = captured["body"]["messages"][1]["content"]
+    assert "Design-exclusion policy" in user and "- synthesis" in user
+    assert "design-exclusion policy" in system.lower()
+    assert "not by whether" in system          # D3: classify by actual design

@@ -44,7 +44,11 @@ _SYSTEM = (
     "meets the protocol. A study is on-topic if it satisfies the inclusion "
     "criteria and is not ruled out by an exclusion criterion; when criteria and "
     "the scope summary appear to conflict, the inclusion/exclusion criteria "
-    "govern. Also classify the study design. "
+    "govern. Also classify the study design, and reassess it against the protocol's "
+    "design-exclusion policy when one is given: assign study_class/study_design "
+    "by the study's actual design, not by whether that design is excluded "
+    "(the pipeline applies the exclusion; do not set relevant=false merely "
+    "because of design). "
     "Respond with ONLY a JSON object: "
     '{"relevant": <true|false>, "confidence": <0..1>, "reason": "<short reason>", '
     '"study_class": "<one of: interventional|observational|synthesis|'
