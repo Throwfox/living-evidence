@@ -160,3 +160,27 @@ def test_rescreen_never_ejects_on_unconfirmed_reviewer_class(tmp_path):
     out = rescreen_store(tmp_path, {"synthesis"}, scope_label="lbl")
     assert out == {"rescreened": 0, "claims_purged": 0, "ejected": []}
     assert (tmp_path / "studies" / "s_single.json").exists()
+
+
+def _agreed_design_study(sid, unconfirmed):
+    """Stored class/design don't match the exclusion; relevance carries a case_report design."""
+    return _study(sid, study_class="observational", study_design="cohort").model_copy(update={
+        "relevance": Relevance(relevant=True, confidence=0.9, reason="topical",
+                               study_class="observational", study_design="case_report",
+                               unconfirmed_fields=unconfirmed)})
+
+
+def test_rescreen_ejects_on_reviewer_agreed_design_stored_only_on_relevance(tmp_path):
+    (tmp_path / "studies").mkdir()
+    write_node(_agreed_design_study("s_d_agreed", []), tmp_path / "studies" / "s_d_agreed.json")
+    out = rescreen_store(tmp_path, {"case_report"}, scope_label="lbl")
+    assert out["ejected"] == ["s_d_agreed"]
+
+
+def test_rescreen_never_ejects_on_unconfirmed_reviewer_design(tmp_path):
+    (tmp_path / "studies").mkdir()
+    write_node(_agreed_design_study("s_d_single", ["study_design"]),
+               tmp_path / "studies" / "s_d_single.json")
+    out = rescreen_store(tmp_path, {"case_report"}, scope_label="lbl")
+    assert out == {"rescreened": 0, "claims_purged": 0, "ejected": []}
+    assert (tmp_path / "studies" / "s_d_single.json").exists()
