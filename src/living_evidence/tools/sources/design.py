@@ -125,6 +125,16 @@ def _code_for(study_class: str, study_design: str | None) -> str | None:
     return NCIT_CLASS.get(study_class)
 
 
+def excluded_match(study_class: "str | None", study_design: "str | None",
+                   excluded: "set[str]") -> "str | None":
+    """The class or design token that puts a study in the excluded set, else None."""
+    if study_class is not None and study_class in excluded:
+        return study_class
+    if study_design is not None and study_design in excluded:
+        return study_design
+    return None
+
+
 def classify_study(pub_types: list[str] | None,
                    title: str | None) -> "tuple[str, str | None, str | None] | None":
     """Layer-1 deterministic study classification from MeSH PublicationType + a

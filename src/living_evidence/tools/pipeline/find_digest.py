@@ -10,9 +10,11 @@ from living_evidence.tools.digest.fetch import digest
 from living_evidence.tools.audit import start_run, write_artifact
 from living_evidence.tools.digest.gate import CitationGate, gate_study
 from living_evidence.tools.find.relevance import (
-    JudgeUnreachable, RelevanceJudge, ScreeningProtocol, coerce_protocol,
+    JudgeUnreachable, RelevanceJudge, ScreeningProtocol, coerce_protocol, mark_excluded,
 )
-from living_evidence.tools.sources.design import DEFAULT_EXCLUDED_TIERS, _code_for as _design_code
+from living_evidence.tools.sources.design import (
+    DEFAULT_EXCLUDED_TIERS, _code_for as _design_code, excluded_match,
+)
 from living_evidence.tools.pipeline.link import link_studies_trials
 from living_evidence.tools.schema.mdio import write_node
 from living_evidence.tools.schema.models import Relevance
@@ -40,9 +42,10 @@ DEFAULT_REVIEW_MIN_CONFIDENCE = 0.90
 
 
 def _review_flags(study, min_confidence: float) -> list[str]:
-    """Reasons an accepted study should be surfaced for human review: low judge
-    confidence, reviewer disagreement (tiebreak), an unjudged keep (judge
-    outage), or a preprint (unreviewed source). Empty list = no flag.
+    """Reasons an accepted OR queued study should be surfaced for human review:
+    low judge confidence, reviewer disagreement (tiebreak), an unjudged keep
+    (judge outage), flags raised by the judge itself (e.g. a single surviving
+    reviewer), or a preprint (unreviewed source). Empty list = no flag.
     """
     reasons: list[str] = []
     rel = study.relevance
@@ -53,6 +56,7 @@ def _review_flags(study, min_confidence: float) -> list[str]:
             reasons.append(f"low confidence ({rel.confidence})")
         if (rel.reason or "").startswith("TIEBREAK"):
             reasons.append("reviewer disagreement (tiebreak)")
+        reasons.extend(f for f in rel.flags if f not in reasons)
     # Preprint is authoritative on venue_type (a preprint can still verify by its
     # own DOI/PMID, so verification.status is not the right signal).
     venue = getattr(study.venue_type, "value", study.venue_type)
@@ -93,7 +97,11 @@ def run_find_digest(records: list[SourceRecord], trials: list[TrialRecord],
     screening intent — a ScreeningProtocol (carrying the full PICOS +
     inclusion/exclusion) or a plain scope string. Judging is fail-OPEN — a
     `JudgeUnreachable` keeps the study (marked unjudged) and lets it proceed.
-    The active design exclusions are passed to the judge via the protocol.
+    The active design exclusions are passed to the judge via the protocol. A
+    reviewer-assessed class/design that is excluded also rejects the study (the
+    stored deterministic class is never overwritten), and the judge's output
+    (confidence, audit trail, flags) is preserved on the rejected record. Review
+    flags apply to accepted and queued studies alike.
     """
     scope_label = (coerce_protocol(scope).label if scope is not None else "") or query
     excluded = DEFAULT_EXCLUDED_TIERS if excluded_tiers is None else set(excluded_tiers)
@@ -163,15 +171,11 @@ def run_find_digest(records: list[SourceRecord], trials: list[TrialRecord],
         }
         # Layer-1 deterministic screen: a study whose class (or design subtype) is
         # already known AND excluded by the focus is rejected before the (costly) judge.
-        if (study.study_class is not None and study.study_class in excluded) or \
-           (study.study_design is not None and study.study_design in excluded):
-            matched = study.study_class if (study.study_class is not None and study.study_class in excluded) \
-                else study.study_design
-            study = study.model_copy(update={"relevance": Relevance(
-                relevant=False,
-                reason=f"excluded by study class: {matched}",
-                judged_against=scope_label,
-                screened_at=run_time, screening_method="design_rule")})
+        matched = excluded_match(study.study_class, study.study_design, excluded)
+        if matched:
+            study = study.model_copy(update={"relevance": mark_excluded(
+                None, matched, scope_label).model_copy(update={
+                    "screened_at": run_time, "screening_method": "design_rule"})})
             screen_event["decisions"].append({
                 "reviewer": "design_rule", "output": study.relevance.model_dump(mode="json")
             })
@@ -200,6 +204,7 @@ def run_find_digest(records: list[SourceRecord], trials: list[TrialRecord],
             }])
             # Layer-2 backstop: adopt the judge's class/design only when Layer 1
             # left the study unclassified.
+            layer1_class = study.study_class
             upd: dict = {"relevance": verdict}
             if study.study_class is None and verdict.study_class is not None:
                 upd["study_class"] = verdict.study_class
@@ -207,16 +212,15 @@ def run_find_digest(records: list[SourceRecord], trials: list[TrialRecord],
                 upd["design_code"] = _design_code(verdict.study_class, verdict.study_design)
             study = study.model_copy(update=upd)
 
-            # If the judge resolved a class (or design) that the focus excludes, reject now.
-            if (study.study_class is not None and study.study_class in excluded) or \
-               (study.study_design is not None and study.study_design in excluded):
-                matched = study.study_class if (study.study_class is not None and study.study_class in excluded) \
-                    else study.study_design
-                study = study.model_copy(update={"relevance": Relevance(
-                    relevant=False,
-                    reason=f"excluded by study class: {matched}",
-                    judged_against=scope_label,
-                    screened_at=run_time, screening_method="judge_class_rule")})
+            # Reject on the stored class/design (Layer 1, or adopted from the judge) or on
+            # the reviewers' consensus class. A stored deterministic class is never overwritten.
+            matched = (excluded_match(study.study_class, study.study_design, excluded)
+                       or excluded_match(verdict.study_class, verdict.study_design, excluded))
+            if matched:
+                via = "reviewer-assessed" + (f"; deterministic class: {layer1_class}" if layer1_class else "")
+                study = study.model_copy(update={"relevance": mark_excluded(
+                    verdict, matched, scope_label, via=via).model_copy(update={
+                        "screened_at": run_time, "screening_method": "judge_class_rule"})})
                 screen_event["decisions"].append({
                     "reviewer": "judge_class_rule",
                     "output": study.relevance.model_dump(mode="json"),
@@ -246,15 +250,15 @@ def run_find_digest(records: list[SourceRecord], trials: list[TrialRecord],
 
         digested, body = digest(study, abstract=abstract, full_text=None)
         gated, accept = gate_study(digested, gate)
+        reasons = _review_flags(gated, review_min_confidence)
+        # Merge with pre-gate reasons already on the study (e.g. the unresolved-class flag).
+        all_reasons = [*gated.review_reasons, *(r for r in reasons if r not in gated.review_reasons)]
+        if all_reasons:
+            gated = gated.model_copy(update={"needs_review": True,
+                                             "review_reasons": all_reasons})
         if accept:
-            reasons = _review_flags(gated, review_min_confidence)
-            # Merge with any pre-gate reasons already on the study (e.g. fail-open class flag).
-            all_reasons = [*gated.review_reasons, *reasons]
-            if all_reasons:
-                gated = gated.model_copy(update={"needs_review": True,
-                                                 "review_reasons": all_reasons})
-                if reasons:  # only count flagged when _review_flags itself had something
-                    flagged += 1
+            if reasons:  # `flagged` keeps counting accepted-and-flagged studies only
+                flagged += 1
             _place(gated, studies_dir, (queue_dir, rejected_dir), body=body)
             accepted += 1
             screen_event["final_disposition"] = "accepted"
