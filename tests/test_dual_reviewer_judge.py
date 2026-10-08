@@ -106,18 +106,62 @@ def test_disagreement_no_tiebreaker_is_unsure_failopen():
     assert "disagree" in v.reason.lower()
 
 
-def test_reviewer_unreachable_propagates():
+def _router_failing(failing_model, verdicts):
+    ok = _router(verdicts)
+
     def post(url, headers, body):
-        model = json.loads(body)["model"]
-        if model == B:
+        if json.loads(body)["model"] == failing_model:
             raise OSError("down")
-        return _completion(_verdict(True, 0.9, "a-yes"))
-    judge = _judge(post)
+        return ok(url, headers, body)
+    return post
+
+
+def test_one_reviewer_down_survivor_relevant_is_kept_and_flagged():
+    post = _router_failing(B, {A: (True, 0.9, "a-yes", "observational", "cohort")})
+    v = _judge(post).judge("q", "scope", "t", "a")
+    assert v.relevant is True and v.confidence == 0.9
+    assert "a-yes" in v.reason and "reviewer B unreachable" in v.reason
+    assert any("single reviewer" in f and "B" in f for f in v.flags)
+    assert v.study_class is None and v.study_design is None   # no consensus possible (D2)
+
+
+def test_one_reviewer_down_survivor_irrelevant_becomes_unsure_not_reject():
+    post = _router_failing(A, {B: (False, 0.95, "b-no")})
+    v = _judge(post).judge("q", "scope", "t", "a")
+    assert v.relevant is None             # fail-open: one reviewer never rejects
+    assert "b-no" in v.reason and "verdict=False" in v.reason
+    assert any("reviewer A" in f for f in v.flags)
+
+
+def test_one_reviewer_down_does_not_call_tiebreaker():
+    calls = []
+    inner = _router_failing(B, {A: (True, 0.9, "a")})
+
+    def post(url, headers, body):
+        calls.append(json.loads(body)["model"])
+        return inner(url, headers, body)
+    _judge(post).judge("q", "scope", "t", "a")
+    assert TB not in calls
+
+
+def test_one_reviewer_down_audit_trail_keeps_both_traces():
+    post = _router_failing(B, {A: (True, 0.9, "a")})
+    j = _judge(post)
+    v = j.judge("q", "scope", "t", "a")
+    outcomes = {(t.get("role"), t.get("outcome")) for t in v.decision_trace}
+    assert ("reviewer_a", "success") in outcomes
+    assert ("reviewer_b", "network_error") in outcomes
+    assert v.backend == "openrouter" and v.model == A and v.prompt_version
+    assert j.last_trace == v.decision_trace or {(t.get("role"), t.get("outcome")) for t in j.last_trace} == outcomes
+
+
+def test_both_reviewers_down_still_raises_and_records_both_traces():
+    def post(url, headers, body):
+        raise OSError("down")
+    j = _judge(post)
     with pytest.raises(JudgeUnreachable):
-        judge.judge("q", "scope", "t", "a")
-    assert [x["role"] for x in judge.last_trace] == ["reviewer_a", "reviewer_b"]
-    assert judge.last_trace[0]["outcome"] == "success"
-    assert judge.last_trace[1]["outcome"] == "network_error"
+        j.judge("q", "scope", "t", "a")
+    assert {t.get("role") for t in j.last_trace} == {"reviewer_a", "reviewer_b"}
 
 
 def test_satisfies_protocol():

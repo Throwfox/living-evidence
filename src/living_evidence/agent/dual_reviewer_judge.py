@@ -3,17 +3,21 @@
 Two independent reviewers (different model families) screen each study; a more-
 capable tiebreaker adjudicates disagreements. Implements the tools-layer
 `RelevanceJudge` Protocol, so the pipeline is unchanged. Composes three
-`OpenRouterRelevanceJudge` instances. Any reviewer `JudgeUnreachable` propagates
-so the pipeline fails OPEN (keeps the study). When the reviewers agree on
-relevance, study class/design is forwarded only if they agree on it too; a
-disagreement leaves it unresolved and raises a review flag.
+`OpenRouterRelevanceJudge` instances. If ONE reviewer is unreachable, the other's
+answer is not discarded: it becomes a flagged single-reviewer verdict that never
+rejects on its own (relevant stays True; a False becomes unsure, so the pipeline
+keeps the study) and withholds class/design, which need reviewer consensus. If
+BOTH are unreachable, `JudgeUnreachable` propagates so the pipeline fails OPEN
+(keeps the study). When the reviewers agree on relevance, study class/design is
+forwarded only if they agree on it too; a disagreement leaves it unresolved and
+raises a review flag.
 """
 from __future__ import annotations
 
 from collections.abc import Callable
 
 from living_evidence.agent.openrouter_judge import OpenRouterRelevanceJudge, _default_post
-from living_evidence.tools.find.relevance import coerce_protocol
+from living_evidence.tools.find.relevance import JudgeUnreachable, coerce_protocol
 from living_evidence.tools.schema.models import Relevance
 
 
@@ -50,22 +54,45 @@ class DualReviewerRelevanceJudge:
                     if self._tiebreaker_enabled else None)
         self.last_trace: list[dict] = []
 
+    @staticmethod
+    def _try(judge, query, scope, title, abstract):
+        try:
+            return judge.judge(query, scope, title, abstract), None
+        except JudgeUnreachable as exc:
+            return None, str(exc)
+
+    def _single(self, v: Relevance, missing: str, err: str | None, target: str) -> Relevance:
+        """Only one reviewer answered. Keep their verdict readable but never let
+        it reject on its own: relevant stays True, a False becomes None (unsure).
+        Class/design are withheld — exclusion requires reviewer consensus."""
+        return Relevance(
+            relevant=True if v.relevant else None,
+            confidence=v.confidence,
+            reason=(f"SINGLE-REVIEWER({v.confidence}): {v.reason} "
+                    f"[reviewer {missing} unreachable: {err}; verdict={v.relevant}; "
+                    f"class={v.study_class}/{v.study_design}]"),
+            judged_against=target,
+            backend=v.backend, model=v.model, prompt_version=v.prompt_version,
+            decision_trace=list(self.last_trace),
+            flags=[f"single reviewer (reviewer {missing} unreachable)"],
+        )
+
     def judge(self, query: str, scope: "ScreeningProtocol | str | None",
               title: str | None, abstract: str | None) -> Relevance:
         proto = coerce_protocol(scope)
         target = (proto.label if proto else "") or query
-        # JudgeUnreachable from either reviewer propagates -> pipeline fails OPEN.
-        try:
-            va = self._a.judge(query, scope, title, abstract)
-        finally:
-            self.last_trace = [{**x, "role": "reviewer_a"} for x in self._a.last_trace]
-        try:
-            vb = self._b.judge(query, scope, title, abstract)
-        finally:
-            self.last_trace = [
-                *[{**x, "role": "reviewer_a"} for x in self._a.last_trace],
-                *[{**x, "role": "reviewer_b"} for x in self._b.last_trace],
-            ]
+        va, ea = self._try(self._a, query, scope, title, abstract)
+        vb, eb = self._try(self._b, query, scope, title, abstract)
+        # Audit trail covers BOTH reviewers, including a failed one's failure trace.
+        self.last_trace = [
+            *[{**x, "role": "reviewer_a"} for x in self._a.last_trace],
+            *[{**x, "role": "reviewer_b"} for x in self._b.last_trace],
+        ]
+        if va is None and vb is None:
+            raise JudgeUnreachable(f"both reviewers unreachable: A: {ea}; B: {eb}")
+        if va is None or vb is None:
+            survivor, missing, err = (vb, "A", ea) if va is None else (va, "B", eb)
+            return self._single(survivor, missing, err, target)
         trace = [
             *[{**item, "role": "reviewer_a"} for item in va.decision_trace],
             *[{**item, "role": "reviewer_b"} for item in vb.decision_trace],
