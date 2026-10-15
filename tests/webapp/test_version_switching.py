@@ -54,7 +54,8 @@ def test_extract_page_shows_upstream_find_version(app_client, monkeypatch):
     monkeypatch.setattr(ct, "search_clinicaltrials", lambda *a, **k: [])
     fake = {"accepted": 0, "queued": 0, "rejected": 0, "flagged": 0, "total": 0, "trials": 0}
     monkeypatch.setattr(fd, "run_find_digest", lambda *a, **k: fake)
-    client.post("/store/demo/find", data={"query": "q", "retmax": "5"})
+    client.post("/store/demo/find", data={"query": "q", "retmax": "5"}, follow_redirects=False)
+    client.app.state.jobs.wait("demo")
 
     r = client.get("/store/demo/extract")
     assert "Find (upstream)" in r.text

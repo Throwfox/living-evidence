@@ -1,10 +1,14 @@
 {% extends "base.html" %}
+{% macro screening(p) %}
+    {% if p.reason_lines %}<div class="verdict">AI screening{% if p.confidence_pct is not none %} · {{ p.confidence_pct }}% confident{% endif %}{% if p.screening_method and p.screening_method != "judge" %} · {{ p.screening_method | replace("_", " ") }}{% endif %} <span class="muted">(click a reason to expand)</span></div>
+    {% for line in p.reason_lines %}<div class="reason" onclick="this.classList.toggle('open')">{{ line }}</div>{% endfor %}{% endif %}
+{% endmacro %}
 {% block content %}
 <div class="card">
   <h3>Find</h3>
   <p class="muted small">{{ description }}</p>
   {% if phase %}<span class="badge b-{{ phase.status }}">{{ phase.status }}</span>{% endif %}
-  <form method="post" action="/store/{{ slug }}/find">
+  <form method="post" action="/store/{{ slug }}/find" onsubmit="this.querySelector('button[type=submit]').disabled=true">
     <label>Query <span class="muted small">PubMed syntax -- also sent to ClinicalTrials.gov (filters dropped)</span></label>
     <textarea name="query" required>{{ default_query }}</textarea>
     <label>Embase query <span class="muted small">optional -- Embase syntax; leave blank to skip Embase</span></label>
@@ -29,9 +33,10 @@
       <option value="rwd">rwd</option>
       <option value="all">all</option>
     </select>
-    <div class="actions"><button type="submit">Run find</button></div>
+    <div class="actions"><button type="submit"{% if job_running %} disabled title="a run is in progress"{% endif %}>Run find</button></div>
   </form>
 </div>
+{% include "_job_progress.html" %}
 {% include "_version_panel.html" %}
 
 {% if result %}
@@ -64,7 +69,8 @@
   <div class="row" style="flex-direction:column;align-items:stretch">
     <strong>{{ p.title }}</strong>
     {% if p.needs_review %}<span class="chip-warn" style="font-size:11px;padding:2px 8px;border-radius:6px;background:var(--amber);color:#1a1300">flagged: {{ p.review_reasons | join(", ") }}</span>{% endif %}
-    {% if p.verification_note %}<span class="muted small">{{ p.verification_note }}</span>{% endif %}
+    {% if p.verification_note %}<span class="muted small">Citation check: {{ p.verification_note }}</span>{% endif %}
+    {{ screening(p) }}
     {% if p.screening_input %}<details><summary>Frozen screening input</summary>
       <p class="small"><strong>Protocol:</strong> {{ p.screening_input.protocol }}</p>
       <p class="small"><strong>Search scope:</strong> {{ p.screening_input.search_scope }}</p>
@@ -73,16 +79,13 @@
       <p class="muted small">Input hash: {{ p.screening_input_sha256 }}</p>
     </details>{% endif %}
     <details><summary>Show abstract</summary><p class="small">{{ p.body }}</p></details>
-    <div class="actions">
-      <form method="post" action="/store/{{ slug }}/find/queue/accept" style="margin:0">
-        <input type="hidden" name="study_id" value="{{ p.study_id }}">
-        <button type="submit">Accept</button>
-      </form>
-      <form method="post" action="/store/{{ slug }}/find/queue/reject" style="margin:0">
-        <input type="hidden" name="study_id" value="{{ p.study_id }}">
-        <button type="submit" class="secondary">Reject</button>
-      </form>
-    </div>
+    <form method="post" action="/store/{{ slug }}/find/queue/accept" class="actions" style="align-items:center">
+      <input type="hidden" name="study_id" value="{{ p.study_id }}">
+      <input type="text" name="note" class="note-input" maxlength="200"
+             placeholder="Reason (optional), e.g. DOI checked by hand">
+      <button type="submit">Accept</button>
+      <button type="submit" class="secondary" formaction="/store/{{ slug }}/find/queue/reject">Reject</button>
+    </form>
   </div>
   {% endfor %}
   {% else %}
@@ -97,6 +100,8 @@
   <div class="row" style="flex-direction:column;align-items:stretch">
     <strong>{{ p.title }}</strong>
     {% if p.needs_review %}<span class="chip-warn" style="font-size:11px;padding:2px 8px;border-radius:6px;background:var(--amber);color:#1a1300">flagged: {{ p.review_reasons | join(", ") }}</span>{% endif %}
+    {{ screening(p) }}
+    {% if p.verification_note %}<span class="muted small">Citation check: {{ p.verification_note }}</span>{% endif %}
     {% if p.screening_input %}<details><summary>Frozen screening input</summary>
       <p class="small"><strong>Protocol:</strong> {{ p.screening_input.protocol }}</p>
       <p class="small"><strong>Search scope:</strong> {{ p.screening_input.search_scope }}</p>
@@ -118,6 +123,8 @@
   {% for p in rejected %}
   <div class="row" style="flex-direction:column;align-items:stretch">
     <strong>{{ p.title }}</strong>
+    {{ screening(p) }}
+    {% if p.verification_note %}<span class="muted small">Citation check: {{ p.verification_note }}</span>{% endif %}
     {% if p.screening_input %}<details><summary>Frozen screening input</summary>
       <p class="small"><strong>Protocol:</strong> {{ p.screening_input.protocol }}</p>
       <p class="small"><strong>Search scope:</strong> {{ p.screening_input.search_scope }}</p>

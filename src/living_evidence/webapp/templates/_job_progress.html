@@ -1,0 +1,103 @@
+{# Live progress for a background job (find / extract) on this store.
+   Polls /store/<slug>/progress; reloads the page with the result when done. #}
+{% if job_running %}
+<div class="card job" id="job-progress" data-slug="{{ slug }}">
+  <h3><span class="spinner"></span>{{ job_running.stage | capitalize }} is running
+    <span class="muted small" id="jp-elapsed"></span></h3>
+  <div class="bar indeterminate" id="jp-barwrap"><div class="fill" id="jp-bar"></div></div>
+  <div class="small" id="jp-main">starting&hellip;</div>
+  <div class="bar sub" id="jp-subwrap" hidden><div class="fill" id="jp-sub"></div></div>
+  <div class="muted small" id="jp-detail"></div>
+  <div class="muted small" id="jp-heartbeat"></div>
+  <details style="margin-top:6px"><summary class="muted small">Recent steps</summary>
+    <ul class="plain small" id="jp-recent"></ul></details>
+  <p class="muted small" style="margin:8px 0 0">The run continues on the server even if you leave this
+    page. It reloads with the result when done.</p>
+</div>
+<script>
+(function () {
+  var box = document.getElementById("job-progress");
+  if (!box) return;
+  var url = "/store/" + box.dataset.slug + "/progress";
+  var labels = {{ (status_labels if status_labels is defined else {}) | tojson }};
+  var stageWords = {fulltext: "getting full text", extract: "extracting claims", verify: "verifying claims",
+                    skip: "already extracted", screen: "screening", search: "searching", ingest: "ingesting PDFs"};
+  function $(id) { return document.getElementById(id); }
+  function fmt(s) {
+    s = Math.max(0, Math.round(s || 0));
+    return s < 60 ? s + "s" : Math.floor(s / 60) + "m " + String(s % 60).padStart(2, "0") + "s";
+  }
+  function titleFor(item) {
+    var row = item && document.querySelector('[data-sid="' + item + '"] .t');
+    return row ? row.textContent : item;
+  }
+  function render(p) {
+    var f = p.frame || {};
+    $("jp-elapsed").textContent = "· running for " + fmt(p.elapsed_s);
+    var determinate = typeof f.n === "number" && f.n > 0;
+    $("jp-barwrap").classList.toggle("indeterminate", !determinate);
+    // item i is still being worked on, so the bar counts the i-1 finished ones
+    $("jp-bar").style.width = determinate ? Math.round(100 * Math.max(0, f.i - 1) / f.n) + "%" : "";
+    var main;
+    if (determinate) {
+      var noun = f.phase === "extract" ? "Paper" : (f.stage === "screen" ? "Screening paper" : "Step");
+      main = noun + " " + f.i + " of " + f.n;
+      if (f.item) main += ": " + titleFor(f.item);
+    } else {
+      main = f.detail || "starting…";
+    }
+    $("jp-main").textContent = main;
+    var hasSub = typeof f.sub_n === "number" && f.sub_n > 0;
+    $("jp-subwrap").hidden = !hasSub;
+    if (hasSub) $("jp-sub").style.width = (f.sub_pct || 0) + "%";
+    $("jp-detail").textContent = determinate && f.stage
+      ? (stageWords[f.stage] || f.stage) + (f.detail ? " — " + f.detail : "") : "";
+    var age = p.frame_age_s;
+    var hb = $("jp-heartbeat");
+    if (age == null) { hb.textContent = ""; }
+    else {
+      hb.textContent = "last update " + fmt(age) + " ago" + (age > 90
+        ? " — still waiting on one model call; on long papers a single judge call can take several minutes"
+        : "");
+      hb.classList.toggle("stale", age > 90);
+    }
+    $("jp-recent").innerHTML = "";
+    (f.recent || []).slice().reverse().forEach(function (line) {
+      var li = document.createElement("li"); li.textContent = line; $("jp-recent").appendChild(li);
+    });
+    updateRows(f);
+  }
+  // Extract page: per-paper chips + count tiles, from the heartbeat alone.
+  function updateRows(f) {
+    var rows = document.querySelectorAll("tr[data-sid]");
+    if (!rows.length || f.phase !== "extract") return;
+    var outcomes = f.outcomes || {}, counts = {total: rows.length};
+    rows.forEach(function (row) {
+      var sid = row.dataset.sid, initial = row.dataset.initial;
+      var st = outcomes[sid] || (sid === f.item ? "in_progress"
+               : (initial === "in_progress" ? "fulltext_ready" : initial));
+      counts[st] = (counts[st] || 0) + 1;
+      var chip = row.querySelector(".chip");
+      if (chip) { chip.className = "chip s-" + st; chip.textContent = labels[st] || st; }
+    });
+    document.querySelectorAll("[data-count]").forEach(function (el) {
+      el.textContent = counts[el.dataset.count] || 0;
+    });
+  }
+  function tick() {
+    fetch(url, {cache: "no-store"}).then(function (r) { return r.json(); }).then(function (p) {
+      if (!p.running) { location.replace(location.pathname); return; }
+      render(p);
+      setTimeout(tick, 2000);
+    }).catch(function () { setTimeout(tick, 4000); });
+  }
+  tick();
+})();
+</script>
+{% elif job_error %}
+<div class="card warn">
+  <strong>The last {{ job_finished.stage }} run failed:</strong> <code>{{ job_error }}</code>
+  <p class="muted small" style="margin:6px 0 0">Work finished before the failure is kept (committed
+    studies, chunk checkpoints), so running again resumes rather than starting over.</p>
+</div>
+{% endif %}

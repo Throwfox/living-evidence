@@ -16,6 +16,7 @@ from living_evidence.tools.sources.design import (
     DEFAULT_EXCLUDED_TIERS, _code_for as _design_code, excluded_match,
 )
 from living_evidence.tools.pipeline.link import link_studies_trials
+from living_evidence.tools.progress import _noop
 from living_evidence.tools.schema.mdio import write_node
 from living_evidence.tools.schema.models import Relevance
 from living_evidence.tools.sources.dedup import dedup_to_studies
@@ -85,9 +86,11 @@ def run_find_digest(records: list[SourceRecord], trials: list[TrialRecord],
                     excluded_tiers: "set[str] | None" = None,
                     review_min_confidence: float = DEFAULT_REVIEW_MIN_CONFIDENCE,
                     retrieval_audit: dict | None = None,
+                    on_progress=_noop,
                     ) -> dict:
     """Dedup publications, build + cross-link trials, judge relevance (optional),
-    gate the relevant studies, and write the store.
+    gate the relevant studies, and write the store. `on_progress` receives one
+    event per study screened (stage "screen").
 
     Each study is first screened by design tier (publication type + title): tiers
     in `excluded_tiers` (default: narrative reviews + editorials/comments) are
@@ -149,7 +152,10 @@ def run_find_digest(records: list[SourceRecord], trials: list[TrialRecord],
     screening_audit: list[dict] = []
     protocol = coerce_protocol(scope)
     frozen_protocol = protocol.render() if protocol is not None else (scope_label or query)
-    for study in studies:
+    on_progress({"phase": "find", "stage": "screen", "i": 0, "n": len(studies)})
+    for _k, study in enumerate(studies, 1):
+        on_progress({"phase": "find", "stage": "screen", "i": _k, "n": len(studies),
+                     "item": study.title or study.study_id})
         abstract = _abstract_for(study, records)
         frozen_input = {
             "protocol": frozen_protocol,

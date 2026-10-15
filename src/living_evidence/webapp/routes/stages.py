@@ -7,15 +7,20 @@ a checkpoint afterward via the same `checkpoint_after` helper the CLI uses.
 from __future__ import annotations
 
 import json
+import time
 from datetime import datetime, timezone
 from pathlib import Path
+from urllib.parse import quote
 
 from fastapi import APIRouter, Form, HTTPException, Request, UploadFile
 from fastapi.responses import RedirectResponse
 
+from living_evidence.tools.pipeline.extract_status import extract_status
+from living_evidence.tools.progress import _noop
 from living_evidence.tools.schema.cli import _build_normalizer, checkpoint_after
 from living_evidence.tools.schema.mdio import read_node
 from living_evidence.tools.state.io import load_state, save_state, state_path
+from living_evidence.webapp.jobs import Job, JobBusy
 from living_evidence.webapp.versioning import version_rows as _version_rows
 
 router = APIRouter()
@@ -49,6 +54,76 @@ def _versions(state, rows: list[tuple[str, str]]) -> list[dict]:
     return _version_rows(state, rows)
 
 
+# ---- background jobs (find, extract) ----------------------------------------
+
+def _busy_message(job: Job) -> str:
+    return (f"{job.stage.capitalize()} is already running for this store -- wait for it "
+            "to finish before starting another run.")
+
+
+def _ensure_idle(request: Request, slug: str) -> None:
+    """Refuse a store-mutating action while a background job writes the store."""
+    job = request.app.state.jobs.running(slug)
+    if job is not None:
+        raise HTTPException(409, _busy_message(job))
+
+
+def _launch(request: Request, slug: str, stage: str, page: str, store: Path, run):
+    try:
+        request.app.state.jobs.start(slug, stage, store, run)
+    except JobBusy as busy:
+        return RedirectResponse(f"/store/{slug}/{page}?warning={quote(_busy_message(busy.job))}",
+                                status_code=303)
+    return RedirectResponse(f"/store/{slug}/{page}", status_code=303)
+
+
+def _read_frame(store: Path) -> dict | None:
+    try:
+        frame = json.loads((store / ".progress.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return frame if isinstance(frame, dict) else None
+
+
+def _job_context(request: Request, slug: str, stage: str) -> dict:
+    """`job_running`: any job on this store (drives the progress panel).
+    `job_finished`: this stage's last finished job, whose result/error is shown."""
+    jobs = request.app.state.jobs
+    job = jobs.get(slug)
+    finished = job if job is not None and job.done and job.stage == stage else None
+    return {"job_running": jobs.running(slug), "job_finished": finished,
+            "job_error": finished.error if finished else None,
+            "job_payload": finished.result if finished and not finished.error else None}
+
+
+EXTRACT_STATUS_LABELS = {
+    "in_progress": "In progress", "needs_fulltext": "Needs full text",
+    "fulltext_error": "Full-text fetch failed", "fulltext_ready": "Full text ready",
+    "pending": "Not run yet", "partial": "Partially extracted", "extracted": "Extracted",
+}
+
+
+@router.get("/store/{slug}/progress")
+def progress(request: Request, slug: str):
+    """Polled every ~2 s while a job runs. Reads ONLY the .progress.json
+    heartbeat: on Windows a reader holding a file open makes the writer's
+    atomic replace fail, so polling must never touch files the run writes
+    (state.json, studies, claims). Per-paper status rides in frame.outcomes."""
+    store = _store_dir(request, slug)
+    job = request.app.state.jobs.get(slug)
+    if job is None:
+        return {"running": False, "stage": None}
+    frame = _read_frame(store)
+    age = None
+    if frame and frame.get("updated"):
+        try:
+            age = round(max(0.0, time.time() - datetime.fromisoformat(frame["updated"]).timestamp()), 1)
+        except (TypeError, ValueError):
+            pass
+    return {"running": not job.done, "stage": job.stage, "done": job.done, "error": job.error,
+            "elapsed_s": round(job.elapsed(), 1), "frame": frame, "frame_age_s": age}
+
+
 def _save_unique_upload(directory: Path, filename: str, raw: bytes) -> Path:
     """Sanitize and save an upload without a check-then-write race."""
     name = Path(filename).name
@@ -77,10 +152,16 @@ def _papers(store: Path, dirname: str) -> list[dict]:
             study = read_node(f)
         except (ValueError, OSError):
             continue
+        rel = study.relevance
         out.append({
             "study_id": study.study_id, "title": study.title or "(untitled)",
             "body": study.body or "(no abstract text captured)",
             "verification_note": study.verification.note if study.verification else None,
+            # the screening reason, one line per reviewer ("A(0.95): ... | B(1.0): ...")
+            "reason_lines": [x.strip() for x in (rel.reason or "").split(" | ") if x.strip()] if rel else [],
+            "confidence_pct": (round(rel.confidence * 100)
+                               if rel and rel.confidence is not None else None),
+            "screening_method": rel.screening_method if rel else None,
             "needs_review": study.needs_review, "review_reasons": study.review_reasons,
             "screening_input": study.screening_input,
             "screening_input_sha256": study.screening_input_sha256,
@@ -110,19 +191,48 @@ def _find_context(request: Request, store: Path, state, default_query: str, resu
             "rejected": _papers(store, "_rejected")}
 
 
+def _find_next_stage(slug: str, result: dict) -> dict:
+    if result.get("queued", 0):
+        return {"message": (f"{result['queued']} paper(s) are queued below with an unverifiable "
+                            "citation -- accept or reject them before moving on, or move on now and "
+                            "come back later."),
+                "links": [("Go to Extract anyway", f"/store/{slug}/extract")]}
+    return {"message": "Find is done. Move on to pull claims out of what was accepted.",
+            "links": [("Go to Extract", f"/store/{slug}/extract")]}
+
+
 @router.get("/store/{slug}/find")
 def find_page(request: Request, slug: str, warning: str | None = None):
     store = _store_dir(request, slug)
     state = load_state(store)
-    default_query = state.query or (state.protocol.scope_string if state.protocol else "")
-    return _render(request, slug, "find", "stages/find.html",
-                   _find_context(request, store, state, default_query, None, warning))
+    jc = _job_context(request, slug, "find")
+    payload = jc["job_payload"]
+    result = payload["result"] if payload else None
+    default_query = ((payload or {}).get("query") or state.query
+                     or (state.protocol.scope_string if state.protocol else ""))
+    ctx = _find_context(request, store, state, default_query, result, warning)
+    ctx.update(jc)
+    if result:
+        ctx["next_stage"] = _find_next_stage(slug, result)
+    return _render(request, slug, "find", "stages/find.html", ctx)
 
 
 @router.post("/store/{slug}/find")
 def find_run(request: Request, slug: str, query: str = Form(...), retmax: int = Form(25),
              focus: str = Form(""), embase_query: str = Form(""), wos_query: str = Form("")):
     store = _store_dir(request, slug)
+    cfg = _config(request)
+    if not cfg.get("citation_verify_cmd"):
+        raise HTTPException(400, "citation_verify_cmd not set in config.json (gate is mandatory)")
+    config_path = request.app.state.config_path
+    return _launch(request, slug, "find", "find", store, lambda on_progress: {
+        "query": query,
+        "result": _run_find(cfg, config_path, store, query, retmax, focus, embase_query,
+                            wos_query, on_progress)})
+
+
+def _run_find(cfg: dict, config_path: Path, store: Path, query: str, retmax: int, focus: str,
+              embase_query: str, wos_query: str, on_progress=_noop) -> dict:
     from living_evidence.tools.sources import pubmed, clinicaltrials
     from living_evidence.tools.digest.gate import SubprocessGate
     from living_evidence.tools.pipeline import find_digest as _find_digest
@@ -130,11 +240,7 @@ def find_run(request: Request, slug: str, query: str = Form(...), retmax: int = 
     from living_evidence.tools.sources.design import resolve_excluded_tiers, resolve_focus_name
     from living_evidence.tools.state.ledger import record_run
 
-    cfg = _config(request)
-    gate_cmd = cfg.get("citation_verify_cmd")
-    if not gate_cmd:
-        raise HTTPException(400, "citation_verify_cmd not set in config.json (gate is mandatory)")
-
+    gate_cmd = cfg["citation_verify_cmd"]
     state = load_state(store)
     scope = None
     if state.protocol is not None:
@@ -151,18 +257,28 @@ def find_run(request: Request, slug: str, query: str = Form(...), retmax: int = 
     excluded_tiers = resolve_excluded_tiers(focus, explicit)
     fetch_trials = resolve_focus_name(focus, explicit) != "rwd"
 
+    def _step(detail: str) -> None:
+        on_progress({"phase": "find", "stage": "search", "detail": detail})
+
     api_key = cfg.get("ncbi_api_key")
     retrieval_audit = {}
+    _step("Searching PubMed")
     records = pubmed.search_pubmed(query, retmax=retmax, api_key=api_key,
                                    audit=retrieval_audit)
+    if fetch_trials:
+        _step("Searching ClinicalTrials.gov")
     trials = (clinicaltrials.search_clinicaltrials(query, page_size=retmax) if fetch_trials else [])
     # Embase / WoS (optional, each fail-open) - same call `LE find` makes.
     import os
     from living_evidence.tools.intent.literature_search import resolve_literature_search_home
     from living_evidence.tools.sources import literature_search_sources as _lss
     extra_queries = {"embase": embase_query, "wos": wos_query}
+    searched = [name for key, name in (("embase", "Embase"), ("wos", "Web of Science"))
+                if extra_queries[key].strip()]
+    if searched:
+        _step("Searching " + " + ".join(searched))
     extra_records, extra_counts, extra_errors = _lss.fetch_extra_records(
-        extra_queries, home=resolve_literature_search_home(cfg, request.app.state.config_path, env=os.environ),
+        extra_queries, home=resolve_literature_search_home(cfg, config_path, env=os.environ),
         retmax=retmax)
     source_counts = {"pubmed": len(records), **extra_counts}
     records = records + extra_records
@@ -184,7 +300,8 @@ def find_run(request: Request, slug: str, query: str = Form(...), retmax: int = 
                                           query=query, scope=scope, excluded_tiers=excluded_tiers,
                                           review_min_confidence=rf.get("min_confidence",
                                                                        _find_digest.DEFAULT_REVIEW_MIN_CONFIDENCE),
-                                          retrieval_audit=retrieval_audit)
+                                          retrieval_audit=retrieval_audit,
+                                          on_progress=on_progress)
     result["sources"] = source_counts
     if extra_errors:
         result["source_errors"] = extra_errors
@@ -201,39 +318,32 @@ def find_run(request: Request, slug: str, query: str = Form(...), retmax: int = 
                      config={"retmax": retmax, "focus": focus,
                              "relevance_judge": cfg.get("relevance_judge") if or_key else None},
                      counts=result, now=_now())
-    ctx = _find_context(request, store, state, query, result)
-    if result.get("queued", 0):
-        ctx["next_stage"] = {
-            "message": (f"{result['queued']} paper(s) are queued below with an unverifiable "
-                        "citation -- accept or reject them before moving on, or move on now and "
-                        "come back later."),
-            "links": [("Go to Extract anyway", f"/store/{slug}/extract")]}
-    else:
-        ctx["next_stage"] = {"message": "Find is done. Move on to pull claims out of what was accepted.",
-                             "links": [("Go to Extract", f"/store/{slug}/extract")]}
-    return _render(request, slug, "find", "stages/find.html", ctx)
+    return result
+
+
+def _queue_decision(request: Request, slug: str, study_id: str, note: str, decide):
+    store = _store_dir(request, slug)
+    busy = request.app.state.jobs.running(slug)
+    if busy is not None:
+        return RedirectResponse(f"/store/{slug}/find?warning={quote(_busy_message(busy))}",
+                                status_code=303)
+    try:
+        decide(store, study_id, now=_now(), note=note.strip())
+    except FileNotFoundError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    return RedirectResponse(f"/store/{slug}/find", status_code=303)
 
 
 @router.post("/store/{slug}/find/queue/accept")
-def find_queue_accept(request: Request, slug: str, study_id: str = Form(...)):
+def find_queue_accept(request: Request, slug: str, study_id: str = Form(...), note: str = Form("")):
     from living_evidence.tools.pipeline.queue_review import accept_queued_study
-    store = _store_dir(request, slug)
-    try:
-        accept_queued_study(store, study_id, now=_now())
-    except FileNotFoundError as exc:
-        raise HTTPException(404, str(exc)) from exc
-    return RedirectResponse(f"/store/{slug}/find", status_code=303)
+    return _queue_decision(request, slug, study_id, note, accept_queued_study)
 
 
 @router.post("/store/{slug}/find/queue/reject")
-def find_queue_reject(request: Request, slug: str, study_id: str = Form(...)):
+def find_queue_reject(request: Request, slug: str, study_id: str = Form(...), note: str = Form("")):
     from living_evidence.tools.pipeline.queue_review import reject_queued_study
-    store = _store_dir(request, slug)
-    try:
-        reject_queued_study(store, study_id, now=_now())
-    except FileNotFoundError as exc:
-        raise HTTPException(404, str(exc)) from exc
-    return RedirectResponse(f"/store/{slug}/find", status_code=303)
+    return _queue_decision(request, slug, study_id, note, reject_queued_study)
 
 
 # ---- extract (+ manual PDF drop-in workflow) -------------------------------
@@ -247,19 +357,34 @@ EXTRACT_DESCRIPTION = ("Reads every accepted study and pulls out its individual 
 def extract_page(request: Request, slug: str, warning: str | None = None):
     store = _store_dir(request, slug)
     state = load_state(store)
-    return _render(request, slug, "extract", "stages/extract.html",
-                   {"phase": state.phases.get("extract"), "result": None, "warning": warning,
-                    "description": EXTRACT_DESCRIPTION,
-                    "version_rows": _versions(state, [("Extract (this stage)", "extract"),
-                                                       ("Find (upstream)", "find")])})
+    jc = _job_context(request, slug, "extract")
+    payload = jc["job_payload"]
+    result = payload["result"] if payload else None
+    running = jc["job_running"]
+    frame = _read_frame(store) if running is not None and running.stage == "extract" else None
+    ctx = {"phase": state.phases.get("extract"), "result": result, "warning": warning,
+           "ingest_result": payload.get("ingest_result") if payload else None,
+           "description": EXTRACT_DESCRIPTION,
+           "status": extract_status(store, current_study_id=(frame or {}).get("item")),
+           "status_labels": EXTRACT_STATUS_LABELS,
+           "version_rows": _versions(state, [("Extract (this stage)", "extract"),
+                                             ("Find (upstream)", "find")]),
+           **jc}
+    if result:
+        ctx["next_stage"] = _extract_next_stage(slug, result)
+    return _render(request, slug, "extract", "stages/extract.html", ctx)
 
 
-def _run_extract(request: Request, store: Path):
+def _require_extract_backend(cfg: dict) -> None:
+    if not cfg.get("openrouter_api_key"):
+        raise HTTPException(400, "openrouter_api_key not set; extraction needs an LLM backend")
+
+
+def _run_extract(cfg: dict, store: Path, on_progress=_noop):
     from living_evidence.tools.pipeline.extract_run import run_extract
     from living_evidence.tools.sources import pubmed
     from living_evidence.tools.state.ledger import record_extract
 
-    cfg = _config(request)
     or_key = cfg.get("openrouter_api_key")
     if not or_key:
         raise HTTPException(400, "openrouter_api_key not set; extraction needs an LLM backend")
@@ -289,7 +414,7 @@ def _run_extract(request: Request, store: Path):
 
     result = run_extract(str(store), extractor, scope=scope, fetch=pubmed._default_fetch,
                          api_key=api_key, verifier=verifier,
-                         unpaywall_email=cfg.get("unpaywall_email"))
+                         unpaywall_email=cfg.get("unpaywall_email"), on_progress=on_progress)
     record_extract(state, result, now=_now())
     save_state(state, store)
     checkpoint_after(state, store, "extract",
@@ -321,26 +446,34 @@ def _extract_next_stage(slug: str, result: dict) -> dict:
 @router.post("/store/{slug}/extract")
 def extract_run(request: Request, slug: str):
     store = _store_dir(request, slug)
-    state, result = _run_extract(request, store)
-    return _render(request, slug, "extract", "stages/extract.html",
-                   {"phase": state.phases.get("extract"), "result": result,
-                    "description": EXTRACT_DESCRIPTION,
-                    "version_rows": _versions(state, [("Extract (this stage)", "extract"),
-                                                       ("Find (upstream)", "find")]),
-                    "next_stage": _extract_next_stage(slug, result)})
+    cfg = _config(request)
+    _require_extract_backend(cfg)
+    return _launch(request, slug, "extract", "extract", store,
+                   lambda on_progress: {"result": _run_extract(cfg, store, on_progress)[1]})
 
 
 @router.post("/store/{slug}/extract/ingest")
 async def extract_ingest_and_rerun(request: Request, slug: str, files: list[UploadFile]):
-    from living_evidence.tools.ingest.run import run_ingest
-
     store = _store_dir(request, slug)
+    cfg = _config(request)
+    _require_extract_backend(cfg)
+    busy = request.app.state.jobs.running(slug)
+    if busy is not None:  # don't drop new PDFs into a store a run is reading
+        return RedirectResponse(f"/store/{slug}/extract?warning={quote(_busy_message(busy))}",
+                                status_code=303)
     dest = store / "fulltext" / "ingest"
     dest.mkdir(parents=True, exist_ok=True)
     for f in files:
         if f.filename:
             _save_unique_upload(dest, f.filename, await f.read())
+    return _launch(request, slug, "extract", "extract", store,
+                   lambda on_progress: _ingest_then_extract(cfg, store, on_progress))
 
+
+def _ingest_then_extract(cfg: dict, store: Path, on_progress=_noop) -> dict:
+    from living_evidence.tools.ingest.run import run_ingest
+
+    on_progress({"phase": "extract", "stage": "ingest", "detail": "converting uploaded PDFs"})
     ingest_result = run_ingest(str(store))
     state = load_state(store)
     save_state(state, store)
@@ -348,14 +481,7 @@ async def extract_ingest_and_rerun(request: Request, slug: str, files: list[Uplo
                      config={"dry_run": False},
                      counts={k: len(v) for k, v in ingest_result.items() if isinstance(v, list)},
                      now=_now())
-
-    state, extract_result = _run_extract(request, store)
-    return _render(request, slug, "extract", "stages/extract.html",
-                   {"phase": state.phases.get("extract"), "result": extract_result,
-                    "ingest_result": ingest_result, "description": EXTRACT_DESCRIPTION,
-                    "version_rows": _versions(state, [("Extract (this stage)", "extract"),
-                                                       ("Find (upstream)", "find")]),
-                    "next_stage": _extract_next_stage(slug, extract_result)})
+    return {"result": _run_extract(cfg, store, on_progress)[1], "ingest_result": ingest_result}
 
 
 # ---- review -----------------------------------------------------------------
@@ -378,6 +504,7 @@ def review_page(request: Request, slug: str):
 def review_generate(request: Request, slug: str):
     from living_evidence.tools.review.generate import generate_review_html
     store = _store_dir(request, slug)
+    _ensure_idle(request, slug)
     generate_review_html(str(store), slug=slug)
     return RedirectResponse(f"/store/{slug}/review", status_code=303)
 
@@ -390,6 +517,7 @@ async def review_import(request: Request, slug: str, file: UploadFile):
     from living_evidence.tools.state.ledger import record_review
 
     store = _store_dir(request, slug)
+    _ensure_idle(request, slug)
     tmp = store / f".reviews-upload-{slug}.json"
     tmp.write_bytes(await file.read())
     try:
@@ -467,6 +595,7 @@ def _run_normalize(request: Request, store: Path, bioportal: bool = False):
 @router.post("/store/{slug}/normalize")
 def normalize_run(request: Request, slug: str, bioportal: bool = Form(False)):
     store = _store_dir(request, slug)
+    _ensure_idle(request, slug)
     state, result = _run_normalize(request, store, bioportal=bioportal)
     return _render(request, slug, "normalize", "stages/normalize.html",
                    {"phase": state.phases.get("normalize"), "result": result,
@@ -532,6 +661,7 @@ def canonicalize_run(request: Request, slug: str, hierarchical: bool = Form(Fals
                      roles: str = Form(""), allow_incomplete: bool = Form(False),
                      override_reason: str = Form("")):
     store = _store_dir(request, slug)
+    _ensure_idle(request, slug)
     state, result = _run_canonicalize(
         request, store, hierarchical=hierarchical, roles=roles,
         allow_incomplete=allow_incomplete, override_reason=override_reason)
@@ -613,6 +743,7 @@ def mismatch_run(request: Request, slug: str, threshold: float = Form(0.25), mod
                  picos_population: list[str] = Form([]), picos_intervention: list[str] = Form([]),
                  picos_comparator: list[str] = Form([]), picos_outcome: list[str] = Form([])):
     store = _store_dir(request, slug)
+    _ensure_idle(request, slug)
 
     if mode == "filter":
         criteria = {"population": picos_population, "intervention": picos_intervention,
@@ -684,6 +815,7 @@ def _run_fidelity(request: Request, store: Path):
 @router.post("/store/{slug}/fidelity")
 def fidelity_run(request: Request, slug: str):
     store = _store_dir(request, slug)
+    _ensure_idle(request, slug)
     state, result = _run_fidelity(request, store)
     return _render(request, slug, "fidelity", "stages/fidelity.html",
                    {"phase": state.phases.get("fidelity"), "result": result,
@@ -713,6 +845,7 @@ def _run_dashboard(request: Request, store: Path):
 @router.post("/store/{slug}/dashboard")
 def dashboard_run(request: Request, slug: str):
     store = _store_dir(request, slug)
+    _ensure_idle(request, slug)
     result = _run_dashboard(request, store)
     return _render(request, slug, "dashboard", "stages/dashboard.html",
                    {"has_dashboard": True, "result": result, "description": DASHBOARD_DESCRIPTION,

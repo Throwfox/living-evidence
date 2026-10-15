@@ -1,9 +1,9 @@
 """FastAPI app for the living-evidence web UI shell.
 
 Thin wrapper over the existing pipeline functions (same objects `schema/cli.py`
-builds from config.json) plus a guided protocol-setup wizard. Routes call the
-stage functions synchronously in the request handler -- a UX no-op relative
-to the CLI, which already blocks the terminal for the same duration.
+builds from config.json) plus a guided protocol-setup wizard. The long LLM
+stages (find, extract) run as background jobs with a polled progress bar
+(see jobs.py); the quick ones run synchronously in the request handler.
 """
 from __future__ import annotations
 
@@ -21,6 +21,8 @@ def create_app(stores_root: str = "stores", config_path: str = "config.json") ->
     app.state.stores_root = Path(stores_root)
     app.state.config_path = Path(config_path)
     app.state.templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
+    from living_evidence.webapp.jobs import JobRegistry
+    app.state.jobs = JobRegistry()
 
     from living_evidence.webapp.routes import home, overview, protocol, stages, checkpoints
     app.include_router(home.router)

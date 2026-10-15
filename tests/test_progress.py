@@ -55,3 +55,34 @@ def test_finalize_writes_done(tmp_path):
 
 def test_noop_returns_none():
     assert _noop({"phase": "x"}) is None
+
+
+def test_emitter_passes_stage_and_sub_progress_through(tmp_path):
+    """Long items (one paper = many LLM calls) need a second, inner counter so
+    a UI can show the run is alive between outer ticks."""
+    emit = make_emitter(tmp_path, quiet=True, now=_clock)
+    emit({"phase": "extract", "i": 1, "n": 2, "item": "s_x", "stage": "verify",
+          "sub_i": 3, "sub_n": 10, "detail": "claim 3/10"})
+    frame = json.loads((tmp_path / ".progress.json").read_text(encoding="utf-8"))
+    assert frame["stage"] == "verify"
+    assert frame["sub_i"] == 3 and frame["sub_n"] == 10
+    assert frame["sub_pct"] == 30
+    assert frame["pct"] == 50
+
+
+def test_emitter_sub_fields_absent_by_default(tmp_path):
+    emit = make_emitter(tmp_path, quiet=True, now=_clock)
+    emit({"phase": "extract", "i": 1, "n": 2})
+    frame = json.loads((tmp_path / ".progress.json").read_text(encoding="utf-8"))
+    assert frame["stage"] is None and frame["sub_i"] is None and frame["sub_pct"] is None
+
+
+def test_emitter_accumulates_per_item_outcomes(tmp_path):
+    """Outcomes ride in the heartbeat so a UI can update per-item status
+    without reading files the run is writing (Windows locks on replace)."""
+    emit = make_emitter(tmp_path, quiet=True, now=_clock)
+    emit({"phase": "extract", "i": 1, "n": 2, "item": "s_a", "outcome": "extracted"})
+    emit({"phase": "extract", "i": 2, "n": 2, "item": "s_b", "stage": "fulltext"})
+    emit({"phase": "extract", "i": 2, "n": 2, "item": "s_b", "outcome": "needs_fulltext"})
+    frame = json.loads((tmp_path / ".progress.json").read_text(encoding="utf-8"))
+    assert frame["outcomes"] == {"s_a": "extracted", "s_b": "needs_fulltext"}

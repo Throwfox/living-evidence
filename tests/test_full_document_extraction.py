@@ -580,3 +580,24 @@ def test_chunk_budget_exhaustion_is_explicit_and_makes_no_calls():
 def test_raw_planner_budget_exception_is_specific():
     with pytest.raises(ChunkPlanError):
         plan_chunks("x " * 500, max_chars=100, overlap_chars=10, max_chunks=2)
+
+
+def test_dual_extractor_reports_each_chunk_step_to_progress_callback(tmp_path):
+    text = "First section\n\n" + ("A " * 520) + "\n\nSecond section\n\n" + ("B " * 520)
+    total = len(plan_chunks(text, max_chars=1_200, overlap_chars=100, max_chunks=8).chunks)
+    extractor = DualExtractorReconciler(
+        "k", "a", "b", "judge", post=lambda *_: _resp("[]"), max_chunk_chars=1_200,
+        overlap_chars=100, max_chunks=8)
+    seen = []
+    extractor.set_progress_callback(seen.append)
+    extractor.extract(text, "scope", "Title")
+    assert [e["step"] for e in seen if e["chunk"] == 1] == ["extractor A", "extractor B", "judge"]
+    assert {e["chunks"] for e in seen} == {total}
+    assert max(e["chunk"] for e in seen) == total
+
+    # A resumed run reports reused checkpoints rather than going silent.
+    extractor.set_checkpoint_context(tmp_path / "ck", "s_p")
+    extractor.extract(text, "scope", "Title")
+    seen.clear()
+    extractor.extract(text, "scope", "Title")
+    assert [e["step"] for e in seen] == ["checkpoint reused"] * total

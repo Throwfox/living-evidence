@@ -97,6 +97,38 @@ iframe.embed{
 ul.plain{list-style:none;padding:0;margin:0}
 ul.plain li{padding:4px 0}
 .step{color:var(--mut);font-size:11px;margin-bottom:10px;font-family:var(--mono);letter-spacing:.04em}
+
+/* ---- background job progress ------------------------------------------ */
+.card.job{border-color:rgba(0,212,170,.35)}
+.bar{height:8px;background:var(--bg);border:1px solid var(--line);border-radius:5px;overflow:hidden;margin:8px 0 6px}
+.bar.sub{height:5px;margin-top:2px}
+.bar .fill{height:100%;width:0;background:var(--accent);transition:width .4s ease}
+.bar.sub .fill{background:#94A3B8}
+.bar.indeterminate .fill{width:35%!important;animation:slide 1.3s ease-in-out infinite}
+@keyframes slide{0%{margin-left:-35%}100%{margin-left:100%}}
+.spinner{display:inline-block;width:10px;height:10px;border:2px solid var(--accent);border-right-color:transparent;
+  border-radius:50%;animation:spin .8s linear infinite;margin-right:6px;vertical-align:-1px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.stale{color:var(--amber)}
+
+/* ---- status chips + count tiles ---------------------------------------- */
+.chip{font-size:11px;font-family:var(--mono);padding:2px 8px;border-radius:5px;white-space:nowrap;
+  background:rgba(51,65,85,.35);color:#94A3B8}
+.chip.s-extracted{background:rgba(34,197,94,.14);color:var(--green)}
+.chip.s-in_progress{background:rgba(0,212,170,.14);color:var(--accent)}
+.chip.s-needs_fulltext,.chip.s-fulltext_error,.chip.s-partial{background:rgba(245,158,11,.14);color:var(--amber)}
+.chip.s-fulltext_ready{background:rgba(59,130,246,.15);color:#60A5FA}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px;margin:4px 0 12px}
+.tile{background:var(--card-alt);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.tile b{display:block;font:600 20px/1.2 var(--mono);color:var(--ink)}
+.tile span{font-size:11px;color:var(--mut)}
+
+/* ---- screening reasons -------------------------------------------------- */
+.reason{font-size:12px;color:#94A3B8;margin:2px 0;cursor:pointer;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.reason.open{-webkit-line-clamp:unset;display:block}
+.verdict{font-size:11px;font-family:var(--mono);color:var(--mut)}
+.note-input{max-width:340px;padding:7px 9px}
 </style>
 </head>
 <body>

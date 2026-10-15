@@ -4,37 +4,82 @@
   <h3>Extract</h3>
   <p class="muted small">{{ description }}</p>
   {% if phase %}<span class="badge b-{{ phase.status }}">{{ phase.status }}</span>{% endif %}
-  <form method="post" action="/store/{{ slug }}/extract">
-    <div class="actions"><button type="submit">Run extract</button></div>
+  <form method="post" action="/store/{{ slug }}/extract" onsubmit="this.querySelector('button[type=submit]').disabled=true">
+    <div class="actions"><button type="submit"{% if job_running %} disabled title="a run is in progress"{% endif %}>Run extract</button></div>
   </form>
+</div>
+{% include "_job_progress.html" %}
+
+<div class="card">
+  <h3>Papers <span class="muted small">accepted studies and where each one is in Extract</span></h3>
+  {% set c = status.counts %}
+  <div class="tiles">
+    <div class="tile"><b data-count="total">{{ c.total }}</b><span>accepted papers</span></div>
+    <div class="tile"><b data-count="pending">{{ c.pending }}</b><span>not run yet</span></div>
+    <div class="tile"><b data-count="fulltext_ready">{{ c.fulltext_ready }}</b><span>full text ready</span></div>
+    <div class="tile"><b data-count="in_progress">{{ c.in_progress }}</b><span>in progress</span></div>
+    <div class="tile"><b data-count="extracted">{{ c.extracted }}</b><span>extracted</span></div>
+    <div class="tile"><b data-count="partial">{{ c.partial }}</b><span>partially extracted</span></div>
+    <div class="tile"><b data-count="needs_fulltext">{{ c.needs_fulltext }}</b><span>need full text</span></div>
+    <div class="tile"><b data-count="fulltext_error">{{ c.fulltext_error }}</b><span>full-text fetch failed</span></div>
+  </div>
+  {% if status.rows %}
+  <table>
+    <thead><tr><th>Paper</th><th>Status</th><th>Claims</th><th>Full text</th></tr></thead>
+    <tbody>
+    {% for r in status.rows %}
+      <tr data-sid="{{ r.study_id }}" data-initial="{{ r.status }}">
+        <td><span class="t">{{ r.title }}</span><br><span class="muted small">{{ r.study_id }}{% if r.pmid %} · PMID {{ r.pmid }}{% endif %}{% if r.doi %} · {{ r.doi }}{% endif %}</span></td>
+        <td><span class="chip s-{{ r.status }}">{{ status_labels[r.status] }}</span></td>
+        <td>{{ r.claims if r.claims else "–" }}</td>
+        <td>{{ "on file" if r.has_fulltext else "–" }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <p class="muted small" style="margin:10px 0 0"><b>Not run yet</b>: Extract will look for full text on
+    PubMed Central / open access first. <b>Need full text</b>: none was found, so upload the PDF below.
+    <b>Full text ready</b>: a PDF or text is on file and will be extracted on the next run.</p>
+  {% else %}
+  <div class="notice">No accepted papers yet. Run Find first.</div>
+  {% endif %}
 </div>
 {% include "_version_panel.html" %}
 
 {% if ingest_result %}
 <div class="card">
   <h3>Ingest result</h3>
-  <pre>{{ ingest_result | tojson(indent=2) }}</pre>
+  <p>{{ ingest_result.matched | length }} PDF(s) matched to a paper{% if ingest_result.unmatched %},
+    <strong>{{ ingest_result.unmatched | length }}</strong> unmatched{% endif %}{% if ingest_result.ambiguous %},
+    <strong>{{ ingest_result.ambiguous | length }}</strong> ambiguous{% endif %}{% if ingest_result.errors %},
+    <strong>{{ ingest_result.errors | length }}</strong> failed{% endif %}.</p>
+  <details><summary>Raw ingest result</summary><pre>{{ ingest_result | tojson(indent=2) }}</pre></details>
 </div>
 {% endif %}
 
 {% if result %}
 <div class="card">
   <h3>Extract result</h3>
-  <pre>{{ result | tojson(indent=2) }}</pre>
-  {% if result.needs_fulltext %}
-  <p class="muted small">{{ result.needs_fulltext | length }} studies need full text -- drop PDFs below and re-run.</p>
-  {% endif %}
+  <p><strong>{{ result.studies_extracted }}</strong> paper(s) extracted
+    {%- if result.studies_partially_extracted %}, <strong>{{ result.studies_partially_extracted }}</strong> partially{% endif %}
+    {%- if result.skipped %}, {{ result.skipped }} already up to date{% endif %}
+    → <strong>{{ result.claims }}</strong> claim(s){% if result.flagged_claims %}, {{ result.flagged_claims }} flagged for review{% endif %}.</p>
+  {% if result.needs_fulltext %}<p class="muted small">{{ result.needs_fulltext | length }} paper(s) need full text -- drop PDFs below and re-run.</p>{% endif %}
+  {% if result.extractor_unreachable %}<p class="muted small">{{ result.extractor_unreachable }} paper(s) could not be extracted (LLM unreachable) -- run again to retry.</p>{% endif %}
+  {% if result.llm_total_tokens %}<p class="muted small">LLM tokens used: {{ "{:,}".format(result.llm_total_tokens) }}</p>{% endif %}
+  <details><summary>Raw result</summary><pre>{{ result | tojson(indent=2) }}</pre></details>
 </div>
 {% include "_next_stage.html" %}
 {% endif %}
 
 <div class="card">
   <h3>Manual PDF drop-in</h3>
-  <p class="muted small">Upload full-text PDFs for studies flagged <code>needs_fulltext</code>.
-    They'll be converted, matched to studies, and extract will run again automatically.</p>
-  <form method="post" action="/store/{{ slug }}/extract/ingest" enctype="multipart/form-data">
+  <p class="muted small">Upload full-text PDFs for papers marked <b>Need full text</b>.
+    They'll be converted, matched to papers, and extract will run again automatically.</p>
+  <form method="post" action="/store/{{ slug }}/extract/ingest" enctype="multipart/form-data"
+        onsubmit="this.querySelector('button[type=submit]').disabled=true">
     <input type="file" name="files" multiple accept="application/pdf" required>
-    <div class="actions"><button type="submit">Ingest &amp; re-run extract</button></div>
+    <div class="actions"><button type="submit"{% if job_running %} disabled title="a run is in progress"{% endif %}>Ingest &amp; re-run extract</button></div>
   </form>
 </div>
 {% endblock %}

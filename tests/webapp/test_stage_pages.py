@@ -101,8 +101,10 @@ def test_find_page_get_and_post(app_client, monkeypatch):
     r = client.get("/store/demo/find")
     assert r.status_code == 200
 
-    r = client.post("/store/demo/find", data={"query": "glp-1 cancer", "retmax": "25"})
-    assert r.status_code == 200
+    r = client.post("/store/demo/find", data={"query": "glp-1 cancer", "retmax": "25"},
+                    follow_redirects=False)
+    assert r.status_code == 303  # runs as a background job; the page polls /progress
+    assert client.app.state.jobs.wait("demo").error is None
     assert _state(store)["phases"]["find"]["status"] == "done"
 
 
@@ -118,8 +120,9 @@ def test_extract_page_get_and_post(app_client, monkeypatch):
     r = client.get("/store/demo/extract")
     assert r.status_code == 200
 
-    r = client.post("/store/demo/extract", data={})
-    assert r.status_code == 200
+    r = client.post("/store/demo/extract", data={}, follow_redirects=False)
+    assert r.status_code == 303
+    assert client.app.state.jobs.wait("demo").error is None
     assert _state(store)["phases"]["extract"]["counts"]["claims"] == 2
 
 
@@ -205,8 +208,11 @@ def test_find_post_searches_extra_sources_and_shows_per_source_errors(app_client
     monkeypatch.setattr(lss, "fetch_extra_records", fake_fetch)
 
     r = client.post("/store/demo/find", data={"query": "glp-1 cancer", "retmax": "25",
-                                              "embase_query": "'glp 1'/exp", "wos_query": 'TS=("glp-1")'})
-    assert r.status_code == 200
+                                              "embase_query": "'glp 1'/exp", "wos_query": 'TS=("glp-1")'},
+                    follow_redirects=False)
+    assert r.status_code == 303
+    assert client.app.state.jobs.wait("demo").error is None
+    r = client.get("/store/demo/find")
     assert asked == {"embase": "'glp 1'/exp", "wos": 'TS=("glp-1")'}
     assert "AUTH_FAIL (embase)" in r.text
     assert _state(store)["source_queries"] == {"embase": "'glp 1'/exp", "wos": 'TS=("glp-1")'}  # remembered
@@ -242,6 +248,8 @@ def test_find_post_keeps_saved_queries_for_sources_find_does_not_search(app_clie
     monkeypatch.setattr(fd, "run_find_digest", lambda *a, **k: dict(fake))
     monkeypatch.setattr(lss, "fetch_extra_records", lambda q, **k: ([], {}, {}))
 
-    client.post("/store/demo/find", data={"query": "q", "retmax": "5", "embase_query": "'e'/exp", "wos_query": ""})
+    client.post("/store/demo/find", data={"query": "q", "retmax": "5", "embase_query": "'e'/exp", "wos_query": ""},
+                follow_redirects=False)
+    client.app.state.jobs.wait("demo")
     # embase set, wos cleared (blank box = skip it), scopus untouched
     assert _state(store)["source_queries"] == {"scopus": "TITLE-ABS-KEY(x)", "embase": "'e'/exp"}

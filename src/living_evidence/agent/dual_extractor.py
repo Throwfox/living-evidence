@@ -91,6 +91,18 @@ class DualExtractorReconciler:
         self.last_chunk_completion: dict[str, Any] | None = None
         self._checkpoint_dir: Path | None = None
         self._checkpoint_study_id: str | None = None
+        self._progress: Callable[[dict[str, Any]], None] = lambda _event: None
+
+    def set_progress_callback(self, callback: Callable[[dict[str, Any]], None]) -> None:
+        """Receive one {chunk, chunks, step} event before each model call (or
+        checkpoint reuse) -- each judge call alone can take minutes."""
+        self._progress = callback
+
+    def _report(self, chunk: SourceChunk, total: int, step: str) -> None:
+        try:
+            self._progress({"chunk": chunk.ordinal, "chunks": total, "step": step})
+        except Exception:  # progress must never break extraction
+            pass
 
     def set_checkpoint_context(self, directory: str | Path,
                                study_id: str) -> None:
@@ -184,9 +196,11 @@ class DualExtractorReconciler:
         collected: list[dict[str, Any]] = []
         successful_chunk_ids: list[str] = []
         failed_chunks: list[dict[str, Any]] = []
+        total = len(plan.chunks)
         for chunk in plan.chunks:
             cached = self._load_chunk_checkpoint(chunk)
             if cached is not None:
+                self._report(chunk, total, "checkpoint reused")
                 collected.extend(cached)
                 successful_chunk_ids.append(chunk.chunk_id)
                 self.last_trace.append({
@@ -198,6 +212,7 @@ class DualExtractorReconciler:
                 continue
             chunk_trace_start = len(self.last_trace)
             self._a.last_trace = []
+            self._report(chunk, total, "extractor A")
             try:
                 drafts_a, trace_a = self._a.extract_chunk(
                     chunk, scope, title, study_type=study_type)
@@ -216,6 +231,7 @@ class DualExtractorReconciler:
                 continue
             self.last_trace.append({**trace_a, "role": "extractor_a"})
             self._b.last_trace = []
+            self._report(chunk, total, "extractor B")
             try:
                 drafts_b, trace_b = self._b.extract_chunk(
                     chunk, scope, title, study_type=study_type)
@@ -236,6 +252,7 @@ class DualExtractorReconciler:
 
             judge_started = time.perf_counter()
             self._last_judge_trace = []
+            self._report(chunk, total, "judge")
             try:
                 final, judge_trace = self._judge(chunk, scope, title, drafts_a, drafts_b)
                 self.last_trace.extend(judge_trace)

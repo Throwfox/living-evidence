@@ -873,8 +873,15 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
     study_paths = sorted(studies_dir.glob("s_*.json"))
     on_progress({"phase": "extract", "i": 0, "n": len(study_paths)})
     for _k, study_path in enumerate(study_paths, 1):
-        on_progress({"phase": "extract", "i": _k, "n": len(study_paths),
-                     "item": study_path.stem})
+        def _report(stage: str, detail: str, sub_i: int | None = None,
+                    sub_n: int | None = None, *, outcome: str | None = None,
+                    _k=_k, _item=study_path.stem) -> None:
+            # `outcome` (once per study) uses the extract_status vocabulary.
+            on_progress({"phase": "extract", "i": _k, "n": len(study_paths),
+                         "item": _item, "stage": stage, "detail": detail,
+                         "sub_i": sub_i, "sub_n": sub_n, "outcome": outcome})
+
+        _report("fulltext", "resolving full text")
         study = read_node(study_path)
         old_claim_ids = set(study.claims)  # for stale-claim prune after re-extract
         resolution = resolve_fulltext(
@@ -917,6 +924,9 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
                     pmc_errors.append(entry)  # backward-compatible PMC counter
             else:
                 needs_fulltext.append(entry)
+            _report("fulltext", f"no usable full text ({resolution.disposition})",
+                    outcome=("fulltext_error" if resolution.disposition == "transient_error"
+                             else "needs_fulltext"))
             continue
         if pmcid and "pmcid" not in study.identifiers:
             study = study.model_copy(update={"identifiers": {**study.identifiers, "pmcid": pmcid}})
@@ -931,6 +941,7 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
                 force=(force_extract or resolution.newly_acquired or
                        resolution.requires_reextract)):
             skipped += 1
+            _report("skip", "already extracted at the current schema", outcome="extracted")
             continue
         source_path = resolution.source_path or fulltext_dir / f"{study.study_id}.txt"
         set_checkpoint_context = getattr(extractor, "set_checkpoint_context", None)
@@ -939,6 +950,14 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
                 store / "_audit" / "chunk-checkpoints" / study.study_id,
                 study.study_id,
             )
+        # Optional hook: a chunked extractor reports each (chunk, model) step,
+        # which can take minutes, so the run never looks frozen between studies.
+        set_progress_callback = getattr(extractor, "set_progress_callback", None)
+        if callable(set_progress_callback):
+            set_progress_callback(lambda e: _report(
+                "extract", f"chunk {e.get('chunk')}/{e.get('chunks')} · {e.get('step')}",
+                e.get("chunk"), e.get("chunks")))
+        _report("extract", "extracting claims")
         started = time.perf_counter()
         try:
             drafts = extractor.extract(text, scope, study.title, study_type=study.study_type)
@@ -973,6 +992,8 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
                 "call_trace": getattr(extractor, "last_trace", []),
                 "final_node_links": [],
             })
+            # text is on file but extraction failed: the next run retries it
+            _report("extract", f"extraction failed: {exc}", outcome="fulltext_ready")
             continue
         chunk_plan = getattr(extractor, "last_chunk_plan", None)
         chunk_completion = getattr(extractor, "last_chunk_completion", None)
@@ -989,6 +1010,7 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
                     "call_trace": getattr(extractor, "last_trace", []),
                     "final_node_links": [],
                 })
+                _report("extract", "incomplete chunk coverage", outcome="fulltext_ready")
                 continue
         if isinstance(chunk_completion, dict):
             write_artifact(
@@ -1079,8 +1101,9 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
         # unexpected failure on a later Claim cannot leave an earlier new Claim
         # persisted beside the still-current legacy set.
         completed_claims = []
-        for c in claims:
+        for _j, c in enumerate(claims, 1):
             if verifier is not None:
+                _report("verify", f"verifying claim {_j}/{len(claims)}", _j, len(claims))
                 verification_attempted += 1
                 claim_input_ref = {
                     **input_ref,
@@ -1171,6 +1194,8 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
             extracted += 1
         else:
             partially_extracted += 1
+        _report("done", f"{len(completed_claims)} claim(s)",
+                outcome="extracted" if coverage_status == "complete" else "partial")
 
     hierarchy = _sync_claim_hierarchy(store)
     integrity = _store_integrity(store)
