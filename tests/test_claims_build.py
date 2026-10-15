@@ -2,6 +2,7 @@ from living_evidence.tools.extract.claims import build_claims
 from living_evidence.tools.schema.models import Claim
 
 FULL = {
+    "claim_relevance": {"disposition": "protocol_specific", "reason": "matches protocol"},
     "frame": "PICO+estimand",
     "population": {"label": "obese nondiabetic adults", "quote": "obese adults", "confidence": 0.9},
     "intervention": {"label": "semaglutide", "quote": "semaglutide users", "confidence": 0.95},
@@ -79,6 +80,44 @@ def test_same_outcome_population_different_intervention_no_collision():
     assert len(claims) == 2 and len(ids) == 2          # no collision
     by_iv = {c.intervention.label: c.finding.value for c in claims}
     assert by_iv["All incretin therapy"] == 1.52 and by_iv["Tirzepatide"] == 2.50
+
+
+def test_same_pico_different_estimates_are_preserved_and_flagged():
+    first = {**FULL, "finding": {"effect": "HR", "value": 0.82,
+                                  "ci": [0.71, 0.95], "quote": "HR 0.82"}}
+    second = {**FULL, "finding": {"effect": "HR", "value": 0.91,
+                                   "ci": [0.80, 1.03], "quote": "HR 0.91"}}
+    claims = build_claims("s_1", [first, second])
+    repeated = build_claims("s_1", [first, second])
+    assert len({c.claim_id for c in claims}) == 2
+    assert [c.claim_id for c in claims] == [c.claim_id for c in repeated]
+    assert {c.finding.value for c in claims} == {0.82, 0.91}
+    assert all(c.needs_review for c in claims)
+    assert all(any("claim identity collision" in r for r in c.review_reasons)
+               for c in claims)
+
+
+def test_identical_collision_is_merged_with_audit_provenance():
+    audit = []
+    claims = build_claims("s_1", [FULL, dict(FULL)], collision_audit=audit)
+    assert len(claims) == 1
+    assert claims[0].needs_review is False
+    assert audit[0]["disposition"] == "identical_merged"
+    assert audit[0]["provenance"]["draft_indices"] == [0, 1]
+
+
+def test_identical_nonbase_collision_is_merged_with_its_matching_variant():
+    first = {**FULL, "finding": {"effect": "HR", "value": 0.82,
+                                  "ci": [0.71, 0.95], "quote": "HR 0.82"}}
+    second = {**FULL, "finding": {"effect": "HR", "value": 0.91,
+                                   "ci": [0.80, 1.03], "quote": "HR 0.91"}}
+    audit = []
+    claims = build_claims("s_1", [first, second, dict(second)], collision_audit=audit)
+    assert len(claims) == 2
+    merged = [x for x in audit if x["disposition"] == "identical_merged"]
+    assert len(merged) == 1
+    assert merged[0]["kept_claim_id"] == claims[1].claim_id
+    assert merged[0]["provenance"]["draft_indices"] == [1, 2]
 
 
 def test_build_claim_stamps_content_key():

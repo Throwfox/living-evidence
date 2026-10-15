@@ -7,7 +7,7 @@ grade_certainty) are left None in v1 and flagged for human review.
 from __future__ import annotations
 
 from enum import Enum
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field, computed_field, model_validator
 
@@ -57,6 +57,27 @@ class Estimand(BaseModel):
     # TTE constructs (NOT ICH attributes, kept): time-zero alignment + causal contrast.
     time_zero: str | None = None
     causal_contrast: str | None = None                # "ITT" | "per-protocol" (validate-and-flag)
+    # Contrast/time attributes needed to distinguish estimates that share PICO.
+    comparator_strategy: str | None = None
+    time_frame: str | None = None
+    outcome_measure: str | None = None
+    analysis_population: str | None = None
+
+
+class EstimateAttributes(BaseModel):
+    """Analysis-specific identity below an estimand.
+
+    Missing values are unknown, not an assertion that two estimates are
+    equivalent. Text is retained until source arm/analysis IDs are verified.
+    """
+    analysis_id: str | None = None
+    arm_ids: list[str] = Field(default_factory=list)
+    shared_control_id: str | None = None
+    comparison_direction: str | None = None
+    analysis_population: str | None = None
+    estimator: str | None = None
+    time_frame: str | None = None
+    outcome_measure: str | None = None
 
 
 class DataAsset(BaseModel):
@@ -118,6 +139,8 @@ class Mismatch(BaseModel):
 class Provenance(BaseModel):
     fetched: str | None = None  # "full-text" | "abstract"
     retrieved_at: str | None = None
+    retrieval_query: str | None = None
+    retrieval_sources: list[str] = Field(default_factory=list)
 
 
 class CountSet(BaseModel):
@@ -149,10 +172,19 @@ class RWEMethods(BaseModel):
 
 
 class Verification(BaseModel):
-    status: str | None = None        # verified|preprint|metadata_mismatch|retracted|inferred|missing|unverified
+    status: str | None = None        # verified|mismatch|unsupported|technical_failure|metadata statuses
     checked_id: str | None = None    # the identifier sent to the gate, e.g. "pmid:12345678"
     checked_at: str | None = None
     note: str | None = None
+    backend: str | None = None
+    model: str | None = None
+    attempts: int | None = None
+    failure_type: str | None = None
+    cause: str | None = None         # supported|source_conflict|model_error|missing_supplement|...
+    prompt_version: str | None = None
+    input_reference: dict[str, Any] | None = None
+    # Bounded diagnostic snippets only; never prompts, headers, or API keys.
+    call_trace: list[dict[str, Any]] = Field(default_factory=list)
 
 
 class Relevance(BaseModel):
@@ -162,6 +194,47 @@ class Relevance(BaseModel):
     judged_against: str | None = None  # the query/scope the judgment was made against
     study_class: str | None = None   # judge-assigned ontology class (Layer-2 backstop)
     study_design: str | None = None  # judge-assigned subcategory (optional)
+    screened_at: str | None = None
+    screening_method: str | None = None  # design_rule|judge|judge_unreachable|judge_class_rule
+    backend: str | None = None
+    model: str | None = None
+    prompt_version: str | None = None
+    decision_trace: list[dict[str, Any]] = Field(default_factory=list)
+
+
+class ClaimRelevance(BaseModel):
+    """Claim-level scope decision, independent of study eligibility."""
+    disposition: Literal["protocol_specific", "out_of_scope", "uncertain"] = "uncertain"
+    reason: str | None = None
+    judged_against: str | None = None
+    method: str = "unjudged"  # extractor|human|legacy_migration|unjudged
+    backend: str | None = None
+    model: str | None = None
+    prompt_version: str | None = None
+    input_reference: dict[str, Any] | None = None
+    decided_at: str | None = None
+    human_adjudicated: bool = False
+    decision_trace: list[dict[str, Any]] = Field(default_factory=list)
+
+
+class ClaimContentAssessment(BaseModel):
+    """Deterministic minimum-content and evidence-type assessment."""
+    evidence_type: Literal["quantitative", "qualitative", "incomplete"] = "incomplete"
+    disposition: Literal["complete", "insufficient_content"] = "insufficient_content"
+    reasons: list[str] = Field(default_factory=list)
+    rule_version: str = "claim-content-v1"
+
+
+class EvidenceSpan(BaseModel):
+    """Exact, version-bound source location supporting one Claim field."""
+    field: str
+    quote: str
+    chunk_id: str
+    section: str | None = None
+    document_sha256: str
+    start_char: int | None = None
+    end_char: int | None = None
+    valid: bool = False
 
 
 class SourceMember(BaseModel):
@@ -283,9 +356,13 @@ class Study(BaseModel):
     version: int = 1
     superseded_by: str | None = None
     extracted_schema_version: int | None = None        # SCHEMA_VERSION its claims were extracted under (P5)
+    extraction_coverage: dict[str, Any] | None = None  # full-document chunk completion audit
     lifecycle_status: LifecycleStatus = LifecycleStatus.found
     verification: Verification | None = None
     relevance: Relevance | None = None
+    screening_input: dict[str, Any] | None = None       # frozen protocol/query/title/abstract
+    screening_input_sha256: str | None = None
+    screening_run_id: str | None = None
     needs_review: bool = False                          # surfaced for human review
     review_reasons: list[str] = Field(default_factory=list)
     provenance: Provenance | None = None
@@ -293,6 +370,7 @@ class Study(BaseModel):
     claims: list[str] = Field(default_factory=list)
     synthesis: Synthesis | None = None                  # review-level metadata (synthesis tier)
     transparency: Transparency | None = None            # funding/conflicts/availability (cross-cutting)
+    metadata_source_references: list[dict[str, Any]] = Field(default_factory=list)
     headline_fidelity: HeadlineFidelity | None = None   # A2: title/abstract vs full-text claims
 
     @model_validator(mode="before")
@@ -333,6 +411,12 @@ class Study(BaseModel):
 class Claim(BaseModel):
     node_type: Literal["claim"] = "claim"
     claim_id: str
+    # Claim remains the backward-compatible public name for the atomic
+    # Estimate. It is never the outcome-population navigation family.
+    claim_family_id: str | None = None
+    estimand_id: str | None = None
+    estimate_id: str | None = None
+    hierarchy_schema_version: int = 2
     study_id: str
     frame: str  # "PICO" | "PICO+estimand" | "Preclinical PICO" | "ICO"
     intervention: Facet
@@ -340,6 +424,7 @@ class Claim(BaseModel):
     outcome: Facet
     population: Facet
     estimand: Estimand | None = None
+    estimate_attributes: EstimateAttributes = Field(default_factory=EstimateAttributes)
     rob_tool: str | None = None
     rob_rating: str | None = None       # JUDGMENT -> human queue in v1
     data_asset: DataAsset | None = None
@@ -354,10 +439,76 @@ class Claim(BaseModel):
     review_reasons: list[str] = Field(default_factory=list)
     provenance: Provenance | None = None                # fetched: full-text|abstract
     content_key: str | None = None       # stable identity for review-overlay binding
-    extraction_check: Verification | None = None         # verifier verdict: verified|mismatch|unsupported|unverified
+    review_keys: dict[str, str] = Field(default_factory=dict)  # family/estimand/estimate scopes
+    extraction_check: Verification | None = None         # verified|mismatch|unsupported|technical_failure
+    relevance: ClaimRelevance = Field(default_factory=ClaimRelevance)
+    content_assessment: ClaimContentAssessment = Field(default_factory=ClaimContentAssessment)
+    evidence: list[EvidenceSpan] = Field(default_factory=list)
     codes: dict[str, str] = Field(default_factory=dict)   # non-facet field-path -> canonical code (Tier 2 mostly)
+    proposal_refs: dict[str, str] = Field(default_factory=dict)  # field-path -> run proposal id
     code_status: str | None = None                        # "provisional" | "validated" (derived; rollup gating)
     outcome_components: list[str] = Field(default_factory=list)  # study-stated component codes of a composite outcome
+
+    @model_validator(mode="before")
+    @classmethod
+    def _migrate_claim_policy(cls, values: dict) -> dict:
+        """Legacy Claims must fail open to review, never silently enter synthesis."""
+        if not isinstance(values, dict):
+            return values
+        values = dict(values)
+        reasons = list(values.get("review_reasons") or [])
+        if "relevance" not in values or values.get("relevance") is None:
+            values["relevance"] = {
+                "disposition": "uncertain",
+                "reason": "legacy claim has no claim-level relevance decision",
+                "method": "legacy_migration",
+            }
+            reasons.append("claim relevance: uncertain (legacy claim requires adjudication)")
+        if "content_assessment" not in values or values.get("content_assessment") is None:
+            values["content_assessment"] = {
+                "evidence_type": "incomplete",
+                "disposition": "insufficient_content",
+                "reasons": ["legacy claim has not been assessed against minimum-content rules"],
+                "rule_version": "claim-content-v1",
+            }
+            reasons.append("claim content: legacy claim requires assessment")
+        values["review_reasons"] = sorted(set(reasons))
+        if reasons:
+            values["needs_review"] = True
+        return values
+
+
+class ClaimFamily(BaseModel):
+    """Study-scoped outcome × population navigation group; never a result."""
+    node_type: Literal["claim_family"] = "claim_family"
+    claim_family_id: str
+    study_id: str
+    outcome: Facet
+    population: Facet
+    estimand_ids: list[str] = Field(default_factory=list)
+    estimate_ids: list[str] = Field(default_factory=list)
+    disposition_summary: dict[str, int] = Field(default_factory=dict)
+    eligible_estimate_ids: list[str] = Field(default_factory=list)
+    derivation: dict[str, Any] = Field(default_factory=dict)
+    hierarchy_schema_version: int = 2
+
+
+class EstimandNode(BaseModel):
+    """Contrast-specific scientific question between a family and estimates."""
+    node_type: Literal["estimand"] = "estimand"
+    estimand_id: str
+    claim_family_id: str
+    study_id: str
+    population: Facet
+    intervention: Facet
+    comparator: Facet | None = None
+    outcome: Facet
+    estimand: Estimand | None = None
+    estimate_ids: list[str] = Field(default_factory=list)
+    disposition_summary: dict[str, int] = Field(default_factory=dict)
+    eligible_estimate_ids: list[str] = Field(default_factory=list)
+    derivation: dict[str, Any] = Field(default_factory=dict)
+    hierarchy_schema_version: int = 2
 
 
 class CanonicalQuestion(BaseModel):
@@ -366,12 +517,19 @@ class CanonicalQuestion(BaseModel):
     key: QuestionKey
     label: str
     status: Literal["validated", "provisional"] = "provisional"
+    estimand_signature: str | None = None
+    # Navigation stays PICO-grained; numeric consumers must operate within one
+    # compatibility group and never pool across these keys.
+    quantitative_groups: dict[str, list[str]] = Field(default_factory=dict)
     answered_by: list[str] = Field(default_factory=list)
+    narrative_answered_by: list[str] = Field(default_factory=list)
 
 
 NODE_MODELS = {
     "study": Study,
     "claim": Claim,
+    "claim_family": ClaimFamily,
+    "estimand": EstimandNode,
     "canonical_question": CanonicalQuestion,
     "trial": Trial,
 }

@@ -1,11 +1,12 @@
 from living_evidence.tools.review.overlay import Overlay, apply_to_claim
-from living_evidence.tools.schema.models import Claim, Facet
+from living_evidence.tools.schema.models import Claim, ClaimRelevance, Facet
 
 
 def _claim():
     return Claim(claim_id="c_1", study_id="s_1", frame="PICO",
                  intervention=Facet(label="GLP-1 RA"), outcome=Facet(label="MACE-ish"),
-                 population=Facet(label="T2D"), content_key="ck_1")
+                 population=Facet(label="T2D"), content_key="ck_1",
+                 relevance=ClaimRelevance(disposition="protocol_specific", reason="in scope"))
 
 
 def test_code_correction_sets_facet_code():

@@ -1,25 +1,104 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="card">
-  <h3>Stores</h3>
-  {% if slugs %}
-  <ul class="plain">
-    {% for s in slugs %}
-    <li><a href="/store/{{ s }}">{{ s }}</a></li>
-    {% endfor %}
-  </ul>
-  {% else %}
-  <div class="notice">No stores yet -- create one below.</div>
-  {% endif %}
+<header class="home-header">
+  <div class="home-title-row">
+    <span class="home-logo" aria-hidden="true">LE</span>
+    <h1>Living Evidence Synthesis</h1>
+  </div>
+  <p class="muted">A workspace for finding, reviewing, and synthesizing research evidence.</p>
+</header>
+
+{% if deleted_project %}
+<div class="card deletion-notice" role="status">Deleted project “{{ deleted_project }}”.</div>
+{% endif %}
+
+<div class="home-sections">
+  <section class="card project-library">
+    <div class="section-heading">
+      <div>
+        <h2>Project library</h2>
+        <p class="muted small">Open a project to review its progress and continue the workflow.</p>
+      </div>
+      {% if projects %}<span class="badge b-pending">{{ projects | length }} project{% if projects | length != 1 %}s{% endif %}</span>{% endif %}
+    </div>
+    {% if projects %}
+    {% if projects | selectattr("name_conflict") | list %}
+    <div class="form-error" role="status">
+      Some projects have the same name but are stored separately. Choose the intended project below;
+      existing project data has not been combined.
+    </div>
+    {% endif %}
+    <div class="project-list">
+      {% for project in projects %}
+      <div class="project-card">
+        <a class="project-open" href="/store/{{ project.slug }}">
+          <span class="project-icon">&#9670;</span>
+          <span class="project-card-copy">
+            <strong>{{ project.name }}</strong>
+            {% if project.name_conflict %}<span class="badge b-blocked">Name conflict · {{ project.slug }}</span>{% endif %}
+            <span class="muted small project-status">{{ project.status }}</span>
+          </span>
+          <span class="project-continue">Continue <span aria-hidden="true">&rarr;</span></span>
+        </a>
+        <form class="project-delete-form" method="post" action="/stores/{{ project.slug }}/delete"
+              data-project-name="{{ project.name }}" onsubmit="return confirmProjectDeletion(this)">
+          <input type="hidden" name="confirm_name">
+          <button type="submit" class="secondary project-delete" aria-label="Delete {{ project.name }}"
+                  title="Delete project">&times;</button>
+        </form>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-projects">
+      <span class="empty-mark" aria-hidden="true">&#9670;</span>
+      <strong>Your project library is empty</strong>
+      <p class="muted small">Create a research project to start setting up its protocol and evidence workflow.</p>
+    </div>
+    {% endif %}
+  </section>
+
+  <section class="card create-project">
+    <h2>Create a project</h2>
+    <p class="muted small">Start a project to define your research question and organize its evidence.</p>
+    {% if create_error %}
+    <div class="form-error" role="alert">
+      {{ create_error }}
+      {% if conflicting_projects %}
+      <div class="conflict-links">
+        {% for project in conflicting_projects %}
+        <a href="/store/{{ project.slug }}">Open “{{ project.name }}”{% if project.name_conflict %} · {{ project.slug }}{% endif %}</a>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+    {% endif %}
+    <form method="post" action="/stores">
+      <label for="project-name">Project name</label>
+      <input id="project-name" name="slug" required maxlength="120" placeholder="GLP-1 and cancer risk"
+             value="{{ form_project_name|default('', true) }}">
+      <p class="field-help">The name shown in your project library.</p>
+      <label for="initial-query">Starting search query <span class="muted">(optional)</span></label>
+      <input id="initial-query" name="query" placeholder="GLP-1 receptor agonists cancer risk"
+             value="{{ form_query|default('', true) }}">
+      <p class="field-help">Used to start your literature search in Find. You can review and edit it before searching, or set one up during Protocol.</p>
+      <div class="actions"><button type="submit">Create project</button></div>
+    </form>
+  </section>
 </div>
-<div class="card">
-  <h3>New store</h3>
-  <form method="post" action="/stores">
-    <label>Store slug</label>
-    <input name="slug" required pattern="[a-zA-Z0-9_-]+" placeholder="glp1-cancer">
-    <label>Query (optional)</label>
-    <input name="query" placeholder="glp-1 cancer">
-    <div class="actions"><button type="submit">Create</button></div>
-  </form>
-</div>
+<script>
+  function confirmProjectDeletion(form) {
+    const name = form.dataset.projectName;
+    const entered = window.prompt(
+      `This permanently deletes this project and all its data.\n\nType the project name to confirm:\n${name}`
+    );
+    if (entered === null) return false;
+    if (entered !== name) {
+      window.alert("The project name did not match. Nothing was deleted.");
+      return false;
+    }
+    form.elements.confirm_name.value = entered;
+    return true;
+  }
+</script>
 {% endblock %}

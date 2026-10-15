@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import re
+from datetime import datetime, timezone
 from pathlib import Path
 
 from living_evidence.tools.review.identity import study_content_key
@@ -82,7 +83,7 @@ def _claim_by_content_key(store_dir, content_key: str):
             c = read_node(cf)
         except (OSError, ValueError):
             continue
-        if c.content_key == content_key:
+        if c.content_key == content_key or content_key in (c.review_keys or {}).values():
             return c
     return None
 
@@ -111,7 +112,7 @@ def import_reviews(store_dir: str | Path, export_file: str | Path, slug: str) ->
     rp = reviews_path(store_dir, slug)
     rp.parent.mkdir(parents=True, exist_ok=True)
     current = json.loads(rp.read_text(encoding="utf-8")) if rp.exists() else {}
-    for section in ("studies", "claims"):
+    for section in ("studies", "claim_families", "estimands", "claims"):
         merged = dict(current.get(section) or {})
         for key, entry in (incoming.get(section) or {}).items():
             if section == "claims":
@@ -119,26 +120,33 @@ def import_reviews(store_dir: str | Path, export_file: str | Path, slug: str) ->
                 fc = entry.get("field_corrections")
                 if fc:
                     entry = {**entry, "field_corrections": _stamp_was(store_dir, key, fc)}
-            merged[key] = entry
+            prior = merged.get(key) or {}
+            merged[key] = {**prior, **entry}
         current[section] = merged
     rp.write_text(json.dumps(current, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    return {"studies": len(incoming.get("studies") or {}),
-            "claims": len(incoming.get("claims") or {})}
+    return {section: len(incoming.get(section) or {}) for section in
+            ("studies", "claim_families", "estimands", "claims")}
 
 
 _VERDICTS = ("approve", "reject", "flag")
 
 
 def record_verdict(store_dir: str | Path, slug: str, content_key: str, verdict: str, *,
-                   kind: str = "claim", note: str = "", corrections: dict | None = None) -> dict:
+                   kind: str = "claim", note: str = "", corrections: dict | None = None,
+                   relevance_disposition: str | None = None) -> dict:
     """Merge one human verdict into reviews/<slug>.json (claim or study section).
     Validates content_key against the store before writing; never clobbers
     unrelated entries. Returns the post-write rollup. Raises ValueError on an
     invalid verdict/kind or an unknown content_key."""
     if verdict not in _VERDICTS:
         raise ValueError(f"invalid verdict: {verdict!r} (expected one of {_VERDICTS})")
-    if kind not in ("claim", "study"):
-        raise ValueError(f"invalid kind: {kind!r} (expected 'claim' or 'study')")
+    valid_kinds = ("claim", "estimate", "estimand", "claim_family", "study")
+    if kind not in valid_kinds:
+        raise ValueError(f"invalid kind: {kind!r} (expected one of {valid_kinds})")
+    if relevance_disposition not in (None, "protocol_specific", "out_of_scope", "uncertain"):
+        raise ValueError(f"invalid relevance disposition: {relevance_disposition!r}")
+    if kind not in ("claim", "estimate") and relevance_disposition is not None:
+        raise ValueError("claim relevance can only be recorded for an Estimate")
     store = Path(store_dir)
 
     def _safe_read(p):
@@ -147,12 +155,17 @@ def record_verdict(store_dir: str | Path, slug: str, content_key: str, verdict: 
         except (OSError, ValueError):
             return None
 
-    if kind == "claim":
-        keys = {n.content_key for cf in (store / "claims").glob("c_*.json")
-                if (n := _safe_read(cf)) is not None}
+    if kind in ("claim", "estimate", "estimand", "claim_family"):
+        nodes = [n for cf in (store / "claims").glob("c_*.json")
+                 if (n := _safe_read(cf)) is not None]
+        scope = {"estimate": "estimate", "estimand": "estimand",
+                 "claim_family": "family"}.get(kind)
+        keys = ({(n.review_keys or {}).get(scope) for n in nodes}
+                if scope else {n.content_key for n in nodes})
         if content_key not in keys:
-            raise ValueError(f"content_key not found in claims: {content_key}")
-        section = "claims"
+            raise ValueError(f"content_key not found for {kind}: {content_key}")
+        section = {"estimand": "estimands", "claim_family": "claim_families"}.get(
+            kind, "claims")
     else:
         keys = {study_content_key(n.identifiers)
                 for sf in (store / "studies").glob("s_*.json")
@@ -164,19 +177,32 @@ def record_verdict(store_dir: str | Path, slug: str, content_key: str, verdict: 
     entry: dict = {"verdict": verdict}
     if note:
         entry["note"] = note
+    if relevance_disposition is not None:
+        entry["relevance_disposition"] = relevance_disposition
+        entry["relevance_reason"] = note or "human adjudication"
+        entry["adjudicated_at"] = datetime.now(timezone.utc).isoformat()
     if corrections:
         fc = {path: parse_correction(raw) for path, raw in corrections.items()}
-        entry["field_corrections"] = _stamp_was(store_dir, content_key, fc, kind=kind)
+        entry["field_corrections"] = _stamp_was(
+            store_dir, content_key, fc,
+            kind="claim" if kind in ("claim", "estimate") else kind)
 
     rp = reviews_path(store_dir, slug)
     rp.parent.mkdir(parents=True, exist_ok=True)
     current = json.loads(rp.read_text(encoding="utf-8")) if rp.exists() else {}
     sect = dict(current.get(section) or {})
-    sect[content_key] = entry
+    # A new verdict or text correction is not an implicit relevance
+    # re-adjudication. Preserve the earlier human scope decision unless this
+    # call explicitly supplied a replacement.
+    sect[content_key] = {**(sect.get(content_key) or {}), **entry}
     current[section] = sect
     rp.write_text(json.dumps(current, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
-    present = {n.content_key for cf in (store / "claims").glob("c_*.json")
-               if (n := _safe_read(cf)) is not None}
+    present = set()
+    for cf in (store / "claims").glob("c_*.json"):
+        n = _safe_read(cf)
+        if n is not None:
+            present.add(n.content_key)
+            present.update((n.review_keys or {}).values())
     present.discard(None)
     return Overlay.load(rp).rollup(present)

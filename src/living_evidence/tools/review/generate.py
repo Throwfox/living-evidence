@@ -8,10 +8,17 @@ from pathlib import Path
 
 from living_evidence.tools.normalize.vocab import Vocab, VOCAB_ROOT
 from living_evidence.tools.review.identity import study_content_key
-from living_evidence.tools.pipeline.extract_run import local_fulltext
+from living_evidence.tools.pipeline.extract_run import (
+    fulltext_source_expected, local_fulltext,
+)
 from living_evidence.tools.schema.mdio import read_node
 
 _TEMPLATE = Path(__file__).with_name("template.html")
+
+_INVALID_SOURCE_NOTICE = (
+    "[Full-text source unavailable: the saved source failed identity or "
+    "integrity validation. Re-run Extract before reviewing these claims.]"
+)
 
 _FACET_DIM = {
     "population": "populations",
@@ -103,6 +110,11 @@ def _claim_payload(c, meta_by_dim: dict | None = None) -> dict:
     m = meta_by_dim or {}
     return {
         "content_key": c.content_key, "claim_id": c.claim_id, "study_id": c.study_id,
+        "hierarchy": {"claim_family_id": c.claim_family_id,
+                      "estimand_id": c.estimand_id, "estimate_id": c.estimate_id,
+                      "review_keys": c.review_keys,
+                      "schema_version": c.hierarchy_schema_version},
+        "estimate_attributes": c.estimate_attributes.model_dump(mode="json"),
         "intervention": _facet(c.intervention, m.get("interventions")),
         "comparator": _facet(c.comparator, m.get("comparators")),
         "outcome": _facet(c.outcome, m.get("outcomes")),
@@ -113,6 +125,10 @@ def _claim_payload(c, meta_by_dim: dict | None = None) -> dict:
         "grade_certainty": c.grade_certainty,
         "rwe": _rwe_payload(c.rwe),
         "code_status": c.code_status,
+        "relevance": c.relevance.model_dump(mode="json"),
+        "content_assessment": c.content_assessment.model_dump(mode="json"),
+        "extraction_check": (c.extraction_check.model_dump(mode="json")
+                             if c.extraction_check else None),
         "needs_review": c.needs_review,
     }
 
@@ -133,13 +149,22 @@ def generate_review_html(store_dir: str | Path, slug: str,
         # Source panel must show what the EXTRACTOR read, not the abstract: reuse
         # extract's resolver so a dropped .txt/.md full text (non-PMC) is shown,
         # not just .xml. Falls back to the abstract only when no full text exists.
-        fulltext = local_fulltext(store / "fulltext", s.study_id) or (s.body or "")
+        fulltext_dir = store / "fulltext"
+        fulltext = local_fulltext(fulltext_dir, s.study_id, study=s)
+        if fulltext is not None:
+            fulltext_status = "verified"
+        elif fulltext_source_expected(fulltext_dir, s.study_id):
+            fulltext = _INVALID_SOURCE_NOTICE
+            fulltext_status = "invalid_or_unavailable"
+        else:
+            fulltext = s.body or ""
+            fulltext_status = "abstract_only"
         studies.append({
             "content_key": study_content_key(s.identifiers), "study_id": s.study_id,
             "title": s.title, "study_type": s.study_type,
             "study_class": s.study_class, "study_design": s.study_design,
             "links": _links(s.identifiers),
-            "fulltext": fulltext,
+            "fulltext": fulltext, "fulltext_status": fulltext_status,
             "synthesis": (s.synthesis.model_dump() if s.synthesis else None),
             "claims": [_claim_payload(c, meta_by_dim) for c in claims_by_study.get(s.study_id, [])],
         })

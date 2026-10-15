@@ -90,14 +90,40 @@ def test_record_extract_unblocks_phase():
     record_run(s, {"accepted": 3, "queued": 0, "rejected": 1, "total": 4, "trials": 0}, now=NOW2)
     assert s.phases["extract"].status == PhaseStatus.blocked
     res = {"studies_extracted": 2, "claims": 5, "flagged_claims": 1, "verify_mismatches": 1,
+           "verifier_technical_failures": 2, "claim_id_collision_claims": 3,
            "needs_fulltext": [{"pmid": "1"}, {"pmid": "2"}], "pmc_errors": [{"pmid": "3"}]}
     record_extract(s, res, now=NOW2)
     assert s.phases["extract"].status == PhaseStatus.done
     assert s.phases["extract"].counts == {"studies_extracted": 2, "skipped": 0, "claims": 5,
-                                          "flagged_claims": 1, "verify_mismatches": 1,
-                                          "needs_fulltext": 2, "pmc_errors": 1}
+                                           "flagged_claims": 1, "verify_mismatches": 1,
+                                               "verifier_technical_failures": 2,
+                                               "verification_attempted": 0,
+                                               "verification_evaluable": 0,
+                                               "claim_id_collision_claims": 3,
+                                               "store_integrity_errors": 0,
+                                               "needs_fulltext": 2, "pmc_errors": 1,
+                                               "fulltext_errors": 0,
+                                               "source_identity_quarantined_claims": 0,
+                                               "fulltext_verified": 0,
+                                               "fulltext_identity_mismatch": 0,
+                                               "fulltext_identity_ambiguous": 0,
+                                               "fulltext_license_ambiguous": 0,
+                                               "fulltext_closed_access": 0,
+                                               "fulltext_invalid": 0}
     assert any(e.kind == "extract" for e in s.lineage)
     assert "claims" in next_action(s).lower()
+
+
+def test_record_extract_stays_blocked_on_fulltext_technical_error():
+    from living_evidence.tools.state.ledger import record_extract
+    s = new_state("store", now=NOW)
+    record_extract(s, {
+        "studies_extracted": 0, "claims": 0, "needs_fulltext": [],
+        "pmc_errors": [{"study_id": "s_1"}],
+        "fulltext_errors": [{"study_id": "s_1", "disposition": "transient_error"}],
+    }, now=NOW2)
+    assert s.phases["extract"].status == PhaseStatus.blocked
+    assert s.phases["extract"].counts["fulltext_errors"] == 1
 
 
 def test_record_review_sets_phase_and_next_action():

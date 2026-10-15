@@ -2,7 +2,7 @@ from living_evidence.tools.review.overlay import (
     Overlay, apply_to_study, apply_to_claim,
 )
 from living_evidence.tools.schema.models import (
-    Study, Claim, Facet, VenueType, Finding,
+    Study, Claim, ClaimRelevance, Facet, VenueType, Finding,
 )
 
 
@@ -16,6 +16,7 @@ def _claim(ck="ck_abc", val=1.22):
                  intervention=Facet(label="Tirzepatide"), outcome=Facet(label="thyroid ca"),
                  population=Facet(label="adults"), comparator=Facet(label="placebo"),
                  finding=Finding(effect="OR", value=val, ci=[0.22, 6.8]),
+                 relevance=ClaimRelevance(disposition="protocol_specific", reason="in scope"),
                  content_key=ck)
 
 

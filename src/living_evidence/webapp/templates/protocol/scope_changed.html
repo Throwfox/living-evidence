@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <h1>Your research question or PICO has changed</h1>
+  <p>The existing search query and screening criteria may no longer match. How would you like to update them?</p>
+  <form method="post" action="/store/{{ slug }}/protocol/update-dependent">
+    {% for k, v in answers.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+    <div class="actions">
+      <button name="choice" value="regenerate">Regenerate &amp; review</button>
+      <button name="choice" value="manual" class="secondary">Keep &amp; edit manually</button>
+    </div>
+    <p class="muted small">Regenerating replaces the draft query and criteria. Nothing is saved until you review and confirm the protocol.</p>
+  </form>
+</div>
+{% endblock %}

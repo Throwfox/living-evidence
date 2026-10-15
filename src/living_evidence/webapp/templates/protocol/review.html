@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="protocol-review-header">
+  <div>
+    <div class="eyebrow">SAVED PROTOCOL · VERSION {{ protocol.version }}</div>
+    <h1>Review protocol</h1>
+    <p class="muted small">
+      This is the version currently guiding this project. It stays unchanged until you edit and confirm a new version.
+      {% if saved_at %}<span>Last saved {{ saved_at }}</span>{% endif %}
+    </p>
+  </div>
+  <a class="btn" href="/store/{{ slug }}/protocol?edit=1">Edit protocol</a>
+</div>
+
+<section class="card protocol-review-card">
+  <h2>Research question</h2>
+  <p class="protocol-review-question">{{ protocol.research_question }}</p>
+</section>
+
+<section class="card protocol-review-card">
+  <h2>Research scope · PICO</h2>
+  <dl class="protocol-pico-list">
+    {% for field in pico_fields %}
+    <div>
+      <dt>{{ field_meta[field].label }}</dt>
+      <dd>{{ picos[field] or "Not specified" }}</dd>
+    </div>
+    {% endfor %}
+  </dl>
+</section>
+
+<section class="card protocol-review-card">
+  <h2>Search query</h2>
+  {% if query_text %}<pre>{{ query_text }}</pre>{% else %}<p class="muted small">No search query saved yet.</p>{% endif %}
+</section>
+
+<section class="card protocol-review-card">
+  <h2>Screening criteria</h2>
+  <div class="protocol-criteria-grid">
+    <div>
+      <h3>Include</h3>
+      {% if protocol.inclusion %}
+      <ul>{% for item in protocol.inclusion %}<li>{{ item }}</li>{% endfor %}</ul>
+      {% else %}<p class="muted small">No inclusion criteria specified.</p>{% endif %}
+    </div>
+    <div>
+      <h3>Exclude</h3>
+      {% if protocol.exclusion %}
+      <ul>{% for item in protocol.exclusion %}<li>{{ item }}</li>{% endfor %}</ul>
+      {% else %}<p class="muted small">No exclusion criteria specified.</p>{% endif %}
+    </div>
+  </div>
+  <h3>Scope used for relevance screening</h3>
+  <p>{{ protocol.scope_string or "No scope description specified." }}</p>
+</section>
+
+{% if history %}
+<section class="protocol-history">
+  <h2>Previous confirmed versions</h2>
+  {% for version in history|reverse %}
+  <details class="card protocol-history-item">
+    <summary>Protocol v{{ version.version }} · {{ version.research_question }}</summary>
+    <p>{{ version.scope_string }}</p>
+    <dl class="protocol-pico-list">
+      {% for field in pico_fields %}
+      <div>
+        <dt>{{ field_meta[field].label }}</dt>
+        <dd>{{ version.picos[field] or "Not specified" }}</dd>
+      </div>
+      {% endfor %}
+    </dl>
+    {% if version.inclusion %}
+    <h3>Include</h3><ul>{% for item in version.inclusion %}<li>{{ item }}</li>{% endfor %}</ul>
+    {% endif %}
+    {% if version.exclusion %}
+    <h3>Exclude</h3><ul>{% for item in version.exclusion %}<li>{{ item }}</li>{% endfor %}</ul>
+    {% endif %}
+  </details>
+  {% endfor %}
+</section>
+{% endif %}
+
+<section class="protocol-review-actions">
+  <a class="btn" href="/store/{{ slug }}/protocol?edit=1">Edit this protocol</a>
+  <a class="btn secondary" href="/store/{{ slug }}/protocol?edit=1#import">Import a protocol</a>
+</section>
+{% endblock %}

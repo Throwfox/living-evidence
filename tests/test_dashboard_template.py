@@ -14,3 +14,7 @@ def test_template_has_four_tabs_and_markers_and_no_external_refs():
     for token in ("overclaim", "unsupported", "caveat_omitted", "supported",
                   "concordant", "conflicting", "mixed"):
         assert token in html
+    assert "--bg:#F7F7F4" in html
+    assert "--accent:#147D70" in html
+    assert "system-ui" in html
+    assert "#0f1115" not in html

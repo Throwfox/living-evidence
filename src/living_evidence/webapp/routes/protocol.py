@@ -69,9 +69,19 @@ def _config(request: Request) -> dict:
     return {}
 
 
+def _scope_baseline(answers: dict) -> str:
+    return json.dumps({key: answers.get(key) or "" for key in
+                       ["research_question", *PICO_FIELDS]}, sort_keys=True)
+
+
 def _render_step(request: Request, slug: str, step: str, answers: dict,
                   error: str | None = None, narrow_result: dict | None = None):
+    answers = dict(answers)
+    if step in ("query", "criteria", "confirm") and "_scope_baseline" not in answers:
+        answers["_scope_baseline"] = _scope_baseline(answers)
+    state = load_state(_store_dir(request, slug))
     ctx = {"slug": slug, "active": "protocol", "step": step, "steps": STEPS,
+           "project_name": state.project_name,
            "step_no": STEPS.index(step) + 1, "total_steps": len(STEPS), "answers": answers,
            "pico_fields": PICO_FIELDS, "field_meta": FIELD_META,
            "narrow": narrow_result, "import_error": error}
@@ -134,15 +144,40 @@ def _draft_criteria(request: Request, research_question: str, picos: dict) -> di
 
 
 @router.get("/store/{slug}/protocol")
-def protocol_start(request: Request, slug: str):
+def protocol_start(request: Request, slug: str, edit: bool = False):
     store = _store_dir(request, slug)
     state = load_state(store)
-    answers = {}
     if state.protocol:
         p = state.protocol
+        if not edit:
+            saved_events = [event for event in state.lineage if event.kind == "intent-bump"]
+            return request.app.state.templates.TemplateResponse(
+                request, "protocol/review.html", {
+                    "slug": slug,
+                    "active": "protocol",
+                    "project_name": state.project_name,
+                    "protocol": p,
+                    "picos": p.picos.model_dump(),
+                    "history": [{
+                        "version": version.version,
+                        "research_question": version.research_question,
+                        "picos": version.picos.model_dump(),
+                        "inclusion": version.inclusion,
+                        "exclusion": version.exclusion,
+                        "scope_string": version.scope_string,
+                    } for version in p.history],
+                    "query_text": state.query,
+                    "saved_at": saved_events[-1].date if saved_events else None,
+                    "pico_fields": PICO_FIELDS,
+                    "field_meta": FIELD_META,
+                })
         answers = {"research_question": p.research_question, **p.picos.model_dump(),
                    "inclusion": "\n".join(p.inclusion), "exclusion": "\n".join(p.exclusion),
                    "scope_string": p.scope_string, "query_text": state.query or ""}
+    else:
+        answers = {}
+    if state.protocol:
+        answers["_scope_baseline"] = _scope_baseline(answers)
     return _render_step(request, slug, "research_question", answers)
 
 
@@ -151,9 +186,25 @@ async def protocol_step(request: Request, slug: str):
     _store_dir(request, slug)  # 404s if the store doesn't exist
     form = await request.form()
     current = form.get("step", "research_question")
-    answers = {k: v for k, v in form.items() if k != "step"}
+    if current not in STEPS:
+        raise HTTPException(400, f"unknown protocol step {current!r}")
+    answers = {k: v for k, v in form.items() if k not in ("step", "navigate_to")}
     if current == "pico":
         answers = _drop_pico_scratch(answers)
+    navigate_to = form.get("navigate_to")
+    if navigate_to is not None:
+        if navigate_to not in STEPS or STEPS.index(navigate_to) >= STEPS.index(current):
+            raise HTTPException(400, f"cannot navigate from {current!r} to {navigate_to!r}")
+        return _render_step(request, slug, navigate_to, answers)
+    if current == "confirm":
+        raise HTTPException(400, "Use the confirm-and-save action to save the protocol")
+    if current == "pico" and answers.get("_scope_baseline") and (
+            answers["_scope_baseline"] != _scope_baseline(answers)):
+        state = load_state(_store_dir(request, slug))
+        return request.app.state.templates.TemplateResponse(request, "protocol/scope_changed.html", {
+            "slug": slug, "project_name": state.project_name, "active": "protocol",
+            "answers": answers,
+        })
     next_step = STEPS[STEPS.index(current) + 1]
 
     picos = {f: answers.get(f) for f in PICO_FIELDS}
@@ -176,6 +227,26 @@ async def protocol_step(request: Request, slug: str):
         answers["scope_string"] = criteria["scope_string"]
 
     return _render_step(request, slug, next_step, answers)
+
+
+@router.post("/store/{slug}/protocol/update-dependent")
+async def protocol_update_dependent(request: Request, slug: str):
+    _store_dir(request, slug)
+    form = await request.form()
+    choice = form.get("choice")
+    if choice not in {"regenerate", "manual"}:
+        raise HTTPException(400, "Choose whether to regenerate or edit manually")
+    answers = {k: v for k, v in form.items() if k not in ("choice", "step", "return_to")}
+    if choice == "regenerate":
+        picos = {f: answers.get(f) for f in PICO_FIELDS}
+        question = answers.get("research_question", "")
+        answers["query_text"] = _draft_query(request, question, picos)
+        criteria = _draft_criteria(request, question, picos)
+        answers.update(inclusion="\n".join(criteria["inclusion"]),
+                       exclusion="\n".join(criteria["exclusion"]),
+                       scope_string=criteria["scope_string"])
+    answers["_scope_baseline"] = _scope_baseline(answers)
+    return _render_step(request, slug, "query", answers)
 
 
 @router.post("/store/{slug}/protocol/narrow")
@@ -221,6 +292,7 @@ async def protocol_pico_refine_done(request: Request, slug: str):
     answers["inclusion"] = "\n".join(criteria["inclusion"])
     answers["exclusion"] = "\n".join(criteria["exclusion"])
     answers["scope_string"] = criteria["scope_string"]
+    answers["_scope_baseline"] = _scope_baseline(answers)
     return _render_step(request, slug, "confirm", answers)
 
 
@@ -270,9 +342,20 @@ async def protocol_confirm(request: Request, slug: str):
     )
     now = datetime.now(timezone.utc).isoformat()
     state = load_state(store)
+    fields = ("research_question", "picos", "inclusion", "exclusion", "scope_string")
+    query_text = answers.get("query_text", "").strip() or None
+    changed = state.protocol and (any(getattr(state.protocol, key) != getattr(protocol, key)
+                                     for key in fields) or state.query != query_text)
+    if state.protocol and not changed:
+        return RedirectResponse(f"/store/{slug}", status_code=303)
+    if changed:
+        from living_evidence.tools.schema.cli import checkpoint_after
+        checkpoint_after(state, store, "protocol", config={"reason": "before-protocol-change"},
+                         counts={}, now=now)
     set_protocol(state, protocol, now=now)
-    query_text = answers.get("query_text")
-    if query_text:
-        state.query = query_text
+    if changed:
+        from living_evidence.tools.state.ledger import invalidate_protocol_results
+        invalidate_protocol_results(state, now)
+    state.query = query_text
     save_state(state, store)
     return RedirectResponse(f"/store/{slug}", status_code=303)

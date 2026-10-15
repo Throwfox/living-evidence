@@ -7,8 +7,8 @@
     <div class="actions"><button type="submit">Generate review page</button></div>
   </form>
   {% if review_html %}
-  <p class="small"><a href="/store/{{ slug }}/files/{{ review_html }}" target="_blank">Open {{ review_html }}</a>
-    -- mark claims there, export, then import the reviews file below.</p>
+  <p class="small">Mark claims below, export, then import the reviews file back in.
+    <a href="/store/{{ slug }}/files/{{ review_html }}" target="_blank">Open in a new tab</a></p>
   {% endif %}
 </div>
 
@@ -26,5 +26,9 @@
   <pre>{{ imported | tojson(indent=2) }}</pre>
 </div>
 {% include "_next_stage.html" %}
+{% endif %}
+
+{% if review_html %}
+<iframe class="embed" src="/store/{{ slug }}/files/{{ review_html }}" title="Review"></iframe>
 {% endif %}
 {% endblock %}

@@ -1,40 +1,97 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>Living Evidence — Review</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Living Evidence — Review</title>
 <style>
- body{font:14px/1.5 system-ui,sans-serif;margin:0;color:#1a1a1a}
- header{position:sticky;top:0;z-index:2;background:#0f172a;color:#fff;padding:10px 16px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
- header b{font-size:15px} .counts{opacity:.85;font-size:12px} button{cursor:pointer}
- #export{margin-left:auto;background:#22c55e;border:0;color:#06280f;font-weight:700;padding:8px 14px;border-radius:6px}
- #exportVocab{background:#6366f1;border:0;color:#fff;font-weight:700;padding:8px 14px;border-radius:6px}
- #vocabBtn{background:#334155;border:0;color:#fff;padding:8px 14px;border-radius:6px}
- .nav{background:#1e293b;color:#fff;padding:8px 16px;display:flex;gap:10px;align-items:center;position:sticky;top:48px;z-index:1}
- .nav select{max-width:60ch} .nav button{background:#334155;color:#fff;border:0;border-radius:5px;padding:5px 10px}
- .nav .pos{opacity:.8;font-size:12px}
- .study{padding:12px 16px}
- .study h2{font-size:16px;margin:.2em 0} .links a{margin-right:12px;font-size:12px}
- .svrow{margin:6px 0;font-size:13px}
- .claim{border:1px solid #e5e7eb;border-radius:8px;margin:12px 0;background:#fafafa}
- .claim h3{font-size:13px;margin:0;padding:8px 10px;background:#eef2f7;border-bottom:1px solid #e5e7eb}
- .claim .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:10px}
- .field{margin:3px 0} .field .q{color:#64748b;font-size:12px;display:block}
- .evidence{background:#fff;border:1px solid #eee;padding:8px;max-height:360px;overflow:auto;white-space:pre-wrap;font-size:13px}
- .evhdr{font-size:11px;color:#64748b;text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px}
- .verdict{border-top:1px dashed #ddd;padding:8px 10px;font-size:13px}
- .verdict label{margin-right:8px} mark{background:#fde68a} input[type=text]{width:48%}
- .flagged{outline:2px solid #f59e0b} .done{opacity:.55}
- .codechip{margin-left:6px;font-size:12px} .codechip .muted{color:#94a3b8}
- .badge{font-size:11px;padding:0 4px;border-radius:3px} .badge.ok{background:#dcfce7} .badge.warn{background:#fef3c7}
- .hint{font-size:12px;color:#475569;padding:0 16px}
- #locator{position:absolute;z-index:3;background:#fff;border:1px solid #cbd5e1;max-width:80ch;max-height:50vh;overflow:auto}
- .hit{padding:4px 8px;cursor:pointer;border-bottom:1px solid #eee}
- #vocabPanel{position:fixed;top:96px;right:0;width:340px;max-height:calc(100vh - 100px);overflow:auto;background:#fff;border:1px solid #cbd5e1;border-radius:8px 0 0 8px;z-index:10;padding:0;box-shadow:-2px 2px 12px rgba(0,0,0,.12)}
- .vphdr{padding:8px 10px;border-bottom:1px solid #e5e7eb;display:flex;gap:8px;align-items:center;background:#f8fafc}
- .vphdr input{flex:1;padding:3px 6px;border:1px solid #cbd5e1;border-radius:4px;font-size:12px}
- .vpdim{padding:6px 10px} .vpdim h4{font-size:12px;text-transform:uppercase;color:#64748b;margin:4px 0 2px}
- .vrow{font-size:12px;padding:2px 0;border-bottom:1px solid #f1f5f9} .vrow a{font-size:11px;margin-left:4px}
- .muted{color:#94a3b8}
- .promote{display:inline-flex;gap:4px;align-items:center;font-size:11px;flex-wrap:wrap;margin-top:2px;background:#fffbeb;border:1px solid #fde68a;border-radius:4px;padding:2px 5px}
- .promote input[type=checkbox]{margin:0} .promote input.pl{width:80px;padding:1px 3px;font-size:11px} .promote select.pm{font-size:11px}
+ :root{--bg:#F7F7F4;--card:#FFFFFF;--card-alt:#F1F3EF;--line:#E1E5DF;--line-soft:#ECEFEB;
+ --ink:#202522;--mut:#69736D;--mut-dim:#87918A;--accent:#147D70;--accent-soft:rgba(20,125,112,.08);
+ --green:#18804A;--green-soft:rgba(24,128,74,.09);--amber:#9A6200;--amber-soft:rgba(154,98,0,.09);
+ --red:#B83A3A;--red-soft:rgba(184,58,58,.08);
+ --sans:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+ --mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+ *{box-sizing:border-box}
+ body{font:14px/1.55 var(--sans);margin:0;background:var(--bg);color:var(--ink)}
+ header{position:sticky;top:0;z-index:2;background:var(--card);color:var(--ink);padding:12px 22px;
+ display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+ header b{font-size:14px;font-weight:650} .counts{color:var(--mut);font-size:11px}
+ button{cursor:pointer;font:600 12px var(--sans);border:1px solid var(--line);border-radius:7px;
+ background:var(--card);color:var(--ink);padding:8px 12px}
+ button:hover{background:var(--card-alt)}
+ #export{margin-left:auto;background:var(--accent);border-color:var(--accent);color:#fff}
+ #export:hover{filter:brightness(.94)}
+ #exportVocab{color:var(--accent);border-color:rgba(20,125,112,.28)}
+ #vocabBtn{background:var(--card-alt)}
+ #search{flex:1 1 220px;min-width:140px}
+ .nav{background:var(--card-alt);color:var(--ink);padding:9px 22px;display:flex;gap:9px;
+ align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+ .nav select{max-width:min(60ch,100%);flex:1 1 240px}
+ .nav button{padding:6px 10px}
+ .nav .pos{color:var(--mut);font-size:11px}
+ .study{max-width:1160px;margin:16px auto;padding:18px 20px;background:var(--card);
+ border:1px solid var(--line);border-radius:10px;box-shadow:0 1px 2px rgba(25,42,32,.035)}
+ .study h2{font-size:17px;margin:0 0 7px;overflow-wrap:anywhere}
+ .study h2 small{font-size:11px;color:var(--mut);font-weight:450}
+ .links a{margin-right:12px;font-size:12px}
+ .svrow{margin:11px 0 14px;font-size:12px;color:var(--mut)}
+ .claim{border:1px solid var(--line);border-radius:8px;margin:12px 0;background:var(--card)}
+ .claim h3{font-size:13px;line-height:1.45;margin:0;padding:9px 12px;
+ background:var(--card-alt);border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+ .claim .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;padding:12px}
+ .field{margin:5px 0}.field .q{color:var(--mut);font-size:12px;display:block}
+ .evidence{background:#FBFCFA;border:1px solid var(--line-soft);border-radius:6px;padding:10px;
+ max-height:360px;overflow:auto;white-space:pre-wrap;font-size:12px}
+ .evhdr{font:600 9px var(--mono);color:var(--mut-dim);text-transform:uppercase;
+ letter-spacing:.06em;margin-bottom:6px}
+ .verdict{border-top:1px solid var(--line-soft);padding:11px 12px;font-size:12px;line-height:2}
+ .verdict label{margin-right:8px;white-space:nowrap}
+ mark{background:#FCE6A7;color:var(--ink);border-radius:2px}
+ input[type=text],select{max-width:100%;font:12px var(--sans);color:var(--ink);
+ background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+ input[type=text]:focus,select:focus{outline:3px solid var(--accent-soft);border-color:var(--accent)}
+ .verdict input[type=text]{width:min(48%,260px)}
+ .flagged{outline:2px solid var(--amber)}.done{opacity:.72}
+ .codechip{margin-left:6px;font-size:11px}.codechip .muted{color:var(--mut-dim)}
+ .badge{font:600 9px var(--mono);padding:2px 6px;border-radius:4px}
+ .badge.ok{background:var(--green-soft);color:var(--green)}
+ .badge.warn{background:var(--amber-soft);color:var(--amber)}
+ .hint{max-width:1160px;margin:14px auto 0;color:var(--mut);font-size:11px;padding:0 4px}
+ #app{padding:0 20px 28px}
+ #locator{position:absolute;z-index:3;left:0;right:0;top:calc(100% - 7px);background:var(--card);
+ border:1px solid var(--line);border-radius:7px;max-width:min(80ch,95vw);max-height:50vh;
+ overflow:auto;box-shadow:0 8px 20px rgba(25,42,32,.12)}
+ .hit{padding:7px 9px;cursor:pointer;border-bottom:1px solid var(--line-soft)}
+ .hit:hover{background:var(--accent-soft)}
+ #vocabPanel{position:fixed;top:84px;right:0;width:min(360px,94vw);max-height:calc(100vh - 96px);
+ overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:9px 0 0 9px;
+ z-index:10;padding:0;box-shadow:-2px 2px 12px rgba(25,42,32,.12)}
+ .vphdr{position:sticky;top:0;padding:9px 10px;border-bottom:1px solid var(--line);
+ display:flex;gap:8px;align-items:center;background:var(--card-alt)}
+ .vphdr input{flex:1;min-width:0}
+ .vpdim{padding:7px 10px}.vpdim h4{font-size:10px;text-transform:uppercase;color:var(--mut);
+ margin:8px 0 3px;letter-spacing:.05em}
+ .vrow{font-size:11px;padding:4px 0;border-bottom:1px solid var(--line-soft)}
+ .vrow a{font-size:10px;margin-left:4px}
+ .muted{color:var(--mut-dim)}
+ .promote{display:inline-flex;gap:4px;align-items:center;font-size:10px;flex-wrap:wrap;
+ margin-top:3px;background:var(--amber-soft);border:1px solid rgba(154,98,0,.22);
+ border-radius:5px;padding:3px 6px;color:var(--amber)}
+ .promote input[type=checkbox]{margin:0}.promote input.pl{width:100px;padding:3px 5px;font-size:10px}
+ .promote select.pm{font-size:10px}
+ .grade,.rwe{padding:6px 10px;font-size:11px;border-top:1px solid var(--line-soft)}
+ .secondary-text{color:var(--mut)}
+ .synthesis{font-size:11px;color:var(--mut);padding:5px 12px}
+ @media(max-width:760px){
+   header{padding:10px 14px}
+   #export{margin-left:0}
+   .study{margin:10px 12px;padding:14px}
+   .hint{margin:12px 12px 0}
+   #app{padding:0 2px 20px}
+ }
+ @media(max-width:640px){
+   .claim .grid{grid-template-columns:1fr}
+   .nav{padding:8px 12px}
+   .nav select{order:-1;flex-basis:100%}
+   .verdict input[type=text]{width:min(100%,280px)}
+   .verdict label{display:inline-flex;align-items:center}
+ }
 </style></head><body>
 <header>
  <b>Review: <span id="slug"></span></b>
@@ -182,6 +239,13 @@ function render(){
         <label><input type="radio" name="v_${c.content_key}" value="approve" ${cm.verdict==='approve'?'checked':''}> approve</label>
         <label><input type="radio" name="v_${c.content_key}" value="reject" ${cm.verdict==='reject'?'checked':''}> reject</label>
         <label><input type="radio" name="v_${c.content_key}" value="flag" ${cm.verdict==='flag'?'checked':''}> flag</label>
+        &nbsp; protocol relevance:
+        <select class="cr" data-ck="${c.content_key}">
+          <option value="">machine: ${esc((c.relevance&&c.relevance.disposition)||'uncertain')}</option>
+          <option value="protocol_specific" ${cm.relevance_disposition==='protocol_specific'?'selected':''}>protocol-specific</option>
+          <option value="out_of_scope" ${cm.relevance_disposition==='out_of_scope'?'selected':''}>out of scope</option>
+          <option value="uncertain" ${cm.relevance_disposition==='uncertain'?'selected':''}>uncertain / review</option>
+        </select>
         &nbsp; correct finding: <input type="text" class="fc" data-ck="${c.content_key}" placeholder="e.g. 2.50 ci 0.49-12.86 — per Table 3" value="${esc(cm._fc_raw||'')}">
         &nbsp; note: <input type="text" class="nt" data-ck="${c.content_key}" value="${esc(cm.note||'')}">
       </div>`;
@@ -197,10 +261,9 @@ function render(){
       const absTxt = abs ? ` | absolute: ${esc(String(abs.risk_difference))} ${esc(abs.unit||"")}` : "";
       const gradeDiv = document.createElement("div");
       gradeDiv.className = "grade";
-      gradeDiv.style = "padding:4px 10px;font-size:12px;border-top:1px dashed #e5e7eb";
       gradeDiv.innerHTML = `<b>GRADE:</b> ${esc(g.overall_certainty)}` +
         (g.n_studies ? ` (${esc(String(g.n_studies))} studies, ${esc(String(g.n_participants||"?"))} pts)` : "") +
-        (domains ? `<br><span style="color:#64748b">${domains}</span>` : "") + absTxt;
+        (domains ? `<br><span class="secondary-text">${domains}</span>` : "") + absTxt;
       cl.appendChild(gradeDiv);
     }
     // --- RWE methods ---
@@ -215,8 +278,7 @@ function render(){
       if (bits.length) {
         const rweDiv = document.createElement("div");
         rweDiv.className = "rwe";
-        rweDiv.style = "padding:4px 10px;font-size:12px;border-top:1px dashed #e5e7eb";
-        rweDiv.innerHTML = `<b>RWE:</b> <span style="color:#64748b">${bits.join(" · ")}</span>`;
+        rweDiv.innerHTML = `<b>RWE:</b> <span class="secondary-text">${bits.join(" · ")}</span>`;
         cl.appendChild(rweDiv);
       }
     }
@@ -227,7 +289,6 @@ function render(){
     const sy = s.synthesis;
     const synDiv = document.createElement("div");
     synDiv.className = "synthesis";
-    synDiv.style = "font-size:12px;color:#64748b;padding:2px 16px 6px";
     synDiv.textContent = `Synthesis: ${sy.n_studies||"?"} studies, ` +
       `${sy.n_participants||"?"} pts; ${(sy.databases||[]).join(", ")}; ` +
       `${sy.model||""}${sy.heterogeneity_i2!=null ? "; I²="+sy.heterogeneity_i2+"%" : ""}` +
@@ -245,6 +306,9 @@ function bind(){
     const ck=e.target.dataset.ck; marks.claims[ck]=marks.claims[ck]||{}; marks.claims[ck].note=e.target.value; save();});
   document.querySelectorAll('.fc').forEach(i=>i.onchange=e=>{
     const ck=e.target.dataset.ck; marks.claims[ck]=marks.claims[ck]||{}; marks.claims[ck]._fc_raw=e.target.value; save();});
+  document.querySelectorAll('.cr').forEach(i=>i.onchange=e=>{
+    const ck=e.target.dataset.ck; marks.claims[ck]=marks.claims[ck]||{};
+    marks.claims[ck].relevance_disposition=e.target.value||undefined; save();});
   document.querySelectorAll('.sv').forEach(s=>s.onchange=e=>{
     const sk=e.target.dataset.sk; marks.studies[sk]=marks.studies[sk]||{}; marks.studies[sk].verdict=e.target.value||undefined; save();});
   // promote controls
@@ -296,7 +360,7 @@ function runLocator(q){
   box.querySelectorAll('.hit').forEach(d=>d.onclick=()=>{
     go(+d.dataset.si); box.style.display='none';
     const el=document.getElementById('claim-'+d.dataset.ck);
-    if(el){el.scrollIntoView({behavior:'smooth'}); el.style.outline='3px solid #2563eb';}
+    if(el){el.scrollIntoView({behavior:'smooth'}); el.style.outline='3px solid #147D70';}
   });
 }
 document.getElementById('search').oninput=e=>{
@@ -311,6 +375,7 @@ function buildExport(){
   for(const [k,v] of Object.entries(marks.studies)) if(v.verdict) out.studies[k]={verdict:v.verdict,note:v.note||''};
   for(const [k,v] of Object.entries(marks.claims)){
     const e={}; if(v.verdict) e.verdict=v.verdict; if(v.note) e.note=v.note;
+    if(v.relevance_disposition){e.relevance_disposition=v.relevance_disposition;e.relevance_reason=v.note||'human adjudication';}
     if(v._fc_raw && v._fc_raw.trim()) e.field_corrections={'finding.value':{raw:v._fc_raw.trim()}};
     if(Object.keys(e).length) out.claims[k]=e;
   }

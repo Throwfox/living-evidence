@@ -59,3 +59,46 @@ def test_extract_page_shows_upstream_find_version(app_client, monkeypatch):
     r = client.get("/store/demo/extract")
     assert "Find (upstream)" in r.text
     assert "v1" in r.text
+
+
+def test_restore_keeps_catalog_and_tracks_selected_version_separately(app_client):
+    from living_evidence.tools.state.io import load_state
+    from living_evidence.webapp.versioning import active_version, phase_versions
+    client, stores_root, _ = app_client
+    store = stores_root / "demo"
+    seed_store(store)
+    client.post("/store/demo/mismatch", data={"threshold": "0.25"})
+    client.post("/store/demo/mismatch", data={"threshold": "0.5"})
+    client.post("/store/demo/checkpoints/restore", data={"phase": "mismatch", "version": "1"})
+    state = load_state(store)
+    assert phase_versions(state, "mismatch") == [1, 2, 3]
+    assert active_version(state, "mismatch") == 1
+    page = client.get("/store/demo/mismatch").text
+    assert 'selected>v1' in page
+    assert 'value="3"' in page
+    # Restore the safety snapshot, then the later analysis: neither is lost.
+    client.post("/store/demo/checkpoints/restore", data={"phase": "mismatch", "version": "3"})
+    assert json.loads((store / "mismatch" / "map.json").read_text())["threshold"] == .5
+    client.post("/store/demo/checkpoints/restore", data={"phase": "mismatch", "version": "2"})
+    assert active_version(load_state(store), "mismatch") == 2
+    assert phase_versions(load_state(store), "mismatch") == [1, 2, 3, 4, 5]
+
+
+def test_legacy_missing_catalog_is_visible_without_changing_live_state(app_client):
+    from living_evidence.tools.state.io import load_state, save_state
+    client, root, _ = app_client
+    store = root / "demo"
+    seed_store(store)
+    client.post("/store/demo/mismatch", data={"threshold": ".25"})
+    client.post("/store/demo/mismatch", data={"threshold": ".5"})
+    state = load_state(store)
+    state.checkpoints = []
+    state.active_checkpoints = {}
+    save_state(state, store)
+    before = (store / "state.json").read_bytes()
+    page = client.get("/store/demo/checkpoints")
+    assert 'v1' in page.text and 'v2' in page.text
+    page = client.get("/store/demo/mismatch")
+    assert 'value="1"' in page.text and 'value="2"' in page.text
+    assert "not yet run" in page.text  # lost legacy active pointer is not guessed
+    assert (store / "state.json").read_bytes() == before

@@ -59,6 +59,7 @@ def test_miss_falls_through_to_fallback():
     assert out == {"code": "x", "confidence": 0.5, "proposed_new": None}
     assert fb.called == 1
     assert nz.grounded == 0
+    assert nz.no_match == 1 and nz.fallback_used == 1
 
 
 def test_ids_with_no_overlapping_entry_fall_through():
@@ -70,6 +71,7 @@ def test_ids_with_no_overlapping_entry_fall_through():
     nz.normalize("tirzepatide", "interventions", vocab)
     assert fb.called == 1
     assert nz.grounded == 0
+    assert nz.no_overlap == 1
 
 
 def test_crosswalk_unreachable_is_caught_and_falls_through():
@@ -81,6 +83,18 @@ def test_crosswalk_unreachable_is_caught_and_falls_through():
     out = nz.normalize("semaglutide", "interventions", vocab)
     assert fb.called == 1                              # not propagated
     assert out["code"] == "llm-code"
+    assert nz.unreachable == 1 and nz.no_match == 0
+
+
+def test_crosswalk_unreachable_is_not_cached():
+    vocab = _vocab_with([VocabEntry(code="sema", label="Semaglutide",
+                                    crosswalk={"RXNORM": "1991302"})])
+    client = CountingClient(raise_on={"semaglutide"})
+    nz = BioPortalFirstNormalizer(client, SpyNormalizer())
+    nz.normalize("semaglutide", "interventions", vocab)
+    nz.normalize("semaglutide", "interventions", vocab)
+    assert client.calls == 2
+    assert nz.unreachable == 2
 
 
 def test_lookup_is_cached_per_label():
@@ -91,6 +105,17 @@ def test_lookup_is_cached_per_label():
     nz.normalize("semaglutide", "interventions", vocab)
     nz.normalize("semaglutide", "interventions", vocab)
     assert client.calls == 1                           # second call served from cache
+    assert nz.cache_hits == 1
+
+
+def test_lookup_cache_is_dimension_specific():
+    vocab = _vocab_with([VocabEntry(code="sema", label="Semaglutide",
+                                    crosswalk={"RXNORM": "1991302"})])
+    client = CountingClient(by_term={"semaglutide": {"RXNORM": "1991302"}})
+    nz = BioPortalFirstNormalizer(client, SpyNormalizer())
+    nz.normalize("semaglutide", "interventions", vocab)
+    nz.normalize("semaglutide", "outcomes", vocab)
+    assert client.calls == 2
 
 
 def test_empty_id_values_are_dropped_before_matching():

@@ -27,7 +27,7 @@ def test_collect_labels_distinct_excludes_placeholder(tmp_path):
     assert sorted(labels["populations"]) == ["T2D"]
 
 
-def test_seed_merges_provisional_without_clobbering(tmp_path):
+def test_seed_pools_proposals_without_clobbering_or_publishing(tmp_path):
     store, vroot = _store(tmp_path)
     # pre-seed a validated outcome that must NOT be overwritten
     v = Vocab.load("outcomes", root=vroot)
@@ -36,7 +36,11 @@ def test_seed_merges_provisional_without_clobbering(tmp_path):
     def clusterer(labels, dimension):
         return [VocabEntry(code=l.lower().replace(" ", "-"), label=l, synonyms=[l]) for l in labels]
 
+    before = {path.name: path.read_bytes() for path in vroot.glob("*.json")}
     res = seed_vocab(store, clusterer, vocab_root=vroot)
     out = Vocab.load("outcomes", root=vroot)
     assert out.entries["MACE"].status == "validated"      # untouched
     assert res["interventions"] >= 1
+    assert {path.name: path.read_bytes() for path in vroot.glob("*.json")} == before
+    assert res["published_vocabulary_unchanged"] is True
+    assert res["proposal_pool"]["records"] >= 1

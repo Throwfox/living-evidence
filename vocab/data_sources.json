@@ -311,5 +311,37 @@
     "broader": [],
     "narrower": [],
     "status": "provisional"
+  },
+  {
+    "code": "national-dialysis-cohort",
+    "label": "National dialysis cohort",
+    "definition": null,
+    "synonyms": [
+      "national dialysis cohort",
+      "dialysis cohort",
+      "ESRD dialysis cohort",
+      "end-stage renal disease dialysis registry"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
+  },
+  {
+    "code": "legend-t2dm",
+    "label": "LEGEND-T2DM (Large-Scale Evidence Generation and Evaluation Across a Network of Databases for Type 2 Diabetes Mellitus)",
+    "definition": null,
+    "synonyms": [
+      "LEGEND-T2DM",
+      "Large-Scale Evidence Generation and Evaluation Across a Network of Databases for Type 2 Diabetes Mellitus",
+      "LEGEND T2DM study",
+      "OHDSI LEGEND-T2DM"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional"
   }
 ]

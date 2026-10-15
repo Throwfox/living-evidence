@@ -2,6 +2,8 @@ import json
 import subprocess
 import sys
 
+from living_evidence.tools.digest import cite_gate_launcher
+
 
 def _run(args, cwd, env=None):
     return subprocess.run(
@@ -52,15 +54,19 @@ def test_corrupt_config_does_not_crash(tmp_path):
     assert "Traceback" not in res.stdout
 
 
-def test_repo_root_config_fallback(tmp_path):
+def test_repo_root_config_fallback(tmp_path, monkeypatch):
     # The whole point of the cwd-independence fix: invoked from an unrelated cwd
     # with no env and no cwd config, the launcher still resolves cite_verify_home
-    # from the repo-root config.json -> it does NOT fail with "not set".
-    env = {k: v for k, v in __import__("os").environ.items() if k != "CITE_VERIFY_HOME"}
-    env.pop("LIVING_EVIDENCE_CONFIG", None)
-    res = _run(["pmid:12345678"], cwd=tmp_path, env=env)
-    # Either it verifies (0) or the skill genuinely returns a verdict; in all
-    # cases the home resolved, so the "not set" / "not found" notes must be absent.
-    combined = res.stdout + res.stderr
-    assert "cite_verify_home not set" not in combined
-    assert "cite-verify not found" not in combined
+    # from the repo-root config.json. Use a synthetic repo/config so the test does
+    # not depend on a developer's ignored, potentially secret config.json.
+    repo = tmp_path / "repo"
+    elsewhere = tmp_path / "elsewhere"
+    repo.mkdir(); elsewhere.mkdir()
+    (repo / "config.json").write_text(
+        json.dumps({"cite_verify_home": "vendor/citation-vault"}), encoding="utf-8")
+    monkeypatch.chdir(elsewhere)
+    monkeypatch.delenv("CITE_VERIFY_HOME", raising=False)
+    monkeypatch.delenv("LIVING_EVIDENCE_CONFIG", raising=False)
+    monkeypatch.setattr(cite_gate_launcher, "_REPO_ROOT", repo)
+
+    assert cite_gate_launcher._skill_home() == repo / "vendor" / "citation-vault"

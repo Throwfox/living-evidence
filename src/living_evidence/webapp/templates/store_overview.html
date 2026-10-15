@@ -1,42 +1,129 @@
 {% extends "base.html" %}
 {% block content %}
-<p class="muted small">The usual order: Protocol &rarr; Find &rarr; Extract &rarr; Review (optional)
-  &rarr; Normalize &rarr; Canonicalize &rarr; Mismatch &rarr; Fidelity &rarr; Dashboard. Use the tabs
-  above to move between them; each page tells you what to do next when it's done.</p>
+<div class="overview">
+  <header class="overview-header">
+    <div class="eyebrow">RESEARCH PROJECT</div>
+    <h1>{{ project_name|default(slug, true) }}</h1>
+  </header>
 
-<div class="card" style="border-color:var(--amber)">
-  <h3>Next action</h3>
-  <p>{{ next_action }}</p>
-</div>
+  <section class="workflow-panel" aria-label="Research workflow">
+    <div class="overview-section-heading">
+      <div>
+        <h2>Research workflow</h2>
+        <p class="muted small">User-facing tasks, with optional review and a separate results view.</p>
+      </div>
+    </div>
+    <ol class="workflow-track">
+      {% for step in workflow %}
+      <li class="workflow-step is-{{ step.status }}">
+        <a class="workflow-link" href="/store/{{ slug }}/{{ step.href }}">
+          <span class="workflow-marker" aria-hidden="true">
+            {% if step.status == "complete" %}&#10003;{% else %}{{ loop.index }}{% endif %}
+          </span>
+          <span class="workflow-copy">
+            <strong>{{ step.label }}</strong>
+            <span>{{ step.detail }}</span>
+          </span>
+          <span class="workflow-state">{{ step.status|replace("_", " ") }}</span>
+        </a>
+      </li>
+      {% endfor %}
+    </ol>
+  </section>
 
-<div class="card">
-  <h3>Protocol</h3>
-  {% if protocol %}
-  <p><strong>{{ protocol.research_question }}</strong></p>
-  <p class="muted small">v{{ protocol.version }} &middot; {{ protocol.scope_string }}</p>
-  {% else %}
-  <div class="notice">No protocol yet.</div>
+  <section class="overview-next">
+    <div class="overview-next-copy">
+      <span class="eyebrow">RECOMMENDED NEXT STEP</span>
+      <h2>{{ next_step.title }}</h2>
+      <p>{{ next_step.description }}</p>
+    </div>
+    {% if next_step.href %}
+    <a class="btn" href="{{ next_step.href }}">{{ next_step.button }}</a>
+    {% endif %}
+  </section>
+
+  {% if has_evidence %}
+  <section class="evidence-section">
+    <div class="overview-section-heading">
+      <div>
+        <h2>Evidence snapshot</h2>
+        <p class="muted small">A count of what is currently in this project.</p>
+      </div>
+    </div>
+    <div class="evidence-grid">
+      <a class="evidence-stat" href="/store/{{ slug }}/find">
+        <span class="evidence-value">{{ evidence.candidates }}</span>
+        <span class="evidence-label">Studies found</span>
+      </a>
+      <a class="evidence-stat" href="/store/{{ slug }}/find">
+        <span class="evidence-value">{{ evidence.accepted }}</span>
+        <span class="evidence-label">Accepted studies</span>
+      </a>
+      <a class="evidence-stat" href="/store/{{ slug }}/extract">
+        <span class="evidence-value">{{ evidence.claims }}</span>
+        <span class="evidence-label">Claims extracted</span>
+      </a>
+    </div>
+  </section>
   {% endif %}
-  <div class="actions"><a class="btn" href="/store/{{ slug }}/protocol">{{ 'Edit protocol' if protocol else 'Set up protocol' }}</a></div>
-</div>
 
-<div class="card">
-  <h3>Pipeline status</h3>
-  {% for p in phases %}
-  <div class="row">
-    <span class="badge b-{{ p.status }}">{{ p.status }}</span>
-    <strong>{{ p.name }}</strong>
-    <span class="muted small">{{ p.counts }}</span>
-  </div>
-  {% endfor %}
-</div>
+  {% if attention %}
+  <section class="attention-section">
+    <div class="overview-section-heading">
+      <div>
+        <h2>Needs attention</h2>
+        <p class="muted small">These items need follow-up; they are different from studies screened out by the protocol.</p>
+      </div>
+    </div>
+    <div class="attention-list">
+      {% for item in attention %}
+      <a class="attention-item" href="{{ item.href }}">
+        <span class="attention-count">{{ item.count }}</span>
+        <span><strong>{{ item.title }}</strong><small>{{ item.description }}</small></span>
+        <span class="attention-arrow" aria-hidden="true">&rarr;</span>
+      </a>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
 
-<div class="card">
-  <h3>Artifacts</h3>
-  <ul class="plain">
-    {% if has_dashboard %}<li><a href="/store/{{ slug }}/files/dashboard.html" target="_blank">Open dashboard.html</a></li>{% endif %}
-    {% if review_html %}<li><a href="/store/{{ slug }}/files/{{ review_html }}" target="_blank">Open {{ review_html }}</a></li>{% endif %}
-  </ul>
-  <p class="muted small">{{ checkpoint_count }} checkpoint(s) recorded &middot; <a href="/store/{{ slug }}/checkpoints">view</a></p>
+  <section class="phase-details">
+    <div class="phase-heading">
+      <div>
+        <h2>Phase status</h2>
+        <p class="muted small">Pipeline phases are grouped under the workflow tasks above. Protocol and dashboard are derived checks; system keys remain visible.</p>
+      </div>
+    </div>
+    <div class="phase-table-wrap">
+      <table>
+        <thead>
+          <tr><th>Activity</th><th>Phase / check key</th><th>Status</th><th>Counts</th><th>Last run</th></tr>
+        </thead>
+        {% for group in phase_groups %}
+        <tbody class="phase-group">
+          <tr class="phase-group-title"><th colspan="5">{{ group.label }}</th></tr>
+          {% for phase in group.phases %}
+          <tr>
+            <td>{% if phase.href %}<a href="{{ phase.href }}">{{ phase.label }}</a>{% else %}{{ phase.label }}{% endif %}</td>
+            <td><code class="phase-key">{{ phase.name }}</code></td>
+            <td><span class="badge b-{{ phase.status }}">{{ phase.status }}</span></td>
+            <td>{{ phase.counts }}</td>
+            <td>{{ phase.last_run }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+        {% endfor %}
+      </table>
+    </div>
+  </section>
+
+  {% if has_dashboard or review_html or checkpoint_count %}
+  <section class="project-resources">
+    <h2>Project resources</h2>
+    {% if has_dashboard %}<a href="/store/{{ slug }}/files/dashboard.html" target="_blank">Open evidence dashboard</a>{% endif %}
+    {% if review_html %}<a href="/store/{{ slug }}/files/{{ review_html }}" target="_blank">Open claim review</a>{% endif %}
+    {% if checkpoint_count %}<a href="/store/{{ slug }}/checkpoints">{{ checkpoint_count }} saved checkpoint{% if checkpoint_count != 1 %}s{% endif %}</a>{% endif %}
+  </section>
+  {% endif %}
 </div>
 {% endblock %}

@@ -1,29 +1,46 @@
 """EXTRACT runner: accepted studies -> Claim nodes.
 
-For each accepted study, resolve full text (a local file dropped in the store's
-fulltext/ dir, else PMC open-access XML), run the claim extractor, and write the
+For each accepted study, resolve full text (local, then PMC, then licensed DOI
+open access), verify source identity before extraction, run the extractor, and write the
 resulting Claim nodes to claims/, linking them from the study. Studies with no
 full text are NOT extracted from the abstract — they are returned in
-`needs_fulltext` so the caller can ask the user to download the PDF one by one
-(the /lit-extract convention; no paywall auto-resolve). Extraction is fail-OPEN:
+`needs_fulltext` so the caller can ask the user to download the PDF one by one.
+Extraction is fail-OPEN:
 an ExtractorUnreachable leaves the study unextracted and flagged.
 """
 from __future__ import annotations
 
+from datetime import datetime, timezone
+from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Callable
+from typing import Any, Callable
+import time
+from uuid import uuid4
 
+import hashlib
 import json
+from collections import Counter
 
 from living_evidence.tools.extract.claims import (
     build_claims, build_synthesis, build_transparency)
+from living_evidence.tools.claim_policy import (
+    default_verification_cause, disposition_counts, verification_cause_valid,
+)
+from living_evidence.tools.claims.hierarchy import build_hierarchy_nodes, hierarchy_integrity
+from living_evidence.tools.audit import start_run, text_reference, write_artifact
 from living_evidence.tools.extract.extractor import ClaimExtractor, ExtractorUnreachable
 from living_evidence.tools.extract.verifier import ClaimVerifier, VerifierUnreachable
+from living_evidence.tools.ingest.pdf import IngestError, pdf_bytes_to_text
 from living_evidence.tools.progress import _noop
 from living_evidence.tools.review.identity import study_content_key
+from living_evidence.tools.review.overlay import Overlay, apply_to_claim
+from living_evidence.tools.review.reviews_io import reviews_path
 from living_evidence.tools.schema.mdio import read_node, write_node
 from living_evidence.tools.schema.models import Provenance, Verification
-from living_evidence.tools.sources import pmc
+from living_evidence.tools.sources import doi_oa, pmc
+from living_evidence.tools.sources.fulltext_identity import (
+    check_identity, jats_metadata, text_metadata,
+)
 from living_evidence.tools.state.ledger import SCHEMA_VERSION
 
 
@@ -34,6 +51,10 @@ def needs_reextract(study, has_fulltext: bool, force: bool = False) -> bool:
     Otherwise skip (already current) to save LLM calls."""
     if force or not study.claims:
         return True
+    coverage = getattr(study, "extraction_coverage", None)
+    if (isinstance(coverage, dict) and
+            coverage.get("coverage_status") in {"partial", "failed"}):
+        return True
     if study.extracted_schema_version != SCHEMA_VERSION:
         return True
     fetched = study.provenance.fetched if study.provenance else None
@@ -41,66 +62,647 @@ def needs_reextract(study, has_fulltext: bool, force: bool = False) -> bool:
         return True
     return False
 
-_FULLTEXT_EXTS = (".xml", ".txt", ".md")
+_FULLTEXT_EXTS = (".xml", ".txt", ".md", ".pdf")
 
 
-def local_fulltext(fulltext_dir: Path, study_id: str) -> str | None:
-    for ext in _FULLTEXT_EXTS:
-        f = fulltext_dir / f"{study_id}{ext}"
-        if f.exists():
-            raw = f.read_bytes()
-            return pmc.jats_to_text(raw) if ext == ".xml" else raw.decode("utf-8", "replace")
+@dataclass
+class FulltextResolution:
+    text: str | None
+    source: str | None
+    pmcid: str | None = None
+    source_path: Path | None = None
+    disposition: str = "not_found"
+    attempts: list[dict[str, Any]] = field(default_factory=list)
+    newly_acquired: bool = False
+    requires_reextract: bool = False
+
+
+def _read_fulltext(path: Path) -> str:
+    raw = path.read_bytes()
+    if path.suffix.lower() == ".xml":
+        return pmc.jats_to_text(raw)
+    if path.suffix.lower() == ".pdf":
+        return pdf_bytes_to_text(raw)
+    return raw.decode("utf-8", "replace")
+
+
+def _load_fulltext_index(fulltext_dir: Path) -> dict:
+    path = fulltext_dir / "index.json"
+    if not path.exists():
+        return {}
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+        return value if isinstance(value, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _fulltext_index_error(fulltext_dir: Path) -> str | None:
+    path = fulltext_dir / "index.json"
+    if not path.exists():
+        return None
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        return f"fulltext_index_unreadable: {exc}"
+    if not isinstance(value, dict):
+        return "fulltext_index_invalid: root must be an object"
     return None
 
 
-def resolve_fulltext(study, fulltext_dir: Path, fetch, api_key, sleep=None):
-    """Return (text, source, pmcid) where source is 'local'|'pmc'|None|'pmc_error'.
+def _indexed_entry(fulltext_dir: Path, study_id: str) -> dict:
+    entry = _load_fulltext_index(fulltext_dir).get(study_id)
+    return entry if isinstance(entry, dict) else {}
 
-    Resolution order: a file the user dropped in fulltext/ (authoritative, covers
-    manually downloaded PDFs converted to text) then PMC open-access XML. PMC raw
-    JATS XML is persisted to fulltext/<id>.xml (the lossless artifact); the text
-    returned to the extractor is a tables+captions-aware rendering. A transient
-    PMC failure returns source='pmc_error' so the caller marks it 'retry', NOT
-    'paywalled — request a PDF'. On a PMC hit, pmcid is the resolved PMC id so the
-    caller can stamp it onto the study's identifiers (None otherwise).
+
+def _indexed_location(fulltext_dir: Path, study_id: str
+                      ) -> tuple[Path | None, str | None, bool]:
+    index = _load_fulltext_index(fulltext_dir)
+    if study_id not in index:
+        return None, None, False
+    entry = index.get(study_id)
+    if not isinstance(entry, dict):
+        return None, "index_entry_invalid", True
+    rel = entry.get("active_path")
+    if not isinstance(rel, str) or not rel.strip():
+        return None, "active_path_missing", True
+    root = fulltext_dir.resolve()
+    try:
+        candidate = (fulltext_dir / rel).resolve()
+    except (OSError, RuntimeError) as exc:
+        return None, f"active_path_unresolvable: {exc}", True
+    if not candidate.is_relative_to(root):
+        return None, "active_path_outside_fulltext", True
+    if not candidate.is_file():
+        return None, "active_path_missing_file", True
+    return candidate, None, True
+
+
+def _indexed_path(fulltext_dir: Path, study_id: str) -> Path | None:
+    path, _, _ = _indexed_location(fulltext_dir, study_id)
+    return path
+
+
+def _index_hash_check(fulltext_dir: Path, study_id: str,
+                      path: Path) -> dict[str, Any] | None:
+    """Return mismatch details for an indexed immutable source, else None."""
+    entry = _indexed_entry(fulltext_dir, study_id)
+    expected = entry.get("sha256")
+    try:
+        actual = hashlib.sha256(path.read_bytes()).hexdigest()
+    except OSError as exc:
+        return {"error": f"content_hash_unreadable: {exc}",
+                "expected_sha256": expected, "actual_sha256": None}
+    if not expected:
+        return {"error": "content_hash_missing", "expected_sha256": None,
+                "actual_sha256": actual}
+    if expected != actual:
+        return {"error": "content_hash_mismatch", "expected_sha256": expected,
+                "actual_sha256": actual}
+    source_rel = entry.get("source_path")
+    source_expected = entry.get("source_sha256")
+    if source_rel is None and source_expected is None:
+        return None
+    if not isinstance(source_rel, str) or not source_rel or not source_expected:
+        return {"error": "source_hash_metadata_incomplete",
+                "expected_source_sha256": source_expected,
+                "actual_source_sha256": None}
+    root = fulltext_dir.resolve()
+    try:
+        source = (fulltext_dir / source_rel).resolve()
+    except (OSError, RuntimeError) as exc:
+        return {"error": f"source_path_unresolvable: {exc}",
+                "expected_source_sha256": source_expected,
+                "actual_source_sha256": None}
+    if not source.is_relative_to(root):
+        return {"error": "source_path_outside_fulltext",
+                "expected_source_sha256": source_expected,
+                "actual_source_sha256": None}
+    try:
+        source_actual = hashlib.sha256(source.read_bytes()).hexdigest()
+    except OSError as exc:
+        return {"error": f"source_content_unreadable: {exc}",
+                "expected_source_sha256": source_expected,
+                "actual_source_sha256": None}
+    if source_actual != source_expected:
+        return {"error": "source_content_hash_mismatch",
+                "expected_source_sha256": source_expected,
+                "actual_source_sha256": source_actual}
+    return None
+
+
+def _write_fulltext_index(fulltext_dir: Path, index: dict) -> None:
+    target = fulltext_dir / "index.json"
+    temporary = fulltext_dir / f".index-{uuid4().hex}.tmp"
+    try:
+        write_artifact(temporary, index)
+        temporary.replace(target)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def _candidate_paths(fulltext_dir: Path, study_id: str) -> list[Path]:
+    indexed, _, has_entry = _indexed_location(fulltext_dir, study_id)
+    if indexed is not None:
+        return [indexed]
+    if has_entry:
+        return []
+    paths: list[Path] = []
+    for ext in _FULLTEXT_EXTS:
+        legacy = fulltext_dir / f"{study_id}{ext}"
+        if legacy.is_file() and legacy not in paths:
+            paths.append(legacy)
+    return paths
+
+
+def local_fulltext(fulltext_dir: Path, study_id: str, *, study=None) -> str | None:
+    """Read the active version, or a legacy study-named file.
+
+    Identity enforcement is performed by :func:`resolve_fulltext`, which has the
+    Study metadata needed for comparison.  This compatibility helper is also
+    used by the review UI after a document has already been resolved.
     """
-    local = local_fulltext(fulltext_dir, study.study_id)
-    if local:
-        return local, "local", None
+    if _fulltext_index_error(fulltext_dir):
+        return None
+    indexed = _indexed_path(fulltext_dir, study_id)
+    for path in _candidate_paths(fulltext_dir, study_id):
+        if path == indexed and _index_hash_check(fulltext_dir, study_id, path):
+            continue
+        try:
+            text = _read_fulltext(path)
+        except (OSError, IngestError):
+            continue
+        if study is not None:
+            automated = path.suffix.lower() in {".xml", ".pdf"} or path == indexed
+            if not check_identity(
+                    study, _metadata_for(path, text),
+                    automated=automated)["extraction_allowed"]:
+                continue
+        return text
+    return None
+
+
+def fulltext_source_expected(fulltext_dir: Path, study_id: str) -> bool:
+    """Whether persisted state says a full-text source exists for this Study.
+
+    This remains true when that source is now unreadable or invalid, allowing
+    review surfaces to show an integrity warning instead of silently replacing
+    the evidence with the abstract.
+    """
+    if _fulltext_index_error(fulltext_dir):
+        return (fulltext_dir / "index.json").exists()
+    if study_id in _load_fulltext_index(fulltext_dir):
+        return True
+    return bool(_candidate_paths(fulltext_dir, study_id))
+
+
+def _promote_version(fulltext_dir: Path, study_id: str, run_id: str,
+                     suffix: str, raw: bytes, entry: dict[str, Any]) -> Path:
+    """Save an immutable version and advance the small active-file index."""
+    version_dir = fulltext_dir / "versions" / study_id
+    version_dir.mkdir(parents=True, exist_ok=True)
+    path = version_dir / f"{run_id}{suffix}"
+    counter = 1
+    while path.exists():
+        path = version_dir / f"{run_id}-{counter}{suffix}"
+        counter += 1
+    created = False
+    try:
+        path.write_bytes(raw)
+        created = True
+        index = _load_fulltext_index(fulltext_dir)
+        index[study_id] = {
+            **entry,
+            "active_path": path.relative_to(fulltext_dir).as_posix(),
+            "sha256": hashlib.sha256(raw).hexdigest(),
+            "extraction_pending": True,
+        }
+        _write_fulltext_index(fulltext_dir, index)
+    except OSError:
+        if created:
+            path.unlink(missing_ok=True)
+        raise
+    return path
+
+
+def _mark_fulltext_extracted(fulltext_dir: Path, study_id: str,
+                             source_path: Path, run_id: str) -> None:
+    """Clear a promoted source's pending flag only after claims are persisted."""
+    index = _load_fulltext_index(fulltext_dir)
+    entry = index.get(study_id)
+    if not isinstance(entry, dict):
+        return
+    try:
+        active = (fulltext_dir / entry.get("active_path", "")).resolve()
+    except (OSError, RuntimeError):
+        return
+    if active != source_path.resolve():
+        return
+    index[study_id] = {**entry, "extraction_pending": False,
+                       "extracted_run_id": run_id}
+    _write_fulltext_index(fulltext_dir, index)
+
+
+_SOURCE_IDENTITY_REASON = "source identity invalid; prior claims quarantined"
+
+
+def _has_invalid_local_source(resolution: FulltextResolution) -> bool:
+    return any(
+        attempt.get("source") == "local" and attempt.get("automated") is True and
+        attempt.get("disposition") in {
+            "identity_mismatch", "identity_ambiguous", "invalid_fulltext"}
+        for attempt in resolution.attempts
+    )
+
+
+def _claim_file_study_id(path: Path) -> str | None:
+    """Read only the ownership field needed for safe claim-file removal.
+
+    A stale or cross-linked claim can point at another study.  Never use the
+    linking study alone as authority to remove a shared path; malformed files
+    are likewise preserved for manual integrity repair.
+    """
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    owner = value.get("study_id") if isinstance(value, dict) else None
+    return owner if isinstance(owner, str) and owner else None
+
+
+def _unlink_claim_if_owned(path: Path, study_id: str) -> bool:
+    if not path.is_file() or _claim_file_study_id(path) != study_id:
+        return False
+    path.unlink()
+    return True
+
+
+def _quarantine_prior_claims(study, study_path: Path, claims_dir: Path,
+                             run_dir: Path) -> tuple[Any, list[str]]:
+    """Remove this study's rejected-source claims, preserving lossless copies.
+
+    Links can themselves be corrupt.  A claim owned by another study (or whose
+    ownership cannot be read) is detached from this study but never deleted.
+    """
+    claim_ids = list(study.claims)
+    if not claim_ids:
+        return study, []
+    target = run_dir / "quarantine" / "source-identity" / study.study_id
+    target.mkdir(parents=True, exist_ok=True)
+    manifest = []
+    quarantined: list[str] = []
+    for claim_id in claim_ids:
+        source = claims_dir / f"{claim_id}.json"
+        if source.is_file():
+            owner = _claim_file_study_id(source)
+            if owner != study.study_id:
+                manifest.append({
+                    "claim_id": claim_id, "saved_path": None,
+                    "original_path": str(source),
+                    "ownership_mismatch": owner is not None,
+                    "ownership_unverified": owner is None,
+                    "actual_study_id": owner,
+                })
+                continue
+            try:
+                raw = source.read_bytes()
+                saved = target / source.name
+                saved.write_bytes(raw)
+            except OSError as exc:
+                manifest.append({
+                    "claim_id": claim_id, "saved_path": None,
+                    "original_path": str(source),
+                    "ownership_unverified": True, "error": str(exc),
+                })
+                continue
+            manifest.append({"claim_id": claim_id, "saved_path": str(saved),
+                             "original_path": str(source),
+                             "actual_study_id": owner})
+            quarantined.append(claim_id)
+        else:
+            manifest.append({"claim_id": claim_id, "saved_path": None,
+                             "original_path": str(source), "missing": True})
+    write_artifact(target / "manifest.json", {
+        "study_id": study.study_id, "reason": _SOURCE_IDENTITY_REASON,
+        "claims": manifest,
+    })
+    # Copies and manifest exist before owned active files/links are removed.
+    for claim_id in quarantined:
+        _unlink_claim_if_owned(claims_dir / f"{claim_id}.json", study.study_id)
+    reasons = sorted(set([*study.review_reasons, _SOURCE_IDENTITY_REASON]))
+    updated = study.model_copy(update={
+        "claims": [], "needs_review": True, "review_reasons": reasons,
+        "version": study.version + 1,
+    })
+    write_node(updated, study_path)
+    return updated, quarantined
+
+
+def _metadata_for(path: Path, text: str) -> dict:
+    return jats_metadata(path.read_bytes()) if path.suffix.lower() == ".xml" else text_metadata(text)
+
+
+def _final_disposition(attempts: list[dict[str, Any]]) -> str:
+    dispositions = [x.get("disposition") for x in attempts]
+    # Preserve the most actionable/high-risk failure.  In particular, a bad or
+    # tampered local source must not be hidden merely because a later DOI route
+    # was not configured or found to be closed.
+    for value in ("transient_error", "identity_mismatch", "identity_ambiguous",
+                  "invalid_fulltext", "invalid_source_url",
+                  "access_denied", "license_ambiguous", "closed_access", "oa_landing_only",
+                  "doi_oa_not_configured"):
+        if value in dispositions:
+            return value
+    return "not_found"
+
+
+def resolve_fulltext(study, fulltext_dir: Path, fetch, api_key, sleep=None, *,
+                     run_dir: Path | None = None, run_id: str = "adhoc",
+                     oa_fetch=None, unpaywall_email: str | None = None
+                     ) -> FulltextResolution:
+    """Resolve local -> PMC -> DOI OA, gating every automated candidate.
+
+    Downloaded bytes first land in the current run's candidate directory.  Only
+    an exact, conflict-free identity match is promoted to immutable versioned
+    storage and made active in ``fulltext/index.json``.
+    """
+    attempts: list[dict[str, Any]] = []
+    sleeper = sleep or time.sleep
+    if index_error := _fulltext_index_error(fulltext_dir):
+        attempts.append({
+            "source": "local_index", "disposition": "transient_error",
+            "error": index_error, "extraction_allowed": False,
+        })
+        return FulltextResolution(
+            None, None, disposition="transient_error", attempts=attempts)
+    indexed, indexed_path_error, has_indexed_entry = _indexed_location(
+        fulltext_dir, study.study_id)
+    indexed_entry = _indexed_entry(fulltext_dir, study.study_id)
+    if has_indexed_entry and indexed_path_error:
+        attempts.append({
+            "source": "local", "path": indexed_entry.get("active_path"),
+            "disposition": "invalid_fulltext",
+            "error": indexed_path_error, "extraction_allowed": False,
+            "automated": True,
+        })
+
+    for path in _candidate_paths(fulltext_dir, study.study_id):
+        automated = path.suffix.lower() in {".xml", ".pdf"} or path == indexed
+        if path == indexed and (hash_error := _index_hash_check(
+                fulltext_dir, study.study_id, path)):
+            attempts.append({"source": "local", "path": str(path),
+                             "disposition": "invalid_fulltext",
+                             "extraction_allowed": False, "automated": True,
+                             **hash_error})
+            continue
+        try:
+            text = _read_fulltext(path)
+            metadata = _metadata_for(path, text)
+        except (OSError, IngestError) as exc:
+            attempts.append({"source": "local", "path": str(path),
+                             "disposition": "invalid_fulltext", "error": str(exc),
+                             "extraction_allowed": False,
+                             "automated": automated})
+            continue
+        # Legacy XML may have been populated by the old automatic PMC resolver,
+        # so it must satisfy the strict automated gate. Text/Markdown files are
+        # deliberate manual placements and count as user attestation.
+        pending = bool(path == indexed and indexed_entry.get("extraction_pending"))
+        decision = check_identity(study, metadata, automated=automated)
+        if not text.strip():
+            decision = {**decision, "disposition": "invalid_fulltext",
+                        "extraction_allowed": False, "error": "empty rendered text"}
+        indexed_provenance = None
+        if path == indexed:
+            indexed_provenance = {
+                key: indexed_entry.get(key) for key in (
+                    "source", "source_url", "license", "pmcid", "doi",
+                    "source_path", "source_filename", "source_sha256",
+                    "identity_match",
+                    "acquired_run_id", "sha256")
+                if indexed_entry.get(key) is not None
+            }
+        record = {"source": "local", "path": str(path),
+                  "extraction_pending": pending,
+                  "indexed_provenance": indexed_provenance, **decision}
+        attempts.append(record)
+        if decision["extraction_allowed"] and text.strip():
+            return FulltextResolution(text, "local", source_path=path,
+                                      disposition=decision["disposition"],
+                                      attempts=attempts,
+                                      requires_reextract=pending)
+
     pmid = study.identifiers.get("pmid")
     if pmid and fetch is not None:
-        kw = {} if sleep is None else {"sleep": sleep}
+        pmc_audit: dict = {}
         try:
-            xml, pmcid = pmc.fetch_pmc_xml(pmid, fetch=fetch, api_key=api_key, **kw)
-        except pmc.PmcTransientError:
-            return None, "pmc_error", None
+            xml, pmcid = pmc.fetch_pmc_xml(
+                pmid, fetch=fetch, api_key=api_key, sleep=sleeper,
+                audit=pmc_audit)
+        except pmc.PmcTransientError as exc:
+            attempts.append({"source": "pmc", "disposition": "transient_error",
+                             "error": str(exc), "extraction_allowed": False,
+                             **pmc_audit})
+            xml, pmcid = None, None
         if xml:
-            (fulltext_dir / f"{study.study_id}.xml").write_bytes(xml)  # lossless artifact
+            candidate = None
+            if run_dir is not None:
+                candidate = run_dir / "fulltext-candidates" / f"{study.study_id}-pmc.xml"
+                candidate.parent.mkdir(parents=True, exist_ok=True)
+                candidate.write_bytes(xml)
+            decision = check_identity(study, jats_metadata(xml), automated=True,
+                                      candidate_pmcid=pmcid)
             text = pmc.jats_to_text(xml)
-            if text:
-                return text, "pmc", pmcid
-    return None, None, None
+            if not text.strip():
+                decision = {**decision, "disposition": "invalid_fulltext",
+                            "extraction_allowed": False, "error": "empty rendered text"}
+            record = {"source": "pmc", "candidate_path": str(candidate) if candidate else None,
+                      "source_url": f"https://pmc.ncbi.nlm.nih.gov/articles/PMC{pmcid}/",
+                      **pmc_audit, **decision}
+            attempts.append(record)
+            if decision["extraction_allowed"] and text:
+                try:
+                    path = _promote_version(
+                        fulltext_dir, study.study_id, run_id, ".xml", xml, {
+                            "source": "pmc", "pmcid": pmcid,
+                            "source_url": (
+                                f"https://pmc.ncbi.nlm.nih.gov/articles/PMC{pmcid}/"),
+                            "identity": decision, "acquired_run_id": run_id,
+                        })
+                except OSError as exc:
+                    attempts.append({
+                        "source": "pmc", "disposition": "transient_error",
+                        "error": f"fulltext_persist_failed: {exc}",
+                        "extraction_allowed": False,
+                    })
+                else:
+                    return FulltextResolution(
+                        text, "pmc", pmcid=pmcid, source_path=path,
+                        disposition="pmc_verified", attempts=attempts,
+                        newly_acquired=True, requires_reextract=True)
+        elif not any(x.get("source") == "pmc" for x in attempts):
+            attempts.append({"source": "pmc", "disposition": "not_found",
+                             "extraction_allowed": False, **pmc_audit})
+
+    doi = study.identifiers.get("doi")
+    if doi:
+        try:
+            discovery = doi_oa.discover(
+                doi, unpaywall_email or "", fetch=oa_fetch or doi_oa._default_fetch,
+                sleep=sleeper)
+        except doi_oa.DoiOaTransientError as exc:
+            attempts.append({"source": "doi_oa", "disposition": "transient_error",
+                             "error": str(exc), "extraction_allowed": False})
+        else:
+            base = {"source": "doi_oa", **discovery, "extraction_allowed": False}
+            if discovery.get("disposition") != "doi_oa_candidate":
+                attempts.append(base)
+            else:
+                try:
+                    raw = doi_oa.download_pdf(discovery["pdf_url"],
+                                              fetch=oa_fetch or doi_oa._default_fetch,
+                                              sleep=sleeper)
+                except doi_oa.DoiOaNotFound as exc:
+                    attempts.append({**base, "disposition": "not_found",
+                                     "error": str(exc)})
+                except doi_oa.DoiOaAccessDenied as exc:
+                    attempts.append({**base, "disposition": "access_denied",
+                                     "error": str(exc)})
+                except doi_oa.DoiOaTransientError as exc:
+                    attempts.append({**base, "disposition": "transient_error",
+                                     "error": str(exc)})
+                else:
+                    candidate = None
+                    if run_dir is not None:
+                        candidate = run_dir / "fulltext-candidates" / f"{study.study_id}-doi.pdf"
+                        candidate.parent.mkdir(parents=True, exist_ok=True)
+                        candidate.write_bytes(raw)
+                    candidate_path = str(candidate) if candidate else None
+                    if not raw.lstrip().startswith(b"%PDF"):
+                        attempts.append({**base, "candidate_path": candidate_path,
+                                         "disposition": "invalid_fulltext",
+                                         "error": "OA candidate is not a PDF"})
+                    else:
+                        try:
+                            text = pdf_bytes_to_text(raw)
+                        except IngestError as exc:
+                            attempts.append({**base, "candidate_path": candidate_path,
+                                             "disposition": "invalid_fulltext",
+                                             "error": str(exc)})
+                        else:
+                            decision = check_identity(
+                                study, text_metadata(text, title=discovery.get("title")),
+                                automated=True)
+                            if not text.strip():
+                                decision = {
+                                    **decision, "disposition": "invalid_fulltext",
+                                    "extraction_allowed": False,
+                                    "error": "empty rendered text",
+                                }
+                            record = {**base, "candidate_path": candidate_path,
+                                      **decision}
+                            attempts.append(record)
+                            if decision["extraction_allowed"] and text.strip():
+                                try:
+                                    path = _promote_version(
+                                        fulltext_dir, study.study_id, run_id,
+                                        ".pdf", raw, {
+                                            "source": "doi_oa",
+                                            "doi": discovery.get("doi"),
+                                            "source_url": discovery.get("pdf_url"),
+                                            "license": discovery.get("license"),
+                                            "identity": decision,
+                                            "acquired_run_id": run_id,
+                                        })
+                                except OSError as exc:
+                                    attempts.append({
+                                        "source": "doi_oa",
+                                        "disposition": "transient_error",
+                                        "error": f"fulltext_persist_failed: {exc}",
+                                        "extraction_allowed": False,
+                                    })
+                                else:
+                                    return FulltextResolution(
+                                        text, "doi_oa", source_path=path,
+                                        disposition="doi_oa_verified",
+                                        attempts=attempts, newly_acquired=True,
+                                        requires_reextract=True)
+
+    return FulltextResolution(None, None, disposition=_final_disposition(attempts),
+                              attempts=attempts)
 
 
-def _verify_claim(claim, source_text, verifier):
+def _verify_claim(claim, source_text, verifier, input_reference: dict | None = None):
     """Run the verifier over a built claim; stamp extraction_check and flag a
-    mismatch/unsupported verdict for review. Fail-OPEN: verifier down -> mark
-    'unverified', do not flag. Returns (claim, was_mismatched)."""
+    mismatch/unsupported verdict for review. Fail-OPEN: verifier down keeps the
+    claim but records a technical failure and routes it to review. Returns
+    (claim, was_mismatched, had_technical_failure)."""
     try:
         v = verifier.verify(claim, source_text)
     except VerifierUnreachable as exc:
-        check = Verification(status="unverified", note=f"verifier unreachable: {exc}")
-        return claim.model_copy(update={"extraction_check": check}), False
-    status = v.get("status", "unverified")
+        note = f"verifier technical failure: {exc}"
+        check = Verification(
+            status="technical_failure", note=note,
+            checked_at=datetime.now(timezone.utc).isoformat(),
+            backend=exc.backend, model=exc.model, attempts=exc.attempts,
+            failure_type=exc.failure_type, cause="technical_failure",
+            prompt_version=next((x.get("prompt_version") for x in exc.call_trace
+                                 if x.get("prompt_version")), None),
+            input_reference=input_reference, call_trace=exc.call_trace,
+        )
+        reasons = list(claim.review_reasons) + [f"verify: technical_failure — {note}"]
+        return claim.model_copy(update={
+            "extraction_check": check,
+            "needs_review": True,
+            "review_reasons": sorted(set(reasons)),
+        }), False, True
+    status = v.get("status")
     sv = v.get("source_value")
     note = (v.get("reason") or "") + (f" | source: {sv}" if sv else "")
-    upd = {"extraction_check": Verification(status=status, note=note.strip(" |"))}
+    meta = v.get("_meta") or {}
+    if status not in ("verified", "mismatch", "unsupported"):
+        invalid_note = f"verifier returned invalid status: {status!r}"
+        check = Verification(
+            status="technical_failure", note=invalid_note,
+            checked_at=datetime.now(timezone.utc).isoformat(),
+            backend=meta.get("backend"), model=meta.get("model"),
+            attempts=meta.get("attempts"), failure_type="invalid_verdict",
+            cause="technical_failure",
+            prompt_version=next((x.get("prompt_version") for x in meta.get("call_trace") or []
+                                 if x.get("prompt_version")), None),
+            input_reference=input_reference,
+            call_trace=meta.get("call_trace") or [],
+        )
+        reasons = [*claim.review_reasons,
+                   f"verify: technical_failure — {invalid_note}"]
+        return claim.model_copy(update={
+            "extraction_check": check, "needs_review": True,
+            "review_reasons": sorted(set(reasons)),
+        }), False, True
+    cause = v.get("cause") or default_verification_cause(
+        status, claim.content_assessment.evidence_type)
+    degraded_verdict = bool(meta.get("failure_type"))
+    invalid_cause = not verification_cause_valid(status, cause) or degraded_verdict
+    if invalid_cause:
+        cause = "unclassified"
+    upd = {"extraction_check": Verification(
+        status=status, note=note.strip(" |"),
+        checked_at=datetime.now(timezone.utc).isoformat(),
+        backend=meta.get("backend"), model=meta.get("model"),
+        attempts=meta.get("attempts"), failure_type=meta.get("failure_type"),
+        cause=cause,
+        prompt_version=next((x.get("prompt_version") for x in meta.get("call_trace") or []
+                             if x.get("prompt_version")), None),
+        input_reference=input_reference,
+        call_trace=meta.get("call_trace") or [],
+    )}
     mismatched = status in ("mismatch", "unsupported")
-    if mismatched:
-        reasons = list(claim.review_reasons) + [f"verify: {status} — {note}".strip()]
+    if mismatched or invalid_cause:
+        reasons = list(claim.review_reasons) + [
+            f"verify: {status}/{cause} — {note}".strip()]
         upd["needs_review"] = True
         upd["review_reasons"] = sorted(set(reasons))
-    return claim.model_copy(update=upd), mismatched
+    return claim.model_copy(update=upd), mismatched, degraded_verdict
 
 
 def _link_claims_to_study(study_path: Path, claim_ids: list[str]) -> None:
@@ -111,10 +713,125 @@ def _link_claims_to_study(study_path: Path, claim_ids: list[str]) -> None:
                           encoding="utf-8")
 
 
+def _restore_file(path: Path, content: bytes | None) -> None:
+    """Best-effort atomic restore used by the study-level Claim-set commit."""
+    if content is None:
+        path.unlink(missing_ok=True)
+        return
+    tmp = path.with_name(f".{path.name}.rollback.tmp")
+    tmp.write_bytes(content)
+    tmp.replace(path)
+
+
+def _commit_claim_set(study, study_path: Path, claims_dir: Path,
+                      old_claim_ids: set[str], completed_claims: list):
+    """Replace one Study's Claim set as one rollback-protected commit.
+
+    All model work has already crossed the completion gate.  Each node write is
+    atomic and, if any write/prune fails, every touched Claim plus the Study node
+    is restored to its pre-commit bytes before the exception is re-raised.
+    """
+    new_ids = [claim.claim_id for claim in completed_claims]
+    claim_paths = {
+        claim_id: claims_dir / f"{claim_id}.json"
+        for claim_id in old_claim_ids | set(new_ids)
+    }
+    snapshots = {
+        path: path.read_bytes() if path.exists() else None
+        for path in claim_paths.values()
+    }
+    study_snapshot = study_path.read_bytes()
+    committed_study = study.model_copy(update={"claims": new_ids})
+    try:
+        for claim in completed_claims:
+            write_node(claim, claim_paths[claim.claim_id])
+        for stale_id in old_claim_ids - set(new_ids):
+            _unlink_claim_if_owned(claim_paths[stale_id], study.study_id)
+        write_node(committed_study, study_path)
+    except BaseException:
+        for path, content in snapshots.items():
+            _restore_file(path, content)
+        _restore_file(study_path, study_snapshot)
+        raise
+    return committed_study
+
+
+def _store_integrity(store: Path) -> dict:
+    """Check identifiers, filenames, and study↔claim links after persistence."""
+    errors: list[dict] = []
+    seen: set[str] = set()
+    claims_dir = store / "claims"
+    studies_dir = store / "studies"
+    for path in sorted(claims_dir.glob("c_*.json")):
+        try:
+            claim = read_node(path)
+        except (OSError, ValueError, json.JSONDecodeError) as exc:
+            errors.append({"path": str(path), "error": f"unreadable:{type(exc).__name__}"})
+            continue
+        if claim.claim_id in seen:
+            errors.append({"claim_id": claim.claim_id, "error": "duplicate_claim_id"})
+        seen.add(claim.claim_id)
+        if path.stem != claim.claim_id:
+            errors.append({"claim_id": claim.claim_id, "path": str(path),
+                           "error": "filename_id_mismatch"})
+        study_path = studies_dir / f"{claim.study_id}.json"
+        if not study_path.exists():
+            errors.append({"claim_id": claim.claim_id, "error": "missing_study"})
+        else:
+            owner = read_node(study_path)
+            if claim.claim_id not in owner.claims:
+                errors.append({"claim_id": claim.claim_id, "study_id": claim.study_id,
+                               "error": "claim_not_linked_from_study"})
+    for path in sorted(studies_dir.glob("s_*.json")):
+        study = read_node(path)
+        link_counts = Counter(study.claims)
+        for claim_id, occurrences in sorted(link_counts.items()):
+            if occurrences > 1:
+                errors.append({
+                    "study_id": study.study_id,
+                    "claim_id": claim_id,
+                    "occurrences": occurrences,
+                    "error": "duplicate_claim_link",
+                })
+        for claim_id in study.claims:
+            claim_path = claims_dir / f"{claim_id}.json"
+            if not claim_path.exists():
+                errors.append({"study_id": study.study_id, "claim_id": claim_id,
+                               "error": "missing_linked_claim"})
+                continue
+            linked = read_node(claim_path)
+            if linked.study_id != study.study_id:
+                errors.append({"study_id": study.study_id, "claim_id": claim_id,
+                               "error": "claim_links_other_study"})
+    return {"status": "pass" if not errors else "fail",
+            "claims_scanned": len(seen), "errors": errors}
+
+
+def _sync_claim_hierarchy(store: Path) -> dict[str, int]:
+    """Rebuild derived Family/Estimand indexes from authoritative Claims."""
+    claims = [read_node(path) for path in sorted((store / "claims").glob("c_*.json"))]
+    families, estimands = build_hierarchy_nodes(claims)
+    targets = (("claim_families", families, "claim_family_id"),
+               ("estimands", estimands, "estimand_id"))
+    for dirname, nodes, id_field in targets:
+        directory = store / dirname
+        directory.mkdir(parents=True, exist_ok=True)
+        wanted = set()
+        for node in nodes:
+            node_id = getattr(node, id_field)
+            wanted.add(node_id)
+            write_node(node, directory / f"{node_id}.json")
+        for stale in directory.glob("*.json"):
+            if stale.stem not in wanted:
+                stale.unlink()
+    return {"claim_families": len(families), "estimands": len(estimands)}
+
+
 def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
                 scope: str | None = None, fetch=None, api_key: str | None = None,
                 sleep=None, verifier: "ClaimVerifier | None" = None,
-                force_extract: bool = False, *,
+                force_extract: bool = False, *, oa_fetch=None,
+                unpaywall_email: str | None = None,
                 on_progress: Callable = _noop) -> dict:
     """Extract claims for every accepted study that has full text available.
 
@@ -124,16 +841,44 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
     verdict flags it for review (folded into extract; `None` = no verification).
     """
     store = Path(store_dir)
+    # A new research plan must not reuse claims or chunk drafts from the old scope.
+    from living_evidence.tools.state.io import load_state, state_path
+    protocol_cache_namespace = None
+    if state_path(store).exists():
+        state = load_state(store)
+        if state.protocol_changed_at and state.protocol:
+            protocol_cache_namespace = f"protocol-v{state.protocol.version}"
+            extraction = state.phases.get("extract")
+            if not extraction or not extraction.last_run or extraction.last_run < state.protocol_changed_at:
+                force_extract = True
     studies_dir = store / "studies"
     claims_dir = store / "claims"
     fulltext_dir = store / "fulltext"
     claims_dir.mkdir(parents=True, exist_ok=True)
     fulltext_dir.mkdir(parents=True, exist_ok=True)
+    run_id, run_dir = start_run(store, "extract")
+    review_overlay = Overlay.load(reviews_path(store, store.name))
 
-    extracted = claims_written = flagged_claims = unreachable = verify_mismatches = 0
+    extracted = partially_extracted = claims_written = flagged_claims = 0
+    unreachable = verify_mismatches = 0
+    verifier_technical_failures = claim_id_collision_claims = 0
+    verification_attempted = verification_evaluable = 0
+    verification_status_counts = {"verified": 0, "mismatch": 0, "unsupported": 0,
+                                  "technical_failure": 0}
+    verification_cause_counts: dict[str, int] = {}
+    run_claims = []
     skipped = 0
     needs_fulltext: list[dict] = []
     pmc_errors: list[dict] = []
+    fulltext_errors: list[dict] = []
+    fulltext_disposition_counts: dict[str, int] = {}
+    fulltext_resolutions: list[dict] = []
+    source_identity_quarantined_claims = 0
+    documents_with_chunk_plans = chunks_planned = 0
+    chunks_successful = chunks_failed = chunk_checkpoints_reused = 0
+    source_evidence_spans = invalid_source_evidence_spans = 0
+    study_metadata_conflicts = 0
+    llm_prompt_tokens = llm_completion_tokens = llm_total_tokens = 0
 
     study_paths = sorted(studies_dir.glob("s_*.json"))
     on_progress({"phase": "extract", "i": 0, "n": len(study_paths)})
@@ -142,11 +887,46 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
                      "item": study_path.stem})
         study = read_node(study_path)
         old_claim_ids = set(study.claims)  # for stale-claim prune after re-extract
-        text, source, pmcid = resolve_fulltext(study, fulltext_dir, fetch, api_key, sleep=sleep)
+        resolution = resolve_fulltext(
+            study, fulltext_dir, fetch, api_key, sleep=sleep,
+            run_dir=run_dir, run_id=run_id, oa_fetch=oa_fetch,
+            unpaywall_email=unpaywall_email)
+        quarantined_claim_ids: list[str] = []
+        source_identity_reset = False
+        if _has_invalid_local_source(resolution):
+            source_identity_reset = bool(study.claims)
+            study, quarantined_claim_ids = _quarantine_prior_claims(
+                study, study_path, claims_dir, run_dir)
+            source_identity_quarantined_claims += len(quarantined_claim_ids)
+        resolution_record = {
+            "study_id": study.study_id,
+            "disposition": resolution.disposition,
+            "source": resolution.source,
+            "source_path": str(resolution.source_path) if resolution.source_path else None,
+            "extraction_allowed": resolution.text is not None,
+            "newly_acquired": resolution.newly_acquired,
+            "requires_reextract": resolution.requires_reextract,
+            "quarantined_claim_ids": quarantined_claim_ids,
+            "attempts": resolution.attempts,
+        }
+        fulltext_resolutions.append(resolution_record)
+        write_artifact(run_dir / "fulltext-resolution" / f"{study.study_id}.json",
+                       resolution_record)
+        fulltext_disposition_counts[resolution.disposition] = (
+            fulltext_disposition_counts.get(resolution.disposition, 0) + 1)
+        text, source, pmcid = resolution.text, resolution.source, resolution.pmcid
         if text is None:
             entry = {"study_id": study.study_id, "pmid": study.identifiers.get("pmid"),
-                     "doi": study.identifiers.get("doi"), "title": study.title}
-            (pmc_errors if source == "pmc_error" else needs_fulltext).append(entry)
+                     "doi": study.identifiers.get("doi"), "title": study.title,
+                     "disposition": resolution.disposition}
+            if resolution.disposition == "transient_error":
+                fulltext_errors.append(entry)
+                if any(a.get("source") == "pmc" and
+                       a.get("disposition") == "transient_error"
+                       for a in resolution.attempts):
+                    pmc_errors.append(entry)  # backward-compatible PMC counter
+            else:
+                needs_fulltext.append(entry)
             continue
         if pmcid and "pmcid" not in study.identifiers:
             study = study.model_copy(update={"identifiers": {**study.identifiers, "pmcid": pmcid}})
@@ -154,55 +934,297 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
         # P5 re-extraction trigger: skip a study already extracted at the current
         # schema with full text (cheap re-runs). resolve_fulltext above reads the
         # persisted local XML, so a skip costs no network on a second pass.
-        if not needs_reextract(study, has_fulltext=True, force=force_extract):
+        # A newly verified source must replace claims derived from a prior bad or
+        # absent source even when the schema version itself has not changed.
+        if not needs_reextract(
+                study, has_fulltext=True,
+                force=(force_extract or resolution.newly_acquired or
+                       resolution.requires_reextract)):
             skipped += 1
             continue
-        # PMC raw XML is persisted in resolve_fulltext (fulltext/<id>.xml); local
-        # files are already on disk. Nothing extra to write here.
+        source_path = resolution.source_path or fulltext_dir / f"{study.study_id}.txt"
+        set_checkpoint_context = getattr(extractor, "set_checkpoint_context", None)
+        if callable(set_checkpoint_context):
+            checkpoint_root = store / "_audit" / "chunk-checkpoints" / study.study_id
+            if protocol_cache_namespace:
+                checkpoint_root = checkpoint_root / protocol_cache_namespace
+            set_checkpoint_context(checkpoint_root, study.study_id)
+        started = time.perf_counter()
         try:
             drafts = extractor.extract(text, scope, study.title, study_type=study.study_type)
-        except ExtractorUnreachable:
+        except ExtractorUnreachable as exc:
             unreachable += 1
+            chunk_plan = getattr(extractor, "last_chunk_plan", None)
+            chunk_completion = getattr(extractor, "last_chunk_completion", None)
+            if chunk_plan is not None:
+                write_artifact(run_dir / "chunk-plans" / f"{study.study_id}.json", chunk_plan)
+                documents_with_chunk_plans += 1
+                chunks_planned += int(chunk_plan.get("chunk_count") or 0)
+            if isinstance(chunk_completion, dict):
+                write_artifact(
+                    run_dir / "chunk-completion" / f"{study.study_id}.json",
+                    chunk_completion)
+                chunks_successful += int(chunk_completion.get("successful_chunks") or 0)
+                chunks_failed += len(chunk_completion.get("failed_chunks") or [])
+                chunk_checkpoints_reused += sum(
+                    bool(entry.get("checkpoint_reused"))
+                    for entry in (getattr(extractor, "last_trace", []) or []))
+            write_artifact(run_dir / "calls" / f"extractor-{study.study_id}.json", {
+                "component": "extractor", "study_id": study.study_id,
+                "models": sorted({x.get("model") for x in getattr(extractor, "last_trace", [])
+                                  if x.get("model")}),
+                "prompt_versions": sorted({x.get("prompt_version")
+                                            for x in getattr(extractor, "last_trace", [])
+                                            if x.get("prompt_version")}),
+                "input_reference": text_reference(source_path, text),
+                "attempt": 1,
+                "latency_ms": round((time.perf_counter() - started) * 1000, 3),
+                "error": str(exc), "output": None,
+                "call_trace": getattr(extractor, "last_trace", []),
+                "final_node_links": [],
+            })
             continue
+        chunk_plan = getattr(extractor, "last_chunk_plan", None)
+        chunk_completion = getattr(extractor, "last_chunk_completion", None)
+        if chunk_plan is not None:
+            write_artifact(run_dir / "chunk-plans" / f"{study.study_id}.json", chunk_plan)
+            documents_with_chunk_plans += 1
+            chunks_planned += int(chunk_plan.get("chunk_count") or 0)
+            if not chunk_plan.get("coverage_complete"):
+                unreachable += 1
+                write_artifact(run_dir / "calls" / f"extractor-{study.study_id}.json", {
+                    "component": "extractor", "study_id": study.study_id,
+                    "input_reference": text_reference(source_path, text),
+                    "error": "incomplete full-document chunk coverage",
+                    "call_trace": getattr(extractor, "last_trace", []),
+                    "final_node_links": [],
+                })
+                continue
+        if isinstance(chunk_completion, dict):
+            write_artifact(
+                run_dir / "chunk-completion" / f"{study.study_id}.json",
+                chunk_completion)
+            chunks_successful += int(chunk_completion.get("successful_chunks") or 0)
+            chunks_failed += len(chunk_completion.get("failed_chunks") or [])
+            chunk_checkpoints_reused += sum(
+                bool(entry.get("checkpoint_reused"))
+                for entry in (getattr(extractor, "last_trace", []) or []))
+        metadata_conflicts = list(getattr(extractor, "last_metadata_conflicts", []) or [])
+        if metadata_conflicts:
+            study_metadata_conflicts += len(metadata_conflicts)
+            reasons = [*study.review_reasons,
+                       *[f"extraction metadata conflict: {x}" for x in metadata_conflicts]]
+            study = study.model_copy(update={
+                "needs_review": True, "review_reasons": sorted(set(reasons)),
+            })
+        collision_audit: list[dict] = []
+        input_ref = text_reference(source_path, text)
+        trace = getattr(extractor, "last_trace", [])
+        for entry in trace:
+            usage = entry.get("usage") or {}
+            llm_prompt_tokens += int(usage.get("prompt_tokens") or 0)
+            llm_completion_tokens += int(usage.get("completion_tokens") or 0)
+            llm_total_tokens += int(usage.get("total_tokens") or 0)
+        extractor_models = sorted({x.get("model") for x in trace if x.get("model")})
+        extractor_backends = sorted({x.get("backend") for x in trace if x.get("backend")})
+        extractor_prompt_versions = sorted(
+            {x.get("prompt_version") for x in trace if x.get("prompt_version")})
         claims = build_claims(study.study_id, drafts, fetched="full-text",
                               study_key=study_content_key(study.identifiers),
-                              study_type=study.study_type, pub_types=study.pub_types)
+                              study_type=study.study_type, pub_types=study.pub_types,
+                              collision_audit=collision_audit, scope=scope,
+                              input_reference=input_ref,
+                              extractor_backend=" | ".join(extractor_backends) or None,
+                              extractor_model=" | ".join(extractor_models) or None,
+                              relevance_prompt_version=(
+                                  " | ".join(extractor_prompt_versions) or
+                                  "claim-relevance-v1"))
+        source_evidence_spans += sum(len(c.evidence) for c in claims)
+        invalid_source_evidence_spans += sum(
+            not evidence.valid for c in claims for evidence in c.evidence)
+        write_artifact(run_dir / "calls" / f"extractor-{study.study_id}.json", {
+            "component": "extractor", "study_id": study.study_id,
+            "models": sorted({x.get("model") for x in getattr(extractor, "last_trace", [])
+                              if x.get("model")}),
+            "prompt_versions": sorted({x.get("prompt_version")
+                                        for x in getattr(extractor, "last_trace", [])
+                                        if x.get("prompt_version")}),
+            "input_reference": input_ref,
+            "attempt": 1,
+            "latency_ms": round((time.perf_counter() - started) * 1000, 3),
+            "error": None, "output": drafts,
+            "call_trace": getattr(extractor, "last_trace", []),
+            "final_node_links": [f"claims/{c.claim_id}.json" for c in claims],
+        })
+        if collision_audit:
+            write_artifact(run_dir / "quarantine" / f"{study.study_id}.json",
+                           collision_audit)
+        claim_id_collision_claims += sum(
+            any(reason.startswith("claim identity collision:")
+                for reason in claim.review_reasons)
+            for claim in claims
+        )
         synthesis = build_synthesis(drafts)
         if synthesis is not None:
             study = study.model_copy(update={"synthesis": synthesis})
-            write_node(study, study_path)
         transparency = build_transparency(drafts)
         if transparency is not None:
             study = study.model_copy(update={"transparency": transparency})
-            write_node(study, study_path)
+        metadata_source_references = [
+            reference
+            for draft in drafts
+            for reference in (draft.get("_study_metadata_sources") or [])
+            if isinstance(reference, dict)
+        ]
+        if metadata_source_references:
+            unique_references = {
+                json.dumps(reference, sort_keys=True, ensure_ascii=False): reference
+                for reference in metadata_source_references
+            }
+            study = study.model_copy(update={
+                "metadata_source_references": list(unique_references.values()),
+            })
+        # Complete every requested verifier/overlay operation before mutating the
+        # authoritative Claim set.  This is the study-level completion gate: an
+        # unexpected failure on a later Claim cannot leave an earlier new Claim
+        # persisted beside the still-current legacy set.
+        completed_claims = []
         for c in claims:
             if verifier is not None:
-                c, mismatched = _verify_claim(c, text, verifier)
+                verification_attempted += 1
+                claim_input_ref = {
+                    **input_ref,
+                    "evidence": [e.model_dump(mode="json") for e in c.evidence],
+                }
+                c, mismatched, technical_failure = _verify_claim(
+                    c, text, verifier, input_reference=claim_input_ref)
                 verify_mismatches += int(mismatched)
-            write_node(c, claims_dir / f"{c.claim_id}.json")
-            claims_written += 1
-            if c.needs_review:
-                flagged_claims += 1
-        new_ids = [c.claim_id for c in claims]
-        # Prune this study's superseded claim files: a re-extract whose facet
-        # labels drifted produces new claim_ids, orphaning the old files. The
-        # study's current claim set is authoritative; delete the rest.
-        for stale_id in old_claim_ids - set(new_ids):
-            (claims_dir / f"{stale_id}.json").unlink(missing_ok=True)
+                verifier_technical_failures += int(technical_failure)
+                status = c.extraction_check.status or "technical_failure"
+                verification_status_counts[status] = verification_status_counts.get(status, 0) + 1
+                cause = c.extraction_check.cause or "unclassified"
+                verification_cause_counts[cause] = verification_cause_counts.get(cause, 0) + 1
+                for entry in c.extraction_check.call_trace:
+                    usage = entry.get("usage") or {}
+                    llm_prompt_tokens += int(usage.get("prompt_tokens") or 0)
+                    llm_completion_tokens += int(usage.get("completion_tokens") or 0)
+                    llm_total_tokens += int(usage.get("total_tokens") or 0)
+                if status in ("verified", "mismatch", "unsupported") and not technical_failure:
+                    verification_evaluable += 1
+                write_artifact(run_dir / "calls" / f"verifier-{c.claim_id}.json", {
+                    "component": "verifier", "claim_id": c.claim_id,
+                    "backend": c.extraction_check.backend,
+                    "model": c.extraction_check.model,
+                    "prompt_version": next((x.get("prompt_version")
+                                            for x in c.extraction_check.call_trace
+                                            if x.get("prompt_version")), None),
+                    "input_reference": claim_input_ref,
+                    "output": c.extraction_check.model_dump(mode="json"),
+                    "attempt": c.extraction_check.attempts,
+                    "latency_ms": sum(x.get("latency_ms", 0)
+                                      for x in c.extraction_check.call_trace),
+                    "error": (c.extraction_check.note if technical_failure else None),
+                    "call_trace": c.extraction_check.call_trace,
+                    "final_node_links": [f"claims/{c.claim_id}.json"],
+                })
+            # Reattach durable human adjudication by content identity. Extraction
+            # reruns may refresh machine fields, but never silently erase it.
+            c, _human_verdict = apply_to_claim(c, review_overlay)
+            completed_claims.append(c)
+
+        new_ids = [c.claim_id for c in completed_claims]
         # P5 versioning: stamp the extraction schema + study-level full-text
         # provenance (so the re-extract trigger can tell a re-run is current and
         # skip it — claims carry their own provenance; the Study did not before),
         # and bump the study version when the claim set actually changed.
+        provenance = study.provenance or Provenance()
+        remaining_reasons = [
+            reason for reason in study.review_reasons
+            if reason != _SOURCE_IDENTITY_REASON and
+            not reason.startswith("partial full-document extraction:")
+        ]
+        coverage_status = (chunk_completion or {}).get("coverage_status", "complete")
+        if coverage_status == "partial":
+            remaining_reasons.append(
+                "partial full-document extraction: "
+                f"{chunk_completion.get('successful_chunks', 0)}/"
+                f"{chunk_completion.get('total_chunks', 0)} chunks successful")
         upd = {"extracted_schema_version": SCHEMA_VERSION,
-               "provenance": Provenance(fetched="full-text")}
-        if set(new_ids) != old_claim_ids:
+               "provenance": provenance.model_copy(update={"fetched": "full-text"}),
+               "review_reasons": sorted(set(remaining_reasons)),
+               "needs_review": bool(remaining_reasons),
+               "extraction_coverage": chunk_completion}
+        if set(new_ids) != old_claim_ids and not source_identity_reset:
             upd["version"] = study.version + 1
         study = study.model_copy(update=upd)
-        write_node(study, study_path)
-        _link_claims_to_study(study_path, new_ids)
-        extracted += 1
+        # Persist only after the whole study has crossed the completion gate;
+        # rollback restores every touched file if any commit step fails.
+        study = _commit_claim_set(
+            study, study_path, claims_dir, old_claim_ids, completed_claims)
+        for c in completed_claims:
+            run_claims.append(c)
+            claims_written += 1
+            if c.needs_review:
+                flagged_claims += 1
+        if coverage_status == "complete":
+            try:
+                _mark_fulltext_extracted(
+                    fulltext_dir, study.study_id, source_path, run_id)
+            except OSError as exc:
+                fulltext_errors.append({
+                    "study_id": study.study_id,
+                    "pmid": study.identifiers.get("pmid"),
+                    "doi": study.identifiers.get("doi"), "title": study.title,
+                    "disposition": "transient_error",
+                    "error": f"fulltext_finalize_failed: {exc}",
+                })
+            extracted += 1
+        else:
+            partially_extracted += 1
 
-    return {"studies_extracted": extracted, "claims": claims_written,
+    hierarchy = _sync_claim_hierarchy(store)
+    integrity = _store_integrity(store)
+    hierarchy_check = hierarchy_integrity(store)
+    if hierarchy_check["failures"]:
+        integrity["status"] = "fail"
+        integrity["errors"].extend(hierarchy_check["failures"])
+    integrity["claim_hierarchy"] = hierarchy_check
+    write_artifact(run_dir / "store-integrity.json", integrity)
+    result = {"studies_extracted": extracted,
+            "studies_partially_extracted": partially_extracted,
+            "claims": claims_written,
             "flagged_claims": flagged_claims, "verify_mismatches": verify_mismatches,
+            "verifier_technical_failures": verifier_technical_failures,
+            "verification_attempted": verification_attempted,
+            "verification_evaluable": verification_evaluable,
+            "verification_accuracy_denominator": verification_evaluable,
+            "verification_status_counts": verification_status_counts,
+            "verification_cause_counts": verification_cause_counts,
+            "claim_dispositions": disposition_counts(run_claims),
+            "claim_id_collision_claims": claim_id_collision_claims,
+            "claim_hierarchy": hierarchy,
+            "claim_id_identical_merged": sum(
+                1 for p in (run_dir / "quarantine").glob("*.json")
+                for x in json.loads(p.read_text(encoding="utf-8"))
+                if x.get("disposition") == "identical_merged"),
+            "store_integrity_errors": len(integrity["errors"]),
             "extractor_unreachable": unreachable, "skipped": skipped,
-            "needs_fulltext": needs_fulltext, "pmc_errors": pmc_errors}
+            "needs_fulltext": needs_fulltext, "pmc_errors": pmc_errors,
+            "fulltext_errors": fulltext_errors,
+            "source_identity_quarantined_claims": source_identity_quarantined_claims,
+            "documents_with_chunk_plans": documents_with_chunk_plans,
+            "chunks_planned": chunks_planned,
+            "chunks_successful": chunks_successful,
+            "chunks_failed": chunks_failed,
+            "chunk_checkpoints_reused": chunk_checkpoints_reused,
+            "source_evidence_spans": source_evidence_spans,
+            "invalid_source_evidence_spans": invalid_source_evidence_spans,
+            "study_metadata_conflicts": study_metadata_conflicts,
+            "llm_prompt_tokens": llm_prompt_tokens,
+            "llm_completion_tokens": llm_completion_tokens,
+            "llm_total_tokens": llm_total_tokens,
+            "fulltext_disposition_counts": fulltext_disposition_counts,
+            "fulltext_resolutions": fulltext_resolutions,
+            "run_id": run_id}
+    write_artifact(run_dir / "result.json", result)
+    return result

@@ -44,8 +44,80 @@ def test_openrouter_extractor_parses_array():
 def test_openrouter_extractor_strips_fences_and_filters_nondict():
     def post(u, h, b):
         return _resp("```json\n[{\"frame\":\"PICO\"}, \"junk\", 42]\n```")
+    extractor = OpenRouterClaimExtractor("k", "m", post=post)
+    out = extractor.extract("t", "s", "T")
+    assert out[0]["frame"] == "PICO"
+    assert out[0]["_review"] == ["missing source evidence anchor"]
+    assert out[0]["_source_chunk"]["core_end_char"] == 1
+    assert extractor.last_trace[0]["output"] == [{"frame": "PICO"}, "junk", 42]
+
+
+def test_openrouter_extractor_accepts_first_array_before_trailing_text():
+    def post(u, h, b):
+        return _resp(json.dumps([DRAFT]) + "\nExtraction complete.")
     out = OpenRouterClaimExtractor("k", "m", post=post).extract("t", "s", "T")
-    assert out == [{"frame": "PICO"}]
+    assert len(out) == 1
+    assert out[0]["finding"]["value"] == 0.78
+
+
+def test_openrouter_extractor_retries_parse_failure_and_records_attempts():
+    calls = {"n": 0}
+
+    def post(u, h, b):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            return _resp('[{"finding": "unterminated}')
+        return _resp(json.dumps([DRAFT]))
+
+    extractor = OpenRouterClaimExtractor(
+        "k", "m", post=post, max_attempts=2, sleep=lambda _seconds: None)
+    out = extractor.extract("t", "s", "T")
+    assert len(out) == 1
+    assert calls["n"] == 2
+    assert [x["outcome"] for x in extractor.last_trace[0]["attempt_history"]] == [
+        "parse_error", "success",
+    ]
+
+
+def test_openrouter_extractor_retries_network_failure():
+    calls = {"n": 0}
+
+    def post(u, h, b):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise OSError("temporary 503")
+        return _resp(json.dumps([DRAFT]))
+
+    extractor = OpenRouterClaimExtractor(
+        "k", "m", post=post, max_attempts=2, sleep=lambda _seconds: None)
+    assert extractor.extract("t", "s", "T")
+    assert calls["n"] == 2
+
+
+def test_openrouter_extractor_nontext_content_is_traced_failure():
+    def post(u, h, b):
+        return _resp([{"frame": "PICO"}])
+
+    extractor = OpenRouterClaimExtractor("k", "m", post=post)
+    with pytest.raises(ExtractorUnreachable):
+        extractor.extract("t", "s", "T")
+    assert extractor.last_trace[0]["error"] == "extractor response content is not text"
+    assert extractor.last_trace[0]["output"]
+
+
+def test_dual_extractor_nontext_judge_content_is_traced_and_falls_back():
+    def post(url, headers, body):
+        sysmsg = json.loads(body)["messages"][0]["content"]
+        if "adjudicating two independent" in sysmsg:
+            return _resp([DRAFT])
+        return _resp(json.dumps([DRAFT]))
+
+    extractor = DualExtractorReconciler("k", "a", "b", "judge", post=post)
+    out = extractor.extract("t", "s", "T")
+    assert out[0]["_review"]
+    judge_trace = [x for x in extractor.last_trace if x["role"] == "judge"]
+    assert judge_trace[0]["error"] == "reconciliation response content is not text"
+    assert judge_trace[0]["output"]
 
 
 def test_openrouter_extractor_unreachable_on_bad_json():
@@ -58,8 +130,12 @@ def test_openrouter_extractor_unreachable_on_bad_json():
 def test_openrouter_extractor_unreachable_on_non_array():
     def post(u, h, b):
         return _resp(json.dumps({"frame": "PICO"}))
+    extractor = OpenRouterClaimExtractor("k", "m", post=post)
     with pytest.raises(ExtractorUnreachable):
-        OpenRouterClaimExtractor("k", "m", post=post).extract("t", "s", "T")
+        extractor.extract("t", "s", "T")
+    assert extractor.last_trace[0]["error"] == "expected a JSON array, got dict"
+    assert "frame" in extractor.last_trace[0]["output"]
+    assert "PICO" in extractor.last_trace[0]["output"]
 
 
 def test_dual_extractor_uses_judge_output():
@@ -71,8 +147,9 @@ def test_dual_extractor_uses_judge_output():
             return _resp(json.dumps(final))
         return _resp(json.dumps([DRAFT]))
     out = DualExtractorReconciler("k", "a", "b", "judge", post=post).extract("t", "s", "T")
-    assert out == final
-    assert out[0]["_review"] == ["comparator"]
+    assert out[0]["finding"] == final[0]["finding"]
+    assert "comparator" in out[0]["_review"]
+    assert out[0]["_source_chunk"]["chunk_id"].startswith("ch_")
 
 
 def test_dual_extractor_judge_down_falls_back_to_A_all_flagged():
@@ -85,8 +162,22 @@ def test_dual_extractor_judge_down_falls_back_to_A_all_flagged():
     out = DualExtractorReconciler("k", "a", "b", "judge", post=post).extract("t", "s", "T")
     assert len(out) == 1
     # every non-underscore field flagged for human review
-    assert set(out[0]["_review"]) == {"frame", "population", "intervention",
-                                      "comparator", "outcome", "finding"}
+    assert {"frame", "population", "intervention", "comparator", "outcome",
+            "finding"}.issubset(set(out[0]["_review"]))
+
+
+def test_dual_extractor_bad_judge_response_retains_bounded_raw_output():
+    def post(url, headers, body):
+        sysmsg = json.loads(body)["messages"][0]["content"]
+        if "adjudicating two independent" in sysmsg:
+            return b"bad reconciliation response"
+        return _resp(json.dumps([DRAFT]))
+    ex = DualExtractorReconciler("k", "a", "b", "judge", post=post)
+    out = ex.extract("t", "s", "T")
+    assert out[0]["_review"]
+    judge_trace = [x for x in ex.last_trace if x["role"] == "judge"]
+    assert len(judge_trace) == 1
+    assert "bad reconciliation response" in judge_trace[0]["output"]
 
 
 def test_dual_extractor_reviewer_down_propagates():
@@ -94,6 +185,25 @@ def test_dual_extractor_reviewer_down_propagates():
         raise OSError("reviewer A down")
     with pytest.raises(ExtractorUnreachable):
         DualExtractorReconciler("k", "a", "b", "judge", post=post).extract("t", "s", "T")
+
+
+def test_dual_extractor_reviewer_failure_trace_is_current_not_stale():
+    calls = {"n": 0}
+    def post(url, headers, body):
+        calls["n"] += 1
+        if calls["n"] == 4:  # reviewer A on the second extraction
+            raise OSError("current A failure")
+        sysmsg = json.loads(body)["messages"][0]["content"]
+        if "adjudicating two independent" in sysmsg:
+            return _resp(json.dumps([DRAFT]))
+        return _resp(json.dumps([DRAFT]))
+    ex = DualExtractorReconciler("k", "a", "b", "judge", post=post)
+    ex.extract("first", "s", "T")
+    with pytest.raises(ExtractorUnreachable):
+        ex.extract("second", "s", "T")
+    assert len(ex.last_trace) == 1
+    assert ex.last_trace[0]["role"] == "extractor_a"
+    assert "current A failure" in ex.last_trace[0]["error"]
 
 
 def _system_sent(post_calls):

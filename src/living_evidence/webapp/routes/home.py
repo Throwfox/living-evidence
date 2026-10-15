@@ -1,13 +1,17 @@
 """Store picker + creation -- the web equivalent of `LE init`."""
 from __future__ import annotations
 
+import re
+import shutil
+import unicodedata
 from datetime import datetime, timezone
 from pathlib import Path
+from urllib.parse import quote
 
-from fastapi import APIRouter, Form, Request
+from fastapi import APIRouter, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse
 
-from living_evidence.tools.state.io import save_state, state_path
+from living_evidence.tools.state.io import load_state, save_state, state_path
 from living_evidence.tools.state.ledger import new_state
 
 router = APIRouter()
@@ -19,17 +23,111 @@ def stores_root(request: Request) -> Path:
     return root
 
 
+def _slug_base(project_name: str) -> str:
+    normalized = unicodedata.normalize("NFKC", project_name).strip().lower()
+    slug = re.sub(r"[^\w]+", "-", normalized, flags=re.UNICODE).strip("-_")
+    return slug or "research-project"
+
+
+def _project_status(state) -> str:
+    if state is None or state.protocol is None:
+        return "Protocol not set up"
+    phase_status = {name: phase.status.value for name, phase in state.phases.items()}
+    if phase_status.get("find") != "done":
+        return "Next: Find studies"
+    if phase_status.get("extract") != "done":
+        return "Next: Extract claims"
+    if phase_status.get("normalize") != "done":
+        return "Next: Normalize claims"
+    if phase_status.get("aggregate") != "done":
+        return "Next: Organize evidence"
+    if phase_status.get("mismatch") != "done":
+        return "Next: Compare evidence"
+    if phase_status.get("fidelity") != "done":
+        return "Next: Check fidelity"
+    return "Synthesis complete"
+
+
+def _projects(root: Path) -> list[dict]:
+    projects = []
+    for directory in sorted((p for p in root.iterdir() if p.is_dir()), key=lambda p: p.name):
+        state_file = state_path(directory)
+        state = load_state(directory) if state_file.exists() else None
+        projects.append({
+            "slug": directory.name,
+            "name": state.project_name if state and state.project_name else directory.name,
+            "status": _project_status(state),
+        })
+    name_counts: dict[str, int] = {}
+    for project in projects:
+        identity = _slug_base(project["name"])
+        name_counts[identity] = name_counts.get(identity, 0) + 1
+    for project in projects:
+        project["name_conflict"] = name_counts[_slug_base(project["name"])] > 1
+    return projects
+
+
 @router.get("/")
-def home(request: Request):
+def home(request: Request, deleted: str | None = None):
     root = stores_root(request)
-    slugs = sorted(p.name for p in root.iterdir() if p.is_dir())
-    return request.app.state.templates.TemplateResponse(request, "home.html", {"slugs": slugs})
+    return request.app.state.templates.TemplateResponse(
+        request, "home.html", {"projects": _projects(root), "deleted_project": deleted})
 
 
 @router.post("/stores")
-def create_store(request: Request, slug: str = Form(...), query: str = Form("")):
-    store = stores_root(request) / slug
+def create_store(request: Request, slug: str | None = Form(None), query: str = Form(""),
+                 project_name: str | None = Form(None)):
+    root = stores_root(request)
+    entered_name = slug if slug is not None else project_name
+    if entered_name is None:
+        raise HTTPException(422, "project name is required")
+    project_name = entered_name.strip()
+    if not project_name:
+        raise HTTPException(422, "project name must not be blank")
+
+    slug = _slug_base(project_name)
+    store = root / slug
+    conflicts = [
+        project for project in _projects(root)
+        if _slug_base(project["name"]) == slug or _slug_base(project["slug"]) == slug
+    ]
+    if conflicts:
+        exact_name_exists = any(project["name"].casefold() == project_name.casefold()
+                                for project in conflicts)
+        if exact_name_exists:
+            error = "A project with this name already exists. Open an existing project instead."
+        else:
+            error = ("This name matches an existing project's address. "
+                     "Choose a more specific project name.")
+        return request.app.state.templates.TemplateResponse(
+            request, "home.html", {
+                "projects": _projects(root),
+                "create_error": error,
+                "conflicting_projects": conflicts,
+                "form_project_name": project_name,
+                "form_query": query,
+            }, status_code=409)
+
     if not state_path(store).exists():
         now = datetime.now(timezone.utc).isoformat()
-        save_state(new_state(str(store), now=now, query=query or None), store)
+        save_state(new_state(str(store), now=now, query=query.strip() or None,
+                             project_name=project_name), store)
     return RedirectResponse(f"/store/{slug}", status_code=303)
+
+
+@router.post("/stores/{slug}/delete")
+def delete_store(request: Request, slug: str, confirm_name: str = Form(...)):
+    root = stores_root(request).resolve()
+    store = root / slug
+    if store.is_symlink() or store.resolve().parent != root or not store.is_dir():
+        raise HTTPException(404, "no such project")
+    if not state_path(store).is_file():
+        raise HTTPException(404, "no such project")
+
+    state = load_state(store)
+    project_name = state.project_name or store.name
+    if confirm_name != project_name:
+        raise HTTPException(400, "project name confirmation did not match; nothing was deleted")
+
+    shutil.rmtree(store)
+    return RedirectResponse(f"/?deleted={quote(project_name)}", status_code=303)

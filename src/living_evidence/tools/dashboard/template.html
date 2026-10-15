@@ -1,60 +1,72 @@
 <!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Living Evidence Dashboard</title>
+<title>Living Evidence — Dashboard</title>
 <style>
-:root{--bg:#0f1115;--card:#181b22;--ink:#e7e9ee;--mut:#9aa3b2;--line:#262b35;
---green:#2ea043;--amber:#d29922;--red:#da3633;--dred:#a01a17;--blue:#388bfd;--grey:#6e7681;}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);
-font:14px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-header{padding:18px 22px;border-bottom:1px solid var(--line);display:flex;
-align-items:baseline;gap:14px;flex-wrap:wrap}
-h1{font-size:18px;margin:0;font-weight:650}
-.sub{color:var(--mut);font-size:12px}
-nav{display:flex;gap:4px;padding:10px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+:root{--bg:#F7F7F4;--card:#FFFFFF;--card-alt:#F1F3EF;--line:#E1E5DF;--line-soft:#ECEFEB;
+--ink:#202522;--mut:#69736D;--mut-dim:#87918A;--accent:#147D70;--accent-soft:rgba(20,125,112,.08);
+--green:#18804A;--green-soft:rgba(24,128,74,.09);--amber:#9A6200;--amber-soft:rgba(154,98,0,.09);
+--red:#B83A3A;--red-soft:rgba(184,58,58,.08);--blue:#147D70;--grey:#87918A;
+--sans:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+--mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 var(--sans)}
+header{padding:16px 24px;border-bottom:1px solid var(--line);background:var(--card);
+display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+h1{font-size:18px;line-height:1.3;margin:0;font-weight:650;letter-spacing:-.02em}
+.incomplete-banner{padding:10px 24px;background:var(--amber-soft);color:var(--amber);
+border-bottom:1px solid rgba(154,98,0,.18);font-size:12px;font-weight:650}
+.sub{color:var(--mut);font-size:11px}
+nav{display:flex;gap:5px;padding:10px 24px;border-bottom:1px solid var(--line);
+background:var(--card-alt);flex-wrap:wrap}
 nav button{background:transparent;border:1px solid transparent;color:var(--mut);
-padding:7px 13px;border-radius:7px;cursor:pointer;font-size:13px}
-nav button.on{background:var(--card);color:var(--ink);border-color:var(--line)}
-main{padding:18px 22px;max-width:1200px}
+padding:7px 13px;border-radius:7px;cursor:pointer;font:550 12px var(--sans)}
+nav button:hover{color:var(--ink);background:rgba(255,255,255,.65)}
+nav button.on{background:var(--card);color:var(--accent);border-color:var(--line);font-weight:650}
+main{padding:20px 24px;max-width:1240px;margin:0 auto}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;
-padding:14px 16px;margin:0 0 14px}
-.card h3{margin:0 0 8px;font-size:15px}
-.row{display:flex;align-items:center;gap:10px;padding:5px 0;border-top:1px solid var(--line)}
-.badge{font-size:11px;font-weight:650;padding:2px 8px;border-radius:20px;color:#fff;white-space:nowrap}
-.b-concordant,.b-supported{background:var(--green)}
-.b-mixed,.b-caveat_omitted{background:var(--amber);color:#1a1300}
-.b-conflicting,.b-overclaim{background:var(--red)}
-.b-unsupported{background:var(--dred)}
-.b-unjudged{background:var(--grey)}
-.pill{font-size:10px;padding:1px 7px;border-radius:20px;border:1px solid var(--line);color:var(--mut)}
-.chip-warn{font-size:11px;font-weight:650;padding:2px 8px;border-radius:6px;background:var(--red);color:#fff}
-.chip-mix{font-size:11px;font-weight:650;padding:2px 8px;border-radius:6px;background:var(--amber);color:#1a1300}
-.muted{color:var(--mut)}.small{font-size:12px}
+padding:15px 17px;margin:0 0 14px;box-shadow:0 1px 2px rgba(25,42,32,.035)}
+.card h3{margin:0 0 8px;font-size:14px;line-height:1.5}
+.row{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--line-soft)}
+.badge{font:600 9px var(--mono);padding:3px 8px;border-radius:5px;white-space:nowrap;
+background:var(--card-alt);color:var(--mut)}
+.b-concordant,.b-supported{background:var(--green-soft);color:var(--green)}
+.b-mixed,.b-caveat_omitted{background:var(--amber-soft);color:var(--amber)}
+.b-conflicting,.b-overclaim,.b-unsupported{background:var(--red-soft);color:var(--red)}
+.b-unjudged{background:var(--card-alt);color:var(--mut)}
+.pill{font:9px var(--mono);padding:2px 7px;border-radius:5px;border:1px solid var(--line);color:var(--mut)}
+.chip-warn{font:600 9px var(--mono);padding:3px 8px;border-radius:5px;background:var(--red-soft);color:var(--red)}
+.chip-mix{font:600 9px var(--mono);padding:3px 8px;border-radius:5px;background:var(--amber-soft);color:var(--amber)}
+.muted{color:var(--mut)}.small{font-size:11px}
 .forest{position:relative;height:16px;flex:1;min-width:120px;max-width:340px;
 background:linear-gradient(var(--line),var(--line)) center/100% 1px no-repeat}
 .null{position:absolute;top:0;bottom:0;width:1px;background:var(--mut)}
 .ci{position:absolute;top:6px;height:4px;border-radius:3px;background:var(--blue)}
 .pt{position:absolute;top:3px;width:9px;height:9px;border-radius:50%;
 background:var(--ink);transform:translateX(-4px)}
-table{border-collapse:collapse;width:100%;font-size:13px}
-th,td{text-align:left;padding:6px 9px;border-bottom:1px solid var(--line);vertical-align:top}
-th{color:var(--mut);font-weight:600;cursor:pointer}
-input,select{background:#0c0e12;color:var(--ink);border:1px solid var(--line);
-border-radius:6px;padding:6px 9px;font-size:13px}
-.filters{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+table{border-collapse:collapse;width:100%;font-size:12px}
+th,td{text-align:left;padding:8px 9px;border-bottom:1px solid var(--line-soft);vertical-align:top}
+th{color:var(--mut);font:600 9px var(--mono);letter-spacing:.04em;cursor:pointer;text-transform:uppercase}
+input,select{background:var(--card);color:var(--ink);border:1px solid var(--line);
+border-radius:6px;padding:7px 9px;font:12px var(--sans);max-width:100%}
+input:focus,select:focus{outline:3px solid var(--accent-soft);border-color:var(--accent)}
+.filters{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
 .matrix{overflow:auto}.matrix table{font-size:11px}
-.matrix td.cell{width:26px;height:26px;text-align:center;cursor:pointer;color:#0008}
-.notice{color:var(--mut);padding:30px;text-align:center;border:1px dashed var(--line);border-radius:10px}
-.hl{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.hl .col h4{margin:0 0 6px;font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
-.fnote{font-size:12px;color:var(--mut);margin-top:6px}
-.kv{font-size:12px;color:var(--mut)}
+.matrix td.cell{width:30px;height:30px;text-align:center;cursor:pointer;color:var(--ink);font:9px var(--mono)}
+.notice{color:var(--mut);padding:30px;text-align:center;border:1px dashed var(--line);border-radius:10px;background:var(--card)}
+.hl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.hl .col{min-width:0;overflow-wrap:anywhere}
+.hl .col h4{margin:0 0 6px;font:600 9px var(--mono);color:var(--mut-dim);text-transform:uppercase;letter-spacing:.05em}
+.fnote{font-size:11px;color:var(--mut);margin-top:6px}
+.kv{font-size:11px;color:var(--mut)}
+@media(max-width:680px){header{padding:13px 15px}nav{padding:9px 12px}
+main{padding:14px 12px}.hl{grid-template-columns:1fr}.row{align-items:flex-start;flex-wrap:wrap}}
 </style>
 <body>
 <header>
-  <h1>Living Evidence</h1>
+  <h1>Evidence dashboard</h1>
   <span class="sub" id="hsub"></span>
 </header>
+<div id="incomplete-banner" class="incomplete-banner" hidden></div>
 <nav id="nav"></nav>
 <main id="main"></main>
 
@@ -70,6 +82,26 @@ const label = id => L[id] || id || "—";
 const el = (t,c,txt)=>{const e=document.createElement(t);if(c)e.className=c;
   if(txt!=null)e.textContent=txt;return e;};
 const badge = (v)=>el("span","badge b-"+(v||"unjudged"),v||"unjudged");
+
+// Per-claim role (primary/secondary/subgroup/sensitivity), derived read-time
+// by claims/role.py at dashboard-build time -- not a stored schema field.
+const CLAIMS_BY_ID = {};
+(D.claims||[]).forEach(c=>{CLAIMS_BY_ID[c.claim_id]=c;});
+const ALL_ROLES = ["primary","secondary","subgroup","sensitivity"];
+let ROLE_FILTER = new Set(ALL_ROLES);
+function roleFilterControl(onChange){
+  const wrap = el("div","filters");
+  wrap.appendChild(el("span","muted small","Show claims: "));
+  ALL_ROLES.forEach(r=>{
+    const lab=document.createElement("label");
+    lab.style.cssText="display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--mut)";
+    const cb=document.createElement("input");cb.type="checkbox";cb.checked=ROLE_FILTER.has(r);
+    cb.onchange=()=>{if(cb.checked)ROLE_FILTER.add(r);else ROLE_FILTER.delete(r);onChange();};
+    lab.appendChild(cb);lab.appendChild(document.createTextNode(r));
+    wrap.appendChild(lab);
+  });
+  return wrap;
+}
 
 // effect null point: ratio measures -> 1, difference measures -> 0
 const DIFF=["difference","diff","md","rd","beta","change"];
@@ -95,10 +127,18 @@ function forest(eff,val,ci){
 function tabClusters(root){
   if(!D.present.mismatch){root.appendChild(el("div","notice",
     "Mismatch map not built yet — run `mismatch --store …`."));return;}
+  root.appendChild(roleFilterControl(()=>{root.innerHTML="";tabClusters(root);}));
   const cl=(D.mismatch.clusters||[]).slice()
     .sort((a,b)=>(b.size||1)-(a.size||1)||(a.cluster_id-b.cluster_id));
   if(!cl.length){root.appendChild(el("div","notice","No clusters."));return;}
+  let shown=0;
   cl.forEach(c=>{
+    // A row with no matching claim record (older store, pre-role-tagging)
+    // fails open -- shown regardless of the filter rather than hidden.
+    const rows=(c.comparison||[]).filter(r=>{
+      const claim=CLAIMS_BY_ID[r.claim_id];return !claim||ROLE_FILTER.has(claim.role);});
+    if(!rows.length)return;
+    shown++;
     const card=el("div","card");
     const h=el("h3");
     const qlabels=(c.question_ids||[]).map(qid=>{
@@ -112,12 +152,13 @@ function tabClusters(root){
     else if(hl.divergent){const w=el("span","chip-mix","headlines diverge");
       h.appendChild(document.createTextNode(" "));h.appendChild(w);}
     card.appendChild(h);
-    const meta=el("div","kv",(ag.n_studies||0)+" studies · "+(ag.n_claims||0)+" claims"+
+    const meta=el("div","kv",(ag.n_studies||0)+" studies · "+(ag.n_claims||0)+" claims total"+
+      (rows.length!==(c.comparison||[]).length?" · "+rows.length+" shown":"")+
       " · full-text "+(ag.verdict||"?")+" vs headlines "+
       (hl.divergent?"divergent":(Object.keys(hl.verdicts||{}).join("/")||"—")));
     card.appendChild(meta);
     const hlBy=hl.by_study||{};
-    (c.comparison||[]).forEach(r=>{
+    rows.forEach(r=>{
       const row=el("div","row");
       const nm=el("div","small",label(r.study_id));
       if(r.study_title&&!L[r.study_id])nm.textContent=r.study_title;
@@ -129,12 +170,15 @@ function tabClusters(root){
       row.appendChild(est);
       row.appendChild(forest(r.effect,r.value,r.ci));
       row.appendChild(el("span","pill",r.code_status||"—"));
+      const claim=CLAIMS_BY_ID[r.claim_id];
+      if(claim&&claim.role)row.appendChild(el("span","pill",claim.role));
       const hv=hlBy[r.study_id];
       if(hv){const hb=badge(hv);hb.title="headline fidelity";row.appendChild(hb);}
       card.appendChild(row);
     });
     root.appendChild(card);
   });
+  if(!shown)root.appendChild(el("div","notice","No claims match the selected roles."));
 }
 
 // ---- Tab 2: Questions ----
@@ -196,10 +240,10 @@ function tabDistance(root){
     tr.appendChild(el("th",null,(i+1)+". "+qlab(ra)));
     ids.forEach(rb=>{
       const td=el("td","cell");
-      if(ra===rb){td.style.background="#222832";}
+      if(ra===rb){td.style.background="var(--card-alt)";}
       else{const p=m[ra+"|"+rb];const v=p?p.total:null;
-        if(v==null){td.style.background="#2a2f3a";}
-        else{const g=Math.round(40+v*150);td.style.background="rgb("+g+","+(190-g/2)+",90)";
+        if(v==null){td.style.background="var(--card-alt)";}
+        else{const lightness=Math.round(96-v*24);td.style.background="hsl(171, 34%, "+lightness+"%)";
           td.textContent=v.toFixed(2);
           td.title=p.flags&&p.flags.length?p.flags.join("; "):JSON.stringify(p.axes);}
       }
@@ -244,6 +288,13 @@ const nav=document.getElementById("nav"),main=document.getElementById("main");
 document.getElementById("hsub").textContent=
   D.store+" · "+D.counts.questions+" questions · "+D.counts.clusters+" clusters · "+
   D.counts.fidelity_studies+" fidelity · "+D.generated_label;
+if((D.synthesis_status||{}).incomplete){
+  const b=document.getElementById("incomplete-banner");
+  b.hidden=false;
+  b.textContent=(D.synthesis_status.watermark||"INCOMPLETE NORMALIZATION")+
+    " · "+(D.synthesis_status.normalization_not_ready_claims||0)+
+    " protocol-specific claims excluded/not ready";
+}
 function show(i){main.innerHTML="";TABS[i][1](main);
   [...nav.children].forEach((b,j)=>b.className=j===i?"on":"");}
 TABS.forEach(([name],i)=>{const b=el("button",null,name);b.onclick=()=>show(i);nav.appendChild(b);});

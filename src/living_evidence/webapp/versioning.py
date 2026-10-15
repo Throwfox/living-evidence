@@ -1,15 +1,12 @@
-"""Shared helpers for showing/switching which checkpoint version of a phase
-is currently active. The store is a single mutable tree, not a per-stage
-branching structure -- "active version" is derived from the ledger's
-checkpoint history (the highest version recorded for that phase), not
-tracked as a separate pointer.
-"""
+"""Checkpoint catalog and independently tracked active snapshot versions."""
 from __future__ import annotations
 
 from living_evidence.tools.state.ledger import ProjectState
 
 
 def active_version(state: ProjectState, phase: str) -> int | None:
+    if phase in state.active_checkpoints:
+        return state.active_checkpoints[phase] or None
     versions = [c.version for c in state.checkpoints if c.phase == phase]
     return max(versions) if versions else None
 

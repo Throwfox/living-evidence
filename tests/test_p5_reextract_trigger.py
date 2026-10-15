@@ -68,3 +68,24 @@ def test_second_run_extract_skips_after_first(tmp_path):
             raise AssertionError("re-extracted an already-current study")
     res2 = run_extract(tmp_path, Boom(), sleep=lambda *a: None)
     assert res2["skipped"] == 1 and res2["studies_extracted"] == 0
+
+
+def test_protocol_change_reextracts_current_studies_in_new_chunk_namespace(tmp_path):
+    from living_evidence.tools.state.io import save_state
+    from living_evidence.tools.state.ledger import new_state, set_protocol, Protocol, Picos, record_extract
+    _seed(tmp_path, claims=["c_old"], extracted_schema_version=SCHEMA_VERSION,
+          provenance=Provenance(fetched="full-text"))
+    state = new_state(str(tmp_path), now="2026-01-01")
+    set_protocol(state, Protocol(research_question="old", picos=Picos(), scope_string="old"), now="2026-01-01")
+    record_extract(state, {}, now="2026-01-01")
+    set_protocol(state, Protocol(research_question="new", picos=Picos(), scope_string="new"), now="2026-02-01")
+    save_state(state, tmp_path)
+
+    class CapturingExtractor(FakeExtractor):
+        def set_checkpoint_context(self, path, study_id):
+            self.checkpoint_path = path
+
+    extractor = CapturingExtractor(_drafts())
+    result = run_extract(tmp_path, extractor, scope="new", sleep=lambda *args: None)
+    assert result["skipped"] == 0 and result["studies_extracted"] == 1
+    assert extractor.checkpoint_path.name == "protocol-v2"

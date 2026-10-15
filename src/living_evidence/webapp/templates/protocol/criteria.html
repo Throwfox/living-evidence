@@ -1,11 +1,12 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="step">Step {{ step_no }} of {{ total_steps }} &middot; Protocol setup</div>
+{% include "protocol/_stepper.html" %}
 <div class="card">
   <h3>Inclusion / exclusion criteria</h3>
   <p class="muted small">AI-drafted from your PICO answers -- these are the screening rules the
     relevance judge will apply. Edit freely (one rule per line).</p>
-  <form method="post" action="/store/{{ slug }}/protocol">
+  <form id="protocol-step-form" data-step-action="/store/{{ slug }}/protocol"
+        method="post" action="/store/{{ slug }}/protocol">
     <input type="hidden" name="step" value="criteria">
     {% for k, v in answers.items() if k not in ["inclusion", "exclusion", "scope_string"] %}
     <input type="hidden" name="{{ k }}" value="{{ v }}">

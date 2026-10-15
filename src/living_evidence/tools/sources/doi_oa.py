@@ -1,0 +1,154 @@
+"""DOI-based open-access discovery through the Unpaywall v2 API."""
+from __future__ import annotations
+
+import json
+import re
+import time
+import urllib.parse
+import urllib.error
+import urllib.request
+from collections.abc import Callable
+from typing import Any
+
+from living_evidence.tools.sources.fulltext_identity import normalize_doi
+
+_API = "https://api.unpaywall.org/v2"
+
+
+class DoiOaTransientError(RuntimeError):
+    """The OA metadata or document request failed and can be retried later."""
+
+
+class DoiOaNotFound(RuntimeError):
+    """The exact DOI or selected document URL does not exist."""
+
+
+class DoiOaAccessDenied(RuntimeError):
+    """The publisher permanently refused this automated document request."""
+
+
+def _parse_metadata(raw: bytes) -> dict[str, Any]:
+    value = json.loads(raw)
+    if not isinstance(value, dict):
+        raise ValueError("Unpaywall response must be a JSON object")
+    best = value.get("best_oa_location")
+    locations = value.get("oa_locations")
+    is_oa = value.get("is_oa")
+    if is_oa is not None and not isinstance(is_oa, bool):
+        raise ValueError("Unpaywall is_oa must be a boolean or null")
+    if best is not None and not isinstance(best, dict):
+        raise ValueError("Unpaywall best_oa_location must be an object or null")
+    if locations is not None and (
+            not isinstance(locations, list) or
+            any(not isinstance(item, dict) for item in locations)):
+        raise ValueError("Unpaywall oa_locations must be a list of objects")
+    return value
+
+
+def _default_fetch(url: str) -> bytes:
+    with urllib.request.urlopen(url, timeout=30) as response:  # noqa: S310
+        return response.read()
+
+
+def _retry(fetch: Callable[[str], bytes], url: str, *, attempts: int,
+           sleep: Callable[[float], None], parse=None):
+    last: Exception | None = None
+    for index in range(attempts):
+        try:
+            raw = fetch(url)
+            return parse(raw) if parse is not None else raw
+        except urllib.error.HTTPError as exc:
+            if exc.code in {404, 410, 422}:
+                raise DoiOaNotFound(f"HTTP {exc.code}") from exc
+            if exc.code in {401, 403}:
+                raise DoiOaAccessDenied(f"HTTP {exc.code}") from exc
+            last = exc
+            if index < attempts - 1:
+                sleep(0.5 * (2 ** index))
+        except (OSError, ValueError) as exc:
+            last = exc
+            if index < attempts - 1:
+                sleep(0.5 * (2 ** index))
+    raise DoiOaTransientError(str(last))
+
+
+def _license_is_explicitly_open(value: str | None) -> bool:
+    value = str(value or "").strip().lower().replace("_", "-")
+    if value in {"cc0", "public-domain", "public domain", "pd", "odc-by", "odbl"}:
+        return True
+    bases = ("cc-by", "cc-by-sa", "cc-by-nd", "cc-by-nc",
+             "cc-by-nc-sa", "cc-by-nc-nd")
+    return any(value == base or re.fullmatch(re.escape(base) + r"-\d+(?:\.\d+)?", value)
+               for base in bases)
+
+
+def discover(doi: str, email: str, *, fetch: Callable[[str], bytes] = _default_fetch,
+             attempts: int = 3, sleep: Callable[[float], None] = time.sleep
+             ) -> dict[str, Any]:
+    """Return an explicit OA disposition and a licensed direct-PDF candidate."""
+    requested = normalize_doi(doi)
+    if not requested:
+        return {"disposition": "not_found", "doi": None}
+    if not (email or "").strip():
+        return {"disposition": "doi_oa_not_configured", "doi": requested}
+    endpoint = f"{_API}/{urllib.parse.quote(requested, safe='')}"
+    url = endpoint + "?" + urllib.parse.urlencode({"email": email.strip()})
+    try:
+        payload = _retry(fetch, url, attempts=attempts, sleep=sleep,
+                         parse=_parse_metadata)
+    except DoiOaNotFound:
+        return {"disposition": "not_found", "doi": requested,
+                "lookup_url": endpoint}
+    except DoiOaAccessDenied:
+        return {"disposition": "access_denied", "doi": requested,
+                "lookup_url": endpoint}
+    returned = normalize_doi(payload.get("doi"))
+    base = {"doi": requested, "returned_doi": returned, "lookup_url": endpoint,
+            "title": payload.get("title"), "is_oa": bool(payload.get("is_oa"))}
+    if returned != requested:
+        return {**base, "disposition": "identity_mismatch"}
+    if not payload.get("is_oa"):
+        return {**base, "disposition": "closed_access"}
+
+    locations = []
+    if isinstance(payload.get("best_oa_location"), dict):
+        locations.append(payload["best_oa_location"])
+    locations.extend(x for x in (payload.get("oa_locations") or [])
+                     if isinstance(x, dict) and x not in locations)
+    if not locations:
+        return {**base, "disposition": "not_found"}
+
+    saw_open_without_pdf = False
+    saw_ambiguous_license = False
+    saw_invalid_url = False
+    for location in locations:
+        license_name = location.get("license")
+        if not _license_is_explicitly_open(license_name):
+            saw_ambiguous_license = True
+            continue
+        pdf_url = location.get("url_for_pdf")
+        if not pdf_url and str(location.get("url") or "").lower().split("?")[0].endswith(".pdf"):
+            pdf_url = location.get("url")
+        if not pdf_url:
+            saw_open_without_pdf = True
+            continue
+        if urllib.parse.urlparse(str(pdf_url)).scheme.lower() not in {"http", "https"}:
+            saw_invalid_url = True
+            continue
+        return {**base, "disposition": "doi_oa_candidate", "pdf_url": pdf_url,
+                "landing_url": location.get("url_for_landing_page"),
+                "license": license_name, "host_type": location.get("host_type"),
+                "version": location.get("version")}
+    if saw_open_without_pdf:
+        return {**base, "disposition": "oa_landing_only"}
+    if saw_ambiguous_license:
+        return {**base, "disposition": "license_ambiguous"}
+    if saw_invalid_url:
+        return {**base, "disposition": "invalid_source_url"}
+    return {**base, "disposition": "not_found"}
+
+
+def download_pdf(url: str, *, fetch: Callable[[str], bytes] = _default_fetch,
+                 attempts: int = 3,
+                 sleep: Callable[[float], None] = time.sleep) -> bytes:
+    return _retry(fetch, url, attempts=attempts, sleep=sleep)

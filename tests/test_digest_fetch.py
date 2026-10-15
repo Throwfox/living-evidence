@@ -1,4 +1,4 @@
-from living_evidence.tools.schema.models import Study, VenueType, LifecycleStatus
+from living_evidence.tools.schema.models import Study, VenueType, LifecycleStatus, Provenance
 from living_evidence.tools.digest.fetch import digest, segment_sections
 
 
@@ -28,3 +28,14 @@ def test_digest_handles_no_text():
     updated, body = digest(s, abstract=None, full_text=None)
     assert updated.provenance.fetched is None
     assert body == ""
+
+
+def test_digest_preserves_retrieval_provenance():
+    s = Study(study_id="s_1", venue_type=VenueType.peer_reviewed_journal,
+              provenance=Provenance(retrieved_at="2026-09-28T00:00:00+00:00",
+                                    retrieval_query="glp1 cancer",
+                                    retrieval_sources=["pubmed"]))
+    updated, _body = digest(s, abstract="abstract")
+    assert updated.provenance.fetched == "abstract"
+    assert updated.provenance.retrieval_query == "glp1 cancer"
+    assert updated.provenance.retrieval_sources == ["pubmed"]

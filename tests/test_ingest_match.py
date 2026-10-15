@@ -53,3 +53,42 @@ def test_ambiguous_when_two_titles_both_match():
 def test_unmatched_below_threshold():
     m = match_study("totally unrelated milk fat globule membrane content", _STUDIES)
     assert m.study_id is None and m.method is None and not m.candidates
+
+
+def test_identifier_in_later_reference_page_cannot_match():
+    text = "Wrong article header\fReferences include 10.1210/clinem/dgag223"
+    result = match_study(text, _STUDIES)
+    assert result.study_id is None
+
+
+def test_duplicate_or_conflicting_exact_identifiers_are_ambiguous():
+    duplicate = [
+        ("s_1", {"doi": "10.1234/shared"}, "First"),
+        ("s_2", {"doi": "10.1234/shared"}, "Second"),
+    ]
+    duplicated = match_study("DOI: 10.1234/shared", duplicate)
+    conflicting = match_study(
+        "10.1210/clinem/dgag223 and 10.1016/j.annonc.2026.04.013", _STUDIES)
+    assert duplicated.study_id is None
+    assert {sid for sid, _ in duplicated.candidates} == {"s_1", "s_2"}
+    assert conflicting.study_id is None
+    assert {sid for sid, _ in conflicting.candidates} == {"s_aaa", "s_bbb"}
+
+
+def test_stored_doi_url_normalizes_for_exact_match():
+    studies = [("s_1", {"doi": "https://doi.org/10.1234/ABC"}, "Title")]
+    result = match_study("DOI: 10.1234/abc", studies)
+    assert (result.study_id, result.method) == ("s_1", "doi")
+
+
+def test_doi_and_pmid_pointing_to_different_studies_are_ambiguous():
+    result = match_study(
+        "DOI: 10.1210/clinem/dgag223 PMID: 42252247", _STUDIES)
+    assert result.study_id is None
+    assert {sid for sid, _ in result.candidates} == {"s_aaa", "s_bbb"}
+
+
+def test_stored_decorated_pmid_is_normalized_for_exact_match():
+    studies = [("s_1", {"pmid": "PMID: 42233686"}, "Title")]
+    result = match_study("PMID: 42233686", studies)
+    assert (result.study_id, result.method) == ("s_1", "pmid")

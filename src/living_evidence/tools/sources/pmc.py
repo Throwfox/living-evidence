@@ -1,14 +1,15 @@
 """PubMed Central full-text acquisition (JATS XML) via NCBI E-utilities.
 
-Full text is fetched ONLY from PMC open-access JATS XML (elink pmid->pmcid, then
-efetch from the pmc db). Paywalled PDFs are never auto-resolved — the caller
-surfaces a manual-download list to the user (the /lit-extract convention). The
-network fetch is injected so the module is testable offline.
+This module handles the PMC JATS route (elink pmid->pmcid, then efetch from the
+pmc db). The extraction pipeline may subsequently try a separately licensed DOI
+open-access route. The network fetch is injected so this module is testable
+offline.
 """
 from __future__ import annotations
 
 import json
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -29,6 +30,39 @@ class PmcTransientError(RuntimeError):
 def _default_fetch(url: str) -> bytes:
     with urllib.request.urlopen(url, timeout=30) as resp:  # noqa: S310
         return resp.read()
+
+
+def _without_api_key(url: str) -> str:
+    """Return an E-utilities URL with only the ``api_key`` parameter removed."""
+    parsed = urllib.parse.urlsplit(url)
+    query = urllib.parse.parse_qsl(parsed.query, keep_blank_values=True)
+    query = [(key, value) for key, value in query if key != "api_key"]
+    return urllib.parse.urlunsplit((
+        parsed.scheme, parsed.netloc, parsed.path,
+        urllib.parse.urlencode(query), parsed.fragment,
+    ))
+
+
+def _with_api_key_fallback(fetch: Callable[[str], bytes], api_key: str | None,
+                           audit: dict | None = None) -> Callable[[str], bytes]:
+    """Retry a rejected authenticated NCBI request once without the key.
+
+    An invalid or revoked key must not make a public PMC record look
+    unavailable.  The public request remains subject to the normal bounded
+    retry policy, and the fallback is retained in the caller's audit record.
+    """
+    def wrapped(url: str) -> bytes:
+        try:
+            return fetch(url)
+        except urllib.error.HTTPError as exc:
+            if not api_key or "api_key=" not in url or exc.code not in {400, 401, 403}:
+                raise
+            if audit is not None:
+                audit["api_key_fallback_used"] = True
+                audit.setdefault("api_key_fallback_statuses", []).append(exc.code)
+            return fetch(_without_api_key(url))
+
+    return wrapped
 
 
 def _fetch_retry(fetch: Callable[[str], bytes], url: str, attempts: int,
@@ -53,8 +87,49 @@ def _fetch_retry(fetch: Callable[[str], bytes], url: str, attempts: int,
     raise PmcTransientError(str(last))
 
 
+def _parse_elink(raw: bytes) -> dict:
+    """Parse enough of an ELink response to distinguish empty from broken."""
+    data = json.loads(raw)
+    if not isinstance(data, dict):
+        raise ValueError("NCBI ELink response must be a JSON object")
+    if data.get("error"):
+        raise ValueError(f"NCBI ELink error: {data['error']}")
+    if "linksets" not in data:
+        raise ValueError("NCBI ELink response is missing linksets")
+    linksets = data["linksets"]
+    if not isinstance(linksets, list):
+        raise ValueError("NCBI ELink linksets must be a list")
+    for linkset in linksets:
+        if not isinstance(linkset, dict):
+            raise ValueError("NCBI ELink linkset must be an object")
+        databases = linkset.get("linksetdbs", [])
+        if not isinstance(databases, list):
+            raise ValueError("NCBI ELink linksetdbs must be a list")
+        for database in databases:
+            if not isinstance(database, dict):
+                raise ValueError("NCBI ELink database link must be an object")
+            if not isinstance(database.get("links", []), list):
+                raise ValueError("NCBI ELink links must be a list")
+    return data
+
+
+def _parse_pmc_document(raw: bytes) -> bytes:
+    """Reject throttling/error pages before they can look like missing text."""
+    try:
+        root = ET.fromstring(raw)
+    except ET.ParseError as exc:
+        raise ValueError(f"invalid PMC XML: {exc}") from exc
+    if not any(_localname(element.tag) == "article" for element in root.iter()):
+        raise ValueError("PMC response contains no article")
+    return raw
+
+
 def _elink_url(pmid: str, api_key: str | None) -> str:
-    params = {"dbfrom": "pubmed", "db": "pmc", "id": pmid, "retmode": "json"}
+    # An unrestricted db=pmc request also returns ``pubmed_pmc_refs``
+    # (articles merely cited by the PubMed record).  Only the article's own
+    # PubMed -> PMC mapping is eligible for automatic full-text acquisition.
+    params = {"dbfrom": "pubmed", "db": "pmc", "id": pmid,
+              "linkname": "pubmed_pmc", "retmode": "json"}
     if api_key:
         params["api_key"] = api_key
     return f"{_EUTILS}/elink.fcgi?{urllib.parse.urlencode(params)}"
@@ -67,10 +142,11 @@ def _efetch_pmc_url(pmcid: str, api_key: str | None) -> str:
     return f"{_EUTILS}/efetch.fcgi?{urllib.parse.urlencode(params)}"
 
 
-def pmcid_for_pmid(pmid: str, fetch: Callable[[str], bytes] = _default_fetch,
-                   api_key: str | None = None, *, attempts: int = _DEFAULT_ATTEMPTS,
-                   sleep: Callable[[float], None] = time.sleep) -> str | None:
-    """Return the linked PMC id (digits only, no 'PMC' prefix) or None.
+def pmcids_for_pmid(pmid: str, fetch: Callable[[str], bytes] = _default_fetch,
+                    api_key: str | None = None, *, attempts: int = _DEFAULT_ATTEMPTS,
+                    sleep: Callable[[float], None] = time.sleep,
+                    audit: dict | None = None) -> list[str]:
+    """Return every linked PMC id (digits only), retaining response order.
 
     Raises PmcTransientError if the elink call keeps failing (rate limit/network)
     so the caller does not mistake a transient outage for 'no PMC link'.
@@ -78,13 +154,31 @@ def pmcid_for_pmid(pmid: str, fetch: Callable[[str], bytes] = _default_fetch,
     # Parse inside the retry: a throttled response is malformed JSON, which must
     # be retried — NOT read as 'no PMC link'. A valid JSON with an empty linkset
     # is the genuine no-link answer and returns None below.
-    data = _fetch_retry(fetch, _elink_url(pmid, api_key), attempts, sleep, parse=json.loads)
+    guarded_fetch = _with_api_key_fallback(fetch, api_key, audit)
+    data = _fetch_retry(guarded_fetch, _elink_url(pmid, api_key), attempts, sleep,
+                        parse=_parse_elink)
+    result: list[str] = []
     for ls in data.get("linksets", []):
         for db in ls.get("linksetdbs", []):
-            # The OA full-text link set; take the first linked id.
+            # Defense in depth in case an upstream cache or test double ignores
+            # the requested linkname.  Reference/citation links are never exact
+            # article mappings.
+            if db.get("dbto") != "pmc" or db.get("linkname") != "pubmed_pmc":
+                continue
             for link in db.get("links", []):
-                return str(link)
-    return None
+                value = str(link)
+                if value not in result:
+                    result.append(value)
+    return result
+
+
+def pmcid_for_pmid(pmid: str, fetch: Callable[[str], bytes] = _default_fetch,
+                   api_key: str | None = None, *, attempts: int = _DEFAULT_ATTEMPTS,
+                   sleep: Callable[[float], None] = time.sleep) -> str | None:
+    """Backward-compatible first linked PMC id, or None."""
+    values = pmcids_for_pmid(
+        pmid, fetch=fetch, api_key=api_key, attempts=attempts, sleep=sleep)
+    return values[0] if values else None
 
 
 def _localname(tag: str) -> str:
@@ -134,10 +228,14 @@ def jats_to_text(xml_bytes: bytes) -> str:
 
     title = root.find(".//article-meta//article-title")
     if title is not None and (t := _norm(title)):
-        parts.append(t)
+        parts.append(f"# {t}")
+    abstract_added = False
     for abs in root.findall(".//article-meta//abstract"):
         for p in abs.findall(".//p"):
             if t := _norm(p):
+                if not abstract_added:
+                    parts.append("## Abstract")
+                    abstract_added = True
                 parts.append(t)
 
     body = root.find(".//body")
@@ -161,7 +259,7 @@ def jats_to_text(xml_bytes: bytes) -> str:
                 continue  # belongs to a float (rendered separately)
             if _localname(el.tag) in ("title", "p") and not _wraps_float(el):
                 if t := _norm(el):
-                    parts.append(t)
+                    parts.append(f"## {t}" if _localname(el.tag) == "title" else t)
         for fl in body.iter():
             tag = _localname(fl.tag)
             if tag == "table-wrap":
@@ -180,18 +278,48 @@ def jats_to_text(xml_bytes: bytes) -> str:
 
 def fetch_pmc_xml(pmid: str, fetch: Callable[[str], bytes] = _default_fetch,
                   api_key: str | None = None, *, attempts: int = _DEFAULT_ATTEMPTS,
-                  sleep: Callable[[float], None] = time.sleep
+                  sleep: Callable[[float], None] = time.sleep,
+                  audit: dict | None = None,
                   ) -> tuple[bytes | None, str | None]:
     """Resolve a PMID to its raw PMC OA JATS XML (the lossless artifact).
 
     Returns (xml_bytes, pmcid); (None, None) when there is no PMC OA link.
     Raises PmcTransientError on a persistent throttle/network failure.
     """
-    pmcid = pmcid_for_pmid(pmid, fetch=fetch, api_key=api_key, attempts=attempts, sleep=sleep)
-    if pmcid is None:
+    pmcids = pmcids_for_pmid(
+        pmid, fetch=fetch, api_key=api_key, attempts=attempts, sleep=sleep,
+        audit=audit)
+    if not pmcids:
         return None, None
-    xml = _fetch_retry(fetch, _efetch_pmc_url(pmcid, api_key), attempts, sleep)
-    return xml, pmcid
+    requested = "".join(character for character in str(pmid) if character.isdigit())
+    fallback: tuple[bytes, str] | None = None
+    transient: PmcTransientError | None = None
+    guarded_fetch = _with_api_key_fallback(fetch, api_key, audit)
+    for pmcid in pmcids:
+        try:
+            xml = _fetch_retry(
+                guarded_fetch, _efetch_pmc_url(pmcid, api_key), attempts, sleep,
+                parse=_parse_pmc_document)
+        except PmcTransientError as exc:
+            transient = exc
+            continue
+        if fallback is None:
+            fallback = (xml, pmcid)
+        root = ET.fromstring(xml)
+        embedded = {
+            "".join(character for character in "".join(element.itertext())
+                    if character.isdigit())
+            for element in root.iter()
+            if (_localname(element.tag) == "article-id" and
+                (element.attrib.get("pub-id-type") or "").lower() == "pmid")
+        }
+        if requested and requested in embedded:
+            return xml, pmcid
+    if transient is not None:
+        raise transient
+    # Preserve the first valid document for the pipeline's stricter PMID/DOI/
+    # title gate, which may still establish identity when JATS omits a PMID.
+    return fallback if fallback is not None else (None, None)
 
 
 def fetch_pmc_fulltext(pmid: str, fetch: Callable[[str], bytes] = _default_fetch,
@@ -205,9 +333,9 @@ def fetch_pmc_fulltext(pmid: str, fetch: Callable[[str], bytes] = _default_fetch
     PmcTransientError on a persistent rate-limit/network failure so the caller
     can distinguish 'retry later' from 'genuinely no full text'.
     """
-    pmcid = pmcid_for_pmid(pmid, fetch=fetch, api_key=api_key, attempts=attempts, sleep=sleep)
-    if pmcid is None:
+    xml, pmcid = fetch_pmc_xml(
+        pmid, fetch=fetch, api_key=api_key, attempts=attempts, sleep=sleep)
+    if xml is None:
         return None, None
-    xml = _fetch_retry(fetch, _efetch_pmc_url(pmcid, api_key), attempts, sleep)
     text = jats_to_text(xml)
     return (text or None), pmcid

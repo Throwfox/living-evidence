@@ -2,7 +2,9 @@ import json
 import pytest
 
 from living_evidence.agent.openrouter_judge import OpenRouterRelevanceJudge
-from living_evidence.tools.find.relevance import JudgeUnreachable, RelevanceJudge
+from living_evidence.tools.find.relevance import (
+    JudgeUnreachable, RelevanceJudge, ScreeningProtocol,
+)
 from living_evidence.tools.schema.models import Relevance
 
 
@@ -27,6 +29,36 @@ def test_parses_relevant_verdict():
     assert v.judged_against == "GLP-1 AND cancer"
     assert "openrouter.ai" in captured["url"]
     assert captured["body"]["model"] == "anthropic/claude-sonnet-4-6"
+    assert captured["body"]["response_format"]["type"] == "json_schema"
+    assert captured["body"]["provider"]["require_parameters"] is True
+    assert v.prompt_version == "screening-v1"
+    assert v.decision_trace[0]["model"] == "anthropic/claude-sonnet-4-6"
+
+
+def test_model_prompt_receives_same_four_frozen_screening_fields():
+    captured = {}
+
+    def fake_post(url, headers, body):
+        captured.update(json.loads(body))
+        return _completion(
+            '{"relevant": true, "confidence": 0.9, "reason": "on protocol", '
+            '"study_class": null, "study_design": null}'
+        )
+
+    protocol = ScreeningProtocol(
+        research_question="Does treatment affect cancer?",
+        population="adults", intervention="GLP-1 RA",
+        inclusion=["human studies"], exclusion=["animal only"],
+        scope_string="protocol summary",
+    )
+    OpenRouterRelevanceJudge("k", "m", post=fake_post).judge(
+        "database query string", protocol, "Paper title", "Paper abstract",
+    )
+    prompt = captured["messages"][1]["content"]
+    assert protocol.render() in prompt
+    assert "Search scope:\ndatabase query string" in prompt
+    assert "Title: Paper title" in prompt
+    assert "Abstract: Paper abstract" in prompt
 
 
 def test_parses_content_with_code_fences():
@@ -64,6 +96,22 @@ def test_content_without_relevant_key_raises_judge_unreachable():
     judge = OpenRouterRelevanceJudge(api_key="k", model="m", post=fake_post)
     with pytest.raises(JudgeUnreachable):
         judge.judge("q", "s", "t", "a")
+
+
+@pytest.mark.parametrize("content", [
+    '{"relevant": true, "confidence": "high", "reason": "ok"}',
+    '{"relevant": true, "confidence": 1.2, "reason": "ok"}',
+    '{"relevant": true, "confidence": 0.8, "reason": 7}',
+])
+def test_valid_json_with_invalid_verdict_fields_is_unreachable(content):
+    def fake_post(url, headers, body):
+        return _completion(content)
+
+    judge = OpenRouterRelevanceJudge(api_key="k", model="m", post=fake_post)
+    with pytest.raises(JudgeUnreachable):
+        judge.judge("q", "s", "t", "a")
+    assert judge.last_trace[0]["outcome"] == "parse_error"
+    assert judge.last_trace[0]["output"]
 
 
 def test_parses_fence_without_newline():

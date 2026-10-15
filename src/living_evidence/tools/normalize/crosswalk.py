@@ -22,6 +22,14 @@ class CrosswalkUnreachable(RuntimeError):
     """Raised when the ontology service cannot be reached (per-entry fail-soft)."""
 
 
+class CrosswalkNotConfigured(CrosswalkUnreachable):
+    """Raised when no usable ontology-service credential was configured.
+
+    This is deliberately distinct from a transport outage so observability does
+    not count a template placeholder as a failed service call.
+    """
+
+
 @runtime_checkable
 class CrosswalkClient(Protocol):
     def lookup(self, term: str, ontologies) -> dict[str, str]:

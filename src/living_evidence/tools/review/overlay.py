@@ -10,17 +10,23 @@ from pathlib import Path
 from typing import Any
 
 from living_evidence.tools.review.identity import study_content_key
-from living_evidence.tools.schema.models import Claim, Study
+from living_evidence.tools.schema.models import Claim, ClaimRelevance, Study
 
 
 class Overlay:
-    def __init__(self, studies: dict[str, dict], claims: dict[str, dict]):
+    def __init__(self, studies: dict[str, dict], claims: dict[str, dict],
+                 claim_families: dict[str, dict] | None = None,
+                 estimands: dict[str, dict] | None = None):
         self._studies = studies
         self._claims = claims
+        self._claim_families = claim_families or {}
+        self._estimands = estimands or {}
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "Overlay":
-        return cls(dict(data.get("studies") or {}), dict(data.get("claims") or {}))
+        return cls(dict(data.get("studies") or {}), dict(data.get("claims") or {}),
+                   dict(data.get("claim_families") or {}),
+                   dict(data.get("estimands") or {}))
 
     @classmethod
     def load(cls, path: str | Path) -> "Overlay":
@@ -34,6 +40,18 @@ class Overlay:
 
     def claim(self, key: str | None) -> dict | None:
         return self._claims.get(key) if key else None
+
+    def claim_decision(self, claim: Claim) -> dict | None:
+        """Estimate-only review; broader approvals never cascade to children."""
+        keys = claim.review_keys or {}
+        return (self._claims.get(keys.get("estimate", ""))
+                or self.claim(claim.content_key))
+
+    def estimand_decision(self, claim: Claim) -> dict | None:
+        return self._estimands.get((claim.review_keys or {}).get("estimand", ""))
+
+    def family_decision(self, claim: Claim) -> dict | None:
+        return self._claim_families.get((claim.review_keys or {}).get("family", ""))
 
     def stale_claim_keys(self, present: set[str]) -> set[str]:
         return set(self._claims) - set(present)
@@ -114,11 +132,26 @@ def apply_to_study(study: Study, ov: Overlay) -> tuple[Study, str | None]:
 
 
 def apply_to_claim(claim: Claim, ov: Overlay) -> tuple[Claim, str | None]:
-    d = ov.claim(claim.content_key)
+    d = ov.claim_decision(claim)
     if not d:
         return claim, None
     updated = claim.model_copy(deep=True)
     reasons = list(updated.review_reasons)
+    relevance_disposition = d.get("relevance_disposition")
+    if relevance_disposition in ("protocol_specific", "out_of_scope", "uncertain"):
+        updated.relevance = ClaimRelevance(
+            disposition=relevance_disposition,
+            reason=d.get("relevance_reason") or d.get("note") or "human adjudication",
+            judged_against=updated.relevance.judged_against,
+            method="human", prompt_version="human-review-v1",
+            input_reference=updated.relevance.input_reference,
+            decided_at=d.get("adjudicated_at"),
+            human_adjudicated=True,
+            decision_trace=[{"source": "review_overlay", "content_key": claim.content_key}],
+        )
+        reasons = [r for r in reasons if not r.startswith("claim relevance:")]
+        if relevance_disposition == "uncertain":
+            reasons.append("claim relevance: uncertain after human adjudication")
     for path, corr in (d.get("field_corrections") or {}).items():
         applied = False
         if "value" in corr:
@@ -154,5 +187,10 @@ def apply_to_claim(claim: Claim, ov: Overlay) -> tuple[Claim, str | None]:
         reasons.append(f"human: rejected (excluded) — {d.get('note', '')}".strip())
         needs = False
     elif verdict == "approve":
-        needs = False
-    return updated.model_copy(update={"needs_review": needs, "review_reasons": reasons}), verdict
+        # Approval of extraction correctness is not an implicit scope decision.
+        needs = updated.relevance.disposition == "uncertain"
+        if needs and not any(r.startswith("claim relevance:") for r in reasons):
+            reasons.append("claim relevance: uncertain (human scope decision still required)")
+    updated = updated.model_copy(update={"needs_review": needs, "review_reasons": reasons})
+    from living_evidence.tools.claims.hierarchy import attach_hierarchy
+    return attach_hierarchy(updated), verdict

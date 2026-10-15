@@ -1,0 +1,49 @@
+{% set step_labels = {"research_question": "Research Q", "pico": "PICO", "query": "Query",
+                       "criteria": "Criteria", "confirm": "Confirm"} %}
+<div style="display:flex;align-items:center;margin-bottom:30px">
+  {% for s in steps %}
+  <div style="flex:1;display:flex;align-items:center">
+    {% if loop.index < step_no %}
+    <button type="button" class="protocol-step-button" data-step-target="{{ s }}"
+            aria-label="Return to {{ step_labels[s] }}">
+      <span class="protocol-step-marker complete">&#10003;</span>
+      <span class="small">{{ step_labels[s] }}</span>
+    </button>
+    {% else %}
+    <div class="protocol-step-indicator {{ 'current' if loop.index == step_no else '' }}"
+         {% if loop.index == step_no %}aria-current="step"{% endif %}>
+      <span class="protocol-step-marker {{ 'current' if loop.index == step_no else '' }}">{{ loop.index }}</span>
+      <span class="small">{{ step_labels[s] }}</span>
+    </div>
+    {% endif %}
+    {% if not loop.last %}<div style="width:20px;height:1px;flex-shrink:0;margin-bottom:18px;
+      background:{{ 'var(--accent)' if loop.index < step_no else 'var(--line)' }}"></div>{% endif %}
+  </div>
+  {% endfor %}
+</div>
+<script>
+  document.querySelectorAll("[data-step-target]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const source = document.getElementById("protocol-step-form");
+      if (!source) return;
+      const destination = document.createElement("form");
+      destination.method = "post";
+      destination.action = source.dataset.stepAction;
+      for (const [name, value] of new FormData(source).entries()) {
+        if (value instanceof File) continue;
+        const input = document.createElement("input");
+        input.type = "hidden";
+        input.name = name;
+        input.value = value;
+        destination.appendChild(input);
+      }
+      const target = document.createElement("input");
+      target.type = "hidden";
+      target.name = "navigate_to";
+      target.value = button.dataset.stepTarget;
+      destination.appendChild(target);
+      document.body.appendChild(destination);
+      destination.submit();
+    });
+  });
+</script>

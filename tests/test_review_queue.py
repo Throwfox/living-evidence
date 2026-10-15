@@ -4,7 +4,8 @@ from living_evidence.tools.claims.role import parse_roles
 from living_evidence.tools.review.queue import build_queue
 from living_evidence.tools.schema.mdio import write_node
 from living_evidence.tools.schema.models import (
-    Claim, Facet, RWEMethods, Study, Verification, VenueType,
+    Claim, ClaimContentAssessment, ClaimRelevance, Facet, Finding, RWEMethods,
+    Study, Verification, VenueType,
 )
 
 
@@ -24,6 +25,10 @@ def _claim(cid, sid, *, ck, reasons, status=None, needs_review=True):
     return Claim(claim_id=cid, study_id=sid, frame="PICO",
                  intervention=Facet(label="GLP-1 RA"), outcome=Facet(label=f"out-{cid}"),
                  population=Facet(label="pop"), content_key=ck,
+                 finding=Finding(effect="HR", value=1.0, quote="HR 1.0"),
+                 relevance=ClaimRelevance(disposition="protocol_specific", reason="in scope"),
+                 content_assessment=ClaimContentAssessment(
+                     evidence_type="quantitative", disposition="complete"),
                  needs_review=needs_review, review_reasons=reasons, extraction_check=ec)
 
 
@@ -38,6 +43,33 @@ def test_correctness_tier_first_mismatch_before_unsupported(tmp_path):
     corr = q["tiers"][0]
     assert corr["tier"] == "correctness"
     assert [i["content_key"] for i in corr["items"]] == ["ck_mis", "ck_uns"]
+
+
+def test_technical_failure_is_in_correctness_tier(tmp_path):
+    store = _store(tmp_path)
+    write_node(_study("s_1", "Study One", "111"), store / "studies" / "s_1.json")
+    write_node(_claim("c_1", "s_1", ck="ck_tech", reasons=["technical"],
+                      status="technical_failure"),
+               store / "claims" / "c_1.json")
+    q = build_queue(store, "slugx")
+    assert [i["content_key"] for i in q["tiers"][0]["items"]] == ["ck_tech"]
+
+
+def test_verifier_diagnostics_are_exposed_in_review_bundle(tmp_path):
+    store = _store(tmp_path)
+    write_node(_study("s_1", "Study One", "111"), store / "studies" / "s_1.json")
+    claim = _claim("c_1", "s_1", ck="ck_tech", reasons=["technical"],
+                   status="technical_failure")
+    claim = claim.model_copy(update={"extraction_check": Verification(
+        status="technical_failure", note="down", backend="openrouter",
+        model="model-x", attempts=2, failure_type="network_error",
+        call_trace=[{"attempt": 1, "outcome": "network_error"}],
+    )})
+    write_node(claim, store / "claims" / "c_1.json")
+    check = build_queue(store, "slugx")["tiers"][0]["items"][0]["extraction_check"]
+    assert check["backend"] == "openrouter" and check["model"] == "model-x"
+    assert check["attempts"] == 2 and check["failure_type"] == "network_error"
+    assert check["call_trace"][0]["outcome"] == "network_error"
 
 
 def test_groups_by_study_shared_reasons_largest_first(tmp_path):

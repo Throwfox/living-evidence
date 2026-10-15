@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="step">Step {{ step_no }} of {{ total_steps }} &middot; Protocol setup &middot; PICO</div>
+{% include "protocol/_stepper.html" %}
 <div class="card">
   {% set ns = namespace(any_ai=false) %}
   {% for f in pico_fields %}
@@ -20,7 +20,8 @@
     {% endfor %}
   </ul>
   {% endif %}
-  <form method="post" action="/store/{{ slug }}/protocol">
+  <form id="protocol-step-form" data-step-action="/store/{{ slug }}/protocol"
+        method="post" action="/store/{{ slug }}/protocol">
     <input type="hidden" name="step" value="pico">
     <input type="hidden" name="return_to" value="{{ answers.get('return_to', 'forward') }}">
     {% for k, v in answers.items() if k not in pico_fields

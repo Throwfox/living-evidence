@@ -11,7 +11,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from living_evidence.tools.review.overlay import (
-    Overlay, _field_is_text, _get_path, _set_path)
+    Overlay, _field_is_text, _get_path, _set_path, apply_to_claim)
 from living_evidence.tools.review.reviews_io import reviews_path
 from living_evidence.tools.schema.mdio import read_node, write_node
 from living_evidence.tools.schema.models import Claim
@@ -32,6 +32,12 @@ def project_corrections(store_dir) -> dict:
         if not d:
             continue
         changed = False
+        applied, _ = apply_to_claim(claim, ov)
+        if applied.relevance != claim.relevance:
+            claim.relevance = applied.relevance
+            claim.review_reasons = applied.review_reasons
+            claim.needs_review = applied.needs_review
+            changed = True
         for path, corr in (d.get("field_corrections") or {}).items():
             if "text" not in corr or not _field_is_text(Claim, path):
                 continue

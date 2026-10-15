@@ -57,6 +57,9 @@ def test_wizard_walks_all_steps_and_persists_protocol_fallback_path(app_client):
 
     r = client.post("/store/demo/protocol", data={"step": "criteria", **accumulated})
     assert r.status_code == 200 and "Confirm" in r.text
+    assert 'class="protocol-confirm-table"' in r.text
+    assert 'class="protocol-confirm-text"' in r.text
+    assert "overflow-wrap:anywhere" in r.text
 
     r = client.post("/store/demo/protocol/confirm", data=accumulated, follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"] == "/store/demo"
@@ -113,7 +116,86 @@ def test_wizard_prefills_from_existing_protocol_on_edit(app_client):
     client.post("/store/demo/protocol/confirm", data=accumulated)
 
     r = client.get("/store/demo/protocol")
+    assert "Review protocol" in r.text
+    assert "SAVED PROTOCOL · VERSION 1" in r.text
+    assert "Edit protocol" in r.text
     assert ANSWERS["research_question"] in r.text
+
+    edit = client.get("/store/demo/protocol?edit=1")
+    assert edit.status_code == 200
+    assert 'name="research_question"' in edit.text
+    assert ANSWERS["research_question"] in edit.text
+
+
+def test_confirming_protocol_edit_preserves_old_version_for_review(app_client):
+    client, stores_root, _ = app_client
+    client.post("/stores", data={"slug": "demo"})
+
+    first_protocol = {
+        "research_question": "First saved question?",
+        "population": "Adults",
+        "intervention": "Drug X",
+        "query_text": "first query",
+        "inclusion": "first inclusion",
+        "exclusion": "first exclusion",
+        "scope_string": "first scope",
+    }
+    client.post("/store/demo/protocol/confirm", data=first_protocol)
+
+    edited_protocol = {
+        **first_protocol,
+        "research_question": "Updated saved question?",
+        "query_text": "updated query",
+        "scope_string": "updated scope",
+    }
+    response = client.post("/store/demo/protocol/confirm", data=edited_protocol,
+                           follow_redirects=False)
+
+    assert response.status_code == 303
+    state = json.loads((stores_root / "demo" / "state.json").read_text(encoding="utf-8"))
+    assert state["protocol"]["version"] == 2
+    assert state["protocol"]["research_question"] == "Updated saved question?"
+    assert state["protocol"]["history"][0]["research_question"] == "First saved question?"
+    review = client.get("/store/demo/protocol")
+    assert "Previous confirmed versions" in review.text
+    assert "First saved question?" in review.text
+    assert "Updated saved question?" in review.text
+
+def test_protocol_stepper_returns_to_prior_step_without_losing_edits(app_client):
+    client, _, _ = app_client
+    client.post("/stores", data={"slug": "demo"})
+
+    response = client.post("/store/demo/protocol", data={
+        "step": "criteria",
+        "navigate_to": "query",
+        "research_question": "Updated research question?",
+        "population": "Updated population",
+        "intervention": "Drug X",
+        "query_text": "updated editable query",
+        "inclusion": "updated inclusion rule",
+        "exclusion": "updated exclusion rule",
+        "scope_string": "updated scope",
+    })
+
+    assert response.status_code == 200
+    assert "Search query" in response.text
+    assert "updated editable query" in response.text
+    assert 'name="inclusion" value="updated inclusion rule"' in response.text
+    assert 'name="scope_string" value="updated scope"' in response.text
+
+
+def test_protocol_stepper_renders_previous_steps_as_return_controls(app_client):
+    client, _, _ = app_client
+    client.post("/stores", data={"slug": "demo"})
+
+    response = client.post("/store/demo/protocol", data={
+        "step": "research_question",
+        "research_question": ANSWERS["research_question"],
+    })
+
+    assert response.status_code == 200
+    assert 'data-step-target="research_question"' in response.text
+    assert 'id="protocol-step-form"' in response.text
 
 
 def test_pico_step_auto_prefills_from_llm_when_key_configured(app_client, monkeypatch):

@@ -34,6 +34,24 @@ def test_parses_proposed_new(tmp_path):
     assert out["code"] is None and out["proposed_new"]["code"] == "crc-incidence"
 
 
+def test_parses_json_object_with_trailing_text(tmp_path):
+    v = _vocab(tmp_path)
+    content = ("{\n  \"code\": \"MACE\",\n  \"confidence\": 0.9,\n"
+               "  \"proposed_new\": null\n}\nThis is the closest canonical code.")
+    n = OpenRouterFieldNormalizer("k", "m", post=_post_returning(content))
+    out = n.normalize("major adverse cardiac events", "outcomes", v)
+    assert out == {"code": "MACE", "confidence": 0.9, "proposed_new": None}
+
+
+def test_parses_fenced_json_object_with_trailing_text(tmp_path):
+    v = _vocab(tmp_path)
+    content = ('```json\n{"code":"MACE","confidence":0.9,'
+               '"proposed_new":null}\n```\nExplanation')
+    n = OpenRouterFieldNormalizer("k", "m", post=_post_returning(content))
+    out = n.normalize("major adverse cardiac events", "outcomes", v)
+    assert out["code"] == "MACE"
+
+
 def test_network_error_raises_unreachable(tmp_path):
     v = _vocab(tmp_path)
     def boom(url, headers, payload):
