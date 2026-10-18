@@ -33,20 +33,23 @@ with the previously validated pipeline-hardening work.
 
 ## Agreed design
 
-The central import service will:
+The central transfer services will:
 
 1. Select a historical store checkpoint and version.
 2. Validate required files, stage completeness, schema compatibility, and
    protocol compatibility.
-3. Copy the validated snapshot into a new target store.
-4. Rebase store paths and reconcile checkpoint and active-version metadata.
-5. Record source store, source phase and version, import time, validation
-   results, and lineage.
-6. Expose the resulting store to the Web interface and allow the next
+3. Export the checkpoint into a versioned portable bundle with a manifest and
+   file-level and aggregate checksums.
+4. Discover and validate bundles in a configured exchange directory.
+5. Import a validated bundle into a new target store.
+6. Rebase store paths and reconcile checkpoint and active-version metadata.
+7. Record source store, source phase and version, bundle identity, import time,
+   validation results, and lineage.
+8. Expose the resulting store to the Web interface and allow the next
    compatible downstream stage to run.
 
-The CLI and Web interface will call the same import service and receive the
-same structured validation and import report.
+The CLI and Web interface will call the same export and import services and
+receive the same structured validation, export, and import reports.
 
 ## Checklist
 
@@ -64,6 +67,21 @@ same structured validation and import report.
   - [x] Store-path and checkpoint-catalog reconciliation.
   - [x] Import lineage and structured report.
   - [x] Downstream continuation decision.
+- [x] Define portable checkpoint bundle format version 1.
+  - [x] Standardize `manifest.json` and `payload/` archive layout.
+  - [x] Establish `checkpoint-bundles/` as the default exchange directory.
+  - [x] Document content, integrity, compatibility, and access invariants.
+- [x] Implement and validate the central checkpoint export service.
+  - [x] Reuse checkpoint completeness and compatibility inspection.
+  - [x] Exclude recursive catalogs and known sensitive configuration paths.
+  - [x] Write an immutable ZIP bundle through a temporary file.
+  - [x] Verify every file and the aggregate payload after export.
+- [x] Adapt the central import service to portable bundles.
+  - [x] Validate archive paths, manifest, checksums, ledger, protocol, phase,
+        and schema before extraction.
+  - [x] Safely extract only manifest-enumerated files.
+  - [x] Record bundle identity and SHA-256 in imported lineage.
+- [x] Complete one real checkpoint export-to-import acceptance cycle.
 - [ ] Add the CLI import command.
 - [ ] Add the Interface import workflow.
 - [ ] Complete isolated validation.
@@ -87,6 +105,7 @@ All target stores will be generated from the same frozen historical source.
 ```text
 checkpoint-import-validation/
 |-- source-history/          # frozen source checkpoint
+|-- checkpoint-bundles/      # portable exchange archives
 |-- development-store/       # implementation and failure-path testing
 |-- cli-import-store/        # CLI end-to-end acceptance
 `-- ui-import-store/         # Interface end-to-end acceptance
@@ -188,3 +207,38 @@ after protocol changes passed in the frozen `shuyan-ui` worktree on
 - Independent scientific-content comparison excluded the intentionally changed
   ledger and generated import audit/checkpoint records: all 13 remaining files
   matched byte-for-byte by SHA-256 with zero differences.
+
+### 2026-10-18 — Portable export and bundle-based import
+
+- Added the version-1 `.lecp.zip` checkpoint-bundle contract, documented in
+  `docs/checkpoint-bundle-format.md`.
+- Added `checkpoint-bundles/` as the default, Git-ignored exchange directory
+  and a shared discovery function for future CLI and Interface consumers.
+- Added atomic checkpoint export with manifest generation, sensitive-path
+  exclusion, full-text disclosure, per-file SHA-256, aggregate payload
+  checksum, archive checksum, and post-write validation.
+- Added safe bundle inspection and extraction with path traversal,
+  case-collision, duplicate entry, unlisted file, missing file, encrypted
+  entry, malformed ledger, protocol mismatch, project mismatch, phase-state
+  mismatch, schema mismatch, size mismatch, checksum mismatch, and payload-size
+  protections.
+- Adapted the importer to accept a validated bundle, preserve the common
+  inspection/report model, record `checkpoint-bundle-import` lineage, and use
+  the same atomic target-store materialization as local recovery imports.
+- Export and bundle-import tests: 14 passed. Combined transfer, checkpoint,
+  ledger, and normalization regression: 63 passed.
+- Complete non-Web regression after configuring the isolated test environment
+  for subprocess imports: 921 passed, 1 skipped.
+- Created the first real acceptance bundle from `demo-ui/find/v2`:
+  `demo-ui__find__v2__20261018T180000Z.lecp.zip`.
+- Bundle validation reproduced 14 payload files, 365,993 bytes, and aggregate
+  content SHA-256
+  `1b6f9b63a9c15dc08b988f9b2ecad0885498db2937199c1c00ee986fac5688ea`.
+  The archive SHA-256 is
+  `a1597695c9afce04444153c05381ee942bffa83405e285adfd75d32f41183d01`.
+- Imported the bundle into an isolated new store. The live path was rebased,
+  `find/v1` became the local active checkpoint, bundle lineage was recorded,
+  and `extract` was retained as the next compatible stage.
+- Paired scientific-content comparison found all 13 content files identical by
+  SHA-256 with zero differences after excluding the intentionally regenerated
+  ledger, import audit, and local checkpoint catalog.

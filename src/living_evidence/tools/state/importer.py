@@ -14,7 +14,7 @@ import shutil
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Literal
+from typing import Callable, Literal
 
 from pydantic import BaseModel, Field
 
@@ -98,11 +98,15 @@ class CheckpointInspection(BaseModel):
     """Read-only result used by dry-run, CLI, and Web preview."""
 
     report_schema_version: int = IMPORT_REPORT_SCHEMA_VERSION
+    source_kind: Literal["store_checkpoint", "bundle"] = "store_checkpoint"
     source_store: str
     source_checkpoint: str | None
     source_phase: str
     source_version: int
-    target_store: str
+    target_store: str | None
+    source_checkpoint_timestamp: str | None = None
+    bundle_path: str | None = None
+    bundle_sha256: str | None = None
     source_project_name: str | None = None
     source_store_path_recorded: str | None = None
     protocol_sha256: str | None = None
@@ -303,14 +307,14 @@ def _study_schema_versions(snapshot: Path, issues: list[ImportIssue]) -> tuple[l
 
 
 def inspect_checkpoint(source_store: str | Path, phase: str, version: int,
-                       target_store: str | Path) -> CheckpointInspection:
+                       target_store: str | Path | None = None) -> CheckpointInspection:
     """Inspect one source checkpoint without changing source or target."""
     source_input = Path(source_store).expanduser()
-    target_input = Path(target_store).expanduser()
+    target_input = Path(target_store).expanduser() if target_store is not None else None
     source_input_is_symlink = source_input.is_symlink()
-    target_input_is_symlink = target_input.is_symlink()
+    target_input_is_symlink = target_input.is_symlink() if target_input is not None else False
     source = _resolve(source_input)
-    target = _resolve(target_input)
+    target = _resolve(target_input) if target_input is not None else None
     issues: list[ImportIssue] = []
     source_checkpoint: Path | None = None
 
@@ -337,17 +341,19 @@ def inspect_checkpoint(source_store: str | Path, phase: str, version: int,
         _add_issue(issues, "error", "source_store_symlink",
                    "Source store must be a concrete directory.", source)
 
-    if target.exists() or target_input_is_symlink:
-        _add_issue(issues, "error", "target_store_exists",
-                   "Target store already exists; imports create a new store.", target)
-    if target == source or _is_within(target, source):
-        _add_issue(issues, "error", "target_within_source",
-                   "Target store must be outside the source store.", target)
+    if target is not None:
+        if target.exists() or target_input_is_symlink:
+            _add_issue(issues, "error", "target_store_exists",
+                       "Target store already exists; imports create a new store.", target)
+        if target == source or _is_within(target, source):
+            _add_issue(issues, "error", "target_within_source",
+                       "Target store must be outside the source store.", target)
 
     if source_checkpoint is None:
         return CheckpointInspection(
             source_store=str(source), source_checkpoint=None, source_phase=phase,
-            source_version=version, target_store=str(target), compatible=False,
+            source_version=version, target_store=str(target) if target is not None else None,
+            compatible=False,
             issues=issues,
         )
     if not source_checkpoint.is_dir():
@@ -355,7 +361,8 @@ def inspect_checkpoint(source_store: str | Path, phase: str, version: int,
                    f"Checkpoint {phase} v{version} does not exist.", source_checkpoint)
         return CheckpointInspection(
             source_store=str(source), source_checkpoint=str(source_checkpoint),
-            source_phase=phase, source_version=version, target_store=str(target),
+            source_phase=phase, source_version=version,
+            target_store=str(target) if target is not None else None,
             compatible=False, issues=issues,
         )
     nested_catalog = source_checkpoint / "_checkpoints"
@@ -370,7 +377,8 @@ def inspect_checkpoint(source_store: str | Path, phase: str, version: int,
                    "Checkpoint is missing state.json.", state_file)
         return CheckpointInspection(
             source_store=str(source), source_checkpoint=str(source_checkpoint),
-            source_phase=phase, source_version=version, target_store=str(target),
+            source_phase=phase, source_version=version,
+            target_store=str(target) if target is not None else None,
             compatible=False, file_count=len(manifest), total_bytes=total_bytes,
             content_sha256=content_sha, manifest=manifest, issues=issues,
         )
@@ -382,7 +390,8 @@ def inspect_checkpoint(source_store: str | Path, phase: str, version: int,
                    f"Checkpoint state.json is invalid: {exc}", state_file)
         return CheckpointInspection(
             source_store=str(source), source_checkpoint=str(source_checkpoint),
-            source_phase=phase, source_version=version, target_store=str(target),
+            source_phase=phase, source_version=version,
+            target_store=str(target) if target is not None else None,
             compatible=False, file_count=len(manifest), total_bytes=total_bytes,
             content_sha256=content_sha, manifest=manifest, issues=issues,
         )
@@ -455,7 +464,9 @@ def inspect_checkpoint(source_store: str | Path, phase: str, version: int,
     compatible = not any(issue.severity == "error" for issue in issues)
     return CheckpointInspection(
         source_store=str(source), source_checkpoint=str(source_checkpoint),
-        source_phase=phase, source_version=version, target_store=str(target),
+        source_phase=phase, source_version=version,
+        target_store=str(target) if target is not None else None,
+        source_checkpoint_timestamp=checkpoint.timestamp if checkpoint is not None else None,
         source_project_name=state.project_name,
         source_store_path_recorded=state.store_path,
         protocol_sha256=_protocol_sha256(state), phase_state=phase_state,
@@ -481,16 +492,11 @@ def _import_counts(state: ProjectState, inspection: CheckpointInspection) -> dic
     return {}
 
 
-def import_checkpoint(source_store: str | Path, phase: str, version: int,
-                      target_store: str | Path, *, project_name: str | None = None,
-                      dry_run: bool = False, now: str | None = None) -> CheckpointImportReport:
-    """Validate and import a historical checkpoint as a new, self-contained store.
-
-    Validation errors raise :class:`CheckpointImportError`.  Warnings are
-    preserved in the report and allow import so partial historical work can be
-    resumed at the reported ``next_stage``.
-    """
-    inspection = inspect_checkpoint(source_store, phase, version, target_store)
+def _materialize_import(inspection: CheckpointInspection, *,
+                        populate: Callable[[Path], None],
+                        project_name: str | None, dry_run: bool,
+                        now: str | None) -> CheckpointImportReport:
+    """Create the target store from a validated snapshot-population callback."""
     import_id = uuid.uuid4().hex
     if not inspection.compatible:
         raise CheckpointImportError(inspection)
@@ -499,7 +505,8 @@ def import_checkpoint(source_store: str | Path, phase: str, version: int,
             import_id=import_id, dry_run=True, imported=False, inspection=inspection,
         )
 
-    source_checkpoint = Path(inspection.source_checkpoint or "")
+    if inspection.target_store is None:
+        raise ValueError("target store is required for materialization")
     target = Path(inspection.target_store)
     imported_at = now or _utc_now()
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -509,7 +516,7 @@ def import_checkpoint(source_store: str | Path, phase: str, version: int,
 
     audit_relative = Path("_audit") / "imports" / f"{import_id}.json"
     try:
-        shutil.copytree(source_checkpoint, temporary)
+        populate(temporary)
         state = load_state(temporary)
         source_catalog = [item.model_dump(mode="json") for item in state.checkpoints]
         source_active = dict(state.active_checkpoints)
@@ -520,14 +527,19 @@ def import_checkpoint(source_store: str | Path, phase: str, version: int,
         state.updated = imported_at
         state.checkpoints = []
         state.active_checkpoints = {}
+        import_kind = ("checkpoint-bundle-import" if inspection.source_kind == "bundle"
+                       else "checkpoint-import")
         state.lineage.append(LineageEvent(
             date=imported_at,
-            kind="checkpoint-import",
+            kind=import_kind,
             detail=json.dumps({
                 "import_id": import_id,
+                "source_kind": inspection.source_kind,
                 "source_store": inspection.source_store,
                 "source_phase": inspection.source_phase,
                 "source_version": inspection.source_version,
+                "bundle_path": inspection.bundle_path,
+                "bundle_sha256": inspection.bundle_sha256,
                 "source_content_sha256": inspection.content_sha256,
                 "protocol_sha256": inspection.protocol_sha256,
                 "source_checkpoint_catalog": source_catalog,
@@ -541,10 +553,12 @@ def import_checkpoint(source_store: str | Path, phase: str, version: int,
             state,
             inspection.source_phase,
             config={
-                "reason": "historical-checkpoint-import",
+                "reason": ("checkpoint-bundle-import" if inspection.source_kind == "bundle"
+                           else "historical-checkpoint-import"),
                 "source_store": inspection.source_store,
                 "source_phase": inspection.source_phase,
                 "source_version": inspection.source_version,
+                "bundle_sha256": inspection.bundle_sha256,
                 "source_content_sha256": inspection.content_sha256,
                 "protocol_sha256": inspection.protocol_sha256,
             },
@@ -569,9 +583,123 @@ def import_checkpoint(source_store: str | Path, phase: str, version: int,
         # The new local checkpoint contains the rebased state and its own audit
         # report.  snapshot_store excludes _checkpoints and prevents recursion.
         snapshot_store(temporary, local_checkpoint.phase, local_checkpoint.version)
+        if target.exists() or target.is_symlink():
+            raise FileExistsError(f"target store appeared during import: {target}")
         temporary.replace(target)
         return report
     except BaseException:
         if temporary.exists() or temporary.is_symlink():
             shutil.rmtree(temporary, ignore_errors=True)
         raise
+
+
+def import_checkpoint(source_store: str | Path, phase: str, version: int,
+                      target_store: str | Path, *, project_name: str | None = None,
+                      dry_run: bool = False, now: str | None = None) -> CheckpointImportReport:
+    """Validate and import a local checkpoint as a new, self-contained store.
+
+    This direct-store entry remains available for local recovery and supplies
+    the snapshot materialization used by the portable bundle workflow.
+    """
+    inspection = inspect_checkpoint(source_store, phase, version, target_store)
+    source_checkpoint = Path(inspection.source_checkpoint or "")
+
+    def populate(destination: Path) -> None:
+        shutil.copytree(source_checkpoint, destination)
+
+    return _materialize_import(
+        inspection, populate=populate, project_name=project_name,
+        dry_run=dry_run, now=now,
+    )
+
+
+def _inspection_from_bundle(validation, target_store: str | Path) -> CheckpointInspection:
+    """Translate the portable bundle contract into the shared import contract."""
+    from living_evidence.tools.state.bundle import BUNDLE_PAYLOAD_PREFIX
+
+    target_input = Path(target_store).expanduser()
+    target = target_input.resolve(strict=False)
+    issues = [ImportIssue(
+        severity=item.severity, code=item.code, message=item.message, path=item.path)
+        for item in validation.issues]
+    if target.exists() or target_input.is_symlink():
+        _add_issue(issues, "error", "target_store_exists",
+                   "Target store already exists; imports create a new store.", target)
+
+    manifest = validation.manifest
+    if manifest is None:
+        return CheckpointInspection(
+            source_kind="bundle", source_store="unknown", source_checkpoint=None,
+            source_phase="unknown", source_version=0, target_store=str(target),
+            bundle_path=validation.bundle_path,
+            bundle_sha256=validation.bundle_sha256, compatible=False, issues=issues,
+        )
+
+    requires_reextract = manifest.requires_reextract
+    next_stage = manifest.next_stage
+    downstream_ready = manifest.downstream_ready
+    if manifest.extraction_schema_versions and (
+            manifest.exporter_extraction_schema_version < SCHEMA_VERSION or
+            any(item < SCHEMA_VERSION for item in manifest.extraction_schema_versions)):
+        requires_reextract = True
+        downstream_ready = False
+        next_stage = "extract"
+        _add_issue(issues, "warning", "bundle_extraction_schema_outdated",
+                   "Bundle extraction data should resume at Extract under the current schema.")
+
+    compatible = validation.compatible and not any(
+        item.severity == "error" for item in issues)
+    return CheckpointInspection(
+        source_kind="bundle",
+        source_store=manifest.source_store_name,
+        source_checkpoint=f"{validation.bundle_path}!/{BUNDLE_PAYLOAD_PREFIX.rstrip('/')}",
+        source_phase=manifest.source_phase,
+        source_version=manifest.source_version,
+        target_store=str(target),
+        source_checkpoint_timestamp=manifest.source_checkpoint_timestamp,
+        bundle_path=validation.bundle_path,
+        bundle_sha256=validation.bundle_sha256,
+        source_project_name=manifest.source_project_name,
+        protocol_sha256=manifest.protocol_sha256,
+        phase_state=manifest.phase_state,
+        selected_phase_complete=manifest.selected_phase_complete,
+        downstream_ready=downstream_ready,
+        next_stage=next_stage,
+        requires_reextract=requires_reextract,
+        compatible=compatible,
+        extraction_schema_versions=manifest.extraction_schema_versions,
+        checkpoint_counts=manifest.checkpoint_counts,
+        file_count=manifest.file_count,
+        total_bytes=manifest.total_bytes,
+        content_sha256=manifest.content_sha256,
+        manifest=[ManifestEntry(path=item.path, size=item.size, sha256=item.sha256)
+                  for item in manifest.files],
+        issues=issues,
+    )
+
+
+def inspect_checkpoint_bundle(bundle_path: str | Path,
+                              target_store: str | Path) -> CheckpointInspection:
+    """Dry-run a portable bundle against a proposed new store path."""
+    from living_evidence.tools.state.bundle import inspect_bundle
+
+    return _inspection_from_bundle(inspect_bundle(bundle_path), target_store)
+
+
+def import_checkpoint_bundle(bundle_path: str | Path, target_store: str | Path, *,
+                             project_name: str | None = None,
+                             dry_run: bool = False,
+                             now: str | None = None) -> CheckpointImportReport:
+    """Validate and import a portable checkpoint bundle into a new store."""
+    from living_evidence.tools.state.bundle import extract_bundle_payload, inspect_bundle
+
+    validation = inspect_bundle(bundle_path)
+    inspection = _inspection_from_bundle(validation, target_store)
+
+    def populate(destination: Path) -> None:
+        extract_bundle_payload(bundle_path, destination, inspection=validation)
+
+    return _materialize_import(
+        inspection, populate=populate, project_name=project_name,
+        dry_run=dry_run, now=now,
+    )

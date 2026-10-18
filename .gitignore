@@ -12,6 +12,7 @@ config.json
 .cache/
 stores/*
 !stores/.gitkeep
+checkpoint-bundles/
 
 # Personal working notes — not part of the shared repo
 UNDERSTANDING-NOTES.md
