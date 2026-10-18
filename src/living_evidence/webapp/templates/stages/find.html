@@ -1,110 +1,196 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="card">
-  <h3>Find</h3>
-  <p class="muted small">{{ description }}</p>
-  {% if phase %}<span class="badge b-{{ phase.status }}">{{ phase.status }}</span>{% endif %}
-  <form method="post" action="/store/{{ slug }}/find">
-    <label>Query</label>
-    <textarea name="query" required>{{ default_query }}</textarea>
-    <label>Max results</label>
-    <input type="number" name="retmax" value="25">
-    <label>Design focus</label>
-    <select name="focus">
-      <option value="">(default)</option>
-      <option value="rwd">rwd</option>
-      <option value="all">all</option>
-    </select>
-    <div class="actions"><button type="submit">Run find</button></div>
-  </form>
-</div>
-{% include "_version_panel.html" %}
-
-{% if result %}
-<div class="card">
-  <h3>Result</h3>
-  <p>Found {{ result.total }} paper(s){% if result.trials %} + {{ result.trials }} trial(s){% endif %}:
-    <strong>{{ result.accepted }}</strong> accepted,
-    <strong>{{ result.queued }}</strong> queued for review,
-    <strong>{{ result.rejected }}</strong> rejected
-    {% if result.flagged %}, <strong>{{ result.flagged }}</strong> flagged{% endif %}.</p>
-  <details><summary>Raw result</summary><pre>{{ result | tojson(indent=2) }}</pre></details>
-</div>
-{% include "_next_stage.html" %}
-{% endif %}
-
-<div class="card" style="border-color:rgba(245,158,11,.3)">
-  <h3 style="color:var(--amber)">Queued <span class="muted small" style="color:var(--mut)">citation could not be verified -- needs a human decision</span></h3>
-  {% if queued %}
-  {% for p in queued %}
-  <div class="row" style="flex-direction:column;align-items:stretch">
-    <strong>{{ p.title }}</strong>
-    {% if p.verification_note %}<span class="muted small">{{ p.verification_note }}</span>{% endif %}
-    {% if p.screening_input %}<details><summary>Frozen screening input</summary>
-      <p class="small"><strong>Protocol:</strong> {{ p.screening_input.protocol }}</p>
-      <p class="small"><strong>Search scope:</strong> {{ p.screening_input.search_scope }}</p>
-      <p class="small"><strong>Title:</strong> {{ p.screening_input.title }}</p>
-      <p class="small"><strong>Abstract:</strong> {{ p.screening_input.abstract }}</p>
-      <p class="muted small">Input hash: {{ p.screening_input_sha256 }}</p>
-    </details>{% endif %}
-    <details><summary>Show abstract</summary><p class="small">{{ p.body }}</p></details>
-    <div class="actions">
-      <form method="post" action="/store/{{ slug }}/find/queue/accept" style="margin:0">
-        <input type="hidden" name="study_id" value="{{ p.study_id }}">
-        <button type="submit">Accept</button>
-      </form>
-      <form method="post" action="/store/{{ slug }}/find/queue/reject" style="margin:0">
-        <input type="hidden" name="study_id" value="{{ p.study_id }}">
-        <button type="submit" class="secondary">Reject</button>
-      </form>
+<div class="find-page">
+  <header class="find-header">
+    <div>
+      <div class="eyebrow">STEP 1 · LITERATURE SEARCH</div>
+      <h1>Find studies</h1>
+      <p class="muted">Search PubMed and ClinicalTrials.gov, or preview this page with local sample data.</p>
     </div>
-  </div>
-  {% endfor %}
-  {% else %}
-  <div class="notice">Nothing queued right now.</div>
-  {% endif %}
-</div>
+    {% if phase %}<span class="badge b-{{ phase.status }}">Search {{ phase.status }}</span>{% endif %}
+  </header>
 
-<div class="card" style="border-color:rgba(34,197,94,.3)">
-  <h3 style="color:var(--green)">Accepted <span class="muted small" style="color:var(--mut)">optional -- see what the AI accepted; reject if it got one wrong</span></h3>
-  {% if accepted %}
-  {% for p in accepted %}
-  <div class="row" style="flex-direction:column;align-items:stretch">
-    <strong>{{ p.title }}</strong>
-    {% if p.needs_review %}<span class="chip-warn" style="font-size:11px;padding:2px 8px;border-radius:6px;background:var(--amber);color:#1a1300">flagged: {{ p.review_reasons | join(", ") }}</span>{% endif %}
-    {% if p.screening_input %}<details><summary>Frozen screening input</summary>
-      <p class="small"><strong>Protocol:</strong> {{ p.screening_input.protocol }}</p>
-      <p class="small"><strong>Search scope:</strong> {{ p.screening_input.search_scope }}</p>
-      <p class="small"><strong>Title:</strong> {{ p.screening_input.title }}</p>
-      <p class="small"><strong>Abstract:</strong> {{ p.screening_input.abstract }}</p>
-      <p class="muted small">Input hash: {{ p.screening_input_sha256 }}</p>
-    </details>{% endif %}
-    <details><summary>Show abstract</summary><p class="small">{{ p.body }}</p></details>
-  </div>
-  {% endfor %}
-  {% else %}
-  <div class="notice">Nothing accepted yet.</div>
+  {% if warning %}
+  <div class="find-warning" role="alert">{{ warning }}</div>
   {% endif %}
-</div>
 
-<div class="card" style="border-color:rgba(239,68,68,.25)">
-  <h3 style="color:var(--red)">Rejected <span class="muted small" style="color:var(--mut)">read-only</span></h3>
-  {% if rejected %}
-  {% for p in rejected %}
-  <div class="row" style="flex-direction:column;align-items:stretch">
-    <strong>{{ p.title }}</strong>
-    {% if p.screening_input %}<details><summary>Frozen screening input</summary>
-      <p class="small"><strong>Protocol:</strong> {{ p.screening_input.protocol }}</p>
-      <p class="small"><strong>Search scope:</strong> {{ p.screening_input.search_scope }}</p>
-      <p class="small"><strong>Title:</strong> {{ p.screening_input.title }}</p>
-      <p class="small"><strong>Abstract:</strong> {{ p.screening_input.abstract }}</p>
-      <p class="muted small">Input hash: {{ p.screening_input_sha256 }}</p>
-    </details>{% endif %}
-    <details><summary>Show abstract</summary><p class="small">{{ p.body }}</p></details>
+  {% if offline_demo %}
+  <div class="find-demo-banner" role="status">
+    <strong>Offline demo · synthetic sample data</strong>
+    <span>No network, APIs, citation verifier, or project data were used. These are not real studies; queue actions are disabled and nothing was saved.</span>
   </div>
-  {% endfor %}
-  {% else %}
-  <div class="notice">Nothing rejected yet.</div>
   {% endif %}
+
+  <section class="find-search-panel">
+    <div class="find-panel-heading">
+      <div>
+        <h2>Search literature</h2>
+        <p class="muted small">Only titles and abstracts are screened here. Full text is acquired later during Extract.</p>
+      </div>
+    </div>
+    <form method="post" action="/store/{{ slug }}/find">
+      <label for="find-query">Search query</label>
+      <textarea id="find-query" name="query" required>{{ default_query }}</textarea>
+      <div class="find-options">
+        <div>
+          <label for="find-retmax">Maximum results per source</label>
+          <input id="find-retmax" type="number" name="retmax" value="25" min="1">
+        </div>
+        <div>
+          <label for="find-focus">Study design focus</label>
+          <select id="find-focus" name="focus">
+            <option value="">Default</option>
+            <option value="rwd">Real-world data (RWD)</option>
+            <option value="all">All study designs</option>
+          </select>
+        </div>
+      </div>
+      <div class="find-search-footer">
+        <span class="muted small">Live search uses external sources and requires the citation gate. Offline demo uses local synthetic data only.</span>
+        <div class="find-search-actions">
+          <button type="submit" name="mode" value="live">Run live search</button>
+          <button type="submit" name="mode" value="offline_demo" class="secondary">Run offline demo</button>
+        </div>
+      </div>
+    </form>
+  </section>
+
+  {% include "_version_panel.html" %}
+
+  {% if result %}
+  <section class="find-result-panel" aria-label="Search results">
+    <div class="find-panel-heading">
+      <div>
+        <h2>Search results</h2>
+        <p class="muted small">
+          Retrieved {{ result.total }} paper(s){% if result.trials %} and {{ result.trials }} trial(s){% endif %}.
+        </p>
+      </div>
+      <details class="find-raw-result">
+        <summary>{% if offline_demo %}Demo result details{% else %}Technical details{% endif %}</summary>
+        <pre>{{ result | tojson(indent=2) }}</pre>
+      </details>
+    </div>
+    <div class="find-result-stats">
+      <a href="#accepted-studies"><strong>{{ result.accepted }}</strong><span>Accepted</span></a>
+      <a href="#citation-queue"><strong>{{ result.queued }}</strong><span>Needs citation decision</span></a>
+      <a href="#rejected-studies"><strong>{{ result.rejected }}</strong><span>Rejected</span></a>
+      {% if result.flagged %}<a href="#accepted-studies"><strong>{{ result.flagged }}</strong><span>Flagged for review</span></a>{% endif %}
+    </div>
+  </section>
+  {% if not offline_demo %}{% include "_next_stage.html" %}{% endif %}
+  {% endif %}
+
+  <section id="citation-queue" class="find-study-section state-queued">
+    <div class="find-section-heading">
+      <div>
+        <h2>Citation queue</h2>
+        <p class="muted small">Citation could not be verified. Decide whether to accept or reject each study; this is separate from relevance screening.</p>
+      </div>
+      <span class="badge b-blocked">{{ queued|length }} awaiting decision</span>
+    </div>
+    {% if queued %}
+    <div class="find-study-list">
+      {% for p in queued %}
+      <article class="find-study-card">
+        <div class="find-study-title">
+          <h3>{{ p.title }}</h3>
+          <span class="muted small">{{ p.study_id }}</span>
+        </div>
+        {% if p.verification_note %}<p class="find-verification-note">{{ p.verification_note }}</p>{% endif %}
+        {% if p.screening_input %}<details class="find-evidence-detail"><summary>Frozen screening input</summary>
+          <p class="small"><strong>Protocol:</strong> {{ p.screening_input.protocol }}</p>
+          <p class="small"><strong>Search scope:</strong> {{ p.screening_input.search_scope }}</p>
+          <p class="small"><strong>Title:</strong> {{ p.screening_input.title }}</p>
+          <p class="small"><strong>Abstract:</strong> {{ p.screening_input.abstract }}</p>
+          <p class="muted small">Input hash: {{ p.screening_input_sha256 }}</p>
+        </details>{% endif %}
+        <details class="find-evidence-detail"><summary>Show abstract</summary><p class="small">{{ p.body }}</p></details>
+        {% if offline_demo %}
+        <p class="find-demo-action-note">Demo preview only — queue decisions are disabled.</p>
+        {% else %}
+        <div class="find-study-actions">
+          <form method="post" action="/store/{{ slug }}/find/queue/accept">
+            <input type="hidden" name="study_id" value="{{ p.study_id }}">
+            <button type="submit">Accept study</button>
+          </form>
+          <form method="post" action="/store/{{ slug }}/find/queue/reject">
+            <input type="hidden" name="study_id" value="{{ p.study_id }}">
+            <button type="submit" class="secondary">Reject study</button>
+          </form>
+        </div>
+        {% endif %}
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="find-empty">Nothing queued right now. No citations are waiting for a decision.</div>
+    {% endif %}
+  </section>
+
+  <section id="accepted-studies" class="find-study-section state-accepted">
+    <div class="find-section-heading">
+      <div>
+        <h2>Accepted studies</h2>
+        <p class="muted small">Studies that passed the citation gate and were kept for the evidence workflow.</p>
+      </div>
+      <span class="badge b-done">{{ accepted|length }} accepted</span>
+    </div>
+    {% if accepted %}
+    <div class="find-study-list">
+      {% for p in accepted %}
+      <article class="find-study-card">
+        <div class="find-study-title">
+          <h3>{{ p.title }}</h3>
+          <span class="muted small">{{ p.study_id }}</span>
+        </div>
+        {% if p.needs_review %}<span class="find-flag">Flagged for review: {{ p.review_reasons | join(", ") }}</span>{% endif %}
+        {% if p.screening_input %}<details class="find-evidence-detail"><summary>Frozen screening input</summary>
+          <p class="small"><strong>Protocol:</strong> {{ p.screening_input.protocol }}</p>
+          <p class="small"><strong>Search scope:</strong> {{ p.screening_input.search_scope }}</p>
+          <p class="small"><strong>Title:</strong> {{ p.screening_input.title }}</p>
+          <p class="small"><strong>Abstract:</strong> {{ p.screening_input.abstract }}</p>
+          <p class="muted small">Input hash: {{ p.screening_input_sha256 }}</p>
+        </details>{% endif %}
+        <details class="find-evidence-detail"><summary>Show abstract</summary><p class="small">{{ p.body }}</p></details>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="find-empty">No accepted studies yet. Run a search to start building your evidence set.</div>
+    {% endif %}
+  </section>
+
+  <section id="rejected-studies" class="find-study-section state-rejected">
+    <div class="find-section-heading">
+      <div>
+        <h2>Rejected studies</h2>
+        <p class="muted small">Retained as a read-only record of studies excluded from this evidence set.</p>
+      </div>
+      <span class="badge b-pending">{{ rejected|length }} rejected</span>
+    </div>
+    {% if rejected %}
+    <div class="find-study-list">
+      {% for p in rejected %}
+      <article class="find-study-card">
+        <div class="find-study-title">
+          <h3>{{ p.title }}</h3>
+          <span class="muted small">{{ p.study_id }}</span>
+        </div>
+        {% if p.screening_input %}<details class="find-evidence-detail"><summary>Frozen screening input</summary>
+          <p class="small"><strong>Protocol:</strong> {{ p.screening_input.protocol }}</p>
+          <p class="small"><strong>Search scope:</strong> {{ p.screening_input.search_scope }}</p>
+          <p class="small"><strong>Title:</strong> {{ p.screening_input.title }}</p>
+          <p class="small"><strong>Abstract:</strong> {{ p.screening_input.abstract }}</p>
+          <p class="muted small">Input hash: {{ p.screening_input_sha256 }}</p>
+        </details>{% endif %}
+        <details class="find-evidence-detail"><summary>Show abstract</summary><p class="small">{{ p.body }}</p></details>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="find-empty">No rejected studies.</div>
+    {% endif %}
+  </section>
 </div>
 {% endblock %}

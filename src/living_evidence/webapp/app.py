@@ -20,9 +20,28 @@ def create_app(stores_root: str = "stores", config_path: str = "config.json") ->
     app = FastAPI(title="Living Evidence")
     app.state.stores_root = Path(stores_root)
     app.state.config_path = Path(config_path)
-    app.state.templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
+    def freshness_context(request):
+        slug = request.path_params.get("slug")
+        if not slug:
+            return {}
+        from living_evidence.tools.state.io import load_state
+        try:
+            state = load_state(app.state.stores_root / slug)
+        except (OSError, ValueError):
+            return {}
+        return {"results_need_refresh": bool(state.protocol_changed_at and (
+            any(phase.last_run and phase.last_run < state.protocol_changed_at
+                for name, phase in state.phases.items() if name in {"find", "extract", "normalize", "aggregate", "mismatch", "fidelity"}) or
+            ((app.state.stores_root / slug / "dashboard.html").exists() and
+             state.dashboard_protocol_version != state.protocol.version))),
+                "current_protocol_version": state.protocol.version if state.protocol else None}
 
-    from living_evidence.webapp.routes import home, overview, protocol, stages, checkpoints
+    app.state.templates = Jinja2Templates(directory=str(TEMPLATES_DIR),
+                                          context_processors=[freshness_context])
+
+    from living_evidence.webapp.routes import (
+        checkpoints, home, overview, protocol, stages,
+    )
     app.include_router(home.router)
     app.include_router(overview.router)
     app.include_router(protocol.router)

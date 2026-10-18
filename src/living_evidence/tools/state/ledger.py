@@ -86,6 +86,7 @@ class Checkpoint(BaseModel):
 
 class ProjectState(BaseModel):
     store_path: str
+    project_name: str | None = None
     query: str | None = None
     created: str
     updated: str
@@ -95,14 +96,27 @@ class ProjectState(BaseModel):
     lineage: list[LineageEvent] = Field(default_factory=list)
     watermarks: dict[str, str] = Field(default_factory=dict)  # source -> last-pull UTC date (P5)
     checkpoints: list[Checkpoint] = Field(default_factory=list)
+    active_checkpoints: dict[str, int] = Field(default_factory=dict)
+    protocol_changed_at: str | None = None
+    dashboard_protocol_version: int | None = None
 
 
-def new_state(store_path: str, now: str, query: str | None = None) -> ProjectState:
+def new_state(store_path: str, now: str, query: str | None = None,
+              project_name: str | None = None) -> ProjectState:
     """Fresh ledger: all phases pending except `extract` (blocked until P2)."""
     phases = {p: PhaseState(status=PhaseStatus.pending) for p in PHASES}
     phases["extract"] = PhaseState(status=PhaseStatus.blocked)
-    return ProjectState(store_path=str(store_path), query=query,
+    return ProjectState(store_path=str(store_path), project_name=project_name, query=query,
                         created=now, updated=now, phases=phases)
+
+
+def invalidate_protocol_results(state: ProjectState, now: str) -> None:
+    """Retain evidence and counts, but require fresh runs under the changed plan."""
+    state.protocol_changed_at = now
+    state.dashboard_protocol_version = None
+    state.watermarks.clear()
+    for name, phase in state.phases.items():
+        phase.status = PhaseStatus.blocked if name == "extract" else PhaseStatus.pending
 
 
 def set_protocol(state: ProjectState, protocol: Protocol, now: str) -> Protocol:
@@ -112,6 +126,9 @@ def set_protocol(state: ProjectState, protocol: Protocol, now: str) -> Protocol:
     """
     if state.protocol is not None:
         old = state.protocol
+        fields = ("research_question", "picos", "inclusion", "exclusion", "scope_string")
+        if any(getattr(old, key) != getattr(protocol, key) for key in fields):
+            invalidate_protocol_results(state, now)
         protocol.version = old.version + 1
         protocol.history = old.history + [ProtocolVersion(
             version=old.version, research_question=old.research_question,
@@ -297,6 +314,8 @@ def record_checkpoint(state: ProjectState, phase: str, config: dict, counts: dic
     checkpoint = Checkpoint(phase=phase, version=version, timestamp=now,
                              config=dict(config), counts=dict(counts), note=note)
     state.checkpoints.append(checkpoint)
+    if config.get("reason") != "pre-restore-safety-net":
+        state.active_checkpoints[phase] = version
     state.lineage.append(LineageEvent(date=now, kind="checkpoint",
                                        detail=json.dumps({"phase": phase, "version": version})))
     state.updated = now

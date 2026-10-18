@@ -106,6 +106,43 @@ def test_find_page_get_and_post(app_client, monkeypatch):
     assert _state(store)["phases"]["find"]["status"] == "done"
 
 
+def test_find_offline_demo_uses_only_local_samples_and_does_not_mutate_store(
+        app_client, monkeypatch):
+    client, stores_root, _ = app_client
+    store = _seed(stores_root)
+    state_before = (store / "state.json").read_bytes()
+    files_before = {path.relative_to(store) for path in store.rglob("*") if path.is_file()}
+
+    import living_evidence.tools.sources.pubmed as pubmed
+    import living_evidence.tools.sources.clinicaltrials as clinicaltrials
+    import living_evidence.tools.digest.gate as gate
+    import living_evidence.tools.pipeline.find_digest as find_digest
+
+    def unexpected_external_call(*args, **kwargs):
+        raise AssertionError("offline demo must not call external services or the pipeline")
+
+    monkeypatch.setattr(pubmed, "search_pubmed", unexpected_external_call)
+    monkeypatch.setattr(clinicaltrials, "search_clinicaltrials", unexpected_external_call)
+    monkeypatch.setattr(gate, "SubprocessGate", unexpected_external_call)
+    monkeypatch.setattr(find_digest, "run_find_digest", unexpected_external_call)
+
+    response = client.post("/store/demo/find", data={
+        "query": "local demo query",
+        "mode": "offline_demo",
+    })
+
+    assert response.status_code == 200
+    assert "Offline demo" in response.text
+    assert "synthetic sample data" in response.text
+    assert "[DEMO] GLP-1 receptor agonists and cancer outcomes in adults" in response.text
+    assert "DEMO-QUEUE-001" in response.text
+    assert "Run offline demo" in response.text
+    assert "queue decisions are disabled" in response.text
+    assert "Accept study" not in response.text
+    assert (store / "state.json").read_bytes() == state_before
+    assert {path.relative_to(store) for path in store.rglob("*") if path.is_file()} == files_before
+
+
 def test_extract_page_get_and_post(app_client, monkeypatch):
     client, stores_root, config_path = app_client
     store = _seed(stores_root)

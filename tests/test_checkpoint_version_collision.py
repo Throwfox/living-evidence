@@ -42,23 +42,13 @@ def test_next_safe_version_is_disk_aware_after_stale_restore(tmp_path):
 
     assert existing_disk_versions(store, "mismatch") == [1, 2]
 
-    # Restore back to v1 -- state.json (and its checkpoint list) rolls back to
-    # what it looked like when v1's snapshot was TAKEN, which is even earlier
-    # than "just v1": a checkpoint's own snapshot is captured before that
-    # checkpoint's entry is saved (a checkpoint can't describe itself), so v1's
-    # snapshot has an EMPTY checkpoint list, not [v1]. Restoring to v1 rolls
-    # the live ledger all the way back to believing nothing was ever
-    # checkpointed -- while _checkpoints/mismatch/v1/ and v2/ both still
-    # physically exist on disk (restore only ever preserves _checkpoints/,
-    # never deletes inside it).
+    # Restore scientific state while retaining the full checkpoint catalog.
     restore_checkpoint(store, "mismatch", v1)
     rolled_back_state = load_state(store)
     ledger_next = next_checkpoint_version(rolled_back_state, "mismatch")
-    assert ledger_next == 1   # the stale ledger thinks NO checkpoint exists yet
+    assert ledger_next == 3   # newer snapshots remain discoverable
 
-    # Without the fix, creating the next checkpoint from this stale ledger
-    # would try version=1 and immediately collide with the v1 directory that
-    # already exists on disk.
+    # Disk-aware numbering still protects legacy or incomplete catalogs.
     safe = next_safe_version(store, "mismatch", ledger_next)
     assert safe == 3
     snapshot_store(store, "mismatch", safe)   # must not raise FileExistsError

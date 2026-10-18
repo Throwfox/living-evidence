@@ -12,7 +12,8 @@ from fastapi import APIRouter, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse
 
 from living_evidence.tools.state.checkpoint import (
-    checkpoint_dir, restore_checkpoint, snapshot_store, next_safe_version)
+    checkpoint_dir, restore_checkpoint, snapshot_store, next_safe_version,
+    reconcile_checkpoint_catalog)
 from living_evidence.tools.state.io import load_state, save_state, state_path
 from living_evidence.tools.state.ledger import next_checkpoint_version, record_checkpoint
 
@@ -46,9 +47,11 @@ def checkpoints_page(request: Request, slug: str, warning: str | None = None,
                      restored_phase: str | None = None):
     store = _store_dir(request, slug)
     state = load_state(store)
+    reconcile_checkpoint_catalog(store, state)
     checkpoints = sorted(state.checkpoints, key=lambda c: (c.phase, -c.version))
     return request.app.state.templates.TemplateResponse(request, "checkpoints.html", {
-        "slug": slug, "active": "checkpoints", "checkpoints": checkpoints, "warning": warning,
+        "slug": slug, "project_name": state.project_name, "active": "checkpoints",
+        "checkpoints": checkpoints, "warning": warning,
         "restored_phase": restored_phase,
         "downstream_of_restored": DOWNSTREAM_CHAIN.get(restored_phase, []) if restored_phase else []})
 
@@ -122,8 +125,10 @@ def checkpoints_replay(request: Request, slug: str, phase: str = Form(...)):
             break
 
     state = load_state(store)
+    reconcile_checkpoint_catalog(store, state)
     checkpoints = sorted(state.checkpoints, key=lambda c: (c.phase, -c.version))
     return request.app.state.templates.TemplateResponse(request, "checkpoints.html", {
-        "slug": slug, "active": "checkpoints", "checkpoints": checkpoints, "warning": None,
+        "slug": slug, "project_name": state.project_name, "active": "checkpoints",
+        "checkpoints": checkpoints, "warning": None,
         "restored_phase": None, "downstream_of_restored": [],
         "replay_result": {"from_phase": phase, "stages": results}})

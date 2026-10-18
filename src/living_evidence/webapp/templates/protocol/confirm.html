@@ -1,21 +1,23 @@
 {% extends "base.html" %}
 {% block content %}
 {% include "protocol/_stepper.html" %}
-<div class="card">
+<div class="card protocol-confirm-card">
   <h3>Review &amp; confirm</h3>
-  <table>
+  <table class="protocol-confirm-table">
     <tr><th>Research question</th><td>{{ answers.get("research_question") }}</td></tr>
     <tr><th>Population</th><td>{{ answers.get("population") }}</td></tr>
     <tr><th>Intervention</th><td>{{ answers.get("intervention") }}</td></tr>
     <tr><th>Comparator</th><td>{{ answers.get("comparator") }}</td></tr>
     <tr><th>Outcome</th><td>{{ answers.get("outcome") }}</td></tr>
     <tr><th>Study design</th><td>{{ answers.get("study_design") }}</td></tr>
-    <tr><th>Search query</th><td><pre>{{ answers.get("query_text") }}</pre></td></tr>
-    <tr><th>Inclusion</th><td><pre>{{ answers.get("inclusion") }}</pre></td></tr>
-    <tr><th>Exclusion</th><td><pre>{{ answers.get("exclusion") }}</pre></td></tr>
+    <tr><th>Search query</th><td><pre class="protocol-confirm-text">{{ answers.get("query_text") }}</pre></td></tr>
+    <tr><th>Inclusion</th><td><pre class="protocol-confirm-text">{{ answers.get("inclusion") }}</pre></td></tr>
+    <tr><th>Exclusion</th><td><pre class="protocol-confirm-text">{{ answers.get("exclusion") }}</pre></td></tr>
     <tr><th>Scope</th><td>{{ answers.get("scope_string") }}</td></tr>
   </table>
-  <form method="post" action="/store/{{ slug }}/protocol/confirm">
+  <form id="protocol-step-form" data-step-action="/store/{{ slug }}/protocol"
+        method="post" action="/store/{{ slug }}/protocol/confirm">
+    <input type="hidden" name="step" value="confirm">
     <input type="hidden" name="return_to" value="confirm">
     {% for k, v in answers.items() %}
     <input type="hidden" name="{{ k }}" value="{{ v }}">
