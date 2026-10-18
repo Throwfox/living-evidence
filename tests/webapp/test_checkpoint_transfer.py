@@ -1,0 +1,197 @@
+import json
+from pathlib import Path
+
+from fastapi.testclient import TestClient
+
+from living_evidence.tools.state.bundle import BUNDLE_EXTENSION, export_checkpoint
+from living_evidence.tools.state.checkpoint import checkpoint_dir, snapshot_store
+from living_evidence.tools.state.io import load_state, save_state
+from living_evidence.tools.state.ledger import (
+    PhaseState,
+    PhaseStatus,
+    Picos,
+    Protocol,
+    SCHEMA_VERSION,
+    new_state,
+    record_checkpoint,
+)
+from living_evidence.webapp.app import create_app
+
+NOW = "2026-10-18T21:00:00+00:00"
+
+
+def _seed_checkpoint(stores_root: Path, slug: str = "source") -> Path:
+    store = stores_root / slug
+    (store / "studies").mkdir(parents=True)
+    (store / "claims").mkdir()
+    (store / "studies" / "s_1.json").write_text(json.dumps({
+        "study_id": "s_1", "extracted_schema_version": SCHEMA_VERSION,
+    }), encoding="utf-8")
+    (store / "claims" / "c_1.json").write_text(json.dumps({
+        "claim_id": "c_1", "study_id": "s_1",
+    }), encoding="utf-8")
+    state = new_state(str(store), now=NOW, project_name="Web transfer source")
+    state.protocol = Protocol(
+        research_question="Does treatment affect outcomes?",
+        picos=Picos(population="adults", intervention="treatment",
+                    comparator="control", outcome="outcome"),
+        scope_string="treatment and outcome",
+    )
+    state.phases["find"] = PhaseState(
+        status=PhaseStatus.done, counts={"studies": 1}, last_run=NOW)
+    state.phases["extract"] = PhaseState(
+        status=PhaseStatus.done,
+        counts={"studies_extracted": 1, "claims": 1}, last_run=NOW)
+    save_state(state, store)
+    record_checkpoint(state, "extract", config={}, counts={"claims": 1},
+                      now=NOW, version=2)
+    snapshot_store(store, "extract", 2)
+    save_state(state, store)
+    return store
+
+
+def _client(tmp_path: Path):
+    stores_root = tmp_path / "stores"
+    bundles_root = tmp_path / "checkpoint-bundles"
+    app = create_app(
+        stores_root=str(stores_root), config_path=str(tmp_path / "config.json"),
+        bundles_root=str(bundles_root),
+    )
+    return TestClient(app), stores_root, bundles_root
+
+
+def test_home_and_checkpoints_expose_transfer_entries(tmp_path):
+    client, stores_root, bundles_root = _client(tmp_path)
+    _seed_checkpoint(stores_root)
+
+    home = client.get("/")
+    checkpoints = client.get("/store/source/checkpoints")
+
+    assert home.status_code == 200
+    assert "Import checkpoint" in home.text
+    assert 'href="/checkpoint-bundles/import"' in home.text
+    assert checkpoints.status_code == 200
+    assert 'href="/store/source/checkpoints/export"' in checkpoints.text
+
+
+def test_web_export_preview_and_create_bundle(tmp_path):
+    client, stores_root, bundles_root = _client(tmp_path)
+    _seed_checkpoint(stores_root)
+
+    page = client.get("/store/source/checkpoints/export")
+    assert page.status_code == 200
+    assert "extract v2" in page.text
+
+    preview = client.post(
+        "/store/source/checkpoints/export/inspect",
+        data={"checkpoint": "extract:2"},
+    )
+    assert preview.status_code == 200
+    assert "Export preview" in preview.text
+    assert "Continue at" in preview.text
+    assert "normalize" in preview.text
+    inspection = __import__("re").search(
+        r'name="expected_content_sha256" value="([0-9a-f]{64})"', preview.text)
+    assert inspection
+
+    created = client.post(
+        "/store/source/checkpoints/export",
+        data={
+            "checkpoint": "extract:2",
+            "expected_content_sha256": inspection.group(1),
+        },
+    )
+    assert created.status_code == 200
+    assert "Bundle created" in created.text
+    bundles = list(bundles_root.glob(f"*{BUNDLE_EXTENSION}"))
+    assert len(bundles) == 1
+
+
+def test_web_import_inspect_and_materialize_new_project(tmp_path):
+    client, stores_root, bundles_root = _client(tmp_path)
+    source = _seed_checkpoint(stores_root)
+    exported = export_checkpoint(source, "extract", 2, output=bundles_root, now=NOW)
+    bundle_name = Path(exported.bundle_path).name
+
+    preview = client.post(
+        "/checkpoint-bundles/import/inspect",
+        data={"bundle_name": bundle_name, "project_name": "Imported Web Project"},
+    )
+    assert preview.status_code == 200
+    assert "Import preview" in preview.text
+    assert "extract v2" in preview.text
+    assert "normalize" in preview.text
+    assert exported.bundle_sha256 in preview.text
+
+    imported = client.post(
+        "/checkpoint-bundles/import",
+        data={
+            "bundle_name": bundle_name,
+            "project_name": "Imported Web Project",
+            "expected_bundle_sha256": exported.bundle_sha256,
+        },
+        follow_redirects=False,
+    )
+    assert imported.status_code == 303
+    assert imported.headers["location"] == \
+        "/store/imported-web-project?checkpoint_imported=true"
+
+    target = stores_root / "imported-web-project"
+    state = load_state(target)
+    assert state.project_name == "Imported Web Project"
+    assert state.active_checkpoints == {"extract": 1}
+    assert (checkpoint_dir(target, "extract", 1) / "state.json").is_file()
+    overview = client.get(imported.headers["location"])
+    assert "Checkpoint imported." in overview.text
+    assert "Normalize study terminology" in overview.text
+
+
+def test_web_import_rejects_name_conflict_and_path_traversal(tmp_path):
+    client, stores_root, bundles_root = _client(tmp_path)
+    source = _seed_checkpoint(stores_root)
+    exported = export_checkpoint(source, "extract", 2, output=bundles_root, now=NOW)
+    bundle_name = Path(exported.bundle_path).name
+
+    conflict = client.post(
+        "/checkpoint-bundles/import/inspect",
+        data={"bundle_name": bundle_name, "project_name": "Web transfer source"},
+    )
+    assert conflict.status_code == 409
+    assert "already exists" in conflict.text
+
+    traversal = client.post(
+        "/checkpoint-bundles/import/inspect",
+        data={"bundle_name": f"../{bundle_name}", "project_name": "Safe target"},
+    )
+    assert traversal.status_code == 400
+    assert not (stores_root / "safe-target").exists()
+
+
+def test_web_import_blocks_changed_or_corrupt_bundle(tmp_path):
+    client, stores_root, bundles_root = _client(tmp_path)
+    source = _seed_checkpoint(stores_root)
+    exported = export_checkpoint(source, "extract", 2, output=bundles_root, now=NOW)
+    bundle_name = Path(exported.bundle_path).name
+
+    stale = client.post(
+        "/checkpoint-bundles/import",
+        data={
+            "bundle_name": bundle_name,
+            "project_name": "Stale preview target",
+            "expected_bundle_sha256": "0" * 64,
+        },
+    )
+    assert stale.status_code == 409
+    assert "changed after preview" in stale.text
+    assert not (stores_root / "stale-preview-target").exists()
+
+    broken = bundles_root / f"broken{BUNDLE_EXTENSION}"
+    broken.write_bytes(b"broken")
+    preview = client.post(
+        "/checkpoint-bundles/import/inspect",
+        data={"bundle_name": broken.name, "project_name": "Broken bundle target"},
+    )
+    assert preview.status_code == 200
+    assert "blocked" in preview.text
+    assert "bundle_archive_invalid" in preview.text
+    assert "Import as new project" not in preview.text

@@ -87,7 +87,11 @@ receive the same structured validation, export, and import reports.
   - [x] List bundles in the exchange directory.
   - [x] Inspect a bundle and proposed target store.
   - [x] Dry-run and materialize an import.
-- [ ] Add the Interface import workflow.
+- [x] Add the Interface checkpoint-bundle workflow.
+  - [x] Add project-library import discovery and preview.
+  - [x] Import a validated bundle as a new registered project.
+  - [x] Add checkpoint-page export selection and preview.
+  - [x] Export to the configured exchange directory.
 - [ ] Complete isolated validation.
   - [ ] Development store.
   - [ ] CLI import store.
@@ -305,3 +309,25 @@ after protocol changes passed in the frozen `shuyan-ui` worktree on
   report, and activated local checkpoint `normalize/v1`. The imported
   Normalization phase remains `blocked` pending the recorded completion-gate
   work.
+
+### 2026-10-18 — Interface checkpoint-bundle workflow
+
+- Added a dedicated Import checkpoint card to the project library. The import
+  workflow lists bundles from the configured exchange directory, requires a
+  new project name, previews source identity, phase/version, file and byte
+  counts, phase state, continuation stage, checksum, checkpoint counts, and
+  validation findings, then registers and opens the imported project.
+- Added an Export bundle entry to each project's Checkpoints page. The export
+  workflow selects one recorded phase/version, previews the validated payload,
+  and writes the resulting bundle into the shared exchange directory.
+- Both confirmation actions bind to the checksums shown during preview. A
+  changed checkpoint or bundle requires a fresh preview.
+- Added configurable `--bundles-root` support to the Web application while
+  retaining `checkpoint-bundles/` as the default exchange directory.
+- Added protections for bundle-directory traversal, symbolic-link selection,
+  project-name collision, existing targets, corrupted archives, and changed
+  content between preview and confirmation.
+- Interface transfer tests: 5 passed. Complete Web regression: 86 passed and
+  1 host-dependent test deselected. The deselected setup requires Windows
+  symbolic-link privilege and matches the limitation recorded during UI
+  integration.

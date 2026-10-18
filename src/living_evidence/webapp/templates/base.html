@@ -68,6 +68,8 @@ main.content.home{max-width:900px;margin:0 auto;padding:56px 40px}
 .home-header p{margin:0 0 0 56px;max-width:600px;line-height:1.6}
 .home-sections{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(270px,.9fr);gap:16px;align-items:start}
 .home-sections .card{padding:20px}
+.project-actions-column{display:grid;gap:16px}
+.project-actions-column .card{margin:0}
 .home-sections h2{font-size:16px;letter-spacing:-.015em;margin:0 0 5px}
 .section-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:16px}
 .section-heading p,.create-project>p{margin:0;line-height:1.55}
@@ -104,6 +106,9 @@ main.content.home{max-width:900px;margin:0 auto;padding:56px 40px}
 .create-project>p{margin-bottom:16px}
 .create-project label{color:var(--ink);font-size:12px;font-weight:550}
 .create-project input{background:#FBFCFA}
+.import-project p{margin:0;line-height:1.55}
+.bundle-availability{padding-top:14px;color:var(--mut);font-size:12px}
+.bundle-availability strong{font:650 18px var(--mono);color:var(--accent);margin-right:4px}
 .field-help{font-size:11px;line-height:1.5;color:var(--mut);margin:7px 0 0}
 .field-help code{color:var(--ink);font-family:var(--mono)}
 .form-error{border:1px solid rgba(184,58,58,.25);border-radius:7px;background:var(--red-soft);
@@ -166,6 +171,35 @@ button:disabled{opacity:.5;cursor:not-allowed}
 pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:11px 13px;
   overflow:auto;font-size:12px;color:var(--ink);font-family:var(--mono)}
 .notice{color:var(--mut);padding:22px;text-align:center;border:1px dashed var(--line);border-radius:10px;background:rgba(255,255,255,.45)}
+
+/* ---- checkpoint transfer ---------------------------------------------*/
+.transfer-page{max-width:880px;margin:0 auto;padding:8px 0 36px}
+.transfer-page-header{display:flex;align-items:flex-start;justify-content:space-between;
+  gap:24px;margin:0 0 22px}
+.transfer-page-header h1{font-size:27px;line-height:1.2;letter-spacing:-.035em;margin:3px 0 6px}
+.transfer-page-header p{margin:0;max-width:650px}
+.transfer-page-header .btn{flex:0 0 auto}
+.transfer-form-card h2,.transfer-preview h2,.transfer-success h2{font-size:16px;margin:0 0 4px}
+.transfer-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;
+  margin:14px 0;background:var(--line-soft);border:1px solid var(--line-soft);border-radius:8px;overflow:hidden}
+.transfer-facts>div{min-width:0;padding:11px 13px;background:var(--card)}
+.transfer-facts dt{font:600 9px/1.4 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--mut-dim)}
+.transfer-facts dd{margin:4px 0 0;font-size:12px;overflow-wrap:anywhere}
+.checksum{font-size:10px;word-break:break-all}
+.transfer-details{margin:12px 0}
+.transfer-details summary{cursor:pointer;color:var(--accent);font-size:12px;font-weight:600}
+.transfer-issues{display:grid;gap:7px;margin:14px 0}
+.transfer-issues h3{margin-bottom:2px}
+.transfer-issue{display:flex;gap:9px;align-items:flex-start;padding:9px 10px;border-radius:7px;background:var(--card-alt)}
+.transfer-issue>span:last-child{display:grid;gap:2px}
+.transfer-issue small{display:block;color:var(--mut);line-height:1.45}
+.issue-error{background:var(--red-soft)}
+.transfer-success{border-color:rgba(24,128,74,.3);background:var(--green-soft)}
+@media(max-width:680px){
+  .transfer-page-header{flex-direction:column}
+  .transfer-page-header .btn{width:100%}
+  .transfer-facts{grid-template-columns:1fr}
+}
 
 iframe.embed{
   display:block;width:100%;max-width:100%;min-width:0;

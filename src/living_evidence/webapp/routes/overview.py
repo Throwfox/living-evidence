@@ -311,7 +311,7 @@ def _phase_groups(state, slug: str, dashboard_exists: bool) -> list[dict]:
 
 
 @router.get("/store/{slug}")
-def overview(request: Request, slug: str):
+def overview(request: Request, slug: str, checkpoint_imported: bool = False):
     store = store_dir(request, slug)
     state = load_state(store)
     dashboard_path = store / "dashboard.html"
@@ -332,6 +332,7 @@ def overview(request: Request, slug: str):
         "has_dashboard": dashboard_path.exists(),
         "review_html": review_paths[0].name if review_paths else None,
         "checkpoint_count": len(state.checkpoints),
+        "checkpoint_imported": checkpoint_imported,
     })
 
 

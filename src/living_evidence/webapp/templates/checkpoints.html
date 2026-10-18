@@ -1,6 +1,15 @@
 {% extends "base.html" %}
 {% block content %}
 
+<header class="transfer-page-header">
+  <div>
+    <div class="eyebrow">HISTORY &amp; RECOVERY</div>
+    <h1>Checkpoints</h1>
+    <p class="muted small">Restore local history or package a selected stage for another project.</p>
+  </div>
+  <a class="btn" href="/store/{{ slug }}/checkpoints/export">Export bundle</a>
+</header>
+
 {% if replay_result %}
 <div class="card" style="border-color:var(--green)">
   <h3>Replay from {{ replay_result.from_phase }}</h3>
@@ -27,7 +36,7 @@
 {% endif %}
 
 <div class="card">
-  <h3>Checkpoints</h3>
+  <h3>Saved checkpoints</h3>
   <p class="muted small">Every stage run is snapshotted here. Restoring takes a safety-net
     checkpoint of the current state first, so a restore is itself always recoverable.</p>
   {% if checkpoints %}

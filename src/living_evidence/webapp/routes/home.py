@@ -70,8 +70,13 @@ def _projects(root: Path) -> list[dict]:
 @router.get("/")
 def home(request: Request, deleted: str | None = None):
     root = stores_root(request)
+    from living_evidence.tools.state.bundle import list_bundle_paths
+    bundles = list_bundle_paths(request.app.state.bundles_root)
     return request.app.state.templates.TemplateResponse(
-        request, "home.html", {"projects": _projects(root), "deleted_project": deleted})
+        request, "home.html", {
+            "projects": _projects(root), "deleted_project": deleted,
+            "bundle_count": len(bundles),
+        })
 
 
 @router.post("/stores")

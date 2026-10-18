@@ -1,6 +1,12 @@
 {% extends "base.html" %}
 {% block content %}
 <div class="overview">
+  {% if checkpoint_imported %}
+  <div class="card transfer-success" role="status">
+    <strong>Checkpoint imported.</strong>
+    The project is registered locally and ready to continue from its recorded next stage.
+  </div>
+  {% endif %}
   <header class="overview-header">
     <div class="eyebrow">RESEARCH PROJECT</div>
     <h1>{{ project_name|default(slug, true) }}</h1>

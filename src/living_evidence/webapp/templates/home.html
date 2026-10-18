@@ -58,33 +58,42 @@
     {% endif %}
   </section>
 
-  <section class="card create-project">
-    <h2>Create a project</h2>
-    <p class="muted small">Start a project to define your research question and organize its evidence.</p>
-    {% if create_error %}
-    <div class="form-error" role="alert">
-      {{ create_error }}
-      {% if conflicting_projects %}
-      <div class="conflict-links">
-        {% for project in conflicting_projects %}
-        <a href="/store/{{ project.slug }}">Open “{{ project.name }}”{% if project.name_conflict %} · {{ project.slug }}{% endif %}</a>
-        {% endfor %}
+  <div class="project-actions-column">
+    <section class="card create-project">
+      <h2>Create a project</h2>
+      <p class="muted small">Start a project to define your research question and organize its evidence.</p>
+      {% if create_error %}
+      <div class="form-error" role="alert">
+        {{ create_error }}
+        {% if conflicting_projects %}
+        <div class="conflict-links">
+          {% for project in conflicting_projects %}
+          <a href="/store/{{ project.slug }}">Open “{{ project.name }}”{% if project.name_conflict %} · {{ project.slug }}{% endif %}</a>
+          {% endfor %}
+        </div>
+        {% endif %}
       </div>
       {% endif %}
-    </div>
-    {% endif %}
-    <form method="post" action="/stores">
-      <label for="project-name">Project name</label>
-      <input id="project-name" name="slug" required maxlength="120" placeholder="GLP-1 and cancer risk"
-             value="{{ form_project_name|default('', true) }}">
-      <p class="field-help">The name shown in your project library.</p>
-      <label for="initial-query">Starting search query <span class="muted">(optional)</span></label>
-      <input id="initial-query" name="query" placeholder="GLP-1 receptor agonists cancer risk"
-             value="{{ form_query|default('', true) }}">
-      <p class="field-help">Used to start your literature search in Find. You can review and edit it before searching, or set one up during Protocol.</p>
-      <div class="actions"><button type="submit">Create project</button></div>
-    </form>
-  </section>
+      <form method="post" action="/stores">
+        <label for="project-name">Project name</label>
+        <input id="project-name" name="slug" required maxlength="120" placeholder="GLP-1 and cancer risk"
+               value="{{ form_project_name|default('', true) }}">
+        <p class="field-help">The name shown in your project library.</p>
+        <label for="initial-query">Starting search query <span class="muted">(optional)</span></label>
+        <input id="initial-query" name="query" placeholder="GLP-1 receptor agonists cancer risk"
+               value="{{ form_query|default('', true) }}">
+        <p class="field-help">Used to start your literature search in Find. You can review and edit it before searching, or set one up during Protocol.</p>
+        <div class="actions"><button type="submit">Create project</button></div>
+      </form>
+    </section>
+
+    <section class="card import-project">
+      <h2>Import checkpoint</h2>
+      <p class="muted small">Create a project from a validated checkpoint bundle and continue from its recorded stage.</p>
+      <p class="bundle-availability"><strong>{{ bundle_count }}</strong> bundle{% if bundle_count != 1 %}s{% endif %} available</p>
+      <div class="actions"><a class="btn secondary" href="/checkpoint-bundles/import">Open bundle import</a></div>
+    </section>
+  </div>
 </div>
 <script>
   function confirmProjectDeletion(form) {

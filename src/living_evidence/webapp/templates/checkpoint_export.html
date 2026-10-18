@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Export checkpoint · Living Evidence{% endblock %}
+{% block content %}
+<div class="transfer-page">
+  <header class="transfer-page-header">
+    <div>
+      <div class="eyebrow">HISTORY &amp; RECOVERY</div>
+      <h1>Export checkpoint bundle</h1>
+      <p class="muted">Choose a completed or resumable stage and create a validated portable bundle.</p>
+    </div>
+    <a class="btn secondary" href="/store/{{ slug }}/checkpoints">Back to checkpoints</a>
+  </header>
+
+  {% if export_error %}<div class="form-error" role="alert">{{ export_error }}</div>{% endif %}
+
+  <section class="card transfer-form-card">
+    <div class="section-heading">
+      <div>
+        <h2>Select the checkpoint</h2>
+        <p class="muted small">The selected stage determines how much project history the bundle contains.</p>
+      </div>
+    </div>
+    {% if checkpoints %}
+    <form method="post" action="/store/{{ slug }}/checkpoints/export/inspect">
+      <label for="checkpoint-selection">Phase and version</label>
+      <select id="checkpoint-selection" name="checkpoint" required>
+        {% for checkpoint in checkpoints %}
+        <option value="{{ checkpoint.phase }}:{{ checkpoint.version }}"
+          {% if checkpoint.phase == selected_phase and checkpoint.version == selected_version %}selected{% endif %}>
+          {{ checkpoint.phase }} v{{ checkpoint.version }} · {{ checkpoint.timestamp }}
+        </option>
+        {% endfor %}
+      </select>
+      <div class="actions"><button type="submit">Preview export</button></div>
+    </form>
+    {% else %}
+    <div class="notice">Run a pipeline stage to create the first checkpoint.</div>
+    {% endif %}
+  </section>
+
+  {% if inspection %}
+  <section class="card transfer-preview {{ '' if inspection.compatible else 'warn' }}">
+    <div class="section-heading">
+      <div>
+        <h2>Export preview</h2>
+        <p class="muted small">Integrity and stage compatibility have been checked.</p>
+      </div>
+      <span class="badge {{ 'b-done' if inspection.compatible else 'b-blocked' }}">
+        {{ 'ready' if inspection.compatible else 'blocked' }}
+      </span>
+    </div>
+    <dl class="transfer-facts">
+      <div><dt>Checkpoint</dt><dd>{{ inspection.source_phase }} v{{ inspection.source_version }}</dd></div>
+      <div><dt>Files</dt><dd>{{ inspection.file_count }}</dd></div>
+      <div><dt>Payload bytes</dt><dd>{{ inspection.total_bytes }}</dd></div>
+      <div><dt>Recorded phase state</dt><dd>{{ inspection.phase_state or 'available' }}</dd></div>
+      <div><dt>Continue at</dt><dd>{{ inspection.next_stage or 'workflow complete' }}</dd></div>
+      <div><dt>Content SHA-256</dt><dd><code class="checksum">{{ inspection.content_sha256 }}</code></dd></div>
+    </dl>
+    {% if inspection.issues %}
+    <div class="transfer-issues">
+      <h3>Validation findings</h3>
+      {% for issue in inspection.issues %}
+      <div class="transfer-issue issue-{{ issue.severity }}">
+        <span class="badge {{ 'b-blocked' if issue.severity == 'error' else 'b-pending' }}">{{ issue.severity }}</span>
+        <span><strong>{{ issue.code }}</strong><small>{{ issue.message }}</small></span>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+    {% if inspection.compatible and not export_report %}
+    <form method="post" action="/store/{{ slug }}/checkpoints/export">
+      <input type="hidden" name="checkpoint" value="{{ inspection.source_phase }}:{{ inspection.source_version }}">
+      <input type="hidden" name="expected_content_sha256" value="{{ inspection.content_sha256 }}">
+      <div class="actions"><button type="submit">Create bundle</button></div>
+    </form>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  {% if export_report %}
+  <section class="card transfer-success" role="status">
+    <h2>Bundle created</h2>
+    <dl class="transfer-facts">
+      <div><dt>Bundle</dt><dd>{{ export_report.bundle_path }}</dd></div>
+      <div><dt>Archive SHA-256</dt><dd><code class="checksum">{{ export_report.bundle_sha256 }}</code></dd></div>
+      <div><dt>Files</dt><dd>{{ export_report.manifest.file_count }}</dd></div>
+      <div><dt>Payload bytes</dt><dd>{{ export_report.manifest.total_bytes }}</dd></div>
+    </dl>
+    <p class="muted small">{{ export_report.manifest.license_notice }}</p>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}
