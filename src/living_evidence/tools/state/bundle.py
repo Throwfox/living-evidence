@@ -247,7 +247,7 @@ def _render_instruction(manifest: CheckpointBundleManifest, bundle_filename: str
         "normalizer_unreachable", "pending_fields", "persistence_failures",
     )
     lines = [
-        f"# {manifest.source_project_name or manifest.source_store_name} checkpoint bundle",
+        f"# Checkpoint bundle: {bundle_filename}",
         "",
         "## Identity",
         "",
@@ -255,7 +255,9 @@ def _render_instruction(manifest: CheckpointBundleManifest, bundle_filename: str
         "|---|---|",
         f"| Bundle file | `{bundle_filename}` |",
         f"| Scope | {manifest.scope_summary or 'Not recorded'} |",
-        f"| Stage | {manifest.source_phase} |",
+        f"| Source project | {manifest.source_project_name or 'Not recorded'} |",
+        f"| Source store | `{manifest.source_store_name}` |",
+        f"| Stage | {manifest.source_phase.title()} |",
         f"| Source checkpoint | `{manifest.source_phase}/v{manifest.source_version}` |",
         f"| Owner | {manifest.owner or 'Not recorded'} |",
         f"| Created | {manifest.created_at} |",

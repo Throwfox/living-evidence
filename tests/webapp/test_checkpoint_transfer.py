@@ -116,7 +116,7 @@ def test_web_export_preview_and_create_bundle(tmp_path):
         assert len(instruction_names) == 1
         instruction = archive.read(instruction_names[0]).decode("utf-8")
     assert "| Owner | Haoran |" in instruction
-    assert "| Stage | extract |" in instruction
+    assert "| Stage | Extract |" in instruction
 
 
 def test_web_import_inspect_and_materialize_new_project(tmp_path):
