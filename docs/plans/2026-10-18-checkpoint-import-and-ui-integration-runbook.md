@@ -275,3 +275,9 @@ after protocol changes passed in the frozen `shuyan-ui` worktree on
 - Paired validation checked all 7,381 immutable payload files other than the
   intentionally rebased `state.json` (469,393,055 bytes): zero files were
   missing and zero SHA-256 mismatches were found.
+- Added `docs/glp1-cancer-normalize-v8-checkpoint-bundle.md` as the maintained
+  companion README for this checkpoint. It records the end-to-end data funnel,
+  stage-specific units and dispositions, current Completion Gate status,
+  continuation point, integrity identifiers, import expectations, and
+  full-text sharing notice. An identical ignored copy sits beside the local
+  `.lecp.zip` bundle for handoff.
