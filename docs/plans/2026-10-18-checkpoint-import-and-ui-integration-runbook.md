@@ -283,7 +283,7 @@ after protocol changes passed in the frozen `shuyan-ui` worktree on
 - Paired validation checked all 7,381 immutable payload files other than the
   intentionally rebased `state.json` (469,393,055 bytes): zero files were
   missing and zero SHA-256 mismatches were found.
-- Added `docs/glp1-cancer-normalization-haoran-20261018-bundle.zh-CN.md` as the maintained
+- Added `docs/glp1-cancer-normalization-haoran-20261018-bundle.en.md` as the maintained
   companion README for this checkpoint. It records the end-to-end data funnel,
   stage-specific units and dispositions, current Completion Gate status,
   continuation point, integrity identifiers, import expectations, and
@@ -362,19 +362,41 @@ after protocol changes passed in the frozen `shuyan-ui` worktree on
   displays its Completion Gate context. This confirms that the registered
   store can enter the recorded continuation stage.
 - Focused transfer regression after the continuation fix: 39 passed.
-- Final repository regression: 1,012 passed, 1 skipped, and 1 host-dependent
+- Final repository regression after embedded-instruction support: 1,015 passed,
+  1 skipped, and 1 host-dependent
   Windows symbolic-link test deselected. One Starlette deprecation warning is
   present in the existing test environment.
 
-### 2026-10-18 — Delivery naming and bilingual documentation
+### 2026-10-18 — Delivery naming and English documentation
 
 - Renamed the formal artifact to
   `glp1-cancer-normalization-haoran-20261018-bundle.lecp.zip`, making the scope,
   stage, owner, and bundle date explicit.
-- Verified that the rename preserved the archive SHA-256:
-  `e3e13b5e019d297be9b7e76406cc290f5e589f579bf6e263f21bb035c00d7d63`.
-- Added matching Chinese and English bundle guides:
-  `glp1-cancer-normalization-haoran-20261018-bundle.zh-CN.md` and
+- The final archive SHA-256 after instruction integration is
+  `fc856534775df1f43a7509fed2dc327d1089c1cb33de0ec88d77ed7ce9b34d56`.
+- Added the English bundle guide
   `glp1-cancer-normalization-haoran-20261018-bundle.en.md`.
-- Placed bilingual README copies beside the local bundle for controlled-storage
-  delivery.
+- Placed an English README copy beside the local bundle for controlled-storage
+  delivery. The final delivery contains English instructions only.
+
+### 2026-10-18 — Manifest-validated embedded instruction
+
+- Extended the exporter to generate a root-level
+  `<bundle-name>-instruction.md` for every new bundle. The summary records the
+  protocol scope, stage/version, owner, creation time, continuation stage,
+  Completion Gate, key checkpoint counts, payload integrity, import commands,
+  and access notice.
+- Added owner entry points to CLI (`checkpoint-export --owner`) and Interface
+  export. Scope is read from the frozen protocol in the selected checkpoint.
+- Added the instruction filename, byte count, and SHA-256 to `manifest.json`.
+  Inspection now verifies its path, presence, size, checksum, and UTF-8
+  encoding. Undeclared root files and instruction tampering block import.
+- Preserved read compatibility for version-1 bundles created before embedded
+  instructions were introduced.
+- Regenerated the formal bundle from `normalize/v8` with owner `Haoran` and
+  embedded instruction
+  `glp1-cancer-normalization-haoran-20261018-bundle-instruction.md`.
+- The payload aggregate SHA-256 remains
+  `b98d6b746743b426088da6f2001d0be390670fc427cb6fd4d4886e3d516eab2a`.
+  The final archive SHA-256 is
+  `fc856534775df1f43a7509fed2dc327d1089c1cb33de0ec88d77ed7ce9b34d56`.

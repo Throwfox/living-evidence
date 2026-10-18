@@ -12,16 +12,18 @@
 | Bundle format | `living-evidence-checkpoint` version 1 |
 | Source run | Paired regression run conducted from 2026-10-01 to 2026-10-02 |
 | Source checkpoint | `downstream_store_with_bioportal/normalize/v8` |
-| Export code revision | `fa14edc` |
+| Export code revision | `0e1a5173f1b91fea697b7c480af163712be01e79` |
 | Recommended resume stage | `Normalize` |
 | Extraction schema | Version 4 |
-| Number of bundle files | 7,382 |
+| Number of payload files | 7,382 |
 | Payload size | 470,356,357 bytes |
 | Compressed bundle size | Approximately 71.67 MiB |
-| Bundle SHA-256 | `e3e13b5e019d297be9b7e76406cc290f5e589f579bf6e263f21bb035c00d7d63` |
+| Embedded instruction | `glp1-cancer-normalization-haoran-20261018-bundle-instruction.md` |
+| Instruction SHA-256 | `f7ca3478e9009942f376a423f4f65b16edb29111e5a20557430eedb6691b97a7` |
+| Bundle SHA-256 | `fc856534775df1f43a7509fed2dc327d1089c1cb33de0ec88d77ed7ce9b34d56` |
 | Aggregate payload SHA-256 | `b98d6b746743b426088da6f2001d0be390670fc427cb6fd4d4886e3d516eab2a` |
 
-This bundle preserves the complete recoverable project state from the post-screening study set through Normalization v8. It includes study records, identity-validated full text, claims, the claim hierarchy, evidence anchors, normalization outputs, run-level audit records, the completion report, and the state information required for recovery.
+This bundle preserves the complete recoverable project state from the post-screening study set through Normalization v8. It includes study records, identity-validated full text, claims, the claim hierarchy, evidence anchors, normalization outputs, run-level audit records, the completion report, and the state information required for recovery. The exporter also generated a manifest-validated instruction file inside the archive with the scope, stage, owner, date, continuation point, Completion Gate, key counts, integrity identifiers, import commands, and access notice.
 
 ## 2. Current progress
 
