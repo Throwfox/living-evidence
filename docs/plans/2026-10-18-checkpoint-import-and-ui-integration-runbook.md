@@ -199,7 +199,7 @@ after protocol changes passed in the frozen `shuyan-ui` worktree on
   failure, stale claims fingerprint, nested targets, nested catalogs, and path
   traversal.
 - Related checkpoint, ledger, and normalization regression: 49 passed.
-- Real-store dry-run and import acceptance used `demo-ui` checkpoint `find/v2`.
+- Technical smoke-test dry-run and import acceptance used `demo-ui` checkpoint `find/v2`.
   The source had 14 files and 365,993 bytes, passed validation, and reported
   `extract` as the next stage. The imported target rebased its store path,
   recorded one import-lineage event, created local checkpoint `find/v1`, and
@@ -229,7 +229,7 @@ after protocol changes passed in the frozen `shuyan-ui` worktree on
   ledger, and normalization regression: 63 passed.
 - Complete non-Web regression after configuring the isolated test environment
   for subprocess imports: 921 passed, 1 skipped.
-- Created the first real acceptance bundle from `demo-ui/find/v2`:
+- Created the first technical smoke-test bundle from `demo-ui/find/v2`:
   `demo-ui__find__v2__20261018T180000Z.lecp.zip`.
 - Bundle validation reproduced 14 payload files, 365,993 bytes, and aggregate
   content SHA-256
@@ -242,3 +242,36 @@ after protocol changes passed in the frozen `shuyan-ui` worktree on
 - Paired scientific-content comparison found all 13 content files identical by
   SHA-256 with zero differences after excluding the intentionally regenerated
   ledger, import audit, and local checkpoint catalog.
+
+### 2026-10-18 — Formal Normalization checkpoint acceptance
+
+- Selected the paired-regression store's latest Normalization checkpoint,
+  `downstream_store_with_bioportal/_checkpoints/normalize/v8`, as the formal
+  transfer source.
+- Corrected checkpoint inspection so extraction-schema requirements apply to
+  studies that contributed extracted claims. The source contains 56
+  studies with schema-v4 extraction output and 53 studies with no claims after
+  full-text access or identity disposition. The latter records remain valid
+  historical study records and do not require an extraction schema.
+- Added a regression case for an unextracted study without a schema. Focused
+  importer and bundle tests: 30 passed. Related checkpoint and Normalization
+  regression: 89 passed.
+- Re-inspection found 7,382 files and 470,356,357 payload bytes, schema version
+  4, no re-extraction requirement, and `normalize` as the continuation stage.
+- Normalization is technically complete. The completion gate remains blocked
+  by 9 protocol-specific claims lacking required PICO codes and 425 claims
+  requiring semantic-proposal adjudication. The imported store therefore
+  resumes at Normalization; Canonicalization unlocks after these items pass.
+- Exported and validated
+  `glp1-cancer__normalize__v8__20261018T193000Z.lecp.zip` (71.67 MiB). Archive
+  SHA-256:
+  `e3e13b5e019d297be9b7e76406cc290f5e589f579bf6e263f21bb035c00d7d63`.
+  Aggregate payload SHA-256:
+  `b98d6b746743b426088da6f2001d0be390670fc427cb6fd4d4886e3d516eab2a`.
+- Imported the bundle into an isolated new store. The operational store path
+  was rebased, local checkpoint `normalize/v1` became active, the original
+  `normalize/blocked` state was retained, bundle lineage was recorded, and the
+  recorded continuation stage was `normalize`.
+- Paired validation checked all 7,381 immutable payload files other than the
+  intentionally rebased `state.json` (469,393,055 bytes): zero files were
+  missing and zero SHA-256 mismatches were found.
