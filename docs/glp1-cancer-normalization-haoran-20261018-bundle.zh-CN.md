@@ -4,7 +4,8 @@
 
 | 项目 | 值 |
 |---|---|
-| Bundle 文件 | `glp1-cancer__normalize__v8__20261018T193000Z.lecp.zip` |
+| Bundle 文件 | `glp1-cancer-normalization-haoran-20261018-bundle.lecp.zip` |
+| 负责人 | Haoran |
 | Bundle 格式 | `living-evidence-checkpoint` version 1 |
 | 来源运行 | 2026-10-01 至 2026-10-02 paired regression run |
 | 来源 checkpoint | `downstream_store_with_bioportal/normalize/v8` |

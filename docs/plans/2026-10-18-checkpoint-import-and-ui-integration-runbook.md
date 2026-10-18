@@ -271,7 +271,7 @@ after protocol changes passed in the frozen `shuyan-ui` worktree on
   requiring semantic-proposal adjudication. The imported store therefore
   resumes at Normalization; Canonicalization unlocks after these items pass.
 - Exported and validated
-  `glp1-cancer__normalize__v8__20261018T193000Z.lecp.zip` (71.67 MiB). Archive
+  `glp1-cancer-normalization-haoran-20261018-bundle.lecp.zip` (71.67 MiB). Archive
   SHA-256:
   `e3e13b5e019d297be9b7e76406cc290f5e589f579bf6e263f21bb035c00d7d63`.
   Aggregate payload SHA-256:
@@ -283,7 +283,7 @@ after protocol changes passed in the frozen `shuyan-ui` worktree on
 - Paired validation checked all 7,381 immutable payload files other than the
   intentionally rebased `state.json` (469,393,055 bytes): zero files were
   missing and zero SHA-256 mismatches were found.
-- Added `docs/glp1-cancer-normalize-v8-checkpoint-bundle.md` as the maintained
+- Added `docs/glp1-cancer-normalization-haoran-20261018-bundle.zh-CN.md` as the maintained
   companion README for this checkpoint. It records the end-to-end data funnel,
   stage-specific units and dispositions, current Completion Gate status,
   continuation point, integrity identifiers, import expectations, and
@@ -335,7 +335,7 @@ after protocol changes passed in the frozen `shuyan-ui` worktree on
 ### 2026-10-18 — Integrated CLI and Interface acceptance
 
 - Used the same formal
-  `glp1-cancer__normalize__v8__20261018T193000Z.lecp.zip` bundle for both
+  `glp1-cancer-normalization-haoran-20261018-bundle.lecp.zip` bundle for both
   entry points.
 - CLI import created `.pytest-tmp/formal-cli-import`; Interface import created
   `.pytest-tmp/formal-ui-stores/glp-1-cancer-ui-acceptance`. Both stores contain
@@ -365,3 +365,16 @@ after protocol changes passed in the frozen `shuyan-ui` worktree on
 - Final repository regression: 1,012 passed, 1 skipped, and 1 host-dependent
   Windows symbolic-link test deselected. One Starlette deprecation warning is
   present in the existing test environment.
+
+### 2026-10-18 — Delivery naming and bilingual documentation
+
+- Renamed the formal artifact to
+  `glp1-cancer-normalization-haoran-20261018-bundle.lecp.zip`, making the scope,
+  stage, owner, and bundle date explicit.
+- Verified that the rename preserved the archive SHA-256:
+  `e3e13b5e019d297be9b7e76406cc290f5e589f579bf6e263f21bb035c00d7d63`.
+- Added matching Chinese and English bundle guides:
+  `glp1-cancer-normalization-haoran-20261018-bundle.zh-CN.md` and
+  `glp1-cancer-normalization-haoran-20261018-bundle.en.md`.
+- Placed bilingual README copies beside the local bundle for controlled-storage
+  delivery.
