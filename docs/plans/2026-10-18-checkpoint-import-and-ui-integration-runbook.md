@@ -82,7 +82,11 @@ receive the same structured validation, export, and import reports.
   - [x] Safely extract only manifest-enumerated files.
   - [x] Record bundle identity and SHA-256 in imported lineage.
 - [x] Complete one real checkpoint export-to-import acceptance cycle.
-- [ ] Add the CLI import command.
+- [x] Add the CLI checkpoint-bundle workflow.
+  - [x] Export a selected checkpoint.
+  - [x] List bundles in the exchange directory.
+  - [x] Inspect a bundle and proposed target store.
+  - [x] Dry-run and materialize an import.
 - [ ] Add the Interface import workflow.
 - [ ] Complete isolated validation.
   - [ ] Development store.
@@ -281,3 +285,23 @@ after protocol changes passed in the frozen `shuyan-ui` worktree on
   continuation point, integrity identifiers, import expectations, and
   full-text sharing notice. An identical ignored copy sits beside the local
   `.lecp.zip` bundle for handoff.
+
+### 2026-10-18 — CLI checkpoint-bundle workflow
+
+- Added `checkpoint-export`, `checkpoint-bundles`,
+  `checkpoint-bundle-inspect`, and `checkpoint-bundle-import` commands. Each
+  command supports structured JSON output; transfer commands also provide a
+  concise text view for interactive operation.
+- The import command supports a non-mutating `--dry-run`, an explicit new
+  target store, and an optional project name. Validation failures return a
+  nonzero exit status with machine-readable issues.
+- CLI transfer tests: 3 passed. Combined CLI, checkpoint-bundle, and existing
+  checkpoint regression: 24 passed.
+- Real-bundle inspection reproduced 7,382 files and 470,356,357 bytes and
+  recommended `normalize` as the continuation stage. Dry-run completed without
+  creating its target.
+- The formal CLI import created an isolated store containing 109 study records
+  and 1,663 claim records, rebased the operational path, created one audit
+  report, and activated local checkpoint `normalize/v1`. The imported
+  Normalization phase remains `blocked` pending the recorded completion-gate
+  work.
