@@ -9,6 +9,7 @@ from fastapi.responses import FileResponse, HTMLResponse
 from living_evidence.tools.schema.mdio import read_node
 from living_evidence.tools.state.io import load_state, state_path
 from living_evidence.tools.state.ledger import PHASES, PhaseState, PhaseStatus
+from living_evidence.tools.state.resume import imported_resume_stage
 
 router = APIRouter()
 
@@ -25,10 +26,14 @@ def _phase_status(state, name: str) -> str:
     return phase.status.value if phase else "pending"
 
 
-def _workflow(state, has_dashboard: bool) -> list[dict[str, str]]:
+def _workflow(state, has_dashboard: bool, resume_stage: str | None = None) -> list[dict[str, str]]:
     protocol_ready = state.protocol is not None
-    find_done = _phase_status(state, "find") == "done"
-    extract_done = _phase_status(state, "extract") == "done"
+    resume_order = {
+        "find": 1, "extract": 2, "normalize": 3, "canonicalize": 4,
+        "aggregate": 4, "mismatch": 5, "fidelity": 6, "dashboard": 7,
+    }.get(resume_stage or "", 0)
+    find_done = _phase_status(state, "find") == "done" or resume_order >= 2
+    extract_done = _phase_status(state, "extract") == "done" or resume_order >= 3
     synthesis_phases = ("normalize", "aggregate", "mismatch")
     synthesis_done = all(_phase_status(state, phase) == "done" for phase in synthesis_phases)
 
@@ -98,7 +103,8 @@ def _workflow(state, has_dashboard: bool) -> list[dict[str, str]]:
     ]
 
 
-def _next_step(state, slug: str, has_dashboard: bool) -> dict[str, str | None]:
+def _next_step(state, slug: str, has_dashboard: bool,
+               resume_stage: str | None = None) -> dict[str, str | None]:
     if state.protocol is None:
         return {
             "title": "Set up your research protocol",
@@ -106,6 +112,28 @@ def _next_step(state, slug: str, has_dashboard: bool) -> dict[str, str | None]:
             "button": "Set up protocol",
             "href": f"/store/{slug}/protocol",
         }
+    imported_steps = {
+        "find": ("Find and screen studies", "Continue the imported project at study retrieval and screening.",
+                 "Find studies", "find"),
+        "extract": ("Extract claims from full text", "Continue the imported project at evidence extraction.",
+                    "Review studies & extract", "extract"),
+        "normalize": ("Normalize study terminology", "Continue the imported project at terminology normalization and complete its recorded gate.",
+                      "Normalize claims", "normalize"),
+        "canonicalize": ("Organize claims into research questions", "Continue the imported project by organizing normalized claims.",
+                         "Organize evidence", "canonicalize"),
+        "aggregate": ("Organize claims into research questions", "Continue the imported project by organizing normalized claims.",
+                      "Organize evidence", "canonicalize"),
+        "mismatch": ("Compare evidence across studies", "Continue the imported project with question and evidence comparison.",
+                     "Compare evidence", "mismatch"),
+        "fidelity": ("Check headline-to-evidence fidelity", "Continue the imported project with the fidelity assessment.",
+                     "Run fidelity check", "fidelity"),
+        "dashboard": ("Explore your evidence synthesis", "Build the dashboard for the imported project.",
+                      "Build dashboard", "dashboard"),
+    }
+    if resume_stage in imported_steps:
+        title, description, button, page = imported_steps[resume_stage]
+        return {"title": title, "description": description, "button": button,
+                "href": f"/store/{slug}/{page}"}
     if _phase_status(state, "find") != "done":
         return {
             "title": "Find and screen studies",
@@ -314,15 +342,16 @@ def _phase_groups(state, slug: str, dashboard_exists: bool) -> list[dict]:
 def overview(request: Request, slug: str, checkpoint_imported: bool = False):
     store = store_dir(request, slug)
     state = load_state(store)
+    resume_stage = imported_resume_stage(state)
     dashboard_path = store / "dashboard.html"
     review_paths = sorted(store.glob("review-*.html"))
     evidence, attention, has_evidence = _evidence_snapshot(store, state)
     dashboard_current = dashboard_path.exists() and (not state.protocol_changed_at or
                         state.dashboard_protocol_version == state.protocol.version)
-    workflow = _workflow(state, dashboard_current)
+    workflow = _workflow(state, dashboard_current, resume_stage)
     return request.app.state.templates.TemplateResponse(request, "store_overview.html", {
         "slug": slug, "project_name": state.project_name, "active": "overview",
-        "next_step": _next_step(state, slug, dashboard_current),
+        "next_step": _next_step(state, slug, dashboard_current, resume_stage),
         "protocol": state.protocol,
         "workflow": workflow,
         "phase_groups": _phase_groups(state, slug, dashboard_current),

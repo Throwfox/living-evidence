@@ -62,6 +62,19 @@
       <div><dt>Bundle SHA-256</dt><dd><code class="checksum">{{ inspection.bundle_sha256 }}</code></dd></div>
     </dl>
     {% if inspection.checkpoint_counts %}
+    {% if inspection.checkpoint_counts.get('completion_gate_passed') is not none %}
+    <div class="completion-gate-summary">
+      <strong>Completion Gate</strong>
+      <span class="badge {{ 'b-done' if inspection.checkpoint_counts.get('completion_gate_passed') else 'b-blocked' }}">
+        {{ 'passed' if inspection.checkpoint_counts.get('completion_gate_passed') else 'blocked' }}
+      </span>
+      {% if inspection.checkpoint_counts.get('completion_gate_reasons') %}
+      <ul>
+        {% for reason in inspection.checkpoint_counts.get('completion_gate_reasons') %}<li>{{ reason }}</li>{% endfor %}
+      </ul>
+      {% endif %}
+    </div>
+    {% endif %}
     <details class="transfer-details"><summary>Checkpoint counts</summary><pre>{{ inspection.checkpoint_counts }}</pre></details>
     {% endif %}
     {% if inspection.issues %}

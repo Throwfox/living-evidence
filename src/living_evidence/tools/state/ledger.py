@@ -326,6 +326,10 @@ def next_action(state: ProjectState) -> str:
     """The single recommended next step, from the current ledger."""
     if state.protocol is None:
         return "Define intent (Phase 0): set a protocol with `intent`."
+    from living_evidence.tools.state.resume import imported_resume_action
+    resume_action = imported_resume_action(state)
+    if resume_action:
+        return resume_action
     if state.phases["find"].status == PhaseStatus.pending:
         return "Run `find` using the protocol scope."
     if state.phases["extract"].status == PhaseStatus.blocked:

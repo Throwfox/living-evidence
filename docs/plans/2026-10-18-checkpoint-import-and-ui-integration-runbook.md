@@ -1,7 +1,7 @@
 # Checkpoint Import and UI Integration Runbook
 
 Date: 2026-10-18
-Status: In progress
+Status: Local implementation and acceptance complete; GitHub handoff pending
 Working branch: `checkpoint-import-and-ui-integration-2026-10`
 
 ## Objective
@@ -92,15 +92,15 @@ receive the same structured validation, export, and import reports.
   - [x] Import a validated bundle as a new registered project.
   - [x] Add checkpoint-page export selection and preview.
   - [x] Export to the configured exchange directory.
-- [ ] Complete isolated validation.
-  - [ ] Development store.
-  - [ ] CLI import store.
-  - [ ] Interface import store.
-  - [ ] CLI/Interface paired comparison.
-  - [ ] Downstream continuation test.
+- [x] Complete isolated validation.
+  - [x] Development store.
+  - [x] CLI import store.
+  - [x] Interface import store.
+  - [x] CLI/Interface paired comparison.
+  - [x] Downstream continuation test.
 - [ ] Complete delivery.
-  - [ ] Full regression suite.
-  - [ ] Finalize this runbook and acceptance report.
+  - [x] Full regression suite.
+  - [x] Finalize this runbook and acceptance report.
   - [ ] Push the integration branch.
   - [ ] Open a pull request.
   - [ ] Publish the approved checkpoint validation bundle with manifest and
@@ -331,3 +331,37 @@ after protocol changes passed in the frozen `shuyan-ui` worktree on
   1 host-dependent test deselected. The deselected setup requires Windows
   symbolic-link privilege and matches the limitation recorded during UI
   integration.
+
+### 2026-10-18 — Integrated CLI and Interface acceptance
+
+- Used the same formal
+  `glp1-cancer__normalize__v8__20261018T193000Z.lecp.zip` bundle for both
+  entry points.
+- CLI import created `.pytest-tmp/formal-cli-import`; Interface import created
+  `.pytest-tmp/formal-ui-stores/glp-1-cancer-ui-acceptance`. Both stores contain
+  109 study records and 1,663 claim records, activate local checkpoint
+  `normalize/v1`, retain `normalize/blocked`, and record `normalize` as the
+  next stage.
+- Compared all 7,381 immutable manifest files other than the intentionally
+  rebased `state.json` against the bundle checksum catalog in both imported
+  stores. Missing files: 0. SHA-256 mismatches: 0.
+- Both audit reports retain the same bundle SHA-256
+  `e3e13b5e019d297be9b7e76406cc290f5e589f579bf6e263f21bb035c00d7d63`
+  and aggregate scientific-content SHA-256
+  `b98d6b746743b426088da6f2001d0be390670fc427cb6fd4d4886e3d516eab2a`.
+- CLI and Interface show the same Completion Gate: blocked by 9
+  protocol-specific claims without required PICO codes and 425
+  protocol-specific claims awaiting semantic-proposal adjudication.
+- The first real Interface readback exposed an integration inconsistency: the
+  imported ledger preserved a historical `find=pending` value, so the project
+  Overview initially recommended Find despite the validated import lineage
+  recording Normalize. Continuation guidance now reads the latest import
+  lineage while preserving the historical ledger. Project library, Overview,
+  CLI status, bundle inspection, and import reports now agree on Normalize.
+- The imported Interface project opens its Normalize page successfully and
+  displays its Completion Gate context. This confirms that the registered
+  store can enter the recorded continuation stage.
+- Focused transfer regression after the continuation fix: 39 passed.
+- Final repository regression: 1,012 passed, 1 skipped, and 1 host-dependent
+  Windows symbolic-link test deselected. One Starlette deprecation warning is
+  present in the existing test environment.

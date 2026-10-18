@@ -9,10 +9,12 @@ from living_evidence.tools.state.io import load_state, save_state
 from living_evidence.tools.state.ledger import (
     PhaseState,
     PhaseStatus,
+    LineageEvent,
     Picos,
     Protocol,
     SCHEMA_VERSION,
     new_state,
+    next_action,
     record_checkpoint,
 )
 from living_evidence.webapp.app import create_app
@@ -195,3 +197,30 @@ def test_web_import_blocks_changed_or_corrupt_bundle(tmp_path):
     assert "blocked" in preview.text
     assert "bundle_archive_invalid" in preview.text
     assert "Import as new project" not in preview.text
+
+
+def test_import_lineage_drives_project_resume_stage(tmp_path):
+    client, stores_root, bundles_root = _client(tmp_path)
+    store = stores_root / "historical"
+    state = new_state(str(store), now=NOW, project_name="Historical import")
+    state.protocol = Protocol(
+        research_question="Question", picos=Picos(outcome="outcome"),
+        scope_string="scope",
+    )
+    state.phases["find"] = PhaseState(status=PhaseStatus.pending)
+    state.phases["extract"] = PhaseState(status=PhaseStatus.done)
+    state.phases["normalize"] = PhaseState(status=PhaseStatus.blocked)
+    state.lineage.append(LineageEvent(
+        date=NOW, kind="checkpoint-bundle-import",
+        detail=json.dumps({"next_stage": "normalize"}),
+    ))
+    save_state(state, store)
+
+    home = client.get("/")
+    overview = client.get("/store/historical")
+
+    assert "Next: Normalize claims" in home.text
+    assert "Normalize study terminology" in overview.text
+    assert 'href="/store/historical/normalize"' in overview.text
+    assert next_action(state) == \
+        "Continue the imported project with `normalize` and complete its gate."

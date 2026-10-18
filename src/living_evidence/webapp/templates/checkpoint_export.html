@@ -57,6 +57,19 @@
       <div><dt>Continue at</dt><dd>{{ inspection.next_stage or 'workflow complete' }}</dd></div>
       <div><dt>Content SHA-256</dt><dd><code class="checksum">{{ inspection.content_sha256 }}</code></dd></div>
     </dl>
+    {% if inspection.checkpoint_counts.get('completion_gate_passed') is not none %}
+    <div class="completion-gate-summary">
+      <strong>Completion Gate</strong>
+      <span class="badge {{ 'b-done' if inspection.checkpoint_counts.get('completion_gate_passed') else 'b-blocked' }}">
+        {{ 'passed' if inspection.checkpoint_counts.get('completion_gate_passed') else 'blocked' }}
+      </span>
+      {% if inspection.checkpoint_counts.get('completion_gate_reasons') %}
+      <ul>
+        {% for reason in inspection.checkpoint_counts.get('completion_gate_reasons') %}<li>{{ reason }}</li>{% endfor %}
+      </ul>
+      {% endif %}
+    </div>
+    {% endif %}
     {% if inspection.issues %}
     <div class="transfer-issues">
       <h3>Validation findings</h3>
