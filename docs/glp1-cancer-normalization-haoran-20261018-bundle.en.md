@@ -25,6 +25,9 @@
 
 This bundle preserves the complete recoverable project state from the post-screening study set through Normalization v8. It includes study records, identity-validated full text, claims, the claim hierarchy, evidence anchors, normalization outputs, run-level audit records, the completion report, and the state information required for recovery. The exporter also generated a manifest-validated instruction file inside the archive with the scope, stage, owner, date, continuation point, Completion Gate, key counts, integrity identifiers, import commands, and access notice.
 
+Operational instructions for both supported entry points are available in
+[`checkpoint-transfer-user-guide.md`](checkpoint-transfer-user-guide.md).
+
 ## 2. Current progress
 
 **371 deduplicated records → 109 screening inclusions → 56 studies with usable full text → 1,663 claim estimates → 8,221 valid evidence spans → 1,509 protocol-specific claims → 1,075 claims that currently meet the synthesis-ready criteria.**

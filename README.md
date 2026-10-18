@@ -26,6 +26,7 @@ At any point, `status` reports the phase table, counts, decisions, and the singl
 - `src/living_evidence/tools/` — framework-agnostic Python (schema, pipeline, sources, state ledger, CLI). No LLM/HTTP dependency.
 - `src/living_evidence/agent/` — swappable LLM backend (OpenRouter relevance judges now; pi later). The `/living-evidence` skill is the current orchestration layer over this.
 - [`docs/specs/webapp-design.md`](docs/specs/webapp-design.md) — current Webapp architecture, user workflow, route responsibilities, backend integrations, persistence, and local-development notes.
+- [`docs/checkpoint-transfer-user-guide.md`](docs/checkpoint-transfer-user-guide.md) — operator instructions for checkpoint-bundle export and import through the CLI and Web Interface.
 - `stores/<slug>/` — per-project Markdown data store: `studies/`, `_queue/`, `_rejected/`, `trials/`, and `state.json`. Gitignored (data, not code).
 - `docs/specs/` — design and build specs.
 

@@ -400,3 +400,13 @@ after protocol changes passed in the frozen `shuyan-ui` worktree on
   `b98d6b746743b426088da6f2001d0be390670fc427cb6fd4d4886e3d516eab2a`.
   The final archive SHA-256 is
   `fc856534775df1f43a7509fed2dc327d1089c1cb33de0ec88d77ed7ce9b34d56`.
+
+### 2026-10-18 — Operator handoff guide
+
+- Added `docs/checkpoint-transfer-user-guide.md` as the English operating manual
+  for the CLI and Web Interface entry points.
+- Documented setup, checkpoint selection, export, inspection, dry-run import,
+  formal import, post-import verification, Interface navigation, expected files,
+  troubleshooting, handoff requirements, and access controls.
+- Linked the guide from the repository README and the formal GLP-1 cancer bundle
+  handoff document.
