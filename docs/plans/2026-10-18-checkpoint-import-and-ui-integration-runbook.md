@@ -57,13 +57,13 @@ same structured validation and import report.
   - [x] Review pipeline-related changes.
   - [x] Resolve merge conflicts with explicit decisions.
   - [x] Run focused UI, checkpoint, protocol-freshness, and extraction tests.
-- [ ] Implement the central historical-checkpoint import service.
-  - [ ] Source selection and dry-run inspection.
-  - [ ] Completeness and compatibility validation.
-  - [ ] Safe creation of a new target store.
-  - [ ] Store-path and checkpoint-catalog reconciliation.
-  - [ ] Import lineage and structured report.
-  - [ ] Downstream continuation decision.
+- [x] Implement the central historical-checkpoint import service.
+  - [x] Source selection and dry-run inspection.
+  - [x] Completeness and compatibility validation.
+  - [x] Safe creation of a new target store.
+  - [x] Store-path and checkpoint-catalog reconciliation.
+  - [x] Import lineage and structured report.
+  - [x] Downstream continuation decision.
 - [ ] Add the CLI import command.
 - [ ] Add the Interface import workflow.
 - [ ] Complete isolated validation.
@@ -146,3 +146,45 @@ after protocol changes passed in the frozen `shuyan-ui` worktree on
   separate, explicitly versioned Python 3.12 test environment for reliable
   TestClient execution. The repository dependency declarations were left
   unchanged during this integration step.
+
+### 2026-10-18 — Core checkpoint-import service
+
+- Added one shared import service for subsequent CLI and Interface entry
+  points.
+- Added read-only inspection with source phase/version selection, a complete
+  file manifest, per-file SHA-256 checksums, an aggregate content checksum,
+  protocol fingerprint, extraction-schema inspection, phase completeness,
+  normalization completion-gate validation, and a recommended continuation
+  stage.
+- Classified structural and compatibility failures as blocking errors. Stage
+  incompleteness and recoverable older-schema conditions remain importable and
+  point the new store to the phase that must resume.
+- Added path and content protections for existing targets, targets inside the
+  source store, path traversal, symbolic links, malformed state or study JSON,
+  future extraction schemas, missing counted artifacts, and nested checkpoint
+  catalogs.
+- Implemented atomic target creation through a temporary sibling directory.
+  Failed imports remove the temporary copy and leave the requested target
+  absent. Existing targets remain unchanged.
+- Rebased `state.store_path`, preserved the historical scientific content,
+  rebuilt a self-contained checkpoint catalog at local version 1, set the
+  active checkpoint pointer, and recorded the source store, phase, version,
+  content checksum, protocol checksum, validation findings, and continuation
+  decision in lineage and a persistent audit report.
+- Historical absolute paths inside immutable run-audit records remain source
+  provenance. Operational source paths in the ingest index are relative, and
+  the live ledger path is rebased to the target store.
+- Core importer tests: 15 passed, covering dry-run, successful import,
+  partial-stage resume, old/missing/future schema handling, missing state,
+  overwrite prevention, cleanup after injected failure, normalization gate
+  failure, stale claims fingerprint, nested targets, nested catalogs, and path
+  traversal.
+- Related checkpoint, ledger, and normalization regression: 49 passed.
+- Real-store dry-run and import acceptance used `demo-ui` checkpoint `find/v2`.
+  The source had 14 files and 365,993 bytes, passed validation, and reported
+  `extract` as the next stage. The imported target rebased its store path,
+  recorded one import-lineage event, created local checkpoint `find/v1`, and
+  exposed `find/v1` as active.
+- Independent scientific-content comparison excluded the intentionally changed
+  ledger and generated import audit/checkpoint records: all 13 remaining files
+  matched byte-for-byte by SHA-256 with zero differences.
