@@ -94,7 +94,7 @@ def test_export_creates_valid_portable_bundle(tmp_path):
 
     report = export_checkpoint(
         source, "extract", 4, output=tmp_path / "bundles", now=NOW,
-        code_revision="test-revision",
+        code_revision="test-revision", owner="Haoran",
     )
 
     bundle = report.bundle_path
@@ -108,6 +108,11 @@ def test_export_creates_valid_portable_bundle(tmp_path):
     assert report.manifest.next_stage == "normalize"
     assert report.manifest.contains_fulltext is True
     assert report.manifest.code_revision == "test-revision"
+    assert report.manifest.owner == "Haoran"
+    assert report.manifest.scope_summary == \
+        "GLP-1 receptor agonists and cancer outcomes"
+    assert report.manifest.instruction is not None
+    assert report.manifest.instruction.path.endswith("-instruction.md")
     assert report.manifest.file_count == len(report.manifest.files)
     assert report.manifest.total_bytes > 0
     assert report.bundle_sha256
@@ -115,10 +120,16 @@ def test_export_creates_valid_portable_bundle(tmp_path):
     with zipfile.ZipFile(bundle, "r") as archive:
         names = set(archive.namelist())
     assert BUNDLE_MANIFEST in names
+    assert report.manifest.instruction.path in names
     assert f"{BUNDLE_PAYLOAD_PREFIX}state.json" in names
     assert f"{BUNDLE_PAYLOAD_PREFIX}claims/c_1.json" in names
     assert not any(name.startswith(f"{BUNDLE_PAYLOAD_PREFIX}_checkpoints/")
                    for name in names)
+    with zipfile.ZipFile(bundle, "r") as archive:
+        instruction = archive.read(report.manifest.instruction.path).decode("utf-8")
+    assert "| Owner | Haoran |" in instruction
+    assert "| Stage | extract |" in instruction
+    assert "checkpoint-bundle-import" in instruction
 
 
 def test_default_bundle_root_is_fixed_exchange_directory(tmp_path, monkeypatch):
@@ -241,6 +252,67 @@ def test_payload_tampering_is_detected_before_import(tmp_path):
     with pytest.raises(CheckpointImportError):
         import_checkpoint_bundle(tampered, target)
     assert not target.exists()
+
+
+def test_instruction_tampering_is_detected_before_import(tmp_path):
+    source = _seed_checkpoint(tmp_path)
+    exported = export_checkpoint(
+        source, "extract", 4, output=tmp_path / "bundles", now=NOW,
+        owner="Haoran",
+    )
+    tampered = tmp_path / f"instruction-tampered{BUNDLE_EXTENSION}"
+
+    def transform(name, data):
+        if name == exported.manifest.instruction.path:
+            data += b"\nchanged\n"
+        return name, data
+
+    _rewrite_bundle(exported.bundle_path, tampered, transform)
+    inspection = inspect_bundle(tampered)
+    assert inspection.compatible is False
+    assert "instruction_size_mismatch" in _codes(inspection)
+    assert "instruction_checksum_mismatch" in _codes(inspection)
+
+
+def test_undeclared_root_document_is_rejected(tmp_path):
+    source = _seed_checkpoint(tmp_path)
+    exported = export_checkpoint(source, "extract", 4, output=tmp_path / "bundles", now=NOW)
+    unexpected = tmp_path / f"unexpected-root{BUNDLE_EXTENSION}"
+
+    with zipfile.ZipFile(exported.bundle_path, "r") as original, \
+            zipfile.ZipFile(unexpected, "w", compression=zipfile.ZIP_DEFLATED) as changed:
+        for info in original.infolist():
+            if not info.is_dir():
+                changed.writestr(info.filename, original.read(info.filename))
+        changed.writestr("notes.md", "undeclared")
+
+    inspection = inspect_bundle(unexpected)
+    assert inspection.compatible is False
+    assert "unexpected_archive_entry" in _codes(inspection)
+
+
+def test_legacy_bundle_without_instruction_remains_compatible(tmp_path):
+    source = _seed_checkpoint(tmp_path)
+    exported = export_checkpoint(source, "extract", 4, output=tmp_path / "bundles", now=NOW)
+    legacy = tmp_path / f"legacy{BUNDLE_EXTENSION}"
+
+    with zipfile.ZipFile(exported.bundle_path, "r") as original, \
+            zipfile.ZipFile(legacy, "w", compression=zipfile.ZIP_DEFLATED) as changed:
+        for info in original.infolist():
+            if info.is_dir() or info.filename == exported.manifest.instruction.path:
+                continue
+            data = original.read(info.filename)
+            if info.filename == BUNDLE_MANIFEST:
+                value = json.loads(data)
+                value.pop("instruction", None)
+                value.pop("owner", None)
+                value.pop("scope_summary", None)
+                data = json.dumps(value).encode("utf-8")
+            changed.writestr(info.filename, data)
+
+    inspection = inspect_bundle(legacy)
+    assert inspection.compatible is True
+    assert inspection.manifest.instruction is None
 
 
 def test_manifest_protocol_tampering_is_detected_against_payload_state(tmp_path):

@@ -30,6 +30,7 @@ application configuration.
 ```text
 <project>__<phase>__v<version>__<timestamp>.lecp.zip
 |-- manifest.json
+|-- <bundle-name>-instruction.md
 `-- payload/
     |-- state.json
     |-- studies/
@@ -43,13 +44,19 @@ The payload contains the files present in the selected immutable checkpoint.
 The source `_checkpoints/` catalog is excluded to prevent recursive archives
 and dangling local-version references.
 
+The exporter generates the root-level instruction as a human-readable handoff
+summary. It records scope, stage, owner, creation time, continuation stage,
+Completion Gate, key counts, payload integrity, import commands, and the access
+notice. Its filename, size, and SHA-256 are part of the manifest contract.
+
 ## Manifest contract
 
 `manifest.json` records:
 
 - format name and version;
-- bundle ID, creation time, exporter version, and optional code revision;
+- bundle ID, creation time, exporter version, optional code revision, and owner;
 - source store name, project name, checkpoint phase, and checkpoint version;
+- protocol scope summary and the embedded instruction identity;
 - source checkpoint time, phase status, completeness, and checkpoint counts;
 - protocol SHA-256;
 - exporter and payload extraction-schema versions;
@@ -58,7 +65,8 @@ and dangling local-version references.
 - every payload path, byte count, and SHA-256;
 - aggregate payload file count, byte count, and content SHA-256.
 
-Paths in the manifest are relative POSIX paths beneath `payload/`.
+Payload paths in the manifest are relative POSIX paths beneath `payload/`. The
+instruction is a single safe Markdown filename at the archive root.
 
 ## Export invariants
 
@@ -71,6 +79,8 @@ An export proceeds only when:
 - the payload has no known configuration or credential filenames;
 - the output bundle is outside the source store and does not already exist;
 - a complete post-write inspection reproduces every manifest checksum.
+- the generated instruction is UTF-8 Markdown and its size and SHA-256 match
+  the manifest.
 
 The archive is written to a temporary sibling file and moved to its final name
 after validation.
@@ -80,10 +90,12 @@ after validation.
 Before extraction, the importer verifies:
 
 - ZIP paths are relative, portable, unique under case-insensitive comparison,
-  and confined to `manifest.json` and `payload/`;
+  and confined to `manifest.json`, the declared instruction, and `payload/`;
 - the manifest conforms to the supported format version;
 - every expected payload file exists and every extra file is rejected;
 - per-file and aggregate sizes and SHA-256 checksums match;
+- the declared instruction exists, is UTF-8 Markdown, and matches its recorded
+  size and SHA-256;
 - payload `state.json` is valid;
 - project name, protocol fingerprint, checkpoint phase status, phase
   completeness, and extraction-schema versions agree between the manifest and

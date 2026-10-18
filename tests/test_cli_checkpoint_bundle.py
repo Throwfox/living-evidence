@@ -54,12 +54,14 @@ def test_checkpoint_bundle_cli_round_trip(tmp_path, capsys):
 
     rc = cli.main([
         "checkpoint-export", "--store", str(source), "--phase", "extract",
-        "--version", "3", "--output", str(bundle_root),
+        "--version", "3", "--output", str(bundle_root), "--owner", "Haoran",
     ])
     assert rc == 0
     exported = json.loads(capsys.readouterr().out)
     bundle = Path(exported["bundle_path"])
     assert bundle.name.endswith(BUNDLE_EXTENSION)
+    assert exported["manifest"]["owner"] == "Haoran"
+    assert exported["manifest"]["instruction"]["path"].endswith("-instruction.md")
 
     rc = cli.main(["checkpoint-bundles", "--root", str(bundle_root)])
     assert rc == 0

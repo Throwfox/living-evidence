@@ -154,6 +154,7 @@ def _export_context(request: Request, slug: str, **extra) -> dict:
         "checkpoints": checkpoints,
         "selected_phase": selected.phase if selected else "",
         "selected_version": selected.version if selected else "",
+        "owner": "",
         "inspection": None,
         "export_report": None,
         "export_error": None,
@@ -182,38 +183,40 @@ def export_page(request: Request, slug: str):
 
 
 @router.post("/store/{slug}/checkpoints/export/inspect")
-def export_inspect(request: Request, slug: str, checkpoint: str = Form(...)):
+def export_inspect(request: Request, slug: str, checkpoint: str = Form(...),
+                   owner: str = Form("")):
     phase, version = _checkpoint_selection(checkpoint)
     store = request.app.state.stores_root / slug
     inspection = inspect_checkpoint(store, phase, version)
     return _render_export(
         request, slug, selected_phase=phase, selected_version=version,
-        inspection=inspection,
+        inspection=inspection, owner=owner.strip(),
     )
 
 
 @router.post("/store/{slug}/checkpoints/export")
 def export_bundle(request: Request, slug: str, checkpoint: str = Form(...),
-                  expected_content_sha256: str = Form(...)):
+                  expected_content_sha256: str = Form(...), owner: str = Form("")):
     phase, version = _checkpoint_selection(checkpoint)
     store = request.app.state.stores_root / slug
     inspection = inspect_checkpoint(store, phase, version)
     if inspection.content_sha256 != expected_content_sha256:
         return _render_export(
             request, slug, status_code=409, selected_phase=phase,
-            selected_version=version, inspection=inspection,
+            selected_version=version, inspection=inspection, owner=owner.strip(),
             export_error="The checkpoint changed after preview. Inspect it again before exporting.",
         )
     try:
         report = export_checkpoint(
-            store, phase, version, output=_bundle_root(request))
+            store, phase, version, output=_bundle_root(request), owner=owner)
     except (CheckpointExportError, CheckpointBundleError, FileExistsError,
             FileNotFoundError, OSError, ValueError) as exc:
         return _render_export(
             request, slug, status_code=409, selected_phase=phase,
-            selected_version=version, inspection=inspection, export_error=str(exc),
+            selected_version=version, inspection=inspection, owner=owner.strip(),
+            export_error=str(exc),
         )
     return _render_export(
         request, slug, selected_phase=phase, selected_version=version,
-        inspection=inspection, export_report=report,
+        inspection=inspection, owner=owner.strip(), export_report=report,
     )

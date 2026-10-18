@@ -31,6 +31,10 @@
         </option>
         {% endfor %}
       </select>
+      <label for="bundle-owner">Owner or team <span class="muted">(optional)</span></label>
+      <input id="bundle-owner" name="owner" maxlength="120" placeholder="Haoran"
+             value="{{ owner }}">
+      <p class="field-help">Recorded in the manifest and embedded instruction summary.</p>
       <div class="actions"><button type="submit">Preview export</button></div>
     </form>
     {% else %}
@@ -55,6 +59,7 @@
       <div><dt>Payload bytes</dt><dd>{{ inspection.total_bytes }}</dd></div>
       <div><dt>Recorded phase state</dt><dd>{{ inspection.phase_state or 'available' }}</dd></div>
       <div><dt>Continue at</dt><dd>{{ inspection.next_stage or 'workflow complete' }}</dd></div>
+      <div><dt>Owner</dt><dd>{{ owner or 'Not recorded' }}</dd></div>
       <div><dt>Content SHA-256</dt><dd><code class="checksum">{{ inspection.content_sha256 }}</code></dd></div>
     </dl>
     {% if inspection.checkpoint_counts.get('completion_gate_passed') is not none %}
@@ -85,6 +90,7 @@
     <form method="post" action="/store/{{ slug }}/checkpoints/export">
       <input type="hidden" name="checkpoint" value="{{ inspection.source_phase }}:{{ inspection.source_version }}">
       <input type="hidden" name="expected_content_sha256" value="{{ inspection.content_sha256 }}">
+      <input type="hidden" name="owner" value="{{ owner }}">
       <div class="actions"><button type="submit">Create bundle</button></div>
     </form>
     {% endif %}
@@ -99,6 +105,7 @@
       <div><dt>Archive SHA-256</dt><dd><code class="checksum">{{ export_report.bundle_sha256 }}</code></dd></div>
       <div><dt>Files</dt><dd>{{ export_report.manifest.file_count }}</dd></div>
       <div><dt>Payload bytes</dt><dd>{{ export_report.manifest.total_bytes }}</dd></div>
+      <div><dt>Instruction</dt><dd>{{ export_report.manifest.instruction.path }}</dd></div>
     </dl>
     <p class="muted small">{{ export_report.manifest.license_notice }}</p>
   </section>

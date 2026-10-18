@@ -1,4 +1,5 @@
 import json
+import zipfile
 from pathlib import Path
 
 from fastapi.testclient import TestClient
@@ -92,6 +93,7 @@ def test_web_export_preview_and_create_bundle(tmp_path):
     assert "Export preview" in preview.text
     assert "Continue at" in preview.text
     assert "normalize" in preview.text
+    assert 'name="owner"' in preview.text
     inspection = __import__("re").search(
         r'name="expected_content_sha256" value="([0-9a-f]{64})"', preview.text)
     assert inspection
@@ -101,12 +103,20 @@ def test_web_export_preview_and_create_bundle(tmp_path):
         data={
             "checkpoint": "extract:2",
             "expected_content_sha256": inspection.group(1),
+            "owner": "Haoran",
         },
     )
     assert created.status_code == 200
     assert "Bundle created" in created.text
     bundles = list(bundles_root.glob(f"*{BUNDLE_EXTENSION}"))
     assert len(bundles) == 1
+    with zipfile.ZipFile(bundles[0], "r") as archive:
+        instruction_names = [name for name in archive.namelist()
+                             if name.endswith("-instruction.md")]
+        assert len(instruction_names) == 1
+        instruction = archive.read(instruction_names[0]).decode("utf-8")
+    assert "| Owner | Haoran |" in instruction
+    assert "| Stage | extract |" in instruction
 
 
 def test_web_import_inspect_and_materialize_new_project(tmp_path):

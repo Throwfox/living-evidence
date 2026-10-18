@@ -317,6 +317,9 @@ def main(argv: list[str] | None = None) -> int:
     p_ckexport.add_argument(
         "--output", default=None,
         help="bundle file or exchange directory (default: checkpoint-bundles)")
+    p_ckexport.add_argument(
+        "--owner", default=None,
+        help="person or team responsible for the exported bundle")
     p_ckexport.add_argument("--format", choices=["json", "text"], default="json")
 
     p_bundles = sub.add_parser(
@@ -1322,7 +1325,8 @@ def main(argv: list[str] | None = None) -> int:
         )
         try:
             report = export_checkpoint(
-                args.store, args.phase, args.version, output=args.output)
+                args.store, args.phase, args.version, output=args.output,
+                owner=args.owner)
         except (CheckpointExportError, CheckpointBundleError, FileNotFoundError,
                 OSError, ValueError) as exc:
             result = {"error": str(exc)}
@@ -1340,6 +1344,8 @@ def main(argv: list[str] | None = None) -> int:
             print(f"Exported {manifest.source_phase} v{manifest.source_version}")
             print(f"Bundle: {report.bundle_path}")
             print(f"SHA-256: {report.bundle_sha256}")
+            if manifest.instruction:
+                print(f"Instruction: {manifest.instruction.path}")
             print(f"Files: {manifest.file_count}; bytes: {manifest.total_bytes}")
             print(f"Next stage: {manifest.next_stage or 'complete'}")
             _print_completion_gate(manifest.checkpoint_counts)

@@ -23,6 +23,7 @@ BUNDLE_MANIFEST = "manifest.json"
 BUNDLE_PAYLOAD_PREFIX = "payload/"
 DEFAULT_BUNDLE_ROOT = Path("checkpoint-bundles")
 MAX_MANIFEST_BYTES = 16 * 1024 * 1024
+MAX_INSTRUCTION_BYTES = 2 * 1024 * 1024
 MAX_BUNDLE_UNCOMPRESSED_BYTES = 100 * 1024 * 1024 * 1024
 
 _FORBIDDEN_NAMES = {
@@ -68,6 +69,8 @@ class CheckpointBundleManifest(BaseModel):
     created_at: str
     exporter_version: str
     code_revision: str | None = None
+    owner: str | None = None
+    scope_summary: str | None = None
     content_profile: Literal["complete"] = "complete"
     source_store_name: str
     source_project_name: str | None = None
@@ -90,6 +93,7 @@ class CheckpointBundleManifest(BaseModel):
     file_count: int = Field(ge=0)
     total_bytes: int = Field(ge=0)
     content_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    instruction: BundleFile | None = None
     files: list[BundleFile]
 
 
@@ -218,6 +222,86 @@ def _default_bundle_name(project: str, phase: str, version: int, created_at: str
     return f"{_slug(project)}__{_slug(phase)}__v{version}__{stamp}{BUNDLE_EXTENSION}"
 
 
+def _instruction_name(bundle_path: Path) -> str:
+    name = bundle_path.name
+    base = name[:-len(BUNDLE_EXTENSION)] if name.endswith(BUNDLE_EXTENSION) else name
+    return f"{base}-instruction.md"
+
+
+def _single_line(value: str | None) -> str | None:
+    if value is None:
+        return None
+    cleaned = " ".join(value.split()).strip()
+    return cleaned or None
+
+
+def _render_instruction(manifest: CheckpointBundleManifest, bundle_filename: str) -> bytes:
+    """Build the human-readable handoff summary embedded in every bundle."""
+    counts = manifest.checkpoint_counts
+    gate = counts.get("completion_gate_passed")
+    gate_label = "not recorded" if gate is None else ("passed" if gate else "blocked")
+    reasons = counts.get("completion_gate_reasons", []) or []
+    key_count_names = (
+        "claims", "claims_coded", "fields_coded", "fields_attempted", "matched",
+        "proposed_new", "explicit_unmapped", "missing", "invalid",
+        "normalizer_unreachable", "pending_fields", "persistence_failures",
+    )
+    lines = [
+        f"# {manifest.source_project_name or manifest.source_store_name} checkpoint bundle",
+        "",
+        "## Identity",
+        "",
+        "| Item | Value |",
+        "|---|---|",
+        f"| Bundle file | `{bundle_filename}` |",
+        f"| Scope | {manifest.scope_summary or 'Not recorded'} |",
+        f"| Stage | {manifest.source_phase} |",
+        f"| Source checkpoint | `{manifest.source_phase}/v{manifest.source_version}` |",
+        f"| Owner | {manifest.owner or 'Not recorded'} |",
+        f"| Created | {manifest.created_at} |",
+        f"| Recommended resume stage | {manifest.next_stage or 'Workflow complete'} |",
+        f"| Recorded phase state | {manifest.phase_state or 'Not recorded'} |",
+        f"| Completion Gate | {gate_label} |",
+        f"| Payload files | {manifest.file_count:,} |",
+        f"| Payload bytes | {manifest.total_bytes:,} |",
+        f"| Aggregate payload SHA-256 | `{manifest.content_sha256}` |",
+        f"| Contains full text | {'Yes' if manifest.contains_fulltext else 'No'} |",
+        "",
+        "## Completion Gate",
+        "",
+    ]
+    if reasons:
+        lines.extend(f"- {reason}" for reason in reasons)
+    else:
+        lines.append(f"- Status: {gate_label}")
+    selected_counts = [(name, counts[name]) for name in key_count_names if name in counts]
+    if selected_counts:
+        lines.extend(["", "## Key checkpoint counts", "", "| Metric | Value |", "|---|---:|"])
+        lines.extend(f"| `{name}` | {value} |" for name, value in selected_counts)
+    lines.extend([
+        "",
+        "## Validation and import",
+        "",
+        "```text",
+        f'living-evidence checkpoint-bundle-inspect "{bundle_filename}" --target-store "<new-store>"',
+        f'living-evidence checkpoint-bundle-import "{bundle_filename}" --target-store "<new-store>" --project-name "<project-name>"',
+        "```",
+        "",
+        "The importer validates the manifest, instruction file, payload paths, file sizes,",
+        "per-file SHA-256 checksums, aggregate payload checksum, protocol identity, phase",
+        "state, and extraction schema before creating the new store.",
+        "",
+        "## Access and sharing",
+        "",
+        manifest.license_notice,
+        "",
+        "Treat this bundle as an immutable artifact and verify its archive SHA-256 after",
+        "transfer against the value supplied through the delivery channel.",
+        "",
+    ])
+    return "\n".join(lines).encode("utf-8")
+
+
 def _output_path(output: str | Path | None, *, project: str, phase: str,
                  version: int, created_at: str) -> Path:
     base = Path(output) if output is not None else DEFAULT_BUNDLE_ROOT
@@ -241,7 +325,8 @@ def list_bundle_paths(bundle_root: str | Path = DEFAULT_BUNDLE_ROOT) -> list[Pat
 
 def export_checkpoint(source_store: str | Path, phase: str, version: int, *,
                       output: str | Path | None = None, now: str | None = None,
-                      code_revision: str | None = None) -> CheckpointExportReport:
+                      code_revision: str | None = None,
+                      owner: str | None = None) -> CheckpointExportReport:
     """Create one immutable, portable bundle from a validated checkpoint."""
     # Local import avoids a module cycle: importer uses bundle validation when
     # materializing an archive, while export reuses its checkpoint inspection.
@@ -279,11 +364,17 @@ def export_checkpoint(source_store: str | Path, phase: str, version: int, *,
 
     files = [BundleFile(path=item.path, size=item.size, sha256=item.sha256)
              for item in inspection.manifest]
+    from living_evidence.tools.state.io import load_state
+    snapshot_state = load_state(source_checkpoint)
+    scope_summary = (snapshot_state.protocol.scope_string
+                     if snapshot_state.protocol is not None else None)
     manifest = CheckpointBundleManifest(
         bundle_id=export_id,
         created_at=created_at,
         exporter_version=_package_version(),
         code_revision=code_revision,
+        owner=_single_line(owner),
+        scope_summary=_single_line(scope_summary),
         source_store_name=source_name,
         source_project_name=inspection.source_project_name,
         source_phase=phase,
@@ -309,11 +400,19 @@ def export_checkpoint(source_store: str | Path, phase: str, version: int, *,
         content_sha256=_content_sha(files),
         files=files,
     )
+    instruction_bytes = _render_instruction(manifest, target.name)
+    instruction_name = _instruction_name(target)
+    manifest.instruction = BundleFile(
+        path=instruction_name,
+        size=len(instruction_bytes),
+        sha256=hashlib.sha256(instruction_bytes).hexdigest(),
+    )
 
     try:
         with zipfile.ZipFile(temporary, "w", compression=zipfile.ZIP_DEFLATED,
                              allowZip64=True) as archive:
             archive.writestr(BUNDLE_MANIFEST, manifest.model_dump_json(indent=2))
+            archive.writestr(instruction_name, instruction_bytes)
             for item in sorted(files, key=lambda value: value.path):
                 archive.write(source_checkpoint / Path(*PurePosixPath(item.path).parts),
                               arcname=f"{BUNDLE_PAYLOAD_PREFIX}{item.path}")
@@ -362,6 +461,7 @@ def inspect_bundle(bundle_path: str | Path) -> CheckpointBundleInspection:
         with zipfile.ZipFile(bundle, "r") as archive:
             infos = archive.infolist()
             names = [item.filename for item in infos]
+            non_payload_infos: list[zipfile.ZipInfo] = []
             if len(names) != len(set(names)) or len({name.casefold() for name in names}) != len(names):
                 _add_issue(issues, "error", "duplicate_archive_path",
                            "Bundle contains duplicate or case-colliding archive paths.")
@@ -374,9 +474,7 @@ def inspect_bundle(bundle_path: str | Path) -> CheckpointBundleInspection:
                 if info.filename == BUNDLE_MANIFEST:
                     continue
                 if not info.filename.startswith(BUNDLE_PAYLOAD_PREFIX):
-                    _add_issue(issues, "error", "unexpected_archive_entry",
-                               "Bundle contains a file outside manifest.json and payload/.",
-                               info.filename)
+                    non_payload_infos.append(info)
                     continue
                 relative = info.filename[len(BUNDLE_PAYLOAD_PREFIX):]
                 if not _safe_payload_path(relative):
@@ -406,6 +504,52 @@ def inspect_bundle(bundle_path: str | Path) -> CheckpointBundleInspection:
                                f"Bundle manifest is invalid: {exc}", bundle)
 
             if manifest is not None:
+                instruction_name = manifest.instruction.path if manifest.instruction else None
+                instruction_info = None
+                if manifest.instruction is not None:
+                    instruction_path = PurePosixPath(instruction_name)
+                    if (not _safe_payload_path(instruction_name)
+                            or len(instruction_path.parts) != 1
+                            or not instruction_name.endswith("-instruction.md")):
+                        _add_issue(issues, "error", "instruction_path_invalid",
+                                   "The instruction file must be a safe root-level '*-instruction.md' path.",
+                                   instruction_name)
+                    instruction_info = next(
+                        (item for item in non_payload_infos
+                         if item.filename == instruction_name), None)
+                    if instruction_info is None:
+                        _add_issue(issues, "error", "instruction_missing",
+                                   "The instruction file declared by the manifest is missing.",
+                                   instruction_name)
+                    elif instruction_info.file_size > MAX_INSTRUCTION_BYTES:
+                        _add_issue(issues, "error", "instruction_too_large",
+                                   "The embedded instruction exceeds the supported size.",
+                                   instruction_name)
+                    else:
+                        instruction_bytes = archive.read(instruction_info)
+                        if len(instruction_bytes) != manifest.instruction.size:
+                            _add_issue(issues, "error", "instruction_size_mismatch",
+                                       "Instruction size does not match the manifest.",
+                                       instruction_name)
+                        if hashlib.sha256(instruction_bytes).hexdigest() != \
+                                manifest.instruction.sha256:
+                            _add_issue(issues, "error", "instruction_checksum_mismatch",
+                                       "Instruction checksum does not match the manifest.",
+                                       instruction_name)
+                        try:
+                            instruction_bytes.decode("utf-8")
+                        except UnicodeDecodeError:
+                            _add_issue(issues, "error", "instruction_encoding_invalid",
+                                       "The embedded instruction must be UTF-8 Markdown.",
+                                       instruction_name)
+
+                for info in non_payload_infos:
+                    if info is instruction_info:
+                        continue
+                    _add_issue(issues, "error", "unexpected_archive_entry",
+                               "Bundle contains an undeclared file outside manifest.json and payload/.",
+                               info.filename)
+
                 if manifest.bundle_format != BUNDLE_FORMAT:
                     _add_issue(issues, "error", "bundle_format_unsupported",
                                f"Unsupported bundle format: {manifest.bundle_format}")
@@ -482,6 +626,11 @@ def inspect_bundle(bundle_path: str | Path) -> CheckpointBundleInspection:
                         except (TypeError, ValueError):
                             _add_issue(issues, "error", "payload_study_schema_invalid",
                                        "Payload study schema version is not an integer.", name)
+            else:
+                for info in non_payload_infos:
+                    _add_issue(issues, "error", "unexpected_archive_entry",
+                               "Bundle contains a file outside manifest.json and payload/.",
+                               info.filename)
     except (OSError, zipfile.BadZipFile, RuntimeError) as exc:
         _add_issue(issues, "error", "bundle_archive_invalid",
                    f"Bundle archive could not be read: {exc}", bundle)
