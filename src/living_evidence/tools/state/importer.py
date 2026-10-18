@@ -287,6 +287,26 @@ def _study_schema_versions(snapshot: Path, issues: list[ImportIssue]) -> tuple[l
     studies = snapshot / "studies"
     if not studies.is_dir():
         return [], missing_versions
+
+    # Only studies that contributed extracted claims require an extraction
+    # schema.  Accepted studies can remain in the store with no claims when
+    # full text was unavailable or failed an access/identity check.  Treating
+    # those records as legacy extraction output incorrectly sends a valid
+    # downstream checkpoint back to Extract.
+    claim_study_ids: set[str] = set()
+    claims = snapshot / "claims"
+    if claims.is_dir():
+        for claim_path in sorted(claims.glob("*.json")):
+            try:
+                claim_value = json.loads(claim_path.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError) as exc:
+                _add_issue(issues, "error", "claim_json_invalid",
+                           f"Claim JSON could not be read: {exc}", claim_path)
+                continue
+            study_id = claim_value.get("study_id") if isinstance(claim_value, dict) else None
+            if isinstance(study_id, str) and study_id:
+                claim_study_ids.add(study_id)
+
     for path in sorted(studies.glob("*.json")):
         try:
             value = json.loads(path.read_text(encoding="utf-8"))
@@ -296,7 +316,9 @@ def _study_schema_versions(snapshot: Path, issues: list[ImportIssue]) -> tuple[l
             continue
         version = value.get("extracted_schema_version") if isinstance(value, dict) else None
         if version is None:
-            missing_versions += 1
+            study_id = value.get("study_id") if isinstance(value, dict) else None
+            if isinstance(study_id, str) and study_id in claim_study_ids:
+                missing_versions += 1
             continue
         try:
             versions.add(int(version))

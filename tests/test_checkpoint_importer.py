@@ -195,6 +195,33 @@ def test_missing_extraction_schema_resumes_at_extract(tmp_path):
     assert "extraction_schema_missing" in _issue_codes(inspection)
 
 
+def test_unextracted_study_without_schema_does_not_force_extract_resume(tmp_path):
+    source = _seed_checkpoint(
+        tmp_path, phase="normalize", version=8, status=PhaseStatus.blocked)
+    live_state = load_state(source)
+    live_state.phases["extract"].counts.update({
+        "studies_extracted": 1,
+        "needs_fulltext": 1,
+    })
+    save_state(live_state, source)
+
+    snapshot = checkpoint_dir(source, "normalize", 8)
+    unextracted = {
+        "study_id": "s_unavailable",
+        "lifecycle_status": "gated",
+        "claims": [],
+    }
+    (snapshot / "studies" / "s_unavailable.json").write_text(
+        json.dumps(unextracted), encoding="utf-8")
+
+    inspection = inspect_checkpoint(source, "normalize", 8, tmp_path / "imported")
+
+    assert inspection.compatible is True
+    assert inspection.requires_reextract is False
+    assert inspection.next_stage == "normalize"
+    assert "extraction_schema_missing" not in _issue_codes(inspection)
+
+
 def test_newer_extraction_schema_blocks_import(tmp_path):
     source = _seed_checkpoint(tmp_path, schema_version=SCHEMA_VERSION + 1)
     target = tmp_path / "imported"
