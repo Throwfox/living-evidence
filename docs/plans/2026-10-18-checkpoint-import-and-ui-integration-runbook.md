@@ -410,3 +410,6 @@ after protocol changes passed in the frozen `shuyan-ui` worktree on
   troubleshooting, handoff requirements, and access controls.
 - Linked the guide from the repository README and the formal GLP-1 cancer bundle
   handoff document.
+- Revised the manual for its direct user audience: import precedes export, each
+  operation includes Interface and CLI instructions, and recipient-oriented
+  troubleshooting and handoff checklists were removed.
