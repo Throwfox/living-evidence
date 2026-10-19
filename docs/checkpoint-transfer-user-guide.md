@@ -4,21 +4,63 @@ This guide explains how to use a Living Evidence checkpoint bundle through the
 Web Interface or the command-line interface (CLI). Both entry points use the
 same validation, import, and export services.
 
-## 1. Setup
+## 1. One-time application setup
 
-Run the following commands from the repository root:
+Complete this section once after cloning the Living Evidence project code. This
+setup installs the project as a Python package and adds the dependencies required
+by the CLI and Web Interface. Users who can already run both commands shown under
+**Verify the installation** can proceed directly to Section 2.
+
+### Requirements
+
+- Python 3.11 or newer;
+- a local checkout of the Living Evidence repository; and
+- the `checkpoint-import-and-ui-integration-2026-10` branch, or a later branch
+  or release that includes the checkpoint-transfer feature.
+
+### Create and install the application
+
+Open PowerShell in the repository root and run:
 
 ```powershell
+git checkout checkpoint-import-and-ui-integration-2026-10
+python --version
 python -m venv .venv
-.venv\Scripts\python.exe -m pip install -e ".[dev,ui]"
+.venv\Scripts\python.exe -m pip install -e ".[ui]"
+.venv\Scripts\Activate.ps1
 ```
 
-The installation provides two commands:
+These commands create an isolated Python environment in `.venv/`, install the
+current Living Evidence source code in editable mode, and install the Web
+Interface dependencies, including FastAPI, Uvicorn, Jinja2, and form-processing
+support.
+
+The installation provides two user commands:
 
 ```text
-living-evidence
-living-evidence-ui
+living-evidence       command-line pipeline and checkpoint operations
+living-evidence-ui    Web Interface
 ```
+
+### Verify the installation
+
+```powershell
+living-evidence --help
+living-evidence-ui --help
+```
+
+Both commands should display their available options.
+
+### Start a later session
+
+The application remains installed inside `.venv/`. For each new PowerShell
+session, open the repository root and activate the environment:
+
+```powershell
+.venv\Scripts\Activate.ps1
+```
+
+Then proceed to Section 2 to import a bundle or Section 3 to export a checkpoint.
 
 The default working locations are relative to the repository root:
 

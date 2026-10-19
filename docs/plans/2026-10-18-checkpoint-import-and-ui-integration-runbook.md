@@ -413,3 +413,6 @@ after protocol changes passed in the frozen `shuyan-ui` worktree on
 - Revised the manual for its direct user audience: import precedes export, each
   operation includes Interface and CLI instructions, and recipient-oriented
   troubleshooting and handoff checklists were removed.
+- Clarified the one-time application setup, including the required code branch,
+  Python version, isolated environment, user dependencies, environment
+  activation, command verification, and later-session startup.
