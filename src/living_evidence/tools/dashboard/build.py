@@ -192,6 +192,14 @@ def build_dashboard(store_dir, out_path=None) -> dict:
     html = template.replace("__DATA__", blob)
     out = Path(out_path) if out_path else (store / "dashboard.html")
     out.write_text(html, encoding="utf-8")
+    from living_evidence.tools.state.io import load_state, save_state, state_path
+    if out.resolve() == (store / "dashboard.html").resolve() and state_path(store).exists():
+        state = load_state(store)
+        required = ("find", "extract", "normalize", "aggregate", "mismatch", "fidelity")
+        if state.protocol and all(state.phases.get(name) and
+                state.phases[name].status.value == "done" for name in required):
+            state.dashboard_protocol_version = state.protocol.version
+            save_state(state, store)
     result = {"path": str(out), "tabs": ["clusters", "questions", "distance", "fidelity"],
               "counts": payload["counts"]}
     if payload["synthesis_status"].get("incomplete"):

@@ -106,7 +106,7 @@ def test_protocol_page_prefills_from_existing_protocol(app_client):
     ), now="2026-08-06T00:00:00+00:00")
     save_state(state, store)
 
-    client.get("/store/demo/protocol")
+    client.get("/store/demo/protocol?edit=1")
     html = (store / "protocol-demo.html").read_text(encoding="utf-8")
     assert "Existing research question?" in html
     assert "existing pop" in html

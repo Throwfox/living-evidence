@@ -248,6 +248,17 @@ fields, or `protocol-draft`'s `inclusion`/`exclusion`/`scope_string`, folded in 
 lists, for the query builder to use in place of the raw field text) as applicable. All four make a
 real OpenRouter call — see `lit_search/narrow.py` for the offline-testable logic underneath.
 
+**Changed research question / PICO.** When the research question, a PICO field or the study-design
+selection is edited after inclusion/exclusion criteria, a scope string, AI query terms or a hand-edited
+query exist, the form shows a *"Your research question or PICO has changed"* prompt: **Regenerate
+criteria & query drafts** (structured-backend only — posts `literature-search:regenerate-dependent`;
+the host runs `protocol-draft` then `protocol-draft-queries` on the updated draft and regenerates the
+form with both) or **Keep & edit manually** (dismisses it). Every message the form posts carries
+`scope_baseline` — the scope those drafts came from. A host that regenerates the form *without*
+re-drafting the criteria (narrow, draft-picos, draft-queries) passes it back as
+`protocol-ui --scope-baseline <json>`, so the prompt survives the reload; after re-drafting the
+criteria it omits it.
+
 **Embedding in a host project's own web page.** Add `--shell-brand "<name>"` to also generate
 `search-<slug>.html` — a small branded shell whose only content is an `<iframe>` embedding
 `protocol-<slug>.html`. A host project that delegates to this skill (e.g. living-evidence) auto-opens
@@ -256,7 +267,7 @@ foreign-looking one; literature-search stays unaware of the host beyond the bran
 See `lit_search/search_shell_template.html` / `generate_search_shell_html`.
 
 The user clicks **Export protocol.json** (or **Export query drafts** — both send the same combined
-payload). In **structured-backend mode with a host embedding this form**, that click `postMessage`s
+payload; in structured-backend mode the form shows a single **Save protocol** button instead). In **structured-backend mode with a host embedding this form**, that click `postMessage`s
 `{protocol, queries_by_source, raw_drafts}` straight to the host instead of downloading a file — the
 host persists it directly (living-evidence's webapp does this: its embedding page listens for the
 `literature-search:save` message and forwards it to its own save endpoint, keeping every source's

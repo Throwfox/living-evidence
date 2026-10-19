@@ -17,7 +17,7 @@ def _configure(config_path, **extra):
 
 def _fake_run_protocol_ui(calls):
     def fn(home, *, slug, output_dir, mode, prefill_path=None, shell_brand=None,
-           narrow_result_path=None, term_expansion_path=None, runner=None):
+           narrow_result_path=None, term_expansion_path=None, scope_baseline_path=None, runner=None):
         calls.append({
             "slug": slug, "output_dir": output_dir, "mode": mode,
             "prefill": json.loads(Path(prefill_path).read_text(encoding="utf-8")) if prefill_path else None,
@@ -25,6 +25,8 @@ def _fake_run_protocol_ui(calls):
                               if narrow_result_path else None),
             "term_expansion": (json.loads(Path(term_expansion_path).read_text(encoding="utf-8"))
                                if term_expansion_path else None),
+            "scope_baseline": (json.loads(Path(scope_baseline_path).read_text(encoding="utf-8"))
+                               if scope_baseline_path else None),
         })
         Path(output_dir, f"protocol-{slug}.html").write_text("<html>form</html>", encoding="utf-8")
         Path(output_dir, f"search-{slug}.html").write_text("<html>shell</html>", encoding="utf-8")

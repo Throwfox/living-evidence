@@ -35,6 +35,7 @@ def generate_protocol_html(
     resource_paths: list[str] | None = None,
     narrow: dict | None = None,
     term_expansion: dict | None = None,
+    scope_baseline: list | None = None,
 ) -> Path:
     """Render protocol-<slug>.html into output_dir and return its path.
 
@@ -45,6 +46,11 @@ def generate_protocol_html(
     `term_expansion` is a draft_queries()-shaped result the query-draft
     builder uses instead of raw comma-split field text; omit to keep the
     builder's plain deterministic behavior.
+    `scope_baseline` is the research question + PICO (the form's own
+    scopeSnapshot() order) the criteria and query drafts were drafted from;
+    when the current fields differ and dependent drafts exist, the form asks
+    whether to regenerate them. Omit it to use the prefill itself as the
+    baseline (no prompt until the user edits the scope).
     """
     if isinstance(prefill, Protocol):
         prefill_data = dataclasses.asdict(prefill)
@@ -59,6 +65,7 @@ def generate_protocol_html(
         "prefill": prefill_data,
         "narrow": narrow,
         "term_expansion": term_expansion,
+        "scope_baseline": scope_baseline,
         # vocabularies the form renders its multi-selects and grouped criteria
         # editor from, so lit_search.protocol stays the single source of truth
         "study_designs": STUDY_DESIGNS,

@@ -70,7 +70,7 @@ def run_protocol_ui(
     home: Path, *, slug: str, output_dir: Path, mode: str = "structured-backend",
     prefill_path: Path | None = None, shell_brand: str | None = None,
     narrow_result_path: Path | None = None, term_expansion_path: Path | None = None,
-    runner: Runner = subprocess.run,
+    scope_baseline_path: Path | None = None, runner: Runner = subprocess.run,
 ):
     """Generate protocol-<slug>.html (+ search-<slug>.html if shell_brand is
     given) into output_dir via literature-search's own CLI."""
@@ -84,6 +84,8 @@ def run_protocol_ui(
         argv += ["--narrow-result", str(narrow_result_path)]
     if term_expansion_path is not None:
         argv += ["--term-expansion", str(term_expansion_path)]
+    if scope_baseline_path is not None:
+        argv += ["--scope-baseline", str(scope_baseline_path)]
     return runner(argv, capture_output=True, text=True)
 
 

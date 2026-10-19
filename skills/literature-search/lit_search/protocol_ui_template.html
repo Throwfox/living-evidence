@@ -1,79 +1,146 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>Literature Search — Protocol</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Literature Search — Protocol</title>
 <style>
- body{font:14px/1.5 system-ui,sans-serif;margin:0;color:#1a1a1a;background:#f8fafc}
- header{position:sticky;top:0;z-index:2;background:#0f172a;color:#fff;padding:10px 16px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
- header b{font-size:15px} .modebadge{background:#334155;padding:2px 8px;border-radius:10px;font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+ /* Palette + type follow the Living Evidence web UI, so the embedded form reads as one product. */
+ :root{
+  --bg:#F7F7F4;--card:#FFFFFF;--card-alt:#F1F3EF;--line:#E1E5DF;--line-soft:#ECEFEB;
+  --ink:#202522;--mut:#69736D;--mut-dim:#87918A;
+  --accent:#147D70;--accent-ink:#FFFFFF;--accent-soft:rgba(20,125,112,.08);
+  --green:#18804A;--green-soft:rgba(24,128,74,.09);
+  --amber:#9A6200;--amber-soft:rgba(154,98,0,.09);
+  --red:#B83A3A;--red-soft:rgba(184,58,58,.08);
+  --sans:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+ }
+ *{box-sizing:border-box}
+ body{font:14px/1.55 var(--sans);margin:0;color:var(--ink);background:var(--bg)}
+ a{color:var(--accent)}
+ code{font-family:var(--mono);font-size:12px}
  button{cursor:pointer;font:inherit}
- #exportProtocol{margin-left:auto;background:#22c55e;border:0;color:#06280f;font-weight:700;padding:8px 14px;border-radius:6px}
- #exportQueries{background:#6366f1;border:0;color:#fff;font-weight:700;padding:8px 14px;border-radius:6px}
- main{display:grid;grid-template-columns:1fr 1fr;gap:0;align-items:start}
+ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{
+  outline:3px solid rgba(20,125,112,.28);outline-offset:2px}
+ header{position:sticky;top:0;z-index:3;background:var(--card);border-bottom:1px solid var(--line);
+  padding:10px 18px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+ header b{font-size:14px;font-weight:650;letter-spacing:-.01em}
+ header .slug{font:500 12px var(--mono);color:var(--mut)}
+ .modebadge{background:var(--card-alt);color:var(--mut);padding:2px 8px;border-radius:5px;
+  font:600 9px/1.6 var(--mono);text-transform:uppercase;letter-spacing:.07em}
+ #saveStatus{font-size:12px;color:var(--amber)}
+ .header-actions{margin-left:auto;display:flex;gap:8px}
+ #exportProtocol,#exportQueries{border-radius:7px;padding:8px 16px;font-size:13px;font-weight:600}
+ #exportProtocol{background:var(--accent);border:1px solid var(--accent);color:var(--accent-ink)}
+ #exportQueries{background:transparent;border:1px solid var(--line);color:var(--ink);font-weight:500}
+ #exportProtocol:hover{filter:brightness(.94)}
+ #exportQueries:hover{background:var(--card-alt)}
+ main{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:0;align-items:start}
  @media (max-width:900px){main{grid-template-columns:1fr}}
- .col{padding:16px;max-height:calc(100vh - 52px);overflow:auto}
- .form h2, .preview h2{font-size:14px;text-transform:uppercase;letter-spacing:.04em;color:#475569;margin:18px 0 8px}
- .form h2:first-child{margin-top:0}
- .form h3{font-size:12px;text-transform:uppercase;letter-spacing:.03em;color:#64748b;margin:14px 0 4px}
- label{display:block;font-size:12px;color:#475569;margin:10px 0 3px}
- input[type=text], textarea, select{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #cbd5e1;border-radius:6px;font-family:inherit;font-size:15px;background:#fff}
- textarea{resize:vertical;min-height:90px}
+ .col{padding:16px 18px;max-height:calc(100vh - 56px);overflow:auto}
+ .sec{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:0 0 12px;
+  box-shadow:0 1px 2px rgba(25,42,32,.035)}
+ .sec-step{font:600 10px/1.4 var(--mono);letter-spacing:.09em;color:var(--accent);text-transform:uppercase}
+ .form h2,.preview h2{font-size:15px;font-weight:600;letter-spacing:-.01em;color:var(--ink);margin:2px 0 8px}
+ .preview h2{margin-top:16px}
+ .preview h2:first-of-type{margin-top:0}
+ .form h3{font:600 10px/1.4 var(--mono);text-transform:uppercase;letter-spacing:.07em;color:var(--mut-dim);margin:14px 0 4px}
+ label{display:block;font-size:12px;color:var(--mut);margin:10px 0 3px}
+ input[type=text],textarea,select{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:6px;
+  font-family:inherit;font-size:14px;background:#FBFCFA;color:var(--ink);outline:none}
+ input[type=text]:focus,textarea:focus,select:focus{border-color:var(--accent)}
+ input::placeholder,textarea::placeholder{color:#8B948E;opacity:1}
+ textarea{resize:vertical;min-height:84px}
  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 12px}
- .optiongrid{display:grid;grid-template-columns:1fr 1fr;gap:2px 12px;margin:2px 0 4px}
- .optiongrid label{display:flex;align-items:center;gap:6px;font-size:12.5px;color:#334155;margin:0}
- .optiongrid input{width:auto;margin:0}
- .kwrow{display:grid;grid-template-columns:150px 1fr;align-items:center;gap:6px;margin:3px 0}
- .kwrow label{margin:0}
- .kwrow input{font-size:13px;padding:6px 8px}
- .critgroup{border:1px solid #e2e8f0;border-radius:8px;padding:8px 10px;margin:8px 0}
- .critgroup h4{margin:0 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:#0f172a}
- .critgroup .dir{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:#64748b;margin:6px 0 2px}
- #queryEdit{font:12px/1.5 ui-monospace,Consolas,monospace;min-height:70px;margin-top:4px}
+ @media (max-width:560px){.grid2,.grid3{grid-template-columns:1fr}}
+ .optiongrid{display:grid;grid-template-columns:1fr 1fr;gap:3px 12px;margin:2px 0 4px}
+ .optiongrid label{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--ink);margin:0}
+ .optiongrid input{width:auto;margin:0;accent-color:var(--accent)}
+ .kwrow{display:grid;grid-template-columns:140px 1fr;align-items:center;gap:8px;margin:4px 0}
+ .kwrow label{margin:0;font-size:12px}
+ .kwrow input{font-size:13px;padding:6px 9px}
+ .critgroup{border:1px solid var(--line-soft);border-radius:8px;padding:9px 11px;margin:8px 0;background:var(--card)}
+ .critgroup h4{margin:0 0 4px;font-size:12px;font-weight:650;color:var(--ink)}
+ .critgroup .dir{font:600 9px/1.4 var(--mono);text-transform:uppercase;letter-spacing:.07em;color:var(--mut-dim);margin:7px 0 2px}
+ #queryEdit{font:12px/1.5 var(--mono);min-height:70px;margin-top:4px}
  .criteria-row{display:flex;gap:6px;margin:4px 0}
  .criteria-row input{flex:1}
- .criteria-row button{background:#fee2e2;color:#991b1b;border:0;border-radius:5px;padding:0 10px}
- .addbtn{background:#e0e7ff;color:#3730a3;border:0;border-radius:5px;padding:5px 10px;font-size:12px;margin-top:4px}
- .hint{font-size:11.5px;color:#64748b;margin:2px 0 0}
- .preview{background:#fff;border-left:1px solid #e2e8f0}
- .critlist{background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px 12px;margin-bottom:14px}
- .critlist ol{margin:4px 0 0;padding-left:20px} .critlist li{margin:2px 0}
- .critlist .empty{color:#94a3b8;font-style:italic}
- .banner{background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:8px 10px;font-size:12.5px;color:#78350f;margin-bottom:14px}
- .tabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px}
- .tabs button{background:#f1f5f9;border:1px solid #e2e8f0;border-radius:6px 6px 0 0;padding:5px 10px;font-size:12px}
- .tabs button.active{background:#0f172a;color:#fff;border-color:#0f172a}
- .querybox{background:#0f172a;color:#e2e8f0;border-radius:0 8px 8px 8px;padding:10px 12px;font:12px/1.6 ui-monospace,Consolas,monospace;white-space:pre-wrap;word-break:break-word}
+ .criteria-row button{background:transparent;color:var(--mut);border:1px solid var(--line);border-radius:6px;padding:0 10px}
+ .criteria-row button:hover{background:var(--red-soft);color:var(--red);border-color:rgba(184,58,58,.25)}
+ .addbtn{background:var(--card);color:var(--accent);border:1px solid rgba(20,125,112,.3);border-radius:7px;
+  padding:6px 12px;font-size:12px;font-weight:600;margin-top:4px}
+ .addbtn:hover{background:var(--accent-soft)}
+ .hint{font-size:11.5px;color:var(--mut);margin:3px 0 0;line-height:1.5}
+ .preview{background:var(--bg);border-left:1px solid var(--line)}
+ .critlist{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:14px}
+ .critlist ol{margin:4px 0 0;padding-left:20px} .critlist li{margin:2px 0;font-size:12.5px}
+ .critlist .empty{color:var(--mut-dim);font-style:italic}
+ .banner{background:var(--accent-soft);border:1px solid rgba(20,125,112,.22);border-radius:8px;padding:9px 12px;
+  font-size:12px;color:var(--ink);line-height:1.5;margin-bottom:14px}
+ .tabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:0}
+ .tabs button{background:var(--card-alt);border:1px solid var(--line);border-bottom:0;border-radius:7px 7px 0 0;
+  padding:5px 11px;font-size:12px;color:var(--mut)}
+ .tabs button.active{background:var(--card);color:var(--accent);font-weight:600;box-shadow:inset 0 2px 0 var(--accent)}
+ .querybox{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:0 8px 8px 8px;
+  padding:10px 12px;font:12px/1.6 var(--mono);white-space:pre-wrap;word-break:break-word}
  .querybox .clause{display:block;margin:2px 0}
- .querybox .tag{color:#38bdf8}
- .rationale{font-size:11.5px;color:#64748b;margin:6px 0 0;padding-left:2px}
- .rationale b{color:#475569}
- .notencoded{font-size:11.5px;color:#92400e;background:#fffbeb;border-radius:5px;padding:5px 8px;margin-top:8px}
- footer{padding:8px 16px;font-size:11px;color:#94a3b8}
- .field-row{display:flex;gap:4px;align-items:flex-end}
+ .querybox .tag{color:var(--accent);font-weight:600}
+ .rationale{font-size:11.5px;color:var(--mut);margin:6px 0 0;padding-left:2px}
+ .rationale b{color:var(--ink)}
+ .notencoded{font-size:11.5px;color:var(--amber);background:var(--amber-soft);border-radius:6px;padding:6px 9px;margin-top:8px}
+ footer{padding:10px 18px 16px;font-size:11px;color:var(--mut)}
+ .field-row{display:flex;gap:6px;align-items:stretch}
  .field-row input,.field-row textarea{flex:1}
- .ai-btn{background:#ede9fe;color:#5b21b6;border:0;border-radius:5px;padding:0 8px;font-size:11px;white-space:nowrap}
+ .ai-btn{background:var(--accent-soft);color:var(--accent);border:1px solid rgba(20,125,112,.2);border-radius:7px;
+  padding:0 10px;font-size:11px;font-weight:600;white-space:nowrap}
+ .ai-btn:hover{background:rgba(20,125,112,.14)}
  .narrow-panel{margin:4px 0 0}
  .narrow-panel:empty{display:none}
- .narrow-option{display:block;width:100%;text-align:left;background:#f5f3ff;border:1px solid #ddd6fe;
-   color:#4c1d95;border-radius:5px;padding:5px 8px;font-size:11.5px;margin-top:4px}
- .narrow-option:hover{background:#ede9fe}
+ .narrow-option{display:block;width:100%;text-align:left;background:var(--card-alt);border:1px solid var(--line);
+   color:var(--ink);border-radius:7px;padding:6px 9px;font-size:12px;margin-top:4px}
+ .narrow-option:hover{border-color:var(--accent);background:var(--accent-soft)}
  #clarifyingQuestions:empty,#narrowNote:empty{display:none}
- #clarifyingQuestions{font-size:11.5px;color:#475569;background:#f0f9ff;border:1px solid #bae6fd;
-   border-radius:6px;padding:6px 8px;margin:6px 0}
- #narrowNote{font-size:11.5px;color:#92400e;background:#fffbeb;border-radius:5px;padding:5px 8px;margin:6px 0}
+ #clarifyingQuestions{font-size:12px;color:var(--ink);background:var(--card-alt);border:1px solid var(--line);
+   border-radius:8px;padding:7px 10px;margin:6px 0}
+ #narrowNote{font-size:12px;color:var(--amber);background:var(--amber-soft);border-radius:6px;padding:6px 9px;margin:6px 0}
+ .scope-changed{position:sticky;top:0;z-index:2;background:#FFF9EE;border:1px solid rgba(154,98,0,.3);
+   border-radius:10px;padding:11px 14px;margin:0 0 12px;box-shadow:0 2px 8px rgba(25,42,32,.08)}
+ .scope-changed[hidden]{display:none}
+ .scope-changed strong{display:block;color:var(--amber);font-size:13px;margin-bottom:2px}
+ .scope-changed p{margin:0 0 8px;font-size:12px;color:var(--ink)}
+ .scope-changed .actions{display:flex;gap:8px;flex-wrap:wrap}
+ .scope-changed button{border-radius:7px;padding:6px 12px;font-size:12px;font-weight:600}
+ #scopeRegenerate{background:var(--accent);border:1px solid var(--accent);color:var(--accent-ink)}
+ #scopeKeep{background:var(--card);border:1px solid var(--line);color:var(--ink);font-weight:500}
 </style></head><body>
 <header>
- <b>Literature Search — Protocol: <span id="slug"></span></b>
+ <b>Protocol</b> <span class="slug" id="slug"></span>
  <span class="modebadge" id="mode"></span>
- <span id="saveStatus" style="font-size:12px;color:#fde68a"></span>
- <button id="exportQueries">Export query drafts</button>
- <button id="exportProtocol">Export protocol.json</button>
+ <span id="saveStatus"></span>
+ <span class="header-actions">
+  <button id="exportQueries">Export query drafts</button>
+  <button id="exportProtocol">Export protocol.json</button>
+ </span>
 </header>
 <main>
  <section class="col form">
+  <div class="scope-changed" id="scopeChanged" role="alert" hidden>
+   <strong>Your research question or PICO has changed</strong>
+   <p>The screening criteria and search query drafts below were drafted from the earlier wording and may
+    no longer match. Regenerate them, or keep them and edit by hand. Nothing is saved until you save the protocol.</p>
+   <div class="actions">
+    <button type="button" id="scopeRegenerate">Regenerate criteria &amp; query drafts</button>
+    <button type="button" id="scopeKeep">Keep &amp; edit manually</button>
+   </div>
+  </div>
+  <div class="sec">
+  <div class="sec-step">1 · Question</div>
   <h2>Research question</h2>
   <label for="research_objective">Research objective</label>
   <textarea id="research_objective" placeholder="What question is this literature search answering?"></textarea>
 
+  </div>
+  <div class="sec">
+  <div class="sec-step">2 · Scope</div>
   <h2>PICO</h2>
   <button type="button" id="generatePicosBtn" class="addbtn">✨ Generate PICO, Design, period &amp; type</button>
   <div id="clarifyingQuestions"></div>
@@ -95,6 +162,9 @@
     <button type="button" class="ai-btn narrow-field-btn" data-field="outcome">Narrow</button></div>
    <div class="narrow-panel" id="narrowPanel_outcome"></div></div>
 
+  </div>
+  <div class="sec">
+  <div class="sec-step">3 · Study filters</div>
   <h2>Design, period &amp; type</h2>
   <label>Study design <span class="hint">— what the study did (select any; leave all unchecked for no filter)</span></label>
   <div class="optiongrid" id="studyDesignOptions"></div>
@@ -128,6 +198,9 @@
   </div>
   <p class="hint"><b>Include only</b> requires that publication type; <b>Exclude</b> filters it out; <b>Any</b> adds no clause. Note Embase, Web of Science and Scopus already drop reviews in their baseline filter — setting a review type to <b>Include only</b> lifts that for this search.</p>
 
+  </div>
+  <div class="sec">
+  <div class="sec-step">4 · Search</div>
   <h2>Query drafts</h2>
   <button type="button" id="generateQueriesBtn" class="addbtn">✨ Generate Query Drafts with AI</button>
   <div id="termExpansionNote" class="hint"></div>
@@ -138,6 +211,9 @@
   <div id="keywordRows"></div>
   <div id="keywordContext" class="hint"></div>
 
+  </div>
+  <div class="sec">
+  <div class="sec-step">5 · Screening</div>
   <h2>Inclusion &amp; exclusion criteria</h2>
   <button type="button" id="draftCriteriaBtn" class="addbtn">✨ Generate Inclusion &amp; Exclusion Criteria with AI</button>
   <p class="hint">Also drafts the scope string below — grounded in this skill's own <code>criteria-writing-rules.md</code> plus the research question and PICO filled in above.</p>
@@ -146,8 +222,9 @@
    direction, so criterion text needs no "Include:"/"Exclude:" prefix.</p>
   <div id="criteriaEditor"></div>
 
-  <h2>Scope string</h2>
+  <h3>Scope string</h3>
   <textarea id="scope_string" placeholder="A rich, multi-criterion paragraph spelling out every boundary (unions/exclusions) explicitly."></textarea>
+  </div>
  </section>
 
  <section class="col preview">
@@ -194,6 +271,13 @@ const COMPONENT_LABELS = {
 
 document.getElementById('slug').textContent = DATA.slug;
 document.getElementById('mode').textContent = DATA.mode;
+if (DATA.mode === 'structured-backend') {
+  // Inside a host app both buttons send the same payload, so offer one: Save.
+  document.getElementById('exportProtocol').textContent = 'Save protocol';
+  document.getElementById('exportQueries').hidden = true;
+  document.querySelector('footer').innerHTML = 'Fill in the fields, review the query drafts, then click '
+    + '<b>Save protocol</b>. AI query drafts are generated first if any component still uses raw field text.';
+}
 
 for (const id of FIELD_IDS) {
   const el = document.getElementById(id);
@@ -562,6 +646,7 @@ function renderCriteriaPreview() {
 function renderPreview() {
   renderCriteriaPreview();
   renderQueryDrafts();
+  renderScopeBanner();
 }
 
 document.getElementById('queryEdit').addEventListener('input', e => {
@@ -571,6 +656,43 @@ document.getElementById('queryEdit').addEventListener('input', e => {
 document.getElementById('resetQueryBtn').addEventListener('click', () => {
   delete queryOverrides[activeSource];
   renderQueryDrafts();
+});
+
+// ---- changed research question / PICO -> criteria + query drafts may be stale ----
+// <pure:scopeChanged>
+// The scope the dependent drafts were built from vs. now: same order as scopeSnapshot().
+function scopeChanged(baseline, current) {
+  if (!Array.isArray(baseline) || !Array.isArray(current)) return false;
+  return current.some((v, i) => String(v || '').trim() !== String(baseline[i] || '').trim());
+}
+// </pure:scopeChanged>
+const SCOPE_FIELDS = ['research_objective', 'population', 'intervention', 'comparator', 'outcome'];
+function scopeSnapshot() {
+  return SCOPE_FIELDS.map(f => (document.getElementById(f).value || '').trim())
+    .concat([checkedOptions('studyDesignOptions').join(', ')]);
+}
+// The host passes the baseline back on round trips that left the drafts as they
+// were; otherwise the prefill (what's on screen at load) is the baseline.
+let scopeBaseline = Array.isArray(DATA.scope_baseline) ? DATA.scope_baseline : scopeSnapshot();
+
+function hasDependentDrafts() {
+  return flatCriteria('include').length > 0 || flatCriteria('exclude').length > 0
+    || !!document.getElementById('scope_string').value.trim()
+    || !!DATA.term_expansion || Object.values(queryOverrides).some(q => q && q.trim());
+}
+
+function renderScopeBanner() {
+  document.getElementById('scopeChanged').hidden =
+    !(hasDependentDrafts() && scopeChanged(scopeBaseline, scopeSnapshot()));
+}
+
+document.getElementById('scopeKeep').addEventListener('click', () => {
+  scopeBaseline = scopeSnapshot();
+  renderScopeBanner();
+});
+document.getElementById('scopeRegenerate').hidden = DATA.mode !== 'structured-backend';
+document.getElementById('scopeRegenerate').addEventListener('click', () => {
+  postToHost('literature-search:regenerate-dependent', {});
 });
 
 renderKeywordRows();
@@ -625,7 +747,8 @@ document.querySelectorAll('.narrow-panel').forEach(panel => panel.addEventListen
 // out to protocol-narrow/protocol-draft-* and reloads this iframe with the
 // result baked in -- this page never calls a network endpoint itself) ----
 function postToHost(type, extra) {
-  window.top.postMessage(Object.assign({ type, protocol: buildProtocol() }, extra || {}), window.location.origin);
+  window.top.postMessage(Object.assign({ type, protocol: buildProtocol(), scope_baseline: scopeBaseline },
+                                       extra || {}), window.location.origin);
 }
 
 document.getElementById('generatePicosBtn').addEventListener('click', () => {

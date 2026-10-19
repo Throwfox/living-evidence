@@ -3,7 +3,7 @@
 <div class="card">
   <h3>Mismatch</h3>
   <p class="muted small">{{ description }}</p>
-  {% if phase %}<span class="badge b-{{ phase.status }}">{{ phase.status }}</span>{% endif %}
+  {% if phase %}<span class="badge b-{{ phase.status.value }}">{{ phase.status.value }}</span>{% endif %}
 
   <label>Mode</label>
   <div style="display:flex;gap:16px;margin:6px 0 14px">

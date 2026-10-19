@@ -1,17 +1,35 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="card">
-  <h3>Extract</h3>
-  <p class="muted small">{{ description }}</p>
-  {% if phase %}<span class="badge b-{{ phase.status }}">{{ phase.status }}</span>{% endif %}
+<div class="find-page">
+<header class="find-header">
+  <div>
+    <div class="eyebrow">STEP 3 · EXTRACT EVIDENCE</div>
+    <h1>Extract evidence</h1>
+    <p class="muted">{{ description }}</p>
+  </div>
+  {% if phase %}<span class="badge b-{{ phase.status.value }}">Extract {{ phase.status.value }}</span>{% endif %}
+</header>
+<section class="find-search-panel">
+  <div class="find-panel-heading">
+    <div>
+      <h2>Run extraction</h2>
+      <p class="muted small">Papers already extracted under the current schema are skipped; full text is fetched
+        from PubMed Central / open access first. A run keeps going on the server if you leave this page.</p>
+    </div>
+  </div>
   <form method="post" action="/store/{{ slug }}/extract" onsubmit="this.querySelector('button[type=submit]').disabled=true">
-    <div class="actions"><button type="submit"{% if job_running %} disabled title="a run is in progress"{% endif %}>Run extract</button></div>
+    <div class="find-search-actions"><button type="submit"{% if job_running %} disabled title="a run is in progress"{% endif %}>Run extract</button></div>
   </form>
-</div>
+</section>
 {% include "_job_progress.html" %}
 
-<div class="card">
-  <h3>Papers <span class="muted small">accepted studies and where each one is in Extract</span></h3>
+<section class="find-study-section">
+  <div class="find-section-heading">
+    <div>
+      <h2>Papers</h2>
+      <p class="muted small">Accepted studies and where each one is in Extract.</p>
+    </div>
+  </div>
   {% set c = status.counts %}
   <div class="tiles">
     <div class="tile"><b data-count="total">{{ c.total }}</b><span>accepted papers</span></div>
@@ -41,9 +59,9 @@
     PubMed Central / open access first. <b>Need full text</b>: none was found, so upload the PDF below.
     <b>Full text ready</b>: a PDF or text is on file and will be extracted on the next run.</p>
   {% else %}
-  <div class="notice">No accepted papers yet. Run Find first.</div>
+  <div class="find-empty">No accepted papers yet. Run Find first.</div>
   {% endif %}
-</div>
+</section>
 {% include "_version_panel.html" %}
 
 {% if ingest_result %}
@@ -81,5 +99,6 @@
     <input type="file" name="files" multiple accept="application/pdf" required>
     <div class="actions"><button type="submit"{% if job_running %} disabled title="a run is in progress"{% endif %}>Ingest &amp; re-run extract</button></div>
   </form>
+</div>
 </div>
 {% endblock %}

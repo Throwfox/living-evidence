@@ -3,7 +3,7 @@
 <div class="card">
   <h3>Normalize</h3>
   <p class="muted small">{{ description }}</p>
-  {% if phase %}<span class="badge b-{{ phase.status }}">{{ phase.status }}</span>{% endif %}
+  {% if phase %}<span class="badge b-{{ phase.status.value }}">{{ phase.status.value }}</span>{% endif %}
   <form method="post" action="/store/{{ slug }}/normalize">
     <label><input type="checkbox" name="bioportal" value="true" style="width:auto;display:inline"> Ground with BioPortal first</label>
     <div class="actions"><button type="submit">Run normalize</button></div>

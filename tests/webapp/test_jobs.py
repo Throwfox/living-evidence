@@ -201,7 +201,7 @@ def test_find_post_runs_in_background_and_reports_search_steps(demo, monkeypatch
     assert any("PubMed" in line for line in seen)
     assert _state(store)["phases"]["find"]["status"] == "done"
     page = client.get("/store/demo/find").text
-    assert "<strong>1</strong> accepted" in page and "Go to Extract" in page
+    assert "<strong>1</strong><span>Accepted</span>" in page and "Go to Extract" in page
 
 
 # ---- find triage: reasons ------------------------------------------------------

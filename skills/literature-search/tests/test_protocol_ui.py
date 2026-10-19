@@ -532,3 +532,68 @@ def test_ai_terms_with_boolean_or_are_split_before_quoting(tmp_path):
     q = _run_in_browser(page, _DUMP % "buildQuery('pubmed').generated")
     assert '("semaglutide"[tiab] OR "Ozempic"[tiab] OR "Wegovy"[tiab])' in q
     assert "OR Ozempic OR" not in q
+
+
+# ---- changed research question / PICO prompt -------------------------------------
+
+def test_scope_baseline_is_baked_into_the_page_data(tmp_path):
+    out = protocol_ui.generate_protocol_html(tmp_path, "s", mode="structured-backend",
+                                             scope_baseline=["q", "adults", "", "", "", ""])
+    assert _payload(out.read_text(encoding="utf-8"))["scope_baseline"] == ["q", "adults", "", "", "", ""]
+    out = protocol_ui.generate_protocol_html(tmp_path, "s")
+    assert _payload(out.read_text(encoding="utf-8"))["scope_baseline"] is None
+
+
+def test_scope_changed_compares_trimmed_fields(tmp_path):
+    html = protocol_ui.generate_protocol_html(tmp_path, "s").read_text(encoding="utf-8")
+    assert _run_pure(html, "scopeChanged", "scopeChanged(['a', 'b'], [' a ', 'b'])") is False
+    assert _run_pure(html, "scopeChanged", "scopeChanged(['a', 'b'], ['a', 'c'])") is True
+    assert _run_pure(html, "scopeChanged", "scopeChanged(null, ['a'])") is False
+
+
+_WITH_CRITERIA = {**_RAW_FORM, "inclusion": ["cancer outcome reported"], "scope_string": "adults; cancer"}
+_EDIT_OUTCOME = ("const o = document.getElementById('outcome'); o.value = 'heart failure';"
+                 "o.dispatchEvent(new Event('input'));")
+
+
+def test_editing_pico_after_criteria_exist_shows_the_prompt_and_keep_dismisses_it(tmp_path):
+    page = protocol_ui.generate_protocol_html(tmp_path, "s", mode="structured-backend",
+                                              prefill=_WITH_CRITERIA)
+    out = _run_in_browser(page, "const before = document.getElementById('scopeChanged').hidden;"
+                          + _EDIT_OUTCOME
+                          + "const shown = !document.getElementById('scopeChanged').hidden;"
+                          + "document.getElementById('scopeKeep').click();"
+                          + _DUMP % "{before, shown, after: document.getElementById('scopeChanged').hidden}")
+    assert out == {"before": True, "shown": True, "after": True}
+
+
+def test_no_prompt_when_there_are_no_dependent_drafts_yet(tmp_path):
+    page = protocol_ui.generate_protocol_html(tmp_path, "s", mode="structured-backend", prefill=_RAW_FORM)
+    out = _run_in_browser(page, _EDIT_OUTCOME + _DUMP % "document.getElementById('scopeChanged').hidden")
+    assert out is True
+
+
+def test_host_baseline_keeps_the_prompt_up_after_a_round_trip(tmp_path):
+    # e.g. "Generate PICO" replaced the outcome but left the old criteria in place
+    stale = ["GLP-1 RA and cancer", _SENTENCE, "GLP-1 receptor agonist use (any agent)", "",
+             "something else", ""]
+    page = protocol_ui.generate_protocol_html(tmp_path, "s", mode="structured-backend",
+                                              prefill=_WITH_CRITERIA, scope_baseline=stale)
+    out = _run_in_browser(page, _DUMP % "document.getElementById('scopeChanged').hidden")
+    assert out is False
+
+
+def test_regenerate_asks_the_host_and_every_message_carries_the_baseline(tmp_path):
+    page = protocol_ui.generate_protocol_html(tmp_path, "s", mode="structured-backend",
+                                              prefill=_WITH_CRITERIA)
+    capture = _CAPTURE.replace("then_export: d.then_export,", "then_export: d.then_export, baseline: d.scope_baseline,")
+    msgs = _run_served(page, capture % (_EDIT_OUTCOME + "document.getElementById('scopeRegenerate').click();"))
+    [ask] = [m for m in msgs if m["type"] == "literature-search:regenerate-dependent"]
+    assert ask["baseline"][4] == "any cancer outcome"          # what the criteria were drafted from
+
+
+def test_structured_mode_offers_a_single_save_button(tmp_path):
+    page = protocol_ui.generate_protocol_html(tmp_path, "s", mode="structured-backend", prefill=_RAW_FORM)
+    out = _run_in_browser(page, _DUMP % "{label: document.getElementById('exportProtocol').textContent,"
+                                        " queriesHidden: document.getElementById('exportQueries').hidden}")
+    assert out == {"label": "Save protocol", "queriesHidden": True}

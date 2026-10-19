@@ -28,7 +28,10 @@ Subcommands:
                 into the form as a suggestions panel. --term-expansion bakes
                 an AI-expanded query-term result (see protocol-draft-queries)
                 that the form's query-draft builder uses in place of raw
-                comma-split field text.
+                comma-split field text. --scope-baseline (JSON list) is the
+                research question + PICO the criteria/query drafts were last
+                drafted from; when the form's fields differ and those drafts
+                exist, it asks whether to regenerate them.
     protocol-save  Persist a browser-exported protocol-<slug>.json into protocol.json
                 + pico.md (standalone mode) or le-protocol.json (structured-backend
                 mode, ready for `LE intent --from`).
@@ -255,9 +258,11 @@ def cmd_protocol_ui(args: argparse.Namespace) -> None:
     narrow_result = json.loads(Path(args.narrow_result).read_text(encoding="utf-8")) if args.narrow_result else None
     term_expansion = (json.loads(Path(args.term_expansion).read_text(encoding="utf-8"))
                       if args.term_expansion else None)
+    scope_baseline = (json.loads(Path(args.scope_baseline).read_text(encoding="utf-8"))
+                      if args.scope_baseline else None)
     out = _protocol_ui.generate_protocol_html(
         args.output_dir, args.slug, mode=args.mode, prefill=prefill, resource_paths=resource_paths,
-        narrow=narrow_result, term_expansion=term_expansion,
+        narrow=narrow_result, term_expansion=term_expansion, scope_baseline=scope_baseline,
     )
     print(f"Generated {out}", file=sys.stderr)
 
@@ -411,6 +416,7 @@ def main() -> None:
     p_protocol_ui.add_argument("--shell-brand", help="Also generate search-<slug>.html: a branded shell page with an <iframe> embedding protocol-<slug>.html (for a host project, e.g. living-evidence, to surface as its own web page)")
     p_protocol_ui.add_argument("--narrow-result", help="A protocol-narrow output JSON to bake in as a suggestions panel")
     p_protocol_ui.add_argument("--term-expansion", help="A protocol-draft-queries output JSON for the query-draft builder to use")
+    p_protocol_ui.add_argument("--scope-baseline", help="JSON list: the research question + PICO the form's criteria/query drafts were last drafted from (the form flags a changed scope against it; default: the prefill itself)")
     p_protocol_ui.set_defaults(func=cmd_protocol_ui)
 
     p_protocol_save = sub.add_parser("protocol-save", help="Persist a browser-exported protocol-<slug>.json")

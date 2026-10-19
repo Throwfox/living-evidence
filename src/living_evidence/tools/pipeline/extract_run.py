@@ -841,6 +841,16 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
     verdict flags it for review (folded into extract; `None` = no verification).
     """
     store = Path(store_dir)
+    # A new research plan must not reuse claims or chunk drafts from the old scope.
+    from living_evidence.tools.state.io import load_state, state_path
+    protocol_cache_namespace = None
+    if state_path(store).exists():
+        state = load_state(store)
+        if state.protocol_changed_at and state.protocol:
+            protocol_cache_namespace = f"protocol-v{state.protocol.version}"
+            extraction = state.phases.get("extract")
+            if not extraction or not extraction.last_run or extraction.last_run < state.protocol_changed_at:
+                force_extract = True
     studies_dir = store / "studies"
     claims_dir = store / "claims"
     fulltext_dir = store / "fulltext"
@@ -946,10 +956,10 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
         source_path = resolution.source_path or fulltext_dir / f"{study.study_id}.txt"
         set_checkpoint_context = getattr(extractor, "set_checkpoint_context", None)
         if callable(set_checkpoint_context):
-            set_checkpoint_context(
-                store / "_audit" / "chunk-checkpoints" / study.study_id,
-                study.study_id,
-            )
+            checkpoint_root = store / "_audit" / "chunk-checkpoints" / study.study_id
+            if protocol_cache_namespace:
+                checkpoint_root = checkpoint_root / protocol_cache_namespace
+            set_checkpoint_context(checkpoint_root, study.study_id)
         # Optional hook: a chunked extractor reports each (chunk, model) step,
         # which can take minutes, so the run never looks frozen between studies.
         set_progress_callback = getattr(extractor, "set_progress_callback", None)

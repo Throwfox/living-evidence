@@ -84,6 +84,6 @@ def test_find_page_shows_review_flags_on_queued_studies(app_client):
                store / "_queue" / "s_q2.json")
 
     page = client.get("/store/demo/find").text
-    assert page.count("flagged: low confidence (0.5)") == 1
+    assert page.count("Flagged for review: low confidence (0.5)") == 1
     # the unflagged queued study (s_q1) gets no chip: exactly one chip on the page
-    assert page.count("flagged:") == 1
+    assert page.count("Flagged for review:") == 1

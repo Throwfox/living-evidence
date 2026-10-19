@@ -118,6 +118,12 @@ def test_invalid_saved_fulltext_never_masquerades_as_abstract_evidence(tmp_path)
 def test_template_is_static_committed_file():
     tpl = Path("src/living_evidence/tools/review/template.html").read_text(encoding="utf-8")
     assert "__DATA__" in tpl and '<script id="data"' in tpl and "buildExport" in tpl
+    assert "--bg:#F7F7F4" in tpl
+    assert "--accent:#147D70" in tpl
+    assert 'name="viewport"' in tpl
+    assert "#0f172a" not in tpl
+    assert tpl.rstrip().endswith("</script></body></html>")
+    assert tpl.rstrip().count("document.querySelectorAll('.cr')") == 1
 
 
 def test_claimless_studies_excluded(tmp_path):

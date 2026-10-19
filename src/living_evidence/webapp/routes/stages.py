@@ -45,8 +45,15 @@ def _config(request: Request) -> dict:
 
 
 def _render(request: Request, slug: str, active: str, template: str, ctx: dict):
-    base_ctx = {"slug": slug, "active": active, "current_path": str(request.url.path)}
+    state = load_state(_store_dir(request, slug))
+    base_ctx = {"slug": slug, "project_name": state.project_name,
+                "active": active, "current_path": str(request.url.path)}
     base_ctx.update(ctx)
+    if ctx.get("version_rows"):
+        from living_evidence.tools.state.checkpoint import reconcile_checkpoint_catalog
+        reconcile_checkpoint_catalog(_store_dir(request, slug), state)
+        base_ctx["version_rows"] = _versions(state, [(row["label"], row["phase"])
+                                                    for row in ctx["version_rows"]])
     return request.app.state.templates.TemplateResponse(request, template, base_ctx)
 
 
@@ -178,6 +185,73 @@ FIND_DESCRIPTION = ("Searches PubMed + ClinicalTrials.gov for your query -- plus
                     "full text is fetched later, during Extract, and only for studies that end up "
                     "accepted.")
 
+OFFLINE_DEMO_RESULT = {
+    "total": 4,
+    "trials": 1,
+    "accepted": 2,
+    "queued": 1,
+    "rejected": 1,
+    "flagged": 1,
+}
+
+OFFLINE_DEMO_STUDIES = {
+    "accepted": [
+        {
+            "study_id": "DEMO-ACC-001",
+            "title": "[DEMO] GLP-1 receptor agonists and cancer outcomes in adults",
+            "body": "[Synthetic abstract for local UI testing. This is not a real paper.] "
+                    "A mock cohort study description used to preview the accepted-study layout.",
+            "verification_note": None,
+            "needs_review": True,
+            "review_reasons": ["demo screening flag"],
+            "screening_input": None,
+            "screening_input_sha256": None,
+        },
+        {
+            "study_id": "DEMO-ACC-002",
+            "title": "[DEMO] Comparative safety of glucose-lowering therapies",
+            "body": "[Synthetic abstract for local UI testing. This is not a real paper.] "
+                    "A second mock study used to preview the accepted-study layout.",
+            "verification_note": None,
+            "needs_review": False,
+            "review_reasons": [],
+            "screening_input": None,
+            "screening_input_sha256": None,
+        },
+    ],
+    "queued": [
+        {
+            "study_id": "DEMO-QUEUE-001",
+            "title": "[DEMO] Unverified citation example for the queue",
+            "body": "[Synthetic abstract for local UI testing. This is not a real paper.] "
+                    "This sample previews the citation decision queue.",
+            "verification_note": "Demo only: sample citation intentionally awaits a decision.",
+            "needs_review": False,
+            "review_reasons": [],
+            "screening_input": {
+                "protocol": "Synthetic demo protocol",
+                "search_scope": "Local preview only",
+                "title": "[DEMO] Unverified citation example for the queue",
+                "abstract": "[Synthetic abstract; not a real paper.]",
+            },
+            "screening_input_sha256": "demo-only",
+        },
+    ],
+    "rejected": [
+        {
+            "study_id": "DEMO-REJ-001",
+            "title": "[DEMO] Out-of-scope study example",
+            "body": "[Synthetic abstract for local UI testing. This is not a real paper.] "
+                    "This sample previews the read-only rejected-study layout.",
+            "verification_note": None,
+            "needs_review": False,
+            "review_reasons": [],
+            "screening_input": None,
+            "screening_input_sha256": None,
+        },
+    ],
+}
+
 
 def _find_context(request: Request, store: Path, state, default_query: str, result, warning=None):
     return {"phase": state.phases.get("find"), "default_query": default_query, "result": result,
@@ -219,8 +293,18 @@ def find_page(request: Request, slug: str, warning: str | None = None):
 
 @router.post("/store/{slug}/find")
 def find_run(request: Request, slug: str, query: str = Form(...), retmax: int = Form(25),
-             focus: str = Form(""), embase_query: str = Form(""), wos_query: str = Form("")):
+             focus: str = Form(""), embase_query: str = Form(""), wos_query: str = Form(""),
+             mode: str = Form("live")):
     store = _store_dir(request, slug)
+    if mode == "offline_demo":
+        state = load_state(store)
+        ctx = _find_context(request, store, state, query, OFFLINE_DEMO_RESULT)
+        ctx.update(OFFLINE_DEMO_STUDIES)
+        ctx.update(_job_context(request, slug, "find"))
+        ctx["offline_demo"] = True
+        return _render(request, slug, "find", "stages/find.html", ctx)
+    if mode != "live":
+        raise HTTPException(400, f"unsupported find mode {mode!r}")
     cfg = _config(request)
     if not cfg.get("citation_verify_cmd"):
         raise HTTPException(400, "citation_verify_cmd not set in config.json (gate is mandatory)")

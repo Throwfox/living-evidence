@@ -1,41 +1,113 @@
 {% extends "base.html" %}
 {% block content %}
-<div style="display:flex;align-items:center;gap:8px;margin-bottom:20px">
-  <span style="width:28px;height:28px;background:var(--accent);border-radius:5px;
-    display:flex;align-items:center;justify-content:center;flex-shrink:0;
-    font:700 12px var(--mono);color:var(--accent-ink)">LE</span>
-  <span style="font-size:14px;font-weight:600;color:var(--ink)">living-evidence</span>
-</div>
-<h1 style="font-size:28px;font-weight:600;color:var(--ink);letter-spacing:-0.02em;margin:0 0 10px">Evidence synthesis stores</h1>
-<p class="muted" style="max-width:540px;line-height:1.7;margin:0 0 32px">
-  Each store is an isolated project with its own protocol, paper set, claim graph, and checkpoint
-  history. Select one to continue, or create a new store below.
-</p>
-
-<div class="card">
-  <h3>Stores</h3>
-  {% if slugs %}
-  <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(220px, 1fr));gap:10px">
-    {% for s in slugs %}
-    <a href="/store/{{ s }}" style="display:block;background:var(--card-alt);border:1px solid var(--line);
-      border-radius:8px;padding:14px 16px;color:var(--ink);text-decoration:none">
-      <span class="muted small" style="font-family:var(--mono)">stores/</span>{{ s }}
-    </a>
-    {% endfor %}
+<header class="home-header">
+  <div class="home-title-row">
+    <span class="home-logo" aria-hidden="true">LE</span>
+    <h1>Living Evidence Synthesis</h1>
   </div>
-  {% else %}
-  <div class="notice">No stores yet -- create one below.</div>
-  {% endif %}
-</div>
+  <p class="muted">A workspace for finding, reviewing, and synthesizing research evidence.</p>
+</header>
 
-<div class="card">
-  <h3>New store</h3>
-  <form method="post" action="/stores">
-    <label>Store slug</label>
-    <input name="slug" required pattern="[a-zA-Z0-9_-]+" placeholder="glp1-cancer">
-    <label>Query (optional)</label>
-    <input name="query" placeholder="glp-1 cancer">
-    <div class="actions"><button type="submit">Create</button></div>
-  </form>
+{% if deleted_project %}
+<div class="card deletion-notice" role="status">Deleted project “{{ deleted_project }}”.</div>
+{% endif %}
+
+<div class="home-sections">
+  <section class="card project-library">
+    <div class="section-heading">
+      <div>
+        <h2>Project library</h2>
+        <p class="muted small">Open a project to review its progress and continue the workflow.</p>
+      </div>
+      {% if projects %}<span class="badge b-pending">{{ projects | length }} project{% if projects | length != 1 %}s{% endif %}</span>{% endif %}
+    </div>
+    {% if projects %}
+    {% if projects | selectattr("name_conflict") | list %}
+    <div class="form-error" role="status">
+      Some projects have the same name but are stored separately. Choose the intended project below;
+      existing project data has not been combined.
+    </div>
+    {% endif %}
+    <div class="project-list">
+      {% for project in projects %}
+      <div class="project-card">
+        <a class="project-open" href="/store/{{ project.slug }}">
+          <span class="project-icon">&#9670;</span>
+          <span class="project-card-copy">
+            <strong>{{ project.name }}</strong>
+            {% if project.name_conflict %}<span class="badge b-blocked">Name conflict · {{ project.slug }}</span>{% endif %}
+            <span class="muted small project-status">{{ project.status }}</span>
+          </span>
+          <span class="project-continue">Continue <span aria-hidden="true">&rarr;</span></span>
+        </a>
+        <form class="project-delete-form" method="post" action="/stores/{{ project.slug }}/delete"
+              data-project-name="{{ project.name }}" onsubmit="return confirmProjectDeletion(this)">
+          <input type="hidden" name="confirm_name">
+          <button type="submit" class="secondary project-delete" aria-label="Delete {{ project.name }}"
+                  title="Delete project">&times;</button>
+        </form>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-projects">
+      <span class="empty-mark" aria-hidden="true">&#9670;</span>
+      <strong>Your project library is empty</strong>
+      <p class="muted small">Create a research project to start setting up its protocol and evidence workflow.</p>
+    </div>
+    {% endif %}
+  </section>
+
+  <div class="project-actions-column">
+    <section class="card create-project">
+      <h2>Create a project</h2>
+      <p class="muted small">Start a project to define your research question and organize its evidence.</p>
+      {% if create_error %}
+      <div class="form-error" role="alert">
+        {{ create_error }}
+        {% if conflicting_projects %}
+        <div class="conflict-links">
+          {% for project in conflicting_projects %}
+          <a href="/store/{{ project.slug }}">Open “{{ project.name }}”{% if project.name_conflict %} · {{ project.slug }}{% endif %}</a>
+          {% endfor %}
+        </div>
+        {% endif %}
+      </div>
+      {% endif %}
+      <form method="post" action="/stores">
+        <label for="project-name">Project name</label>
+        <input id="project-name" name="slug" required maxlength="120" placeholder="GLP-1 and cancer risk"
+               value="{{ form_project_name|default('', true) }}">
+        <p class="field-help">The name shown in your project library.</p>
+        <label for="initial-query">Starting search query <span class="muted">(optional)</span></label>
+        <input id="initial-query" name="query" placeholder="GLP-1 receptor agonists cancer risk"
+               value="{{ form_query|default('', true) }}">
+        <p class="field-help">Used to start your literature search in Find. You can review and edit it before searching, or set one up during Protocol.</p>
+        <div class="actions"><button type="submit">Create project</button></div>
+      </form>
+    </section>
+
+    <section class="card import-project">
+      <h2>Import checkpoint</h2>
+      <p class="muted small">Create a project from a validated checkpoint bundle and continue from its recorded stage.</p>
+      <p class="bundle-availability"><strong>{{ bundle_count }}</strong> bundle{% if bundle_count != 1 %}s{% endif %} available</p>
+      <div class="actions"><a class="btn secondary" href="/checkpoint-bundles/import">Open bundle import</a></div>
+    </section>
+  </div>
 </div>
+<script>
+  function confirmProjectDeletion(form) {
+    const name = form.dataset.projectName;
+    const entered = window.prompt(
+      `This permanently deletes this project and all its data.\n\nType the project name to confirm:\n${name}`
+    );
+    if (entered === null) return false;
+    if (entered !== name) {
+      window.alert("The project name did not match. Nothing was deleted.");
+      return false;
+    }
+    form.elements.confirm_name.value = entered;
+    return true;
+  }
+</script>
 {% endblock %}

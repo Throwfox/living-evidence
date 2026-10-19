@@ -22,6 +22,17 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+def _print_completion_gate(counts: dict[str, object] | None) -> None:
+    """Render the frozen completion-gate result when a checkpoint records one."""
+    counts = counts or {}
+    if "completion_gate_passed" not in counts:
+        return
+    status = "passed" if counts.get("completion_gate_passed") else "blocked"
+    print(f"Completion gate: {status}")
+    for reason in counts.get("completion_gate_reasons", []) or []:
+        print(f"  - {reason}")
+
+
 _LLM_BACKEND_KEY_FIELD = {"openrouter": "openrouter_api_key", "openai": "openai_api_key",
                          "anthropic": "anthropic_api_key"}
 # claude-cli authenticates via the installed `claude` CLI's own login (a
@@ -303,6 +314,40 @@ def main(argv: list[str] | None = None) -> int:
     p_ckrestore.add_argument("--store", required=True)
     p_ckrestore.add_argument("--phase", required=True)
     p_ckrestore.add_argument("--version", type=int, required=True)
+
+    p_ckexport = sub.add_parser(
+        "checkpoint-export", help="export a validated checkpoint as a portable bundle")
+    p_ckexport.add_argument("--store", required=True)
+    p_ckexport.add_argument("--phase", required=True)
+    p_ckexport.add_argument("--version", type=int, required=True)
+    p_ckexport.add_argument(
+        "--output", default=None,
+        help="bundle file or exchange directory (default: checkpoint-bundles)")
+    p_ckexport.add_argument(
+        "--owner", default=None,
+        help="person or team responsible for the exported bundle")
+    p_ckexport.add_argument("--format", choices=["json", "text"], default="json")
+
+    p_bundles = sub.add_parser(
+        "checkpoint-bundles", help="list portable bundles in an exchange directory")
+    p_bundles.add_argument("--root", default="checkpoint-bundles")
+    p_bundles.add_argument("--format", choices=["json", "text"], default="json")
+
+    p_binspect = sub.add_parser(
+        "checkpoint-bundle-inspect", help="validate a portable checkpoint bundle")
+    p_binspect.add_argument("bundle")
+    p_binspect.add_argument(
+        "--target-store", default=None,
+        help="also validate import compatibility for this proposed new store")
+    p_binspect.add_argument("--format", choices=["json", "text"], default="json")
+
+    p_bimport = sub.add_parser(
+        "checkpoint-bundle-import", help="import a portable bundle into a new store")
+    p_bimport.add_argument("bundle")
+    p_bimport.add_argument("--target-store", required=True)
+    p_bimport.add_argument("--project-name", default=None)
+    p_bimport.add_argument("--dry-run", action="store_true")
+    p_bimport.add_argument("--format", choices=["json", "text"], default="json")
 
     args = parser.parse_args(argv)
 
@@ -1294,6 +1339,107 @@ def main(argv: list[str] | None = None) -> int:
             counts = ", ".join(f"{k}={v}" for k, v in c.counts.items())
             print(f"{c.phase} v{c.version}  {c.timestamp}"
                   + (f"  [{bits}]" if bits else "") + (f"  ({counts})" if counts else ""))
+        return 0
+
+    if args.command == "checkpoint-export":
+        from living_evidence.tools.state.bundle import (
+            CheckpointBundleError, CheckpointExportError, export_checkpoint,
+        )
+        try:
+            report = export_checkpoint(
+                args.store, args.phase, args.version, output=args.output,
+                owner=args.owner)
+        except (CheckpointExportError, CheckpointBundleError, FileNotFoundError,
+                OSError, ValueError) as exc:
+            result = {"error": str(exc)}
+            issues = getattr(exc, "issues", None)
+            if issues is None and getattr(exc, "inspection", None) is not None:
+                issues = exc.inspection.issues
+            if issues:
+                result["issues"] = [item.model_dump(mode="json") for item in issues]
+            print(json.dumps(result, ensure_ascii=False))
+            return 1
+        if args.format == "json":
+            print(report.model_dump_json())
+        else:
+            manifest = report.manifest
+            print(f"Exported {manifest.source_phase} v{manifest.source_version}")
+            print(f"Bundle: {report.bundle_path}")
+            print(f"SHA-256: {report.bundle_sha256}")
+            if manifest.instruction:
+                print(f"Instruction: {manifest.instruction.path}")
+            print(f"Files: {manifest.file_count}; bytes: {manifest.total_bytes}")
+            print(f"Next stage: {manifest.next_stage or 'complete'}")
+            _print_completion_gate(manifest.checkpoint_counts)
+        return 0
+
+    if args.command == "checkpoint-bundles":
+        from living_evidence.tools.state.bundle import list_bundle_paths
+        bundles = list_bundle_paths(args.root)
+        if args.format == "json":
+            print(json.dumps([str(path) for path in bundles], ensure_ascii=False))
+        elif bundles:
+            for path in bundles:
+                print(path)
+        else:
+            print("(no checkpoint bundles)")
+        return 0
+
+    if args.command == "checkpoint-bundle-inspect":
+        from living_evidence.tools.state.bundle import inspect_bundle
+        from living_evidence.tools.state.importer import inspect_checkpoint_bundle
+        if args.target_store:
+            report = inspect_checkpoint_bundle(args.bundle, args.target_store)
+        else:
+            report = inspect_bundle(args.bundle)
+        if args.format == "json":
+            print(report.model_dump_json())
+        else:
+            print(f"Bundle: {report.bundle_path}")
+            print(f"Compatible: {report.compatible}")
+            manifest = getattr(report, "manifest", None)
+            if manifest is not None and hasattr(manifest, "source_phase"):
+                print(f"Checkpoint: {manifest.source_phase} v{manifest.source_version}")
+                print(f"Files: {manifest.file_count}; bytes: {manifest.total_bytes}")
+                print(f"Next stage: {manifest.next_stage or 'complete'}")
+                _print_completion_gate(manifest.checkpoint_counts)
+            elif getattr(report, "source_phase", None):
+                print(f"Checkpoint: {report.source_phase} v{report.source_version}")
+                print(f"Files: {report.file_count}; bytes: {report.total_bytes}")
+                print(f"Next stage: {report.next_stage or 'complete'}")
+                _print_completion_gate(report.checkpoint_counts)
+            for issue in report.issues:
+                print(f"{issue.severity.upper()} {issue.code}: {issue.message}")
+        return 0 if report.compatible else 1
+
+    if args.command == "checkpoint-bundle-import":
+        from living_evidence.tools.state.importer import (
+            CheckpointImportError, import_checkpoint_bundle,
+        )
+        try:
+            report = import_checkpoint_bundle(
+                args.bundle, args.target_store, project_name=args.project_name,
+                dry_run=args.dry_run)
+        except (CheckpointImportError, FileExistsError, FileNotFoundError,
+                OSError, ValueError) as exc:
+            result = {"error": str(exc)}
+            inspection = getattr(exc, "inspection", None)
+            if inspection is not None:
+                result["inspection"] = inspection.model_dump(mode="json")
+            print(json.dumps(result, ensure_ascii=False))
+            return 1
+        if args.format == "json":
+            print(report.model_dump_json())
+        else:
+            mode = "Dry run passed" if report.dry_run else "Imported"
+            print(f"{mode}: {report.inspection.bundle_path}")
+            print(f"Target: {report.inspection.target_store}")
+            print(f"Checkpoint: {report.inspection.source_phase} "
+                  f"v{report.inspection.source_version}")
+            print(f"Next stage: {report.inspection.next_stage or 'complete'}")
+            _print_completion_gate(report.inspection.checkpoint_counts)
+            if report.audit_report:
+                print(f"Audit: {report.audit_report}")
         return 0
 
     if args.command == "checkpoint-restore":

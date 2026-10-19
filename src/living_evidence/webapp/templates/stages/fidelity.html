@@ -3,7 +3,7 @@
 <div class="card">
   <h3>Fidelity</h3>
   <p class="muted small">{{ description }}</p>
-  {% if phase %}<span class="badge b-{{ phase.status }}">{{ phase.status }}</span>{% endif %}
+  {% if phase %}<span class="badge b-{{ phase.status.value }}">{{ phase.status.value }}</span>{% endif %}
   <form method="post" action="/store/{{ slug }}/fidelity">
     <div class="actions"><button type="submit">Run fidelity</button></div>
   </form>

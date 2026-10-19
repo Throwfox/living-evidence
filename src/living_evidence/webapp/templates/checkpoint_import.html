@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Import checkpoint · Living Evidence{% endblock %}
+{% block content %}
+<div class="transfer-page">
+  <header class="transfer-page-header">
+    <div>
+      <div class="eyebrow">PROJECT LIBRARY</div>
+      <h1>Import checkpoint bundle</h1>
+      <p class="muted">Inspect a portable bundle, create a new project, and continue from its recorded stage.</p>
+    </div>
+    <a class="btn secondary" href="/">Back to projects</a>
+  </header>
+
+  {% if import_error %}<div class="form-error" role="alert">{{ import_error }}</div>{% endif %}
+
+  <section class="card transfer-form-card">
+    <div class="section-heading">
+      <div>
+        <h2>Select the bundle</h2>
+        <p class="muted small">Bundles are read from the configured checkpoint exchange directory.</p>
+      </div>
+      <span class="badge b-pending">{{ bundle_count }} available</span>
+    </div>
+    {% if bundles %}
+    <form method="post" action="/checkpoint-bundles/import/inspect">
+      <label for="bundle-name">Checkpoint bundle</label>
+      <select id="bundle-name" name="bundle_name" required>
+        {% for bundle in bundles %}
+        <option value="{{ bundle.name }}" {% if selected_bundle == bundle.name %}selected{% endif %}>{{ bundle.name }}</option>
+        {% endfor %}
+      </select>
+      <label for="import-project-name">New project name</label>
+      <input id="import-project-name" name="project_name" required maxlength="120"
+             placeholder="GLP-1 evidence imported checkpoint" value="{{ project_name }}">
+      <p class="field-help">Import always creates a new project store.</p>
+      <div class="actions"><button type="submit">Inspect bundle</button></div>
+    </form>
+    {% else %}
+    <div class="notice">The exchange directory has no checkpoint bundles.</div>
+    {% endif %}
+  </section>
+
+  {% if inspection %}
+  <section class="card transfer-preview {{ '' if inspection.compatible else 'warn' }}">
+    <div class="section-heading">
+      <div>
+        <h2>Import preview</h2>
+        <p class="muted small">Validated against the proposed project store.</p>
+      </div>
+      <span class="badge {{ 'b-done' if inspection.compatible else 'b-blocked' }}">
+        {{ 'ready' if inspection.compatible else 'blocked' }}
+      </span>
+    </div>
+    <dl class="transfer-facts">
+      <div><dt>Source project</dt><dd>{{ inspection.source_project_name or inspection.source_store }}</dd></div>
+      <div><dt>Checkpoint</dt><dd>{{ inspection.source_phase }} v{{ inspection.source_version }}</dd></div>
+      <div><dt>Files</dt><dd>{{ inspection.file_count }}</dd></div>
+      <div><dt>Payload bytes</dt><dd>{{ inspection.total_bytes }}</dd></div>
+      <div><dt>Recorded phase state</dt><dd>{{ inspection.phase_state or 'available' }}</dd></div>
+      <div><dt>Continue at</dt><dd>{{ inspection.next_stage or 'workflow complete' }}</dd></div>
+      <div><dt>New project address</dt><dd><code>{{ target_slug }}</code></dd></div>
+      <div><dt>Bundle SHA-256</dt><dd><code class="checksum">{{ inspection.bundle_sha256 }}</code></dd></div>
+    </dl>
+    {% if inspection.checkpoint_counts %}
+    {% if inspection.checkpoint_counts.get('completion_gate_passed') is not none %}
+    <div class="completion-gate-summary">
+      <strong>Completion Gate</strong>
+      <span class="badge {{ 'b-done' if inspection.checkpoint_counts.get('completion_gate_passed') else 'b-blocked' }}">
+        {{ 'passed' if inspection.checkpoint_counts.get('completion_gate_passed') else 'blocked' }}
+      </span>
+      {% if inspection.checkpoint_counts.get('completion_gate_reasons') %}
+      <ul>
+        {% for reason in inspection.checkpoint_counts.get('completion_gate_reasons') %}<li>{{ reason }}</li>{% endfor %}
+      </ul>
+      {% endif %}
+    </div>
+    {% endif %}
+    <details class="transfer-details"><summary>Checkpoint counts</summary><pre>{{ inspection.checkpoint_counts }}</pre></details>
+    {% endif %}
+    {% if inspection.issues %}
+    <div class="transfer-issues">
+      <h3>Validation findings</h3>
+      {% for issue in inspection.issues %}
+      <div class="transfer-issue issue-{{ issue.severity }}">
+        <span class="badge {{ 'b-blocked' if issue.severity == 'error' else 'b-pending' }}">{{ issue.severity }}</span>
+        <span><strong>{{ issue.code }}</strong><small>{{ issue.message }}</small></span>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+    {% if inspection.compatible %}
+    <form method="post" action="/checkpoint-bundles/import">
+      <input type="hidden" name="bundle_name" value="{{ selected_bundle }}">
+      <input type="hidden" name="project_name" value="{{ project_name }}">
+      <input type="hidden" name="expected_bundle_sha256" value="{{ inspection.bundle_sha256 }}">
+      <div class="actions"><button type="submit">Import as new project</button></div>
+    </form>
+    {% endif %}
+  </section>
+  {% endif %}
+</div>
+{% endblock %}
