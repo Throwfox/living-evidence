@@ -98,6 +98,8 @@ class ProjectState(BaseModel):
     # Embase / WoS query per source (protocol-form drafts, or last run) - the Find
     # page's prefill; PubMed's lives in `query`.
     source_queries: dict[str, str] = Field(default_factory=dict)
+    # Databases ticked on the Find page at its last run (empty = never chosen).
+    find_databases: list[str] = Field(default_factory=list)
     checkpoints: list[Checkpoint] = Field(default_factory=list)
     active_checkpoints: dict[str, int] = Field(default_factory=dict)
     protocol_changed_at: str | None = None

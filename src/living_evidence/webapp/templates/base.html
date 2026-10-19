@@ -389,6 +389,19 @@ ul.plain li{padding:4px 0}
 .find-study-actions{align-items:center}
 .find-study-actions .note-input{flex:1 1 240px;width:auto;max-width:none;min-height:34px;background:#FBFCFA}
 .find-screening{margin:8px 0 0}
+.find-databases{border:0;padding:0;margin:0 0 4px;min-width:0}
+.find-databases legend{padding:0;margin:0 0 6px;font-size:13px;color:var(--mut)}
+.find-db-options{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.find-db-option{display:flex;align-items:flex-start;gap:8px;margin:0;padding:9px 11px;border:1px solid var(--line);
+  border-radius:8px;background:#FBFCFA;cursor:pointer;color:var(--ink)}
+.find-db-option:has(input:checked){border-color:rgba(20,125,112,.45);background:var(--accent-soft)}
+.find-db-option input{width:auto;margin:2px 0 0;accent-color:var(--accent);flex-shrink:0}
+.find-db-option span{display:grid;gap:1px;min-width:0}
+.find-db-option strong{font-size:12.5px;font-weight:600}
+.find-db-option small{font-size:10.5px;line-height:1.35;color:var(--mut)}
+.find-query-block.is-off{opacity:.45}
+.find-query-block.is-off label::after{content:" -- not searched (database unticked)";font-size:11px}
+@media(max-width:760px){.find-db-options{grid-template-columns:1fr 1fr}}
 .find-verification-note.is-info{background:var(--card-alt);color:var(--mut)}
 .find-study-actions button{min-height:34px;padding:0 13px;font-size:11px}
 .find-demo-action-note{margin:11px 0 0;color:var(--mut);font-size:11px}

@@ -815,22 +815,39 @@ function rawDraftComponents() {
     && !(Array.isArray(exp[c + '_terms']) && exp[c + '_terms'].length));
 }
 
+// <pure:needsAiQueryDrafts>
+// Save asks the host for AI query drafts first ONLY when nothing has generated a
+// query yet: some component is still raw field text, there is no AI term
+// expansion, and no source has a query of its own (hand-edited, or the saved
+// one the host prefills). Once a query exists, Save just saves it.
+function needsAiQueryDrafts(rawComponents, hasTermExpansion, overrides) {
+  if (!rawComponents.length || hasTermExpansion) return false;
+  return !Object.values(overrides || {}).some(q => q && String(q).trim());
+}
+// </pure:needsAiQueryDrafts>
+
+// Every exported source uses its own query text: nothing is built from raw terms.
+function allSourcesOverridden() {
+  return Object.keys(SOURCES).every(k => queryOverrides[k] && queryOverrides[k].trim());
+}
+
 // In structured-backend mode there's a host to send to -- both export
 // buttons send the SAME combined {protocol, queries_by_source} payload via
 // postMessage instead of a file download; in standalone mode (no host
 // listening) they keep downloading, unchanged.
-// If any component is still raw, the user's click first asks the host for AI
-// query drafts (then_export): the host regenerates this form with them and,
-// once it reloads and says it's ready, asks for the export (fromHost). A
-// host-requested export always saves -- even if the AI step failed and some
-// components stayed raw (reported as raw_drafts) -- so it can never loop.
+// If no query has been generated yet (needsAiQueryDrafts), the user's click
+// first asks the host for AI query drafts (then_export): the host regenerates
+// this form with them and, once it reloads and says it's ready, asks for the
+// export (fromHost). A host-requested export always saves -- even if the AI
+// step failed and some components stayed raw (reported as raw_drafts) -- so it
+// can never loop.
 function exportOrSave(filename, downloadObj, fromHost) {
   if (DATA.mode !== 'structured-backend') {
     download(filename, downloadObj);
     return;
   }
-  const raw = rawDraftComponents();
-  if (raw.length && !fromHost) {
+  const raw = allSourcesOverridden() ? [] : rawDraftComponents();
+  if (!fromHost && needsAiQueryDrafts(raw, !!DATA.term_expansion, queryOverrides)) {
     document.getElementById('saveStatus').textContent = 'Generating query drafts with AI before saving...';
     postToHost('literature-search:draft-queries', { then_export: true });
     return;

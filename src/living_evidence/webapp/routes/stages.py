@@ -253,8 +253,49 @@ OFFLINE_DEMO_STUDIES = {
 }
 
 
+# Databases the Find page can search, in display order: (key, label, hint).
+FIND_DATABASES = [
+    ("pubmed", "PubMed", "uses the search query"),
+    ("clinicaltrials", "ClinicalTrials.gov", "same query, filters dropped; skipped under RWD focus"),
+    ("embase", "Embase", "uses the Embase query"),
+    ("wos", "Web of Science", "uses the WoS query"),
+]
+_FIND_DB_KEYS = [key for key, _, _ in FIND_DATABASES]
+_FIND_DB_LABELS = {key: label for key, label, _ in FIND_DATABASES}
+
+
+def _legacy_databases(embase_query: str, wos_query: str) -> list[str]:
+    """The pre-checkbox behaviour: PubMed + ClinicalTrials.gov, plus Embase /
+    WoS whenever they have a query."""
+    return ["pubmed", "clinicaltrials"] + [db for db, q in (("embase", embase_query),
+                                                         ("wos", wos_query)) if q.strip()]
+
+
+def _default_databases(state) -> list[str]:
+    """The last run's selection; before any run, the legacy default over the
+    queries saved from the protocol."""
+    if state.find_databases:
+        return [db for db in _FIND_DB_KEYS if db in state.find_databases]
+    return _legacy_databases(state.source_queries.get("embase", ""),
+                             state.source_queries.get("wos", ""))
+
+
+def _database_problem(selected: list[str], query: str, embase_query: str,
+                      wos_query: str) -> str | None:
+    """Why this database selection can't run, or None."""
+    if not selected:
+        return "Select at least one database to search."
+    query_for = {"pubmed": query, "clinicaltrials": query, "embase": embase_query, "wos": wos_query}
+    missing = [_FIND_DB_LABELS[db] for db in selected if not query_for[db].strip()]
+    if not missing:
+        return None
+    verb = "is selected but has" if len(missing) == 1 else "are selected but have"
+    return (f"{' and '.join(missing)} {verb} no query -- fill in its query box or untick it.")
+
+
 def _find_context(request: Request, store: Path, state, default_query: str, result, warning=None):
     return {"phase": state.phases.get("find"), "default_query": default_query, "result": result,
+            "find_databases": FIND_DATABASES, "selected_databases": _default_databases(state),
             "source_queries": dict(state.source_queries),
             # saved from the protocol for databases Find has no search for (shown, not run)
             "unsearched_queries": {k: v for k, v in state.source_queries.items()
@@ -292,9 +333,10 @@ def find_page(request: Request, slug: str, warning: str | None = None):
 
 
 @router.post("/store/{slug}/find")
-def find_run(request: Request, slug: str, query: str = Form(...), retmax: int = Form(25),
+def find_run(request: Request, slug: str, query: str = Form(""), retmax: int = Form(25),
              focus: str = Form(""), embase_query: str = Form(""), wos_query: str = Form(""),
-             mode: str = Form("live")):
+             mode: str = Form("live"), databases: list[str] = Form([]),
+             databases_submitted: str = Form("")):
     store = _store_dir(request, slug)
     if mode == "offline_demo":
         state = load_state(store)
@@ -305,6 +347,14 @@ def find_run(request: Request, slug: str, query: str = Form(...), retmax: int = 
         return _render(request, slug, "find", "stages/find.html", ctx)
     if mode != "live":
         raise HTTPException(400, f"unsupported find mode {mode!r}")
+    # `databases_submitted` marks a form with the checkboxes, so "none ticked"
+    # is told apart from a client that predates them (legacy default).
+    if not databases_submitted:
+        databases = _legacy_databases(embase_query, wos_query)
+    selected = [db for db in _FIND_DB_KEYS if db in databases]
+    problem = _database_problem(selected, query, embase_query, wos_query)
+    if problem:
+        return RedirectResponse(f"/store/{slug}/find?warning={quote(problem)}", status_code=303)
     cfg = _config(request)
     if not cfg.get("citation_verify_cmd"):
         raise HTTPException(400, "citation_verify_cmd not set in config.json (gate is mandatory)")
@@ -312,11 +362,14 @@ def find_run(request: Request, slug: str, query: str = Form(...), retmax: int = 
     return _launch(request, slug, "find", "find", store, lambda on_progress: {
         "query": query,
         "result": _run_find(cfg, config_path, store, query, retmax, focus, embase_query,
-                            wos_query, on_progress)})
+                            wos_query, on_progress, databases=selected)})
 
 
 def _run_find(cfg: dict, config_path: Path, store: Path, query: str, retmax: int, focus: str,
-              embase_query: str, wos_query: str, on_progress=_noop) -> dict:
+              embase_query: str, wos_query: str, on_progress=_noop,
+              databases: list[str] | None = None) -> dict:
+    """Search the ticked `databases` (default: the legacy selection), then
+    screen + citation-gate the merged results."""
     from living_evidence.tools.sources import pubmed, clinicaltrials
     from living_evidence.tools.digest.gate import SubprocessGate
     from living_evidence.tools.pipeline import find_digest as _find_digest
@@ -339,16 +392,20 @@ def _run_find(cfg: dict, config_path: Path, store: Path, query: str, retmax: int
     explicit = set(ds["excluded_tiers"]) if "excluded_tiers" in ds else None
     focus = focus or ds.get("focus")
     excluded_tiers = resolve_excluded_tiers(focus, explicit)
-    fetch_trials = resolve_focus_name(focus, explicit) != "rwd"
+    if databases is None:
+        databases = _legacy_databases(embase_query, wos_query)
+    fetch_trials = "clinicaltrials" in databases and resolve_focus_name(focus, explicit) != "rwd"
 
     def _step(detail: str) -> None:
         on_progress({"phase": "find", "stage": "search", "detail": detail})
 
     api_key = cfg.get("ncbi_api_key")
     retrieval_audit = {}
-    _step("Searching PubMed")
-    records = pubmed.search_pubmed(query, retmax=retmax, api_key=api_key,
-                                   audit=retrieval_audit)
+    records = []
+    if "pubmed" in databases:
+        _step("Searching PubMed")
+        records = pubmed.search_pubmed(query, retmax=retmax, api_key=api_key,
+                                       audit=retrieval_audit)
     if fetch_trials:
         _step("Searching ClinicalTrials.gov")
     trials = (clinicaltrials.search_clinicaltrials(query, page_size=retmax) if fetch_trials else [])
@@ -357,14 +414,15 @@ def _run_find(cfg: dict, config_path: Path, store: Path, query: str, retmax: int
     from living_evidence.tools.intent.literature_search import resolve_literature_search_home
     from living_evidence.tools.sources import literature_search_sources as _lss
     extra_queries = {"embase": embase_query, "wos": wos_query}
-    searched = [name for key, name in (("embase", "Embase"), ("wos", "Web of Science"))
-                if extra_queries[key].strip()]
+    to_search = {k: (q if k in databases else "") for k, q in extra_queries.items()}
+    searched = [_FIND_DB_LABELS[key] for key in ("embase", "wos") if to_search[key].strip()]
     if searched:
         _step("Searching " + " + ".join(searched))
     extra_records, extra_counts, extra_errors = _lss.fetch_extra_records(
-        extra_queries, home=resolve_literature_search_home(cfg, config_path, env=os.environ),
+        to_search, home=resolve_literature_search_home(cfg, config_path, env=os.environ),
         retmax=retmax)
-    source_counts = {"pubmed": len(records), **extra_counts}
+    source_counts = {**({"pubmed": len(records)} if "pubmed" in databases else {}),
+                     **({"clinicaltrials": len(trials)} if fetch_trials else {}), **extra_counts}
     records = records + extra_records
     gate = SubprocessGate(gate_cmd if isinstance(gate_cmd, list) else [gate_cmd])
 
@@ -390,6 +448,7 @@ def _run_find(cfg: dict, config_path: Path, store: Path, query: str, retmax: int
     if extra_errors:
         result["source_errors"] = extra_errors
     record_run(state, result, now=_now())
+    state.find_databases = list(databases)
     # Remember what was submitted for the searched sources (a cleared box drops
     # that source); queries saved for sources Find doesn't search are kept.
     for src, text in extra_queries.items():

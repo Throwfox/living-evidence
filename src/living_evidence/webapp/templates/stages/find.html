@@ -20,7 +20,7 @@
     <div>
       <div class="eyebrow">STEP 1 · LITERATURE SEARCH</div>
       <h1>Find studies</h1>
-      <p class="muted">Search PubMed and ClinicalTrials.gov (plus Embase and Web of Science when you give them a query), or preview this page with local sample data.</p>
+      <p class="muted">Choose which databases to search -- PubMed, ClinicalTrials.gov, Embase, Web of Science -- or preview this page with local sample data.</p>
     </div>
     {% if phase %}<span class="badge b-{{ phase.status.value }}">Search {{ phase.status.value }}</span>{% endif %}
   </header>
@@ -43,12 +43,48 @@
     </div>
     <form method="post" action="/store/{{ slug }}/find"
           onsubmit="var f=this;setTimeout(function(){f.querySelectorAll('button[type=submit]').forEach(function(b){b.disabled=true})},0)">
-      <label for="find-query">Search query <span class="muted small">PubMed syntax -- also sent to ClinicalTrials.gov (filters dropped)</span></label>
-      <textarea id="find-query" name="query" required>{{ default_query }}</textarea>
-      <label for="find-embase">Embase query <span class="muted small">optional -- Embase syntax; leave blank to skip Embase</span></label>
-      <textarea id="find-embase" name="embase_query">{{ source_queries.get("embase", "") }}</textarea>
-      <label for="find-wos">Web of Science query <span class="muted small">optional -- WoS TS=/PY=/DT= syntax; leave blank to skip</span></label>
-      <textarea id="find-wos" name="wos_query">{{ source_queries.get("wos", "") }}</textarea>
+      <fieldset class="find-databases">
+        <legend>Databases to search</legend>
+        <input type="hidden" name="databases_submitted" value="1">
+        <div class="find-db-options">
+          {% for key, label, hint in find_databases %}
+          <label class="find-db-option">
+            <input type="checkbox" name="databases" value="{{ key }}" data-db-toggle="{{ key }}"
+                   {% if key in selected_databases %}checked{% endif %}>
+            <span><strong>{{ label }}</strong><small>{{ hint }}</small></span>
+          </label>
+          {% endfor %}
+        </div>
+      </fieldset>
+      <div class="find-query-block" data-db-query="pubmed clinicaltrials">
+        <label for="find-query">Search query <span class="muted small">PubMed syntax -- used for PubMed and ClinicalTrials.gov (filters dropped)</span></label>
+        <textarea id="find-query" name="query">{{ default_query }}</textarea>
+      </div>
+      <div class="find-query-block" data-db-query="embase">
+        <label for="find-embase">Embase query <span class="muted small">Embase syntax</span></label>
+        <textarea id="find-embase" name="embase_query">{{ source_queries.get("embase", "") }}</textarea>
+      </div>
+      <div class="find-query-block" data-db-query="wos">
+        <label for="find-wos">Web of Science query <span class="muted small">WoS TS=/PY=/DT= syntax</span></label>
+        <textarea id="find-wos" name="wos_query">{{ source_queries.get("wos", "") }}</textarea>
+      </div>
+      <script>
+      (function () {
+        // A query box is dimmed (still editable, still saved) when none of the
+        // databases it feeds is ticked.
+        var toggles = document.querySelectorAll("[data-db-toggle]");
+        function sync() {
+          var on = {};
+          toggles.forEach(function (t) { on[t.dataset.dbToggle] = t.checked; });
+          document.querySelectorAll("[data-db-query]").forEach(function (block) {
+            var used = block.dataset.dbQuery.split(" ").some(function (db) { return on[db]; });
+            block.classList.toggle("is-off", !used);
+          });
+        }
+        toggles.forEach(function (t) { t.addEventListener("change", sync); });
+        sync();
+      })();
+      </script>
       {% if unsearched_queries %}
       <details class="find-evidence-detail"><summary>Also saved from your protocol -- not searched by Find
         ({{ unsearched_queries | list | join(", ") }})</summary>

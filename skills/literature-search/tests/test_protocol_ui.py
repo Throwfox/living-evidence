@@ -597,3 +597,35 @@ def test_structured_mode_offers_a_single_save_button(tmp_path):
     out = _run_in_browser(page, _DUMP % "{label: document.getElementById('exportProtocol').textContent,"
                                         " queriesHidden: document.getElementById('exportQueries').hidden}")
     assert out == {"label": "Save protocol", "queriesHidden": True}
+
+
+# ---- Save does not re-ask for AI query drafts once a query exists ------------------
+
+def test_needs_ai_query_drafts_only_when_nothing_generated_a_query(tmp_path):
+    html = protocol_ui.generate_protocol_html(tmp_path, "s").read_text(encoding="utf-8")
+    run = lambda call: _run_pure(html, "needsAiQueryDrafts", call)
+    assert run("needsAiQueryDrafts(['population'], false, {})") is True
+    assert run("needsAiQueryDrafts([], false, {})") is False
+    assert run("needsAiQueryDrafts(['population'], true, {})") is False          # AI terms exist
+    assert run("needsAiQueryDrafts(['population'], false, {pubmed: 'q'})") is False  # a query exists
+    assert run("needsAiQueryDrafts(['population'], false, {pubmed: '  '})") is True
+
+
+def test_save_with_saved_queries_does_not_regenerate_them(tmp_path):
+    saved = {"pubmed": "saved pubmed query", "embase": "saved embase query"}
+    page = protocol_ui.generate_protocol_html(tmp_path, "s", mode="structured-backend",
+                                              prefill={**_RAW_FORM, "query_overrides": saved})
+    msgs = _run_served(page, _CAPTURE % "document.getElementById('exportProtocol').click();")
+    assert not [m for m in msgs if m["type"] == "literature-search:draft-queries"]
+    [save] = [m for m in msgs if m["type"] == "literature-search:save"]
+    assert save["pubmed"] == "saved pubmed query"
+
+
+def test_save_after_ai_drafts_does_not_ask_again_even_if_a_component_got_no_terms(tmp_path):
+    partial = {"population_terms": ["type 2 diabetes"], "note": "AI-expanded"}   # no outcome terms
+    page = protocol_ui.generate_protocol_html(tmp_path, "s", mode="structured-backend",
+                                              prefill=_RAW_FORM, term_expansion=partial)
+    msgs = _run_served(page, _CAPTURE % "document.getElementById('exportProtocol').click();")
+    assert not [m for m in msgs if m["type"] == "literature-search:draft-queries"]
+    [save] = [m for m in msgs if m["type"] == "literature-search:save"]
+    assert "outcome" in save["raw_drafts"]          # still reported, so the host can warn

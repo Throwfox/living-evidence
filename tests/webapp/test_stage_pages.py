@@ -4,6 +4,7 @@ normalize, fidelity) monkeypatch the underlying run_* function exactly the
 way tests/test_cli_state.py does for the CLI, since neither this page nor
 that one should need real network/LLM access to prove the wiring works."""
 import json
+import re
 
 from tests.webapp.conftest import seed_store
 from living_evidence.webapp.routes.stages import (
@@ -290,3 +291,77 @@ def test_find_post_keeps_saved_queries_for_sources_find_does_not_search(app_clie
     client.app.state.jobs.wait("demo")
     # embase set, wos cleared (blank box = skip it), scopus untouched
     assert _state(store)["source_queries"] == {"scopus": "TITLE-ABS-KEY(x)", "embase": "'e'/exp"}
+
+
+# ---- choosing which databases Find searches -----------------------------------
+
+def _fake_find_sources(monkeypatch, config_path):
+    config_path.write_text(json.dumps({"citation_verify_cmd": ["true"]}), encoding="utf-8")
+    import living_evidence.tools.sources.pubmed as pm
+    import living_evidence.tools.sources.clinicaltrials as ct
+    import living_evidence.tools.pipeline.find_digest as fd
+    import living_evidence.tools.sources.literature_search_sources as lss
+    called = {"pubmed": 0, "clinicaltrials": 0, "extra": None}
+
+    def fake_pubmed(*a, **k):
+        called["pubmed"] += 1
+        return []
+
+    def fake_ct(*a, **k):
+        called["clinicaltrials"] += 1
+        return []
+
+    def fake_extra(queries, **k):
+        called["extra"] = dict(queries)
+        return [], {k: 0 for k, q in queries.items() if q}, {}
+
+    monkeypatch.setattr(pm, "search_pubmed", fake_pubmed)
+    monkeypatch.setattr(ct, "search_clinicaltrials", fake_ct)
+    monkeypatch.setattr(lss, "fetch_extra_records", fake_extra)
+    fake = {"accepted": 0, "queued": 0, "rejected": 0, "flagged": 0, "total": 0, "trials": 0}
+    monkeypatch.setattr(fd, "run_find_digest", lambda *a, **k: dict(fake))
+    return called
+
+
+def test_find_page_offers_database_checkboxes_with_saved_queries_preticked(app_client):
+    client, stores_root, _ = app_client
+    store = _seed(stores_root)
+    state = _state(store)
+    state["source_queries"] = {"embase": "'x'/exp"}
+    (store / "state.json").write_text(json.dumps(state), encoding="utf-8")
+    page = client.get("/store/demo/find").text
+    for db in ("pubmed", "clinicaltrials", "embase", "wos"):
+        assert f'name="databases" value="{db}"' in page
+    ticked = re.findall(r'value="(\w+)" data-db-toggle="\w+"\s+checked', page)
+    assert ticked == ["pubmed", "clinicaltrials", "embase"]       # wos has no query yet
+
+
+def test_find_searches_only_the_ticked_databases_and_remembers_them(app_client, monkeypatch):
+    client, stores_root, config_path = app_client
+    store = _seed(stores_root)
+    called = _fake_find_sources(monkeypatch, config_path)
+    r = client.post("/store/demo/find", data={
+        "databases_submitted": "1", "databases": ["embase"], "query": "pubmed q",
+        "embase_query": "'e'/exp", "wos_query": "TS=(w)"}, follow_redirects=False)
+    assert r.status_code == 303
+    assert client.app.state.jobs.wait("demo").error is None
+    assert called["pubmed"] == 0 and called["clinicaltrials"] == 0
+    assert called["extra"] == {"embase": "'e'/exp", "wos": ""}      # WoS unticked: not searched
+    state = _state(store)
+    assert state["find_databases"] == ["embase"]
+    assert state["source_queries"]["wos"] == "TS=(w)"                # its query is still kept
+    ticked = re.findall(r'value="(\w+)" data-db-toggle="\w+"\s+checked', client.get("/store/demo/find").text)
+    assert ticked == ["embase"]
+
+
+def test_find_refuses_an_empty_selection_or_a_ticked_database_without_a_query(app_client, monkeypatch):
+    client, stores_root, config_path = app_client
+    _seed(stores_root)
+    called = _fake_find_sources(monkeypatch, config_path)
+    r = client.post("/store/demo/find", data={"databases_submitted": "1", "query": "q"},
+                    follow_redirects=False)
+    assert r.status_code == 303 and "Select%20at%20least%20one%20database" in r.headers["location"]
+    r = client.post("/store/demo/find", data={"databases_submitted": "1", "databases": ["pubmed", "wos"],
+                                              "query": "q", "wos_query": " "}, follow_redirects=False)
+    assert "Web%20of%20Science%20is%20selected%20but%20has%20no%20query" in r.headers["location"]
+    assert client.app.state.jobs.get("demo") is None and called["pubmed"] == 0   # nothing ran

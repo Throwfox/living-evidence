@@ -272,7 +272,9 @@ payload; in structured-backend mode the form shows a single **Save protocol** bu
 host persists it directly (living-evidence's webapp does this: its embedding page listens for the
 `literature-search:save` message and forwards it to its own save endpoint, keeping every source's
 query from `queries_by_source`) so **the user never has to manually download and re-upload**. The
-auto-AI-before-save handshake: the form posts `literature-search:draft-queries` with
+auto-AI-before-save handshake runs only when no query has been generated yet — some component is still
+raw field text, there is no AI term expansion, and no source has its own query (hand-edited, or the saved
+one a host prefills as `query_overrides`); otherwise Save just saves. The form posts `literature-search:draft-queries` with
 `then_export: true`; the host runs `protocol-draft-queries`, regenerates and reloads the form, waits
 for its `literature-search:ready`, then sends it `literature-search:export`. A host-requested export
 always saves, so a failed AI step can't loop. In standalone mode (or structured-backend with no host
