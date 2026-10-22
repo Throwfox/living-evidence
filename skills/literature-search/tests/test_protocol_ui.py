@@ -310,8 +310,9 @@ def test_pico_fields_are_full_width_textareas(tmp_path):
         assert f'<input type="text" id="{field}"' not in html
 
 
-def _run_pure(html: str, name: str, call: str):
-    """Evaluate `call` against the template's own <pure:NAME> block under node; JSON result."""
+def _run_pure(html: str, name: str, call: str, deps: tuple[str, ...] = ()):
+    """Evaluate `call` against the template's own <pure:NAME> block under node; JSON result.
+    `deps` names other <pure:...> blocks the block calls; they are prepended, in order."""
     import re
     import shutil
     import subprocess
@@ -321,9 +322,12 @@ def _run_pure(html: str, name: str, call: str):
     node = shutil.which("node")
     if not node:
         pytest.skip("node not installed")
-    m = re.search(rf"// <pure:{name}>(.*?)// </pure:{name}>", html, re.S)
-    assert m, f"{name} must stay wrapped in <pure:{name}> markers so it can be tested"
-    out = subprocess.run([node, "-e", m.group(1) + f"\nprocess.stdout.write(JSON.stringify({call}));"],
+    src = ""
+    for n in (*deps, name):
+        m = re.search(rf"// <pure:{n}>(.*?)// </pure:{n}>", html, re.S)
+        assert m, f"{n} must stay wrapped in <pure:{n}> markers so it can be tested"
+        src += m.group(1) + "\n"
+    out = subprocess.run([node, "-e", src + f"process.stdout.write(JSON.stringify({call}));"],
                          capture_output=True, text=True, check=True).stdout
     return json.loads(out)
 
@@ -548,57 +552,82 @@ def test_split_terms_is_bracket_and_quote_aware(tmp_path):
     assert _run_pure(html, "splitTerms", "splitTerms('foo bar), baz')") == ["foo bar)", "baz"]
 
 
-def test_is_non_restrictive_flags_descriptors_not_search_terms(tmp_path):
+_SEED_DEPS = ("splitTerms", "seedTermsFromRaw")
+
+
+def test_seed_terms_from_raw_keeps_the_head_concept_and_drops_descriptors_per_term(tmp_path):
+    html = protocol_ui.generate_protocol_html(tmp_path, "s").read_text(encoding="utf-8")
+
+    def seed(text):
+        return _run_pure(html, "seedTermsFromRaw", f"seedTermsFromRaw({json.dumps(text)})", ("splitTerms",))
+
+    assert seed("Any vaccine (broad, not restricted to a specific vaccine or platform)") == ["vaccine", "vaccines"]
+    assert seed("Any outcome (effectiveness, safety, mortality, or methodological/bias-reduction outcomes)") == []
+    assert seed("semaglutide, dose not restricted") == ["semaglutide"]
+    assert seed("semaglutide, liraglutide, any agent") == ["semaglutide", "liraglutide"]
+    assert seed("all-cause mortality, any cancer") == ["all-cause mortality", "cancer", "cancers"]
+    assert seed("effects regardless of age group") == []
+    assert seed("semaglutide, liraglutide (Victoza)") == ["semaglutide", "liraglutide (Victoza)"]
+    assert seed("any vaccines, Any vaccine") == ["vaccines", "vaccine"]   # de-duplicated, order kept
+    assert seed("") == []
+
+
+def test_is_non_restrictive_means_the_text_contributes_no_terms(tmp_path):
     html = protocol_ui.generate_protocol_html(tmp_path, "s").read_text(encoding="utf-8")
 
     def check(text):
-        return _run_pure(html, "isNonRestrictive", f"isNonRestrictive({json.dumps(text)})")
+        return _run_pure(html, "isNonRestrictive", f"isNonRestrictive({json.dumps(text)})", _SEED_DEPS)
 
-    for text in ("Any vaccine (broad, not restricted to a specific vaccine or platform)",
-                 "Any outcome (effectiveness, safety, mortality, or methodological/bias-reduction outcomes)",
-                 "Any cancer", "  any exposure  ", "GLP-1 users, not restricted to one agent",
-                 "no restriction on comparator", "unrestricted", "regardless of agent"):
+    for text in ("Any outcome (effectiveness, safety, mortality, or methodological/bias-reduction outcomes)",
+                 "any agent", "Any treatment", "patients regardless of age", "unrestricted"):
         assert check(text) is True, text
-    for text in ("all-cause mortality", "all cause mortality", "Anyone aged 65+",
+    for text in ("Any vaccine (broad, not restricted to a specific vaccine or platform)", "Any cancer",
+                 "all-cause mortality", "all cause mortality", "Anyone aged 65+",
                  "any cancer incidence in adults", "semaglutide", "target trial emulation", ""):
         assert check(text) is False, text
 
 
-_DESCRIPTOR_FORM = {**_RAW_FORM,
-                    "intervention": "Any vaccine (broad, not restricted to a specific vaccine or platform)",
-                    "outcome": "Any outcome (effectiveness, safety, mortality, or methodological/bias-reduction outcomes)",
-                    "population": "", "study_design": [], "study_type": ""}
+# The real tte-vaccine protocol values.
+_VACCINE_FORM = {**_RAW_FORM,
+                 "population": "", "comparator": "", "study_type": "",
+                 "intervention": "Any vaccine (broad, not restricted to a specific vaccine or platform)",
+                 "outcome": "Any outcome (effectiveness, safety, mortality, or methodological/bias-reduction outcomes)",
+                 "study_design": ["target trial emulation", "new-user active-comparator cohort"],
+                 "study_year_period": "2022-2026"}
 
 
-def test_descriptor_fields_are_not_searched_as_exact_phrases(tmp_path):
+def test_any_x_descriptor_keeps_its_head_concept_in_the_real_page(tmp_path):
     """Regression (live-reproduced, tte-vaccine): the descriptor split at its inner
-    comma into "Any vaccine (broad"[tiab] OR "not restricted ...)"[tiab] -> 0 hits."""
-    page = protocol_ui.generate_protocol_html(tmp_path, "s", mode="structured-backend",
-                                              prefill={**_DESCRIPTOR_FORM,
-                                                       "study_design": ["target trial emulation",
-                                                                        "new-user active-comparator cohort"]})
+    comma into "Any vaccine (broad"[tiab] OR "not restricted ...)"[tiab] -> 0 hits.
+    Dropping the whole field was too blunt: "Any vaccine" still restricts to vaccines."""
+    page = protocol_ui.generate_protocol_html(tmp_path, "s", mode="structured-backend", prefill=_VACCINE_FORM)
     out = _run_in_browser(page, _DUMP % "{q: buildQuery('pubmed').generated, raw: rawDraftComponents(),"
                                         " iv: currentTerms('intervention'), oc: currentTerms('outcome'),"
-                                        " ph: document.getElementById('kw_intervention').placeholder}")
+                                        " ph: document.getElementById('kw_outcome').placeholder,"
+                                        " note: document.getElementById('notEncoded').textContent}")
     q = out["q"]
+    assert '("vaccine"[tiab] OR "vaccines"[tiab])' in q
     assert '"Any vaccine (broad"' not in q
     assert "not restricted" not in q
-    assert "Any outcome" not in q
+    assert "outcome" not in q.lower()
     import re
     assert not [p for p in re.findall(r'"([^"]*)"\[tiab\]', q) if p.count("(") != p.count(")")]
-    assert '"target trial emulation"[tiab]' in q
-    assert '"new-user active-comparator cohort"[tiab]' in q
-    assert out["iv"] == [] and out["oc"] == []
-    assert "intervention" not in out["raw"] and "outcome" not in out["raw"]
+    assert '("target trial emulation"[tiab] OR "new-user active-comparator cohort"[tiab])' in q
+    assert '"2022"[dp] : "2026"[dp]' in q
+    assert "NOT (letter[pt]" in q
+    assert out["iv"] == ["vaccine", "vaccines"] and out["oc"] == []
+    assert "intervention" in out["raw"] and "outcome" not in out["raw"]
     assert out["ph"] == "(any — no filter on this component)"
+    assert "Outcome" in out["note"] and "(blank or not restrictive)" in out["note"]
 
 
-def test_ai_terms_still_win_over_a_descriptor_field(tmp_path):
+def test_ai_terms_win_over_the_seeded_head_concept(tmp_path):
     exp = {"intervention_terms": ["vaccine", "vaccination", "immunization"], "note": "AI-expanded"}
     page = protocol_ui.generate_protocol_html(tmp_path, "s", mode="structured-backend",
-                                              prefill=_DESCRIPTOR_FORM, term_expansion=exp)
+                                              prefill=_VACCINE_FORM, term_expansion=exp)
     q = _run_in_browser(page, _DUMP % "buildQuery('pubmed').generated")
     assert '"vaccine"[tiab] OR "vaccination"[tiab] OR "immunization"[tiab]' in q
+    assert '"vaccines"[tiab]' not in q
 
 
 def test_descriptor_free_field_is_split_as_before(tmp_path):

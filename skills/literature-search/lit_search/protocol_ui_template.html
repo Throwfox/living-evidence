@@ -285,14 +285,44 @@ function splitTerms(s) {
 }
 // </pure:splitTerms>
 
+// <pure:seedTermsFromRaw>
+// Search terms seeded from a component's RAW field text (used only when there is no AI
+// expansion and no hand edit). Per term, not per field -- descriptors are not exact phrases:
+//   "Any <word> (...)"  -> the word is the concept ("Any vaccine (...)" -> vaccine, vaccines),
+//                          unless it is a generic placeholder ("Any outcome (...)") -> nothing;
+//   "... not restricted / no restriction / unrestricted / regardless of ..." -> dropped;
+//   anything else       -> kept as typed.
+// Needs splitTerms (defined above this block).
+function seedTermsFromRaw(raw) {
+  const GENERIC = ['outcome','outcomes','exposure','exposures','intervention','interventions',
+    'comparator','comparators','population','populations','agent','agents','treatment','treatments',
+    'therapy','therapies','drug','drugs','study','studies','design','designs','patient','patients',
+    'participant','participants'];
+  const out = [];
+  for (const p of splitTerms(raw)) {
+    const m = /^\s*any\s+([^\s(]+)(\s*\(.*\))?\s*$/i.exec(p);
+    if (m) {
+      const head = m[1];
+      if (GENERIC.includes(head.toLowerCase())) continue;
+      out.push(head);
+      if (!/s$/i.test(head)) out.push(head + 's');
+    } else if (/\b(not restricted|no restriction|unrestricted|regardless of)\b/i.test(p)) {
+      continue;
+    } else {
+      out.push(p);
+    }
+  }
+  return out.filter((t, i) => out.indexOf(t) === i);
+}
+// </pure:seedTermsFromRaw>
+
 // <pure:isNonRestrictive>
-// True for a descriptor like "Any vaccine (broad, not restricted to ...)": text that says
-// the component is unrestricted rather than naming something to search for.
+// True when non-blank text contributes no search terms at all (e.g. "Any outcome (...)",
+// "patients regardless of age"): the component then behaves like a blank one.
+// Needs seedTermsFromRaw (and, through it, splitTerms).
 function isNonRestrictive(text) {
   const t = String(text || '').trim();
-  if (!t) return false;
-  return /^\s*any\s+\S+(\s*\(.*\))?\s*$/i.test(t)
-    || /\b(not restricted|no restriction|unrestricted|regardless of)\b/i.test(t);
+  return !!t && seedTermsFromRaw(t).length === 0;
 }
 // </pure:isNonRestrictive>
 
@@ -359,10 +389,11 @@ renderOptionGroup('dataSourceTypeOptions', DATA.data_source_types || [],
 // Precedence per component: an explicit keyword edit wins; else the AI term
 // expansion; else the field's own comma-split text. A component whose source
 // field is blank contributes NOTHING regardless of any stale expansion --
-// blank means no filter, and the user's blank always wins. A descriptor such as
-// "Any vaccine (broad, not restricted to ...)" (isNonRestrictive) is treated the
-// same way when its terms would come from the raw text: it is not a search term,
-// so it must never be quoted as an exact phrase. AI terms and explicit edits still win.
+// blank means no filter, and the user's blank always wins. Raw field text is seeded
+// per term (seedTermsFromRaw): "Any vaccine (broad, not restricted to ...)" seeds the
+// head concept (vaccine, vaccines), a generic "Any outcome (...)" or a "not restricted" /
+// "regardless of" phrase seeds nothing -- descriptors are never quoted as exact phrases.
+// AI terms and explicit edits still win.
 // Only non-empty overrides are kept: an empty list is "nothing set here", not
 // "this component is switched off". (Switching a component off is done by
 // blanking the component itself -- see componentValue below.) Keeping empties
@@ -396,8 +427,7 @@ function seededTerms(component) {
   const exp = DATA.term_expansion;
   const key = component + '_terms';
   if (exp && Array.isArray(exp[key]) && exp[key].length) return exp[key].flatMap(splitTerms);
-  if (isNonRestrictive(raw)) return [];      // descriptor, not a term: no filter
-  return splitTerms(raw);
+  return seedTermsFromRaw(raw);
 }
 
 function currentTerms(component) {
@@ -667,7 +697,7 @@ function renderQueryDrafts() {
   const C = currentTerms('comparator').length ? `comparator ("${componentValue('comparator')}")` : '';
   const notes = [];
   if (C) notes.push(`${C} is left to screening rather than narrowing retrieval`);
-  if (skipped.length) notes.push(`no filter on: ${skipped.join(', ')} (left blank)`);
+  if (skipped.length) notes.push(`no filter on: ${skipped.join(', ')} (blank or not restrictive)`);
   document.getElementById('notEncoded').textContent =
     (notes.length ? notes.join('; ') + '. ' : '')
     + 'Any criterion not reflected above is left for screening to enforce.';
@@ -853,10 +883,10 @@ function buildQueriesBySource() {
 // Components whose query terms would still come from raw field text: active,
 // not hand-edited, and no (non-empty) AI terms. Exporting those is how whole
 // PICO sentences ended up as exact [tiab] phrases that match nothing. A
-// non-restrictive descriptor feeds no raw text into the query, so it is not one.
+// component whose raw text seeds no terms feeds nothing into the query, so it is not one.
 function rawDraftComponents() {
   const exp = DATA.term_expansion || {};
-  return KEYWORD_COMPONENTS.filter(c => componentValue(c) && !isNonRestrictive(componentValue(c))
+  return KEYWORD_COMPONENTS.filter(c => componentValue(c) && seedTermsFromRaw(componentValue(c)).length > 0
     && !Array.isArray(keywords[c])
     && !(Array.isArray(exp[c + '_terms']) && exp[c + '_terms'].length));
 }

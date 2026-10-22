@@ -197,8 +197,11 @@ yet at that point), so it comes first.
    lists (merging near-duplicate synonyms instead of exploding into many; **one search term per
    entry** — the builder quotes each entry as an exact `[tiab]` phrase, so an entry like
    `"semaglutide OR Ozempic"` would match nothing and is split into two; commas inside parentheses
-   do not split a term, and a descriptor field such as "Any vaccine (broad, not restricted to …)"
-   is treated as "no filter on this component", not searched as a phrase), which the existing
+   do not split a term. When raw field text is used instead of AI terms, "Any <word> (…)" keeps the
+   word as the term — "Any vaccine (…)" searches vaccine/vaccines, and AI term expansion gives better
+   terms — generic placeholders such as "Any outcome (…)" mean no filter, and individual descriptor
+   phrases like "not restricted" / "regardless of" are dropped without removing the other terms in
+   the list), which the existing
    **deterministic** per-source query builder (PubMed/MEDLINE/Embase/WoS/Scopus, each with its own
    date-range and publication-type-exclusion syntax) then ORs together live — clearly labeled as a
    starting point, not the final confirmed query (the real clause-by-clause breakdown with
