@@ -569,6 +569,10 @@ def test_seed_terms_from_raw_keeps_the_head_concept_and_drops_descriptors_per_te
     assert seed("effects regardless of age group") == []
     assert seed("semaglutide, liraglutide (Victoza)") == ["semaglutide", "liraglutide (Victoza)"]
     assert seed("any vaccines, Any vaccine") == ["vaccines", "vaccine"]   # de-duplicated, order kept
+    # a multi-word concept keeps its whole phrase; "Any" and the descriptor never reach the query
+    assert seed("Any COVID-19 vaccine (mRNA or inactivated)") == ["COVID-19 vaccine"]
+    assert seed("any cancer incidence in adults") == ["cancer incidence in adults"]
+    assert seed("Any vaccine not restricted to a platform") == []
     assert seed("") == []
 
 

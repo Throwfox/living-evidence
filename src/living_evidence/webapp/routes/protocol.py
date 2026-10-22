@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
@@ -46,6 +47,22 @@ FIELD_META = {
     "study_design": {"label": "Study design"},
 }
 _PROTOCOL_FIELDS = ("research_question", "picos", "inclusion", "exclusion", "scope_string")
+
+
+# A quoted search term (PubMed/WoS/Scopus "...", Embase '...':ab,ti) that is a leftover
+# description rather than a keyword: a leading "Any ..." or brackets that don't balance (the
+# descriptor "Any vaccine (broad, not restricted ...)" split at its inner comma). It
+# matches nothing, so such a saved query is rebuilt instead of kept.
+_QUOTED_TERM = re.compile(r"\"([^\"]*)\"|'([^']*)'\s*:\s*(?:ab|ti|kw)", re.IGNORECASE)
+
+
+def _has_fragment_term(query: str) -> bool:
+    for m in _QUOTED_TERM.finditer(query):
+        term = m.group(1) if m.group(1) is not None else m.group(2)
+        if (term.count("(") != term.count(")") or term.count("[") != term.count("]")
+                or re.match(r"(?:any|every|various)\s", term, re.IGNORECASE)):
+            return True
+    return False
 
 
 def _store_dir(request: Request, slug: str) -> Path:
@@ -174,7 +191,11 @@ def protocol_page(request: Request, slug: str, edit: bool = False):
         prefill = ledger_protocol_to_prefill_dict(state.protocol)
         # Show the saved queries, not ones rebuilt from field text: an untouched
         # save then round-trips them unchanged (and so stays a no-op).
-        saved = {**({"pubmed": state.query} if state.query else {}), **state.source_queries}
+        # Except queries saved before the descriptor fix (they hold sentence fragments
+        # that match nothing): leave those out so the form rebuilds them.
+        saved = {src: q for src, q in
+                 {**({"pubmed": state.query} if state.query else {}), **state.source_queries}.items()
+                 if not _has_fragment_term(q)}
         if saved:
             prefill["query_overrides"] = saved
     _regenerate_form(home, slug, store, prefill, None)

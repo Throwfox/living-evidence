@@ -474,3 +474,35 @@ def test_draft_queries_prompt_asks_for_single_terms_without_boolean_operators():
     prompt = fake.calls[0]
     assert "GLP-1 receptor agonist OR GLP-1 RA" not in prompt     # the old contradicting example
     assert "Boolean" in prompt and "exact phrase" in prompt
+
+
+def test_draft_queries_prompt_distils_field_descriptions_into_keywords():
+    """Regression (tte-vaccine): "Any vaccine (broad, not restricted to a specific vaccine
+    or platform)" went into the query as "Any vaccine (broad"[tiab] ... because the prompt
+    said to START FROM the field text. The field is a description of the component, not a
+    term list: the model must distil it into plain keywords."""
+    fake = _fake_complete_json({})
+    draft_queries(BASE_PROTOCOL, fake)
+    prompt = fake.calls[0]
+    assert "start from whatever" not in prompt
+    assert "DESCRIPTION" in prompt and "keywords" in prompt
+    assert '"any"' in prompt and "not restricted to" in prompt          # filler to drop
+    assert "Any vaccine (broad, not restricted to a specific vaccine or platform)" in prompt  # worked example
+    assert "Any outcome" in prompt                                      # generic -> EMPTY list
+
+
+def test_draft_queries_drops_terms_a_search_cannot_use():
+    """Safety net behind the prompt: whatever the model returns, a quantifier/descriptor
+    never reaches the query builder as an exact phrase."""
+    fake = _fake_complete_json({
+        "intervention_terms": ["Any vaccine (broad", "not restricted to a specific vaccine or platform)",
+                               "Any vaccine", "any COVID-19 vaccine", "vaccination", "Vaccines",
+                               "regardless of platform", "Any treatment"],
+        "outcome_terms": ["Any outcome (effectiveness, safety, mortality)", "any outcome", "mortality",
+                          "a very long sentence describing what the user might possibly want to see"],
+        "study_design_terms": ["all cause mortality", "all-cause mortality", "target trial emulation"],
+    })
+    result = draft_queries(BASE_PROTOCOL, fake)
+    assert result["intervention_terms"] == ["vaccine", "COVID-19 vaccine", "vaccination", "Vaccines"]
+    assert result["outcome_terms"] == ["mortality"]
+    assert result["study_design_terms"] == ["all cause mortality", "all-cause mortality", "target trial emulation"]

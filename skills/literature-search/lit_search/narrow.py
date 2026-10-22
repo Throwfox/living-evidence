@@ -322,12 +322,20 @@ def draft_queries(protocol: dict[str, Any], complete_json: CompleteJSON) -> dict
         "You expand a literature-search PICOS into keyword/synonym lists for building "
         "per-source Boolean search queries. For each of population/intervention/comparator/"
         "outcome/study_design/data_source_type/study_type, return the COMPLETE list of terms to "
-        "OR together: start from whatever "
-        "is already in that field's text (comma-separated), then ADD any additional terms, "
-        "synonyms, or drug/condition names implied by the research objective and the rest of "
-        "the PICOS below that aren't already covered. Keep each list SHORT and high-signal "
-        "(roughly 3 to 8 terms) - do not explode into many near-duplicate synonyms: merge "
-        "near-duplicate variants (spelling, plural, hyphenation) into the single most-used "
+        "OR together.\n\n"
+        "Each PICOS field is a DESCRIPTION of that component written for people, not a list of "
+        "search terms: distil it into concise, clear keywords a database would actually "
+        "index. Keep concrete terms already in the text (drug, condition, design names); drop the "
+        "filler around them -- quantifier words (\"any\", \"every\", \"various\"), scope remarks "
+        "(\"broad\", \"not restricted to ...\", \"regardless of ...\", \"including but not "
+        "limited to\") and explanatory parentheses. Then ADD the synonyms, drug/condition names or "
+        "abbreviations implied by the research objective and the rest of the PICOS that aren't "
+        "already covered. Worked examples: \"Any vaccine (broad, not restricted to a specific "
+        "vaccine or platform)\" -> \"vaccine\", \"vaccination\", \"immunization\"; \"Any outcome "
+        "(effectiveness, safety, mortality, or methodological outcomes)\" names no specific "
+        "concept, so its list is EMPTY (no filter on that component). Keep each list SHORT and "
+        "high-signal (roughly 3 to 8 terms) - do not explode into many near-duplicate synonyms: "
+        "merge near-duplicate variants (spelling, plural, hyphenation) into the single most-used "
         "form, and keep only the brand names or abbreviations that genuinely add recall.\n\n"
         "Each entry must be ONE short search term (one to four words) - the query builder "
         "searches every entry as an exact phrase in title/abstract and ORs the entries "
@@ -352,6 +360,29 @@ def draft_queries(protocol: dict[str, Any], complete_json: CompleteJSON) -> dict
 
 
 _BOOLEAN_OR = re.compile(r"\s+OR\s+")
+_QUANTIFIER = re.compile(r"^(?:any|every|various)\s+", re.I)
+_TRAILING_PARENS = re.compile(r"\s*\([^()]*\)$")
+_SCOPE_REMARK = re.compile(r"\b(not restricted|no restriction|unrestricted|regardless of|not limited to)\b", re.I)
+_GENERIC = {"outcome", "outcomes", "exposure", "exposures", "intervention", "interventions",
+            "comparator", "comparators", "population", "populations", "agent", "agents",
+            "treatment", "treatments", "therapy", "therapies", "drug", "drugs", "study",
+            "studies", "design", "designs", "patient", "patients", "participant", "participants"}
+_MAX_TERM_WORDS = 6
+
+
+def _usable_term(term: str) -> str:
+    """The term as a search could use it, or "" if there is none: a leading quantifier
+    ("Any vaccine (broad, ...)") and its descriptive parentheses come off; scope remarks,
+    bare placeholders ("Any outcome"), fragments with unbalanced brackets and sentences are
+    dropped. Mirrors seedTermsFromRaw in protocol_ui_template.html."""
+    if _QUANTIFIER.match(term):
+        term = _TRAILING_PARENS.sub("", _QUANTIFIER.sub("", term, count=1)).strip()
+        if term.lower() in _GENERIC:
+            return ""
+    if (not term or _SCOPE_REMARK.search(term) or len(term.split()) > _MAX_TERM_WORDS
+            or term.count("(") != term.count(")") or term.count("[") != term.count("]")):
+        return ""
+    return term
 
 
 def _search_terms(value: Any) -> list[str]:
@@ -363,6 +394,7 @@ def _search_terms(value: Any) -> list[str]:
     for raw in _str_list(value):
         for part in _BOOLEAN_OR.split(raw):
             term = part.strip().strip("()").strip().strip('"').strip()
+            term = _usable_term(term)
             if term and term.lower() not in seen:
                 seen.add(term.lower())
                 terms.append(term)

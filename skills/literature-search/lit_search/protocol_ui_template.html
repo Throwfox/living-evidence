@@ -288,8 +288,9 @@ function splitTerms(s) {
 // <pure:seedTermsFromRaw>
 // Search terms seeded from a component's RAW field text (used only when there is no AI
 // expansion and no hand edit). Per term, not per field -- descriptors are not exact phrases:
-//   "Any <word> (...)"  -> the word is the concept ("Any vaccine (...)" -> vaccine, vaccines),
-//                          unless it is a generic placeholder ("Any outcome (...)") -> nothing;
+//   "Any <concept> (...)" -> the concept is the term ("Any vaccine (...)" -> vaccine, vaccines;
+//                          "Any COVID-19 vaccine (...)" -> COVID-19 vaccine), never "Any ...";
+//                          a generic placeholder ("Any outcome (...)") -> nothing;
 //   "... not restricted / no restriction / unrestricted / regardless of ..." -> dropped;
 //   anything else       -> kept as typed.
 // Needs splitTerms (defined above this block).
@@ -300,12 +301,13 @@ function seedTermsFromRaw(raw) {
     'participant','participants'];
   const out = [];
   for (const p of splitTerms(raw)) {
-    const m = /^\s*any\s+([^\s(]+)(\s*\(.*\))?\s*$/i.exec(p);
+    const m = /^\s*(?:any|every|various)\s+(.+?)\s*(\([^()]*\))?\s*$/i.exec(p);
     if (m) {
       const head = m[1];
-      if (GENERIC.includes(head.toLowerCase())) continue;
+      if (GENERIC.includes(head.toLowerCase()) || /[()]/.test(head)
+          || /\b(not restricted|no restriction|unrestricted|regardless of)\b/i.test(head)) continue;
       out.push(head);
-      if (!/s$/i.test(head)) out.push(head + 's');
+      if (!/\s/.test(head) && !/s$/i.test(head)) out.push(head + 's');
     } else if (/\b(not restricted|no restriction|unrestricted|regardless of)\b/i.test(p)) {
       continue;
     } else {

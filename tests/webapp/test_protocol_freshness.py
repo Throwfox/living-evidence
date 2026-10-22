@@ -267,3 +267,26 @@ def test_edit_form_shows_the_saved_queries_not_rebuilt_ones(app_client):
     client.get("/store/demo/protocol?edit=1")
     form = (root / "demo" / "protocol-demo.html").read_text(encoding="utf-8")
     assert '"query_overrides": {"pubmed": "hand-tuned pubmed", "embase": "hand-tuned embase"}' in form
+
+
+_STALE_PUBMED = ('("Any vaccine (broad"[tiab] OR "not restricted to a specific vaccine or platform)"[tiab]) '
+                 'AND ("target trial emulation"[tiab])')
+_STALE_EMBASE = ("('Any vaccine (broad':ab,ti OR 'not restricted to a specific vaccine or platform)':ab,ti) "
+                 "AND ('target trial emulation':ab,ti)")
+_STALE_WOS = '(TS=("Any vaccine (broad") OR TS=("not restricted to a specific vaccine or platform)"))'
+
+
+def test_edit_form_regenerates_saved_queries_that_split_a_descriptor(app_client):
+    """Queries saved before the descriptor fix hold sentence fragments ("Any vaccine
+    (broad" ...) that match nothing. Reopening the form must not carry them over as
+    hand edits; it rebuilds them. A sound saved query is still kept."""
+    client, root, config_path = app_client
+    _ready(client, root, config_path)
+    state = load_state(root / "demo")
+    state.query = _STALE_PUBMED
+    state.source_queries = {"embase": _STALE_EMBASE, "wos": _STALE_WOS, "scopus": "hand-tuned scopus",
+                            "medline": '("Any vaccine"[tiab]) AND ("target trial emulation"[tiab])'}
+    save_state(state, root / "demo")
+    client.get("/store/demo/protocol?edit=1")
+    form = (root / "demo" / "protocol-demo.html").read_text(encoding="utf-8")
+    assert '"query_overrides": {"scopus": "hand-tuned scopus"}' in form
