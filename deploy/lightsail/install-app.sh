@@ -67,8 +67,20 @@ install -o root -g root -m 0644 \
 
 systemctl daemon-reload
 systemctl enable --now living-evidence.service
-systemctl --no-pager --full status living-evidence.service
-curl --fail --silent --show-error --max-time 10 http://127.0.0.1:8010/ >/dev/null
+
+healthy=0
+for _ in {1..20}; do
+    if curl --fail --silent --max-time 2 http://127.0.0.1:8010/ >/dev/null; then
+        healthy=1
+        break
+    fi
+    sleep 1
+done
+if [[ "${healthy}" -ne 1 ]]; then
+    systemctl --no-pager --full status living-evidence.service
+    journalctl -u living-evidence.service -n 100 --no-pager
+    exit 1
+fi
 
 echo "Living Evidence is healthy on http://127.0.0.1:8010/."
 echo "Deployed branch ${actual_branch} at commit ${actual_commit}."
