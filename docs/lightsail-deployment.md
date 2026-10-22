@@ -12,6 +12,19 @@
 
 The application uses a dedicated service account, port, directories, and systemd unit. Caddy routes the Living Evidence and TrialRecruit hostnames to their respective loopback ports.
 
+## Current deployment record
+
+- Deployed: 2026-10-22
+- Branch: `checkpoint-import-and-ui-integration-2026-10`
+- Commit: `63d9e9025c4e22554a85723237dcd00e4d332b98`
+- Source archive SHA-256: `55bebf3ba285b6754d60ea927cbe8c9eaa73b27b1d2f238a7b425d1e98982648`
+- Imported store: `/srv/living-evidence/stores/glp1-cancer-imported`
+- Imported local checkpoint: `normalize/v1`, sourced from `normalize/v8`
+- Imported counts: 109 studies and 1,663 claims
+- Bundle SHA-256: `fc856534775df1f43a7509fed2dc327d1089c1cb33de0ec88d77ed7ce9b34d56`
+- Completion Gate: blocked by 9 claims missing required PICO codes and 425 pending semantic-proposal adjudications
+- First verified backup: `/srv/living-evidence/backups/living-evidence-data-20261022T161800Z.tar.gz`
+
 ## Preflight
 
 Run these commands before installation:
@@ -83,7 +96,7 @@ Generate a password hash inside the Caddy container. Enter the password at the p
 
 ```bash
 read -rsp 'Living Evidence password: ' LE_PASSWORD; echo
-LE_HASH="$(docker exec -i trialrecruit-proxy-caddy-1 caddy hash-password --plaintext "${LE_PASSWORD}")"
+LE_HASH="$(docker exec trialrecruit-caddy caddy hash-password --plaintext "${LE_PASSWORD}")"
 unset LE_PASSWORD
 printf '%s\n' "${LE_HASH}"
 ```
@@ -91,9 +104,8 @@ printf '%s\n' "${LE_HASH}"
 Copy `deploy/lightsail/Caddyfile.site.template` into the existing Caddyfile, replacing the username and hash placeholders. Validate and reload Caddy:
 
 ```bash
-cd /home/ubuntu/apps/trialrecruit-proxy
-docker compose exec -T caddy caddy validate --config /etc/caddy/Caddyfile
-docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile
+docker exec trialrecruit-caddy caddy validate --config /etc/caddy/Caddyfile
+docker exec trialrecruit-caddy caddy reload --config /etc/caddy/Caddyfile
 ```
 
 ## Enable local daily backups
