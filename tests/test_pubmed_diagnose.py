@@ -2,6 +2,8 @@
 import json
 import urllib.parse
 
+import pytest
+
 from living_evidence.tools.sources import pubmed_diagnose as pd
 
 GARBAGE = (
@@ -121,7 +123,7 @@ def test_first_clause_matching_nothing_is_the_culprit_with_minimal_calls():
     assert out["suspicious_phrases"] == [
         "Any vaccine (broad", "not restricted to a specific vaccine or platform)"]
     assert 'These look like sentence fragments, not search terms: "Any vaccine (broad", ' \
-           '"not restricted to a specific vaccine or platform)" (showing up to 3).' in out["message"]
+           '"not restricted to a specific vaccine or platform)".' in out["message"]
 
 
 def test_long_clause_is_shortened_in_the_message():
@@ -176,12 +178,88 @@ def test_no_zero_step_gives_none_culprit():
                               "be malformed or PubMed may be temporarily unavailable.")
 
 
-def test_or_block_without_parens_is_wrapped_in_cumulative_query():
-    # PubMed evaluates left to right, so `a AND b OR c` would mean (a AND b) OR c.
+def test_cumulative_query_is_the_prefix_as_typed_not_a_rejoin():
+    # PubMed evaluates `a AND b OR c` left to right; count exactly what the search ran.
     q = "a[tiab] AND b[tiab] OR c[tiab]"
     fetch = FakeFetch(default=3)
     pd.explain_zero_hits(q, fetch=fetch, sleep=_no_sleep)
-    assert fetch.terms == ["a[tiab]", "a[tiab] AND (b[tiab] OR c[tiab])"]
+    assert fetch.terms == ["a[tiab]", "a[tiab] AND b[tiab] OR c[tiab]"]
+
+
+def test_final_cumulative_string_of_the_real_query_equals_the_original():
+    fetch = FakeFetch(default=5)  # nothing is zero -> every prefix is counted
+    out = pd.explain_zero_hits(GARBAGE, fetch=fetch, sleep=_no_sleep)
+    assert out["culprit"] is None and len(out["blocks"]) == 4
+    assert fetch.terms[-1] == GARBAGE
+    assert fetch.terms[0] == pd.split_blocks(GARBAGE)[0][1]
+    assert fetch.terms[2].endswith('("2022"[dp] : "2026"[dp])') and "NOT" not in fetch.terms[2]
+
+
+def test_multiline_query_splits_on_newlines_and_collapses_whitespace():
+    q = "(a)\nAND\n(b)\nNOT\n(c)"
+    assert pd.split_blocks(q) == [("", "(a)"), ("AND", "(b)"), ("NOT", "(c)")]
+    fetch = FakeFetch(default=2)
+    out = pd.explain_zero_hits(q, fetch=fetch, sleep=_no_sleep)
+    assert fetch.terms == ["(a)", "(a) AND (b)", "(a) AND (b) NOT (c)"]
+    assert [b["op"] for b in out["blocks"]] == ["", "AND", "NOT"]
+
+
+def test_multiline_operators_still_respect_depth_quotes_and_case():
+    q = '("x\nAND\ny"[tiab] OR\n(p\nAND\nq))\nand\nr'
+    assert pd.split_blocks(q) == [("", q)]
+    assert pd.split_blocks("a  AND   b	\nNOT c") == [("", "a"), ("AND", "b"), ("NOT", "c")]
+
+
+def test_leading_not_is_reported_without_any_count():
+    fetch = FakeFetch()
+    out = pd.explain_zero_hits(f"NOT {D} AND {A}", fetch=fetch, sleep=_no_sleep)
+    assert fetch.terms == []
+    assert pd.split_blocks(f"NOT {D} AND {A}")[0] == ("NOT", D)
+    assert out["culprit"] == "exclusion" and out["first_zero_block"] == 0
+    assert out["blocks"] == [{"op": "NOT", "text": D, "cumulative": None, "alone": None}]
+    assert out["message"] == ("This query starts with NOT; PubMed needs a positive clause "
+                              f"before an exclusion: {D}")
+
+
+def test_unknown_alone_count_gives_a_neutral_message_and_no_culprit():
+    q = f"{A} AND {B}"
+    calls = []
+
+    def fetch(url):
+        calls.append(url)
+        if len(calls) == 3:
+            raise OSError("down")
+        n = 5 if len(calls) == 1 else 0
+        return json.dumps({"esearchresult": {"count": str(n)}}).encode()
+
+    out = pd.explain_zero_hits(q, fetch=fetch, sleep=_no_sleep)
+    assert out["culprit"] is None and out["first_zero_block"] == 1
+    assert out["blocks"][1]["alone"] is None and out["blocks"][1]["cumulative"] == 0
+    assert out["message"] == f"Adding this clause leaves no matches: {B}"
+
+
+def test_more_than_three_suspicious_phrases_say_and_n_more():
+    phrases = [f"frag{i} (x" for i in range(5)]
+    q = " OR ".join(f'"{p}"[tiab]' for p in phrases)
+    out = pd.explain_zero_hits(q, fetch=FakeFetch(), sleep=_no_sleep)
+    assert out["suspicious_phrases"] == phrases
+    assert out["message"].endswith(
+        'These look like sentence fragments, not search terms: "frag0 (x", "frag1 (x", '
+        '"frag2 (x" and 2 more.')
+    one = pd.explain_zero_hits('"frag (x"[tiab]', fetch=FakeFetch(), sleep=_no_sleep)
+    assert one["message"].endswith('not search terms: "frag (x".')
+
+
+@pytest.mark.parametrize("tag", [
+    "[tiab]", "[ti]", "[ab]", "[tw]", "[mh]", "[Title/Abstract]", "[majr]", "[mesh]",
+    "[MeSH]", "[All Fields]", "[Text Word]", "[tiab:~3]", "[TIAB:~10]"])
+def test_suspicious_phrases_recognises_field_tags(tag):
+    assert pd.suspicious_phrases(f'"bad (phrase"{tag}') == ["bad (phrase"]
+
+
+@pytest.mark.parametrize("tag", ["[dp]", "[pt]", "[tiab:~]", "[unknown]", ""])
+def test_suspicious_phrases_ignores_other_tags(tag):
+    assert pd.suspicious_phrases(f'"bad (phrase"{tag}') == []
 
 
 def test_fail_open_when_first_call_fails_or_query_blank():

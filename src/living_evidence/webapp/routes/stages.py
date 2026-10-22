@@ -448,16 +448,17 @@ def _run_find(cfg: dict, config_path: Path, store: Path, query: str, retmax: int
     result["sources"] = source_counts
     if extra_errors:
         result["source_errors"] = extra_errors
-    if "pubmed" in databases and source_counts.get("pubmed") == 0 and query.strip():
+    diag = None
+    if ("pubmed" in databases and source_counts.get("pubmed") == 0 and query.strip()
+            and not retrieval_audit.get("requested_ids")):
         # An empty PubMed search is otherwise silent: say which clause emptied it.
-        # Informational only -- it must never fail a Find run.
+        # Only when esearch itself found no ids (ids found but nothing fetched is a
+        # different problem). Informational only -- it must never fail a Find run.
         try:
             _step("Checking why PubMed found nothing")
             diag = _diagnose.explain_zero_hits(query, api_key=api_key)
-            if diag:
-                result["diagnostics"] = {"pubmed": diag}
         except Exception:  # noqa: BLE001
-            pass
+            diag = None
     record_run(state, result, now=_now())
     state.find_databases = list(databases)
     # Remember what was submitted for the searched sources (a cleared box drops
@@ -472,6 +473,10 @@ def _run_find(cfg: dict, config_path: Path, store: Path, query: str, retmax: int
                      config={"retmax": retmax, "focus": focus,
                              "relevance_judge": cfg.get("relevance_judge") if or_key else None},
                      counts=result, now=_now())
+    if diag:
+        # Only on the returned job payload (the Find page card): kept out of the
+        # lineage event and checkpoint counts, which copy `result` above.
+        result["diagnostics"] = {"pubmed": diag}
     return result
 
 

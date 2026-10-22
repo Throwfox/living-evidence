@@ -130,3 +130,51 @@ def test_progress_step_and_result_carry_the_diagnostics(find_env):
     assert result["diagnostics"] == {"pubmed": DIAG}
     assert any(e.get("detail") == "Checking why PubMed found nothing" for e in events)
     json.dumps(result)  # renders through tojson
+
+
+def test_explainer_not_called_when_esearch_found_ids_but_efetch_returned_nothing(find_env):
+    # esearch matched papers; a failed/empty efetch is a different problem and must not
+    # be reported as "no clause matches".
+    client, store, mp, pm = find_env
+    calls = []
+
+    def ids_but_no_records(*a, audit=None, **k):
+        audit["requested_ids"] = ["111", "222"]
+        return []
+
+    mp.setattr(pm, "search_pubmed", ids_but_no_records)
+    mp.setattr(pubmed_diagnose, "explain_zero_hits", lambda *a, **k: calls.append(a) or DIAG)
+    job, page = _run(client)
+    assert job.error is None and calls == []
+    assert "Why PubMed found nothing" not in page
+
+
+def test_explainer_called_when_esearch_returned_no_ids(find_env):
+    client, store, mp, pm = find_env
+    calls = []
+
+    def no_ids(*a, audit=None, **k):
+        audit["requested_ids"] = []
+        return []
+
+    mp.setattr(pm, "search_pubmed", no_ids)
+    mp.setattr(pubmed_diagnose, "explain_zero_hits", lambda *a, **k: calls.append(a) or DIAG)
+    job, page = _run(client)
+    assert job.error is None and len(calls) == 1
+    assert "Why PubMed found nothing" in page
+
+
+def test_diagnostics_stay_out_of_lineage_and_checkpoint_counts(find_env):
+    _, store, mp, _ = find_env
+    mp.setattr(pubmed_diagnose, "explain_zero_hits", lambda *a, **k: DIAG)
+    from living_evidence.tools.state.io import load_state
+    from living_evidence.webapp.routes import stages
+    result = stages._run_find({"citation_verify_cmd": ["true"]}, store.parent / "config.json",
+                              store, "q", 5, "", "", "", databases=["pubmed"])
+    assert result["diagnostics"] == {"pubmed": DIAG}  # the job payload still carries it
+    state = load_state(store)
+    runs = [e for e in state.lineage if e.kind == "run"]
+    assert runs and all("diagnostics" not in e.detail for e in runs)
+    assert "Canned explanation" not in json.dumps([e.model_dump() for e in state.lineage])
+    cps = [c for c in state.checkpoints if c.phase == "find"]
+    assert cps and all("diagnostics" not in c.counts for c in cps)

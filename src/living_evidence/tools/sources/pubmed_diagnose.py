@@ -1,8 +1,10 @@
 """Explain a zero-hit PubMed search: which clause empties it.
 
 A Boolean query is split into its top-level AND / NOT blocks and counted
-cumulatively (`A`, `A AND B`, `A AND B NOT C`, ...) with esearch `retmax=0`, so
-the first block whose cumulative count is 0 is the one that kills the search.
+cumulatively with esearch `retmax=0` -- each step counts a prefix of the query
+exactly as typed (`A`, `A AND B`, `A AND B NOT C`, ...), so the explainer counts
+what the search really ran. The first block whose cumulative count is 0 is the
+one that kills the search.
 Informational and fail-open: any problem returns None / None counts, never an
 exception. No LLM; the fetcher is injected so tests stay offline.
 """
@@ -15,16 +17,25 @@ from collections.abc import Callable
 
 from living_evidence.tools.sources.pubmed import _default_fetch, _esearch_url
 
-_OPS = (" AND ", " NOT ")
+_OP = re.compile(r"\s+(AND|NOT)\s+")  # uppercase only: what PubMed treats as operators
+_LEADING_NOT = re.compile(r"\s*NOT\s+")
 _CLAUSE_CHARS = 90
 _LONG_PHRASE_WORDS = 8
-_FIELD_PHRASE = re.compile(r'"([^"]*)"\s*\[(?:tiab|ti|ab|tw|mh)\]', re.IGNORECASE)
+_FIELD_PHRASE = re.compile(
+    r'"([^"]*)"\s*\[(?:tiab(?::~\d+)?|ti|ab|tw|mh|majr|mesh|title/abstract|all fields|text word)\]',
+    re.IGNORECASE)
+_WS = re.compile(r"\s+")
 
 
-def split_blocks(query: str) -> list[tuple[str, str]]:
-    """Split on top-level ` AND ` / ` NOT ` (outside quotes, depth 0 of () and [])."""
-    blocks: list[tuple[str, str]] = []
+def _split(query: str) -> list[tuple[str, str, int]]:
+    """(op, text, end) per top-level block; `end` is the block text's end offset in
+    `query`. Operators are whitespace-delimited uppercase AND / NOT at depth 0 of
+    () and [], outside quotes (whitespace includes newlines)."""
+    blocks: list[tuple[str, str, int]] = []
     op, start, depth, in_quote, i = "", 0, 0, False, 0
+    lead = _LEADING_NOT.match(query)
+    if lead:
+        op, start, i = "NOT", lead.end(), lead.end()
     while i < len(query):
         ch = query[i]
         if ch == '"':
@@ -34,16 +45,23 @@ def split_blocks(query: str) -> list[tuple[str, str]]:
                 depth += 1
             elif ch in ")]":
                 depth = max(0, depth - 1)
-            elif depth == 0:
-                found = next((o for o in _OPS if query.startswith(o, i)), None)
-                if found:
-                    blocks.append((op, query[start:i].strip()))
-                    op, start = found.strip(), i + len(found)
+            elif depth == 0 and ch.isspace():
+                m = _OP.match(query, i)
+                if m:
+                    blocks.append((op, query[start:i].strip(), i))
+                    op, start = m.group(1), m.end()
                     i = start
                     continue
         i += 1
-    blocks.append((op, query[start:].strip()))
-    return [(o, t) for o, t in blocks if t]
+    blocks.append((op, query[start:].strip(), len(query.rstrip())))
+    return [b for b in blocks if b[1]]
+
+
+def split_blocks(query: str) -> list[tuple[str, str]]:
+    """Split on top-level AND / NOT (outside quotes, depth 0 of () and []).
+    Returns (op, text); op is "" for the first block, else "AND" or "NOT"
+    (a query that starts with NOT keeps that NOT on its first block)."""
+    return [(op, text) for op, text, _ in _split(query)]
 
 
 def suspicious_phrases(query: str) -> list[str]:
@@ -68,26 +86,8 @@ def count_hits(term: str, *, fetch: Callable[[str], bytes], api_key: str | None)
         return None
 
 
-def _wrapped(text: str) -> bool:
-    """True when one pair of parentheses encloses the whole text."""
-    if not (text.startswith("(") and text.endswith(")")):
-        return False
-    depth, in_quote = 0, False
-    for i, ch in enumerate(text):
-        if ch == '"':
-            in_quote = not in_quote
-        elif not in_quote:
-            depth += ch == "("
-            depth -= ch == ")"
-            if depth == 0 and i < len(text) - 1:
-                return False
-    return True
-
-
-def _operand(text: str) -> str:
-    # PubMed evaluates left to right, so an un-parenthesised `b OR c` block must be
-    # wrapped or `a AND b OR c` would silently mean `(a AND b) OR c`.
-    return text if _wrapped(text) or " OR " not in text else f"({text})"
+def _collapse(text: str) -> str:
+    return _WS.sub(" ", text).strip()
 
 
 def _short(text: str) -> str:
@@ -95,22 +95,28 @@ def _short(text: str) -> str:
 
 
 def _message(culprit: str | None, blocks: list[dict], idx: int | None, phrases: list[str]) -> str:
-    if culprit is None or idx is None:
+    if idx is None:
         msg = ("Could not pinpoint a clause that empties the search; the query may be "
                "malformed or PubMed may be temporarily unavailable.")
     else:
         clause = _short(blocks[idx]["text"])
         if culprit == "clause_alone":
             msg = f"This clause matches no PubMed records on its own, so the whole search is empty: {clause}"
+        elif culprit == "exclusion" and idx == 0:
+            msg = ("This query starts with NOT; PubMed needs a positive clause before an "
+                   f"exclusion: {clause}")
         elif culprit == "exclusion":
             msg = f"Everything the earlier clauses found is removed by this exclusion: {clause}"
-        else:
+        elif culprit == "combination":
             msg = ("Each clause matches papers, but adding this clause to the earlier ones leaves "
                    f"none ({blocks[idx - 1]['cumulative']} -> 0): {clause}. The clauses together "
                    "are too narrow — try removing or loosening it.")
+        else:  # the clause's own count is unknown, so no cause can be named
+            msg = f"Adding this clause leaves no matches: {clause}"
     if phrases:
         shown = ", ".join(f'"{p}"' for p in phrases[:3])
-        msg += f" These look like sentence fragments, not search terms: {shown} (showing up to 3)."
+        more = f" and {len(phrases) - 3} more" if len(phrases) > 3 else ""
+        msg += f" These look like sentence fragments, not search terms: {shown}{more}."
     return msg
 
 
@@ -121,9 +127,16 @@ def explain_zero_hits(query: str, *, fetch: Callable[[str], bytes] = _default_fe
     when the query is blank or the very first count fails."""
     if not query or not query.strip():
         return None
-    pending = split_blocks(query)[:max_blocks]
+    pending = _split(query)[:max_blocks]
     if not pending:
         return None
+    phrases = suspicious_phrases(query)
+    if pending[0][0] == "NOT":
+        # Nothing positive to search before the exclusion; no counts needed.
+        blocks = [{"op": "NOT", "text": pending[0][1], "cumulative": None, "alone": None}]
+        return {"blocks": blocks, "first_zero_block": 0, "culprit": "exclusion",
+                "suspicious_phrases": phrases,
+                "message": _message("exclusion", blocks, 0, phrases)}
     gap = 0.12 if api_key else 0.34
     calls = 0
 
@@ -137,11 +150,8 @@ def explain_zero_hits(query: str, *, fetch: Callable[[str], bytes] = _default_fe
     blocks: list[dict] = []
     first_zero: int | None = None
     culprit: str | None = None
-    cumulative_term = ""
-    for k, (op, text) in enumerate(pending):
-        cumulative_term = (_operand(text) if k == 0
-                           else f"{cumulative_term} {op} {_operand(text)}")
-        n = count(cumulative_term)
+    for k, (op, text, end) in enumerate(pending):
+        n = count(_collapse(query[:end]))  # the prefix as typed, not a re-join
         if n is None and k == 0:
             return None
         blocks.append({"op": op, "text": text, "cumulative": n, "alone": None})
@@ -155,13 +165,12 @@ def explain_zero_hits(query: str, *, fetch: Callable[[str], bytes] = _default_fe
                 blocks[k]["alone"] = 0
                 culprit = "clause_alone"
             else:
-                alone = count(_operand(text))
+                alone = count(_collapse(text))
                 blocks[k]["alone"] = alone
                 culprit = (None if alone is None
                            else "clause_alone" if alone == 0 else "combination")
             break
 
-    phrases = suspicious_phrases(query)
     return {"blocks": blocks, "first_zero_block": first_zero, "culprit": culprit,
             "suspicious_phrases": phrases,
             "message": _message(culprit, blocks, first_zero, phrases)}
