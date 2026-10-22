@@ -29,6 +29,13 @@ living-evidence-ui = "living_evidence.webapp.app:run"
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+"living_evidence.webapp" = [
+    "templates/*.html",
+    "templates/protocol/*.html",
+    "templates/stages/*.html",
+]
+
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 testpaths = ["tests"]
