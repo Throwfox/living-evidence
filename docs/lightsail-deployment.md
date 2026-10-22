@@ -41,6 +41,20 @@ git rev-parse HEAD
 sudo bash deploy/lightsail/install-app.sh
 ```
 
+For a private repository, create a verified `git archive` locally, transfer it to the server, and extract it into `/srv/living-evidence/app`. Record the verified source identity before running the installer:
+
+```bash
+sudo install -d -o root -g root -m 0755 /srv/living-evidence/app
+sudo tar -xzf /home/ubuntu/living-evidence-SHORT_COMMIT.tar.gz -C /srv/living-evidence/app
+sudo tee /srv/living-evidence/app/.deployment-source >/dev/null <<'EOF'
+DEPLOY_BRANCH=checkpoint-import-and-ui-integration-2026-10
+DEPLOY_COMMIT=FULL_COMMIT_SHA
+SOURCE_ARCHIVE_SHA256=ARCHIVE_SHA256
+EOF
+sudo chmod 0644 /srv/living-evidence/app/.deployment-source
+sudo bash /srv/living-evidence/app/deploy/lightsail/install-app.sh
+```
+
 The installer creates a minimal `{}` configuration on the first installation. Add API credentials later with a root-only editor and preserve ownership `root:living-evidence` and mode `0640`.
 
 ## Install the checkpoint bundle

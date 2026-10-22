@@ -16,13 +16,19 @@ if [[ "$(id -u)" -ne 0 ]]; then
     exit 1
 fi
 
-if [[ ! -d "${APP_DIR}/.git" ]]; then
-    echo "Expected a Git checkout at ${APP_DIR}." >&2
+if [[ -d "${APP_DIR}/.git" ]]; then
+    actual_branch="$(git -C "${APP_DIR}" branch --show-current)"
+    actual_commit="$(git -C "${APP_DIR}" rev-parse HEAD)"
+elif [[ -f "${APP_DIR}/.deployment-source" ]]; then
+    # shellcheck disable=SC1091
+    source "${APP_DIR}/.deployment-source"
+    actual_branch="${DEPLOY_BRANCH:-}"
+    actual_commit="${DEPLOY_COMMIT:-}"
+else
+    echo "Expected a Git checkout or .deployment-source at ${APP_DIR}." >&2
     exit 1
 fi
 
-actual_branch="$(git -C "${APP_DIR}" branch --show-current)"
-actual_commit="$(git -C "${APP_DIR}" rev-parse HEAD)"
 if [[ "${actual_branch}" != "${EXPECTED_BRANCH}" ]]; then
     echo "Expected branch ${EXPECTED_BRANCH}; found ${actual_branch}." >&2
     exit 1
@@ -65,3 +71,4 @@ systemctl --no-pager --full status living-evidence.service
 curl --fail --silent --show-error --max-time 10 http://127.0.0.1:8010/ >/dev/null
 
 echo "Living Evidence is healthy on http://127.0.0.1:8010/."
+echo "Deployed branch ${actual_branch} at commit ${actual_commit}."
