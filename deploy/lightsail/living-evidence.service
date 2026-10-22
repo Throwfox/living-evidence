@@ -1,0 +1,27 @@
+[Unit]
+Description=Living Evidence Web Interface
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=living-evidence
+Group=living-evidence
+WorkingDirectory=/srv/living-evidence/app
+Environment=HOME=/srv/living-evidence
+Environment=PYTHONUNBUFFERED=1
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/srv/living-evidence/venv/bin/living-evidence-ui --stores-root /srv/living-evidence/stores --bundles-root /srv/living-evidence/checkpoint-bundles --config /etc/living-evidence/config.json --host 127.0.0.1 --port 8010
+Restart=on-failure
+RestartSec=5
+MemoryMax=2G
+UMask=0027
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/srv/living-evidence/stores /srv/living-evidence/checkpoint-bundles
+ReadOnlyPaths=/etc/living-evidence/config.json
+
+[Install]
+WantedBy=multi-user.target

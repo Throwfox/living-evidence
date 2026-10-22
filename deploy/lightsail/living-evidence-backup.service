@@ -1,0 +1,6 @@
+[Unit]
+Description=Back up Living Evidence stores and checkpoint bundles
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/backup-living-evidence

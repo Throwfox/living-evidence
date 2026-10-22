@@ -1,0 +1,7 @@
+livingevidence.3-143-195-61.sslip.io {
+    encode zstd gzip
+    basic_auth {
+        __BASIC_AUTH_USERNAME__ __BASIC_AUTH_HASH__
+    }
+    reverse_proxy 127.0.0.1:8010
+}
