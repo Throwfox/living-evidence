@@ -25,6 +25,7 @@ CALL-PREP-RECAP.md
 # Local UI environment and macOS metadata
 .venv-ui/
 .DS_Store
+.deploy-tmp/
 /references
 /samples
 skills/literature-search/.env
