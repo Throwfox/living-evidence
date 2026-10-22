@@ -146,6 +146,32 @@
     <p class="muted small">Records per database (before merging duplicates):
       {% for src, n in result.sources.items() %}{{ src }} {{ n }}{% if not loop.last %} · {% endif %}{% endfor %}</p>
     {% endif %}
+    {% if result.diagnostics and result.diagnostics.pubmed and (result.total == 0 or (result.sources and result.sources.pubmed == 0)) %}
+    {% set diag = result.diagnostics.pubmed %}
+    <div class="card warn">
+      <h3>Why PubMed found nothing</h3>
+      <p>{{ diag.message }}</p>
+      <table class="small">
+        <thead><tr><th></th><th>Clause</th><th>Alone</th><th>Together so far</th></tr></thead>
+        <tbody>
+        {% for b in diag.blocks %}
+          {% set hit = loop.index0 == diag.first_zero_block %}
+          <tr>
+            <td>{{ b.op }}</td>
+            <td><code>{{ b.text | truncate(110) }}</code>{% if hit %} <strong>← no matches from here</strong>{% endif %}</td>
+            <td class="num">{% if b.alone is not none %}{{ b.alone }}{% endif %}</td>
+            <td class="num">{% if b.cumulative is not none %}{{ b.cumulative }}{% else %}?{% endif %}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% if diag.suspicious_phrases %}
+      <p class="small">These look like sentence fragments rather than search terms:</p>
+      <ul class="small">{% for p in diag.suspicious_phrases[:3] %}<li><code>{{ p }}</code></li>{% endfor %}</ul>
+      <p class="muted small">Edit the query above, or regenerate it in the Protocol step.</p>
+      {% endif %}
+    </div>
+    {% endif %}
     {% if result.source_errors %}
     <div class="find-warning">
       <strong>Some databases were skipped -- the rest of the search still ran:</strong>

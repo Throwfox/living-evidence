@@ -371,6 +371,7 @@ def _run_find(cfg: dict, config_path: Path, store: Path, query: str, retmax: int
     """Search the ticked `databases` (default: the legacy selection), then
     screen + citation-gate the merged results."""
     from living_evidence.tools.sources import pubmed, clinicaltrials
+    from living_evidence.tools.sources import pubmed_diagnose as _diagnose
     from living_evidence.tools.digest.gate import SubprocessGate
     from living_evidence.tools.pipeline import find_digest as _find_digest
     from living_evidence.tools.find.relevance import ScreeningProtocol
@@ -447,6 +448,16 @@ def _run_find(cfg: dict, config_path: Path, store: Path, query: str, retmax: int
     result["sources"] = source_counts
     if extra_errors:
         result["source_errors"] = extra_errors
+    if "pubmed" in databases and source_counts.get("pubmed") == 0 and query.strip():
+        # An empty PubMed search is otherwise silent: say which clause emptied it.
+        # Informational only -- it must never fail a Find run.
+        try:
+            _step("Checking why PubMed found nothing")
+            diag = _diagnose.explain_zero_hits(query, api_key=api_key)
+            if diag:
+                result["diagnostics"] = {"pubmed": diag}
+        except Exception:  # noqa: BLE001
+            pass
     record_run(state, result, now=_now())
     state.find_databases = list(databases)
     # Remember what was submitted for the searched sources (a cleared box drops

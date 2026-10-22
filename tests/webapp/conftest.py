@@ -42,3 +42,12 @@ def seed_store(store: Path):
             label=qid, status="provisional", answered_by=["c_1"]),
             store / "canonical_question" / f"{qid}.json")
     save_state(new_state(str(store), now=NOW), store)
+
+
+@pytest.fixture(autouse=True)
+def _no_pubmed_zero_hit_explainer(monkeypatch):
+    """A Find run that gets 0 PubMed records would call the real zero-hit
+    explainer (live esearch counts). Webapp tests stay offline; the tests of the
+    explainer's wiring (test_find_diagnostics.py) install their own fake."""
+    monkeypatch.setattr("living_evidence.tools.sources.pubmed_diagnose.explain_zero_hits",
+                        lambda *a, **k: None)
