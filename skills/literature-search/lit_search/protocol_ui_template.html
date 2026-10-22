@@ -252,10 +252,49 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;',
 // <pure:splitTerms>
 // One search term per entry. Also splits a Boolean OR inside an entry: the builder
 // quotes every term as ONE exact phrase, so "a OR b" would search that literal text.
+// Splits only at nesting depth 0 of () and [] and outside double quotes, so
+// "Any vaccine (broad, not restricted ...)" stays one entry. Unbalanced brackets or
+// quotes fall back to the plain split, so malformed input degrades as it always did.
 function splitTerms(s) {
-  return String(s || '').split(/[,;]|\s+OR\s+/).map(t => t.trim()).filter(Boolean);
+  const text = String(s || '');
+  const plain = () => text.split(/[,;]|\s+OR\s+/).map(t => t.trim()).filter(Boolean);
+  let depth = 0, inQuote = false;
+  for (const ch of text) {
+    if (ch === '"') inQuote = !inQuote;
+    else if (!inQuote && (ch === '(' || ch === '[')) depth++;
+    else if (!inQuote && (ch === ')' || ch === ']') && --depth < 0) return plain();
+  }
+  if (depth !== 0 || inQuote) return plain();
+  const out = [];
+  let cur = '';
+  depth = 0; inQuote = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (ch === '"') inQuote = !inQuote;
+    else if (!inQuote && (ch === '(' || ch === '[')) depth++;
+    else if (!inQuote && (ch === ')' || ch === ']')) depth--;
+    else if (!inQuote && depth === 0) {
+      if (ch === ',' || ch === ';') { out.push(cur); cur = ''; continue; }
+      const m = /^\s+OR\s+/.exec(text.slice(i));
+      if (m) { out.push(cur); cur = ''; i += m[0].length - 1; continue; }
+    }
+    cur += ch;
+  }
+  out.push(cur);
+  return out.map(t => t.trim()).filter(Boolean);
 }
 // </pure:splitTerms>
+
+// <pure:isNonRestrictive>
+// True for a descriptor like "Any vaccine (broad, not restricted to ...)": text that says
+// the component is unrestricted rather than naming something to search for.
+function isNonRestrictive(text) {
+  const t = String(text || '').trim();
+  if (!t) return false;
+  return /^\s*any\s+\S+(\s*\(.*\))?\s*$/i.test(t)
+    || /\b(not restricted|no restriction|unrestricted|regardless of)\b/i.test(t);
+}
+// </pure:isNonRestrictive>
 
 // ---- form state ----
 const FIELD_IDS = ['research_objective','population','intervention','comparator','outcome',
@@ -320,7 +359,10 @@ renderOptionGroup('dataSourceTypeOptions', DATA.data_source_types || [],
 // Precedence per component: an explicit keyword edit wins; else the AI term
 // expansion; else the field's own comma-split text. A component whose source
 // field is blank contributes NOTHING regardless of any stale expansion --
-// blank means no filter, and the user's blank always wins.
+// blank means no filter, and the user's blank always wins. A descriptor such as
+// "Any vaccine (broad, not restricted to ...)" (isNonRestrictive) is treated the
+// same way when its terms would come from the raw text: it is not a search term,
+// so it must never be quoted as an exact phrase. AI terms and explicit edits still win.
 // Only non-empty overrides are kept: an empty list is "nothing set here", not
 // "this component is switched off". (Switching a component off is done by
 // blanking the component itself -- see componentValue below.) Keeping empties
@@ -354,6 +396,7 @@ function seededTerms(component) {
   const exp = DATA.term_expansion;
   const key = component + '_terms';
   if (exp && Array.isArray(exp[key]) && exp[key].length) return exp[key].flatMap(splitTerms);
+  if (isNonRestrictive(raw)) return [];      // descriptor, not a term: no filter
   return splitTerms(raw);
 }
 
@@ -370,7 +413,8 @@ function renderKeywordRows() {
     <div class="kwrow">
       <label for="kw_${c}">${esc(COMPONENT_LABELS[c] || c)}</label>
       <input type="text" id="kw_${c}" data-kw="${c}" value="${esc(currentTerms(c).join(', '))}"
-        placeholder="${componentValue(c) ? 'comma-separated terms' : '(blank — no filter on this component)'}">
+        placeholder="${!componentValue(c) ? '(blank — no filter on this component)'
+          : isNonRestrictive(componentValue(c)) ? '(any — no filter on this component)' : 'comma-separated terms'}">
     </div>`).join('');
   host.querySelectorAll('input[data-kw]').forEach(inp => inp.addEventListener('input', e => {
     keywords[e.target.dataset.kw] = splitTerms(e.target.value);
@@ -808,10 +852,12 @@ function buildQueriesBySource() {
 
 // Components whose query terms would still come from raw field text: active,
 // not hand-edited, and no (non-empty) AI terms. Exporting those is how whole
-// PICO sentences ended up as exact [tiab] phrases that match nothing.
+// PICO sentences ended up as exact [tiab] phrases that match nothing. A
+// non-restrictive descriptor feeds no raw text into the query, so it is not one.
 function rawDraftComponents() {
   const exp = DATA.term_expansion || {};
-  return KEYWORD_COMPONENTS.filter(c => componentValue(c) && !Array.isArray(keywords[c])
+  return KEYWORD_COMPONENTS.filter(c => componentValue(c) && !isNonRestrictive(componentValue(c))
+    && !Array.isArray(keywords[c])
     && !(Array.isArray(exp[c + '_terms']) && exp[c + '_terms'].length));
 }
 

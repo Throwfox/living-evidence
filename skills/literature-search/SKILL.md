@@ -196,7 +196,9 @@ yet at that point), so it comes first.
 4. **"✨ Generate Query Drafts with AI"** — expands every component into short, high-signal term
    lists (merging near-duplicate synonyms instead of exploding into many; **one search term per
    entry** — the builder quotes each entry as an exact `[tiab]` phrase, so an entry like
-   `"semaglutide OR Ozempic"` would match nothing and is split into two), which the existing
+   `"semaglutide OR Ozempic"` would match nothing and is split into two; commas inside parentheses
+   do not split a term, and a descriptor field such as "Any vaccine (broad, not restricted to …)"
+   is treated as "no filter on this component", not searched as a phrase), which the existing
    **deterministic** per-source query builder (PubMed/MEDLINE/Embase/WoS/Scopus, each with its own
    date-range and publication-type-exclusion syntax) then ORs together live — clearly labeled as a
    starting point, not the final confirmed query (the real clause-by-clause breakdown with

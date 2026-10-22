@@ -534,6 +534,82 @@ def test_ai_terms_with_boolean_or_are_split_before_quoting(tmp_path):
     assert "OR Ozempic OR" not in q
 
 
+def test_split_terms_is_bracket_and_quote_aware(tmp_path):
+    html = protocol_ui.generate_protocol_html(tmp_path, "s").read_text(encoding="utf-8")
+    descriptor = "Any vaccine (broad, not restricted to a specific vaccine or platform)"
+    assert _run_pure(html, "splitTerms", f"splitTerms({json.dumps(descriptor)})") == [descriptor]
+    assert _run_pure(html, "splitTerms", "splitTerms('a (b OR c), d')") == ["a (b OR c)", "d"]
+    assert _run_pure(html, "splitTerms", "splitTerms('\"x, y\" , z')") == ['"x, y"', "z"]
+    assert _run_pure(html, "splitTerms", "splitTerms('a [b; c] OR d')") == ["a [b; c]", "d"]
+    assert _run_pure(html, "splitTerms", "splitTerms('semaglutide OR Ozempic, cancer; tumor')") == \
+        ["semaglutide", "Ozempic", "cancer", "tumor"]
+    # unbalanced brackets degrade exactly as the old plain split did
+    assert _run_pure(html, "splitTerms", "splitTerms('foo (bar, baz')") == ["foo (bar", "baz"]
+    assert _run_pure(html, "splitTerms", "splitTerms('foo bar), baz')") == ["foo bar)", "baz"]
+
+
+def test_is_non_restrictive_flags_descriptors_not_search_terms(tmp_path):
+    html = protocol_ui.generate_protocol_html(tmp_path, "s").read_text(encoding="utf-8")
+
+    def check(text):
+        return _run_pure(html, "isNonRestrictive", f"isNonRestrictive({json.dumps(text)})")
+
+    for text in ("Any vaccine (broad, not restricted to a specific vaccine or platform)",
+                 "Any outcome (effectiveness, safety, mortality, or methodological/bias-reduction outcomes)",
+                 "Any cancer", "  any exposure  ", "GLP-1 users, not restricted to one agent",
+                 "no restriction on comparator", "unrestricted", "regardless of agent"):
+        assert check(text) is True, text
+    for text in ("all-cause mortality", "all cause mortality", "Anyone aged 65+",
+                 "any cancer incidence in adults", "semaglutide", "target trial emulation", ""):
+        assert check(text) is False, text
+
+
+_DESCRIPTOR_FORM = {**_RAW_FORM,
+                    "intervention": "Any vaccine (broad, not restricted to a specific vaccine or platform)",
+                    "outcome": "Any outcome (effectiveness, safety, mortality, or methodological/bias-reduction outcomes)",
+                    "population": "", "study_design": [], "study_type": ""}
+
+
+def test_descriptor_fields_are_not_searched_as_exact_phrases(tmp_path):
+    """Regression (live-reproduced, tte-vaccine): the descriptor split at its inner
+    comma into "Any vaccine (broad"[tiab] OR "not restricted ...)"[tiab] -> 0 hits."""
+    page = protocol_ui.generate_protocol_html(tmp_path, "s", mode="structured-backend",
+                                              prefill={**_DESCRIPTOR_FORM,
+                                                       "study_design": ["target trial emulation",
+                                                                        "new-user active-comparator cohort"]})
+    out = _run_in_browser(page, _DUMP % "{q: buildQuery('pubmed').generated, raw: rawDraftComponents(),"
+                                        " iv: currentTerms('intervention'), oc: currentTerms('outcome'),"
+                                        " ph: document.getElementById('kw_intervention').placeholder}")
+    q = out["q"]
+    assert '"Any vaccine (broad"' not in q
+    assert "not restricted" not in q
+    assert "Any outcome" not in q
+    import re
+    assert not [p for p in re.findall(r'"([^"]*)"\[tiab\]', q) if p.count("(") != p.count(")")]
+    assert '"target trial emulation"[tiab]' in q
+    assert '"new-user active-comparator cohort"[tiab]' in q
+    assert out["iv"] == [] and out["oc"] == []
+    assert "intervention" not in out["raw"] and "outcome" not in out["raw"]
+    assert out["ph"] == "(any — no filter on this component)"
+
+
+def test_ai_terms_still_win_over_a_descriptor_field(tmp_path):
+    exp = {"intervention_terms": ["vaccine", "vaccination", "immunization"], "note": "AI-expanded"}
+    page = protocol_ui.generate_protocol_html(tmp_path, "s", mode="structured-backend",
+                                              prefill=_DESCRIPTOR_FORM, term_expansion=exp)
+    q = _run_in_browser(page, _DUMP % "buildQuery('pubmed').generated")
+    assert '"vaccine"[tiab] OR "vaccination"[tiab] OR "immunization"[tiab]' in q
+
+
+def test_descriptor_free_field_is_split_as_before(tmp_path):
+    page = protocol_ui.generate_protocol_html(tmp_path, "s", mode="structured-backend",
+                                              prefill={**_RAW_FORM,
+                                                       "intervention": "semaglutide, liraglutide (Victoza)"})
+    out = _run_in_browser(page, _DUMP % "{iv: currentTerms('intervention'), raw: rawDraftComponents()}")
+    assert out["iv"] == ["semaglutide", "liraglutide (Victoza)"]
+    assert "intervention" in out["raw"]
+
+
 # ---- changed research question / PICO prompt -------------------------------------
 
 def test_scope_baseline_is_baked_into_the_page_data(tmp_path):
