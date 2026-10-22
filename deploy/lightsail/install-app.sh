@@ -66,7 +66,8 @@ install -o root -g root -m 0644 \
     /etc/systemd/system/living-evidence.service
 
 systemctl daemon-reload
-systemctl enable --now living-evidence.service
+systemctl enable living-evidence.service
+systemctl restart living-evidence.service
 
 healthy=0
 for _ in {1..20}; do
