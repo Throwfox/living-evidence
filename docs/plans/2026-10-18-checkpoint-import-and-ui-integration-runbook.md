@@ -512,3 +512,27 @@ Implementation and local acceptance:
 - Built `living_evidence-0.0.1-py3-none-any.whl` and confirmed that the installed
   package contains both `living_evidence/tools/review/template.html` and the
   revised stage templates.
+
+Online deployment and acceptance:
+
+- Published commit `6c1a64c898e78dde9ff889385cacec4a961b3944` to
+  `checkpoint-import-and-ui-integration-2026-10` and deployed the same commit
+  to the Lightsail application at `/srv/living-evidence/app`.
+- Verified the deployed source archive SHA-256 as
+  `4ce5d7c986cebc6115c2724c7df99352d4554bf724bbe75d9fe272b0779ec40a`.
+- Preserved the existing configuration, formal bundle, imported store, and a
+  timestamped copy of the preceding application tree during deployment.
+- Confirmed that TrialRecruit remained on `127.0.0.1:8000` and Living Evidence
+  remained on `127.0.0.1:8010` behind their existing Caddy routes.
+- Confirmed HTTP 200 for the imported project's Overview, Extract, Normalize,
+  and Review pages. The live pages report 109 studies, 1,663 claims, Extract
+  page 1 of 5, Normalize page 1 of 67, and a technically complete
+  normalization run with 9 missing-code and 425 semantic-adjudication gate
+  findings.
+- Confirmed that `living_evidence/tools/review/template.html` is installed in
+  the server virtual environment. Live review generation returned HTTP 303 to
+  the Review page without an Internal Server Error.
+- The preceding Uvicorn process retained a background request during graceful
+  shutdown. After the configured wait, systemd terminated that process and
+  launched the verified revision successfully. Subsequent service logs contain
+  successful page requests and review generation.

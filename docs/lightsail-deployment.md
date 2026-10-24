@@ -14,16 +14,20 @@ The application uses a dedicated service account, port, directories, and systemd
 
 ## Current deployment record
 
-- Deployed: 2026-10-22
+- Deployed: 2026-10-24
 - Branch: `checkpoint-import-and-ui-integration-2026-10`
-- Commit: `63d9e9025c4e22554a85723237dcd00e4d332b98`
-- Source archive SHA-256: `55bebf3ba285b6754d60ea927cbe8c9eaa73b27b1d2f238a7b425d1e98982648`
+- Commit: `6c1a64c898e78dde9ff889385cacec4a961b3944`
+- Source archive SHA-256: `4ce5d7c986cebc6115c2724c7df99352d4554bf724bbe75d9fe272b0779ec40a`
 - Imported store: `/srv/living-evidence/stores/glp1-cancer-imported`
 - Imported local checkpoint: `normalize/v1`, sourced from `normalize/v8`
 - Imported counts: 109 studies and 1,663 claims
 - Bundle SHA-256: `fc856534775df1f43a7509fed2dc327d1089c1cb33de0ec88d77ed7ce9b34d56`
 - Completion Gate: blocked by 9 claims missing required PICO codes and 425 pending semantic-proposal adjudications
 - First verified backup: `/srv/living-evidence/backups/living-evidence-data-20261022T161800Z.tar.gz`
+- Online imported-state acceptance: Overview, Extract, Normalize, and Review
+  returned HTTP 200; review-page generation returned HTTP 303; the Interface
+  reported 109 studies, 1,663 claims, technical normalization completion, and
+  the recorded 9/425 Completion Gate findings.
 
 ## Preflight
 
