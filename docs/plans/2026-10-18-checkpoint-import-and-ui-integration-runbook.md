@@ -416,3 +416,99 @@ after protocol changes passed in the frozen `shuyan-ui` worktree on
 - Clarified the one-time application setup, including the required code branch,
   Python version, isolated environment, user dependencies, environment
   activation, command verification, and later-session startup.
+
+### 2026-10-24 — Online imported-project state and results debug
+
+Context:
+
+- The first live demonstration confirmed that the formal bundle could be
+  imported and opened on the Lightsail deployment.
+- The imported data were present: the Overview counted 109 accepted studies
+  and 1,663 claims, and the Find page could browse the accepted studies.
+- Stage pages and continuation guidance did not consistently represent the
+  imported scientific state. The deployed application recommended Normalize,
+  showed missing active versions for upstream stages, and provided no linked
+  view of the imported or normalized claims.
+- Shuyan's UI baseline (`shuyan-ui` commit `286a107`) is already merged at
+  merge commit `3606046`. The remaining discrepancy is concentrated in the
+  checkpoint-import state adapter, result-page context, and wheel packaging.
+
+Suspected and reproduced issues:
+
+1. Import materialization intentionally rebases the selected source checkpoint
+   to local `normalize/v1` and clears source-local checkpoint references. The
+   stage version panels therefore report Find and Extract as "not yet run"
+   even though their artifacts are included in the imported Normalize
+   snapshot.
+2. `imported_resume_stage()` treats `normalize/blocked` as an unfinished
+   Normalize execution. The formal checkpoint records
+   `technical_complete=true`, while its Completion Gate remains open for 9
+   protocol-specific claims lacking required PICO codes and 425 claims awaiting
+   semantic-proposal adjudication. The Interface should present "Normalization
+   completed; review required before synthesis" and recommend reviewing the
+   recorded gate.
+3. Overview combines current artifact counts with historical incremental phase
+   counters. This produces internally inconsistent values such as 1,663 stored
+   claims beside the last incremental Extract count of 90.
+4. The Extract template exposes execution controls without a browseable view of
+   the 109 imported studies, 56 studies with claims, 53 studies awaiting usable
+   full text, and 1,663 current claims.
+5. The Normalize GET page does not load the active checkpoint result and has no
+   claim-level result browser. Normalized codes live in the same 1,663 claim
+   nodes (`Facet.code`, `codes`, `proposal_refs`, and `code_status`), so the
+   Interface currently has no discoverable route to inspect them.
+6. Review-page generation succeeds from the formal bundle when run from the
+   source tree and produces a 20.35 MiB self-contained page for 56 studies and
+   1,663 claims. The deployed wheel omits
+   `living_evidence/tools/review/template.html`, causing the live
+   "Generate review page" action to return HTTP 500.
+
+Repair plan and acceptance checkpoints:
+
+- Add an imported-stage presentation layer that distinguishes artifact
+  availability, execution completion, active local checkpoint, source
+  checkpoint provenance, Completion Gate status, and downstream readiness.
+- Present upstream Find and Extract artifacts as included in the imported
+  Normalize checkpoint without registering nonexistent local checkpoint
+  snapshots.
+- Change the imported Normalize call to action to review the stored
+  normalization results and gate findings.
+- Add browseable Extract and Normalize result views with study/claim summaries,
+  filters, and bounded pagination. Link the Overview claim count and
+  normalization recommendation to those views.
+- Package the static review template and surface review-generation failures as
+  actionable Interface messages.
+- Validate the formal bundle in both source-tree and built-wheel modes, then
+  deploy the same verified revision to Lightsail and recheck every stage page.
+
+Implementation and local acceptance:
+
+- Added imported-checkpoint presentation metadata that reads the recorded
+  source phase/version and the rebased local checkpoint separately. Upstream
+  stage pages now show that their artifacts are included in the imported
+  `normalize/v8` snapshot while the active local checkpoint remains
+  `normalize/v1`.
+- Added a `normalize_review` continuation state. The formal run is presented as
+  technically complete with an open Completion Gate, and the recommended
+  action is now **Review normalization results**.
+- Rebased the Overview summary on current store artifacts: 109 accepted study
+  files, 56 studies contributing claims, and 1,663 claim files. Imported phase
+  rows now identify source provenance and avoid presenting the last incremental
+  Extract batch as the total result.
+- Added paginated, searchable Extract results by study and Normalize results by
+  claim. The Normalize view exposes PICO labels/codes, proposal status, review
+  flags, checkpoint totals, and Completion Gate reasons.
+- Added the review HTML template to wheel package data and replaced raw review
+  generation failures with an Interface warning.
+- Focused regression checks passed for imported continuation, Extract/Normalize
+  browsing, and review generation. The related web suite passed 39 tests; its
+  only unexecuted check requires Windows symlink privileges unavailable to the
+  test account.
+- Full regression result: **1,016 passed, 1 skipped, 1 deselected**. The
+  deselected test is the same Windows symlink-permission check.
+- Formal bundle acceptance passed for Overview, Extract, Normalize, and Review
+  pages. Review generation returned HTTP 303 and produced a 21,340,791-byte
+  self-contained page from the 109-study/1,663-claim project.
+- Built `living_evidence-0.0.1-py3-none-any.whl` and confirmed that the installed
+  package contains both `living_evidence/tools/review/template.html` and the
+  revised stage templates.

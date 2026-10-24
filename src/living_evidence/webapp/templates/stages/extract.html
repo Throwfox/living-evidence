@@ -10,6 +10,46 @@
 </div>
 {% include "_version_panel.html" %}
 
+{% if summary %}
+<div class="card">
+  <h3>Imported extraction results</h3>
+  <p class="muted small">Browse the study and claim artifacts currently available in this project.</p>
+  <div class="find-result-stats">
+    <a><strong>{{ summary.studies }}</strong><span>Accepted studies</span></a>
+    <a><strong>{{ summary.studies_with_claims }}</strong><span>Studies with claims</span></a>
+    <a><strong>{{ summary.studies_without_claims }}</strong><span>Studies without stored claims</span></a>
+    <a><strong>{{ summary.claims }}</strong><span>Claims extracted</span></a>
+  </div>
+  {% if summary.read_errors %}<p class="find-warning">{{ summary.read_errors }} claim files could not be read.</p>{% endif %}
+  <form method="get" action="/store/{{ slug }}/extract">
+    <div class="find-options">
+      <label>Search studies<input name="q" value="{{ q }}" placeholder="Title or study ID"></label>
+      <label>Artifact status
+        <select name="status">
+          <option value="all" {{ "selected" if status_filter == "all" else "" }}>All studies</option>
+          <option value="with_claims" {{ "selected" if status_filter == "with_claims" else "" }}>With extracted claims</option>
+          <option value="without_claims" {{ "selected" if status_filter == "without_claims" else "" }}>Without stored claims</option>
+        </select>
+      </label>
+    </div>
+    <div class="actions"><button type="submit" class="secondary">Apply filters</button></div>
+  </form>
+  <div class="find-study-list">
+    {% for study in page_data["items"] %}
+    <article class="find-study-card">
+      <div class="find-study-title"><h3>{{ study.title }}</h3><span class="small muted">{{ study.study_id }}</span></div>
+      <p class="small"><strong>{{ study.claim_count }}</strong> stored claims{% if study.review_count %}; {{ study.review_count }} flagged for review{% endif %}</p>
+    </article>
+    {% else %}<p class="find-empty">No studies match these filters.</p>{% endfor %}
+  </div>
+  <div class="actions">
+    {% if page_data.previous_url %}<a class="btn secondary" href="{{ page_data.previous_url }}">Previous</a>{% endif %}
+    <span class="muted small">Page {{ page_data.page }} of {{ page_data.pages }} · {{ page_data.total }} studies</span>
+    {% if page_data.next_url %}<a class="btn secondary" href="{{ page_data.next_url }}">Next</a>{% endif %}
+  </div>
+</div>
+{% endif %}
+
 {% if ingest_result %}
 <div class="card">
   <h3>Ingest result</h3>

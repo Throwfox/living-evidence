@@ -59,7 +59,7 @@
     <div class="evidence-grid">
       <a class="evidence-stat" href="/store/{{ slug }}/find">
         <span class="evidence-value">{{ evidence.candidates }}</span>
-        <span class="evidence-label">Studies found</span>
+        <span class="evidence-label">{{ evidence.candidate_label }}</span>
       </a>
       <a class="evidence-stat" href="/store/{{ slug }}/find">
         <span class="evidence-value">{{ evidence.accepted }}</span>
@@ -112,7 +112,7 @@
           <tr>
             <td>{% if phase.href %}<a href="{{ phase.href }}">{{ phase.label }}</a>{% else %}{{ phase.label }}{% endif %}</td>
             <td><code class="phase-key">{{ phase.name }}</code></td>
-            <td><span class="badge b-{{ phase.status }}">{{ phase.status }}</span></td>
+            <td><span class="badge b-{{ phase.status }}">{{ phase.status_label|default(phase.status) }}</span></td>
             <td>{{ phase.counts }}</td>
             <td>{{ phase.last_run }}</td>
           </tr>

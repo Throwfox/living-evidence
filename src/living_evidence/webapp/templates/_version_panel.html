@@ -6,7 +6,17 @@
     {% for row in version_rows %}
     <tr>
       <td>{{ row.label }}</td>
-      <td>{{ ("v" ~ row.active) if row.active else "not yet run" }}</td>
+      <td>
+        {% if row.active %}
+          v{{ row.active }}
+          {% if row.active_from_import %}<div class="muted small">Imported from {{ row.source_phase }}{% if row.source_version %}/v{{ row.source_version }}{% endif %}</div>{% endif %}
+        {% elif row.included_in_import %}
+          Imported artifacts
+          <div class="muted small">Included in {{ row.source_phase }}{% if row.source_version %}/v{{ row.source_version }}{% endif %}</div>
+        {% else %}
+          not yet run
+        {% endif %}
+      </td>
       <td>
         {% if row.options|length > 1 %}
         <form method="post" action="/store/{{ slug }}/checkpoints/restore" style="display:flex;gap:6px;margin:0">

@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 from datetime import datetime, timezone
 from pathlib import Path
+from urllib.parse import urlencode
 
 from fastapi import APIRouter, Form, HTTPException, Request, UploadFile
 from fastapi.responses import RedirectResponse
@@ -16,6 +17,7 @@ from fastapi.responses import RedirectResponse
 from living_evidence.tools.schema.cli import _build_normalizer, checkpoint_after
 from living_evidence.tools.schema.mdio import read_node
 from living_evidence.tools.state.io import load_state, save_state, state_path
+from living_evidence.tools.state.resume import imported_checkpoint_context
 from living_evidence.webapp.versioning import version_rows as _version_rows
 
 router = APIRouter()
@@ -93,6 +95,144 @@ def _papers(store: Path, dirname: str) -> list[dict]:
             "screening_input_sha256": study.screening_input_sha256,
         })
     return out
+
+
+def _claim_inventory(store: Path) -> tuple[list, int]:
+    claims = []
+    read_errors = 0
+    for path in sorted((store / "claims").glob("c_*.json")):
+        try:
+            claims.append(read_node(path))
+        except (OSError, ValueError):
+            read_errors += 1
+    return claims, read_errors
+
+
+def _study_titles(store: Path) -> dict[str, str]:
+    return {paper["study_id"]: paper["title"] for paper in _papers(store, "studies")}
+
+
+def _page(items: list, page: int, page_size: int, *, path: str,
+          query: dict[str, str]) -> dict:
+    page_size = min(max(page_size, 10), 100)
+    pages = max(1, (len(items) + page_size - 1) // page_size)
+    page = min(max(page, 1), pages)
+    start = (page - 1) * page_size
+
+    def page_url(target: int) -> str:
+        return f"{path}?{urlencode({**query, 'page': target, 'page_size': page_size})}"
+
+    return {
+        "items": items[start:start + page_size], "page": page, "pages": pages,
+        "total": len(items), "page_size": page_size,
+        "previous_url": page_url(page - 1) if page > 1 else None,
+        "next_url": page_url(page + 1) if page < pages else None,
+    }
+
+
+def _extract_inventory(store: Path, *, q: str, status: str, page: int,
+                       page_size: int, slug: str) -> dict:
+    studies = _papers(store, "studies")
+    claims, read_errors = _claim_inventory(store)
+    claim_counts: dict[str, int] = {}
+    review_counts: dict[str, int] = {}
+    for claim in claims:
+        claim_counts[claim.study_id] = claim_counts.get(claim.study_id, 0) + 1
+        if claim.needs_review:
+            review_counts[claim.study_id] = review_counts.get(claim.study_id, 0) + 1
+    rows = []
+    for study in studies:
+        count = claim_counts.get(study["study_id"], 0)
+        rows.append({
+            "study_id": study["study_id"], "title": study["title"],
+            "claim_count": count, "review_count": review_counts.get(study["study_id"], 0),
+            "status": "with_claims" if count else "without_claims",
+        })
+    q_norm = q.strip().casefold()
+    if q_norm:
+        rows = [row for row in rows if q_norm in row["title"].casefold()
+                or q_norm in row["study_id"].casefold()]
+    if status in {"with_claims", "without_claims"}:
+        rows = [row for row in rows if row["status"] == status]
+    rows.sort(key=lambda row: (-row["claim_count"], row["title"].casefold()))
+    return {
+        "summary": {
+            "studies": len(studies), "studies_with_claims": len(claim_counts),
+            "studies_without_claims": max(0, len(studies) - len(claim_counts)),
+            "claims": len(claims), "claims_needing_review": sum(review_counts.values()),
+            "read_errors": read_errors,
+        },
+        "q": q, "status_filter": status,
+        "page_data": _page(rows, page, page_size, path=f"/store/{slug}/extract",
+                           query={"q": q, "status": status}),
+    }
+
+
+def _facet_view(facet) -> dict[str, str | None]:
+    if facet is None:
+        return {"label": "—", "code": None}
+    codes = [facet.code, *(facet.code_list or [])]
+    return {"label": facet.label or "—", "code": ", ".join(dict.fromkeys(c for c in codes if c)) or None}
+
+
+def _normalize_inventory(store: Path, state, *, q: str, status: str, page: int,
+                         page_size: int, slug: str) -> dict:
+    claims, read_errors = _claim_inventory(store)
+    titles = _study_titles(store)
+    rows = []
+    for claim in claims:
+        facets = {
+            "population": _facet_view(claim.population),
+            "intervention": _facet_view(claim.intervention),
+            "comparator": _facet_view(claim.comparator),
+            "outcome": _facet_view(claim.outcome),
+        }
+        coded = sum(1 for facet in facets.values() if facet["code"])
+        proposal_count = len(claim.proposal_refs)
+        rows.append({
+            "claim_id": claim.claim_id, "study_id": claim.study_id,
+            "study_title": titles.get(claim.study_id, claim.study_id),
+            "facets": facets, "coded_facets": coded,
+            "code_status": claim.code_status or "unclassified",
+            "proposal_count": proposal_count, "needs_review": claim.needs_review,
+            "review_reasons": claim.review_reasons,
+        })
+    q_norm = q.strip().casefold()
+    if q_norm:
+        rows = [row for row in rows if q_norm in " ".join([
+            row["claim_id"], row["study_id"], row["study_title"],
+            *(facet["label"] for facet in row["facets"].values()),
+        ]).casefold()]
+    if status == "coded":
+        rows = [row for row in rows if row["coded_facets"] == 4]
+    elif status == "missing":
+        rows = [row for row in rows if row["coded_facets"] < 4]
+    elif status == "proposed":
+        rows = [row for row in rows if row["proposal_count"]]
+    elif status == "review":
+        rows = [row for row in rows if row["needs_review"]]
+
+    imported = imported_checkpoint_context(state)
+    counts = dict(imported.get("counts") or {}) if imported else {}
+    if not counts:
+        phase = state.phases.get("normalize")
+        counts = dict(phase.counts) if phase else {}
+    return {
+        "summary": {
+            "claims": len(claims), "claims_coded": counts.get("claims_coded"),
+            "fields_coded": counts.get("fields_coded"),
+            "fields_attempted": counts.get("fields_attempted"),
+            "matched": counts.get("matched"), "proposed_new": counts.get("proposed_new"),
+            "missing": counts.get("missing"), "needs_review": counts.get("needs_review"),
+            "technical_complete": counts.get("technical_complete"),
+            "completion_gate_passed": counts.get("completion_gate_passed"),
+            "completion_gate_reasons": list(counts.get("completion_gate_reasons") or []),
+            "read_errors": read_errors,
+        },
+        "q": q, "status_filter": status,
+        "page_data": _page(rows, page, page_size, path=f"/store/{slug}/normalize",
+                           query={"q": q, "status": status}),
+    }
 
 
 # ---- find -----------------------------------------------------------------
@@ -301,12 +441,16 @@ EXTRACT_DESCRIPTION = ("Reads every accepted study and pulls out its individual 
 
 
 @router.get("/store/{slug}/extract")
-def extract_page(request: Request, slug: str, warning: str | None = None):
+def extract_page(request: Request, slug: str, warning: str | None = None,
+                 q: str = "", status: str = "all", page: int = 1, page_size: int = 25):
     store = _store_dir(request, slug)
     state = load_state(store)
+    inventory = _extract_inventory(
+        store, q=q, status=status, page=page, page_size=page_size, slug=slug)
     return _render(request, slug, "extract", "stages/extract.html",
                    {"phase": state.phases.get("extract"), "result": None, "warning": warning,
                     "description": EXTRACT_DESCRIPTION,
+                    **inventory,
                     "version_rows": _versions(state, [("Extract (this stage)", "extract"),
                                                        ("Find (upstream)", "find")])})
 
@@ -379,9 +523,12 @@ def _extract_next_stage(slug: str, result: dict) -> dict:
 def extract_run(request: Request, slug: str):
     store = _store_dir(request, slug)
     state, result = _run_extract(request, store)
+    inventory = _extract_inventory(
+        store, q="", status="all", page=1, page_size=25, slug=slug)
     return _render(request, slug, "extract", "stages/extract.html",
                    {"phase": state.phases.get("extract"), "result": result,
                     "description": EXTRACT_DESCRIPTION,
+                    **inventory,
                     "version_rows": _versions(state, [("Extract (this stage)", "extract"),
                                                        ("Find (upstream)", "find")]),
                     "next_stage": _extract_next_stage(slug, result)})
@@ -407,9 +554,12 @@ async def extract_ingest_and_rerun(request: Request, slug: str, files: list[Uplo
                      now=_now())
 
     state, extract_result = _run_extract(request, store)
+    inventory = _extract_inventory(
+        store, q="", status="all", page=1, page_size=25, slug=slug)
     return _render(request, slug, "extract", "stages/extract.html",
                    {"phase": state.phases.get("extract"), "result": extract_result,
                     "ingest_result": ingest_result, "description": EXTRACT_DESCRIPTION,
+                    **inventory,
                     "version_rows": _versions(state, [("Extract (this stage)", "extract"),
                                                        ("Find (upstream)", "find")]),
                     "next_stage": _extract_next_stage(slug, extract_result)})
@@ -423,19 +573,27 @@ REVIEW_DESCRIPTION = ("Optional human check of what Extract pulled out. Generate
 
 
 @router.get("/store/{slug}/review")
-def review_page(request: Request, slug: str):
+def review_page(request: Request, slug: str, warning: str | None = None):
     store = _store_dir(request, slug)
     review_files = sorted(store.glob("review-*.html"))
     return _render(request, slug, "review", "stages/review.html",
                    {"review_html": review_files[0].name if review_files else None, "imported": None,
-                    "description": REVIEW_DESCRIPTION})
+                    "description": REVIEW_DESCRIPTION, "warning": warning})
 
 
 @router.post("/store/{slug}/review/generate")
 def review_generate(request: Request, slug: str):
     from living_evidence.tools.review.generate import generate_review_html
     store = _store_dir(request, slug)
-    generate_review_html(str(store), slug=slug)
+    try:
+        generate_review_html(str(store), slug=slug)
+    except (OSError, ValueError) as exc:
+        review_files = sorted(store.glob("review-*.html"))
+        return _render(request, slug, "review", "stages/review.html", {
+            "review_html": review_files[0].name if review_files else None,
+            "imported": None, "description": REVIEW_DESCRIPTION,
+            "warning": f"Review page generation failed: {exc}",
+        })
     return RedirectResponse(f"/store/{slug}/review", status_code=303)
 
 
@@ -482,12 +640,16 @@ NORMALIZE_DESCRIPTION = ("Maps each claim's facets (population/intervention/comp
 
 
 @router.get("/store/{slug}/normalize")
-def normalize_page(request: Request, slug: str, warning: str | None = None):
+def normalize_page(request: Request, slug: str, warning: str | None = None,
+                   q: str = "", status: str = "all", page: int = 1, page_size: int = 25):
     store = _store_dir(request, slug)
     state = load_state(store)
+    inventory = _normalize_inventory(
+        store, state, q=q, status=status, page=page, page_size=page_size, slug=slug)
     return _render(request, slug, "normalize", "stages/normalize.html",
                    {"phase": state.phases.get("normalize"), "result": None, "warning": warning,
                     "description": NORMALIZE_DESCRIPTION,
+                    **inventory,
                     "version_rows": _versions(state, [("Normalize (this stage)", "normalize"),
                                                        ("Extract (upstream)", "extract")])})
 
@@ -525,9 +687,12 @@ def _run_normalize(request: Request, store: Path, bioportal: bool = False):
 def normalize_run(request: Request, slug: str, bioportal: bool = Form(False)):
     store = _store_dir(request, slug)
     state, result = _run_normalize(request, store, bioportal=bioportal)
+    inventory = _normalize_inventory(
+        store, state, q="", status="all", page=1, page_size=25, slug=slug)
     return _render(request, slug, "normalize", "stages/normalize.html",
                    {"phase": state.phases.get("normalize"), "result": result,
                     "description": NORMALIZE_DESCRIPTION,
+                    **inventory,
                     "version_rows": _versions(state, [("Normalize (this stage)", "normalize"),
                                                        ("Extract (upstream)", "extract")]),
                     "next_stage": ({"message": "Normalize passed the completion gate. Move on to Canonicalize.",

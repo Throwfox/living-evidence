@@ -10,6 +10,60 @@
   </form>
 </div>
 {% include "_version_panel.html" %}
+{% if summary %}
+<div class="card">
+  <h3>Normalization results</h3>
+  <p class="muted small">Normalized values are stored on each claim. Review the current checkpoint summary and browse individual PICO labels and codes below.</p>
+  <div class="find-result-stats">
+    <a><strong>{{ summary.claims }}</strong><span>Stored claims</span></a>
+    <a><strong>{{ summary.claims_coded if summary.claims_coded is not none else "—" }}</strong><span>Claims with codes</span></a>
+    <a><strong>{{ summary.fields_coded if summary.fields_coded is not none else "—" }}</strong><span>Fields coded</span></a>
+    <a><strong>{{ summary.proposed_new if summary.proposed_new is not none else "—" }}</strong><span>Proposed mappings</span></a>
+  </div>
+  {% if summary.technical_complete %}
+  <p><span class="badge b-done">technical run complete</span></p>
+  {% endif %}
+  {% if summary.completion_gate_passed %}
+  <p><span class="badge b-done">completion gate passed</span></p>
+  {% elif summary.completion_gate_reasons %}
+  <div class="find-warning"><strong>Completion gate needs review</strong><ul>{% for reason in summary.completion_gate_reasons %}<li>{{ reason }}</li>{% endfor %}</ul></div>
+  {% endif %}
+  {% if summary.read_errors %}<p class="find-warning">{{ summary.read_errors }} claim files could not be read.</p>{% endif %}
+  <form method="get" action="/store/{{ slug }}/normalize">
+    <div class="find-options">
+      <label>Search claims<input name="q" value="{{ q }}" placeholder="Study, claim, or PICO text"></label>
+      <label>Normalization status
+        <select name="status">
+          <option value="all" {{ "selected" if status_filter == "all" else "" }}>All claims</option>
+          <option value="coded" {{ "selected" if status_filter == "coded" else "" }}>Fully coded</option>
+          <option value="missing" {{ "selected" if status_filter == "missing" else "" }}>Missing PICO codes</option>
+          <option value="proposed" {{ "selected" if status_filter == "proposed" else "" }}>Has proposed mappings</option>
+          <option value="review" {{ "selected" if status_filter == "review" else "" }}>Needs review</option>
+        </select>
+      </label>
+    </div>
+    <div class="actions"><button type="submit" class="secondary">Apply filters</button></div>
+  </form>
+  <div class="find-study-list">
+    {% for claim in page_data["items"] %}
+    <article class="find-study-card">
+      <div class="find-study-title"><h3>{{ claim.study_title }}</h3><span class="small muted">{{ claim.claim_id }}</span></div>
+      <table>
+        <tr><th>Field</th><th>Extracted label</th><th>Normalized code</th></tr>
+        {% for name, facet in claim.facets.items() %}<tr><td>{{ name|title }}</td><td>{{ facet.label }}</td><td>{{ facet.code or "—" }}</td></tr>{% endfor %}
+      </table>
+      <p class="small">Code status: <strong>{{ claim.code_status }}</strong> · {{ claim.coded_facets }}/4 PICO facets coded{% if claim.proposal_count %} · {{ claim.proposal_count }} proposed mappings{% endif %}</p>
+      {% if claim.needs_review %}<span class="find-flag">Needs review{% if claim.review_reasons %}: {{ claim.review_reasons | join(", ") }}{% endif %}</span>{% endif %}
+    </article>
+    {% else %}<p class="find-empty">No claims match these filters.</p>{% endfor %}
+  </div>
+  <div class="actions">
+    {% if page_data.previous_url %}<a class="btn secondary" href="{{ page_data.previous_url }}">Previous</a>{% endif %}
+    <span class="muted small">Page {{ page_data.page }} of {{ page_data.pages }} · {{ page_data.total }} claims</span>
+    {% if page_data.next_url %}<a class="btn secondary" href="{{ page_data.next_url }}">Next</a>{% endif %}
+  </div>
+</div>
+{% endif %}
 {% if result %}
 <div class="card"><h3>Result</h3><pre>{{ result | tojson(indent=2) }}</pre></div>
 {% include "_next_stage.html" %}

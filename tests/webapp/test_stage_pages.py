@@ -6,6 +6,10 @@ that one should need real network/LLM access to prove the wiring works."""
 import json
 
 from tests.webapp.conftest import seed_store
+from living_evidence.tools.state.io import load_state, save_state
+from living_evidence.tools.state.ledger import (
+    Checkpoint, LineageEvent, PhaseState, PhaseStatus, Picos, Protocol,
+)
 from living_evidence.webapp.routes.stages import (
     _extract_next_stage, _save_unique_upload,
 )
@@ -175,6 +179,53 @@ def test_normalize_page_get_and_post(app_client, monkeypatch):
     r = client.post("/store/demo/normalize", data={})
     assert r.status_code == 200
     assert _state(store)["phases"]["normalize"]["counts"]["claims_coded"] == 1
+
+
+def test_imported_extract_and_normalize_results_are_browseable(app_client):
+    client, stores_root, _ = app_client
+    store = _seed(stores_root)
+    claim_path = store / "claims" / "c_1.json"
+    claim = json.loads(claim_path.read_text(encoding="utf-8"))
+    for name, code in (("population", "P:1"), ("intervention", "I:1"),
+                       ("outcome", "O:1")):
+        claim[name]["code"] = code
+    claim["code_status"] = "provisional"
+    claim["proposal_refs"] = {"comparator": "proposal-1"}
+    claim_path.write_text(json.dumps(claim), encoding="utf-8")
+
+    state = load_state(store)
+    state.protocol = Protocol(
+        research_question="Question", picos=Picos(outcome="Outcome"), scope_string="Scope")
+    state.phases["extract"] = PhaseState(status=PhaseStatus.done, counts={"claims": 1})
+    state.phases["normalize"] = PhaseState(status=PhaseStatus.blocked)
+    state.checkpoints.append(Checkpoint(
+        phase="normalize", version=1, timestamp="2026-10-24T00:00:00+00:00",
+        counts={"technical_complete": True, "completion_gate_passed": False,
+                "completion_gate_reasons": ["1 claim requires proposal adjudication"],
+                "claims_coded": 1, "fields_coded": 3, "proposed_new": 1},
+    ))
+    state.active_checkpoints = {"normalize": 1}
+    state.lineage.append(LineageEvent(
+        date="2026-10-24T00:00:00+00:00", kind="checkpoint-bundle-import",
+        detail=json.dumps({"source_phase": "normalize", "source_version": 8,
+                           "next_stage": "normalize", "downstream_ready": False}),
+    ))
+    save_state(state, store)
+
+    overview = client.get("/store/demo")
+    extract = client.get("/store/demo/extract")
+    normalize = client.get("/store/demo/normalize")
+
+    assert overview.status_code == extract.status_code == normalize.status_code == 200
+    assert "Review normalization results" in overview.text
+    assert "Studies in imported checkpoint" in overview.text
+    assert "Imported extraction results" in extract.text
+    assert "1 stored claims" not in extract.text
+    assert "Normalization results" in normalize.text
+    assert "technical run complete" in normalize.text
+    assert "1 claim requires proposal adjudication" in normalize.text
+    assert "proposal-1" not in normalize.text
+    assert "P:1" in normalize.text
 
 
 def test_fidelity_page_get_and_post(app_client, monkeypatch):

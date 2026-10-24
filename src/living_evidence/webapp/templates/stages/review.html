@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block content %}
+{% if warning %}<div class="find-warning" role="alert">{{ warning }}</div>{% endif %}
 <div class="card">
   <h3>Review</h3>
   <p class="muted small">{{ description }}</p>

@@ -9,7 +9,7 @@ from fastapi.responses import FileResponse, HTMLResponse
 from living_evidence.tools.schema.mdio import read_node
 from living_evidence.tools.state.io import load_state, state_path
 from living_evidence.tools.state.ledger import PHASES, PhaseState, PhaseStatus
-from living_evidence.tools.state.resume import imported_resume_stage
+from living_evidence.tools.state.resume import imported_checkpoint_context, imported_resume_stage
 
 router = APIRouter()
 
@@ -29,7 +29,7 @@ def _phase_status(state, name: str) -> str:
 def _workflow(state, has_dashboard: bool, resume_stage: str | None = None) -> list[dict[str, str]]:
     protocol_ready = state.protocol is not None
     resume_order = {
-        "find": 1, "extract": 2, "normalize": 3, "canonicalize": 4,
+        "find": 1, "extract": 2, "normalize": 3, "normalize_review": 3, "canonicalize": 4,
         "aggregate": 4, "mismatch": 5, "fidelity": 6, "dashboard": 7,
     }.get(resume_stage or "", 0)
     find_done = _phase_status(state, "find") == "done" or resume_order >= 2
@@ -66,6 +66,8 @@ def _workflow(state, has_dashboard: bool, resume_stage: str | None = None) -> li
 
     if synthesis_done:
         synthesis_status, synthesis_detail = "complete", "Terms normalized; questions organized and compared"
+    elif resume_stage == "normalize_review":
+        synthesis_status, synthesis_detail = "current", "Normalization ran; review its completion gate before organizing evidence"
     elif extract_done:
         synthesis_status, synthesis_detail = "current", "Normalize terms, organize questions, and compare evidence"
     else:
@@ -119,6 +121,8 @@ def _next_step(state, slug: str, has_dashboard: bool,
                     "Review studies & extract", "extract"),
         "normalize": ("Normalize study terminology", "Continue the imported project at terminology normalization and complete its recorded gate.",
                       "Normalize claims", "normalize"),
+        "normalize_review": ("Review normalization results", "The normalization run is technically complete. Review its completion-gate findings and normalized claims.",
+                             "Review results", "normalize"),
         "canonicalize": ("Organize claims into research questions", "Continue the imported project by organizing normalized claims.",
                          "Organize evidence", "canonicalize"),
         "aggregate": ("Organize claims into research questions", "Continue the imported project by organizing normalized claims.",
@@ -188,7 +192,7 @@ def _count_json(directory: Path) -> int:
     return sum(1 for path in directory.glob("*.json") if path.is_file())
 
 
-def _evidence_snapshot(store: Path, state) -> tuple[dict[str, int], list[dict[str, str]], bool]:
+def _evidence_snapshot(store: Path, state, *, imported: bool = False) -> tuple[dict, list[dict[str, str]], bool]:
     studies_dir = store / "studies"
     queue_dir = store / "_queue"
     claims_dir = store / "claims"
@@ -205,6 +209,7 @@ def _evidence_snapshot(store: Path, state) -> tuple[dict[str, int], list[dict[st
             claim_read_errors += 1
 
     needs_review = sum(1 for claim in claims if claim.needs_review)
+    studies_with_claims = len({claim.study_id for claim in claims})
     technical_failures = sum(
         1 for claim in claims
         if claim.extraction_check and claim.extraction_check.status == "technical_failure"
@@ -213,9 +218,12 @@ def _evidence_snapshot(store: Path, state) -> tuple[dict[str, int], list[dict[st
     needs_fulltext = extraction.counts.get("needs_fulltext", 0) if extraction else 0
     queue_count = _count_json(queue_dir)
     evidence = {
-        "candidates": candidate_count,
+        "candidates": candidate_count or accepted_count,
+        "candidate_label": ("Studies found" if candidate_count else
+                            "Studies in imported checkpoint" if imported else "Studies in project"),
         "accepted": accepted_count,
         "claims": len(claim_paths),
+        "studies_with_claims": studies_with_claims,
     }
     attention = []
     if queue_count:
@@ -256,7 +264,8 @@ def _evidence_snapshot(store: Path, state) -> tuple[dict[str, int], list[dict[st
     return evidence, attention, bool(candidate_count or accepted_count or claim_paths)
 
 
-def _phase_groups(state, slug: str, dashboard_exists: bool) -> list[dict]:
+def _phase_groups(state, slug: str, dashboard_exists: bool,
+                  imported: dict | None = None, evidence: dict | None = None) -> list[dict]:
     phase_labels = {
         "find": ("Search sources", "find"),
         "digest": ("Prepare search records", "find"),
@@ -304,14 +313,44 @@ def _phase_groups(state, slug: str, dashboard_exists: bool) -> list[dict]:
             default_status = PhaseStatus.blocked if name == "extract" else PhaseStatus.pending
             phase = PhaseState(status=default_status)
         label, page = phase_labels[name]
-        return {
+        row = {
             "name": name,
             "label": label,
             "status": phase.status.value,
+            "status_label": phase.status.value,
             "counts": ", ".join(f"{key}: {value}" for key, value in phase.counts.items()) or "—",
             "last_run": phase.last_run or "—",
             "href": f"/store/{slug}/{page}",
         }
+        if imported:
+            source_phase = imported.get("source_phase")
+            source_version = imported.get("source_version")
+            source = f"{source_phase}/v{source_version}" if source_version else str(source_phase)
+            if name in {"find", "digest", "judge", "gate"} and source_phase in {"extract", "normalize", "aggregate", "mismatch", "fidelity", "dashboard"}:
+                row.update(status="done", status_label="imported", last_run=f"source {source}")
+                if name == "find":
+                    row["counts"] = f"accepted study artifacts: {(evidence or {}).get('accepted', 0)}"
+                else:
+                    row["counts"] = "included in source checkpoint; detailed source metrics unavailable"
+            if name == "extract" and source_phase in {"extract", "normalize", "aggregate", "mismatch", "fidelity", "dashboard"}:
+                row.update(
+                    status="done", status_label="imported", last_run=f"source {source}",
+                    counts=(f"accepted studies: {(evidence or {}).get('accepted', 0)}, "
+                            f"studies with claims: {(evidence or {}).get('studies_with_claims', 0)}, "
+                            f"claims: {(evidence or {}).get('claims', 0)}"),
+                )
+            if (name == "normalize" and source_phase == "normalize"
+                    and imported.get("imported_active") and imported.get("technical_complete")):
+                counts = imported.get("counts") or {}
+                row.update(
+                    status="blocked" if not imported.get("completion_gate_passed") else "done",
+                    status_label="needs review" if not imported.get("completion_gate_passed") else "complete",
+                    last_run=f"source {source}",
+                    counts=(f"claims coded: {counts.get('claims_coded', '—')}, "
+                            f"fields coded: {counts.get('fields_coded', '—')}, "
+                            f"proposed mappings: {counts.get('proposed_new', '—')}"),
+                )
+        return row
 
     groups = [
         {"label": label, "phases": [phase_row(name) for name in names]}
@@ -342,10 +381,11 @@ def _phase_groups(state, slug: str, dashboard_exists: bool) -> list[dict]:
 def overview(request: Request, slug: str, checkpoint_imported: bool = False):
     store = store_dir(request, slug)
     state = load_state(store)
+    imported = imported_checkpoint_context(state)
     resume_stage = imported_resume_stage(state)
     dashboard_path = store / "dashboard.html"
     review_paths = sorted(store.glob("review-*.html"))
-    evidence, attention, has_evidence = _evidence_snapshot(store, state)
+    evidence, attention, has_evidence = _evidence_snapshot(store, state, imported=bool(imported))
     dashboard_current = dashboard_path.exists() and (not state.protocol_changed_at or
                         state.dashboard_protocol_version == state.protocol.version)
     workflow = _workflow(state, dashboard_current, resume_stage)
@@ -354,7 +394,8 @@ def overview(request: Request, slug: str, checkpoint_imported: bool = False):
         "next_step": _next_step(state, slug, dashboard_current, resume_stage),
         "protocol": state.protocol,
         "workflow": workflow,
-        "phase_groups": _phase_groups(state, slug, dashboard_current),
+        "phase_groups": _phase_groups(state, slug, dashboard_current, imported, evidence),
+        "imported_context": imported,
         "evidence": evidence,
         "attention": attention,
         "has_evidence": has_evidence,

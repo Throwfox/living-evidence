@@ -37,7 +37,8 @@ def _project_status(state) -> str:
     if resume:
         labels = {
             "find": "Find studies", "extract": "Extract claims",
-            "normalize": "Normalize claims", "canonicalize": "Organize evidence",
+            "normalize": "Normalize claims", "normalize_review": "Review normalization results",
+            "canonicalize": "Organize evidence",
             "aggregate": "Organize evidence", "mismatch": "Compare evidence",
             "fidelity": "Check fidelity", "dashboard": "Build dashboard",
         }
