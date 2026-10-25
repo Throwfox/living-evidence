@@ -118,9 +118,12 @@ def discover(doi: str, email: str, *, fetch: Callable[[str], bytes] = _default_f
     if not locations:
         return {**base, "disposition": "not_found"}
 
-    saw_open_without_pdf = False
+    candidates: list[dict[str, Any]] = []
+    landing_candidates: list[dict[str, Any]] = []
     saw_ambiguous_license = False
     saw_invalid_url = False
+    seen_pdf_urls: set[str] = set()
+    seen_landing_urls: set[str] = set()
     for location in locations:
         license_name = location.get("license")
         if not _license_is_explicitly_open(license_name):
@@ -129,18 +132,43 @@ def discover(doi: str, email: str, *, fetch: Callable[[str], bytes] = _default_f
         pdf_url = location.get("url_for_pdf")
         if not pdf_url and str(location.get("url") or "").lower().split("?")[0].endswith(".pdf"):
             pdf_url = location.get("url")
+        landing_url = location.get("url_for_landing_page")
         if not pdf_url:
-            saw_open_without_pdf = True
+            if (landing_url and
+                    urllib.parse.urlparse(str(landing_url)).scheme.lower()
+                    in {"http", "https"} and
+                    str(landing_url) not in seen_landing_urls):
+                seen_landing_urls.add(str(landing_url))
+                landing_candidates.append({
+                    "landing_url": str(landing_url),
+                    "license": license_name,
+                    "host_type": location.get("host_type"),
+                    "version": location.get("version"),
+                })
             continue
         if urllib.parse.urlparse(str(pdf_url)).scheme.lower() not in {"http", "https"}:
             saw_invalid_url = True
             continue
-        return {**base, "disposition": "doi_oa_candidate", "pdf_url": pdf_url,
-                "landing_url": location.get("url_for_landing_page"),
-                "license": license_name, "host_type": location.get("host_type"),
-                "version": location.get("version")}
-    if saw_open_without_pdf:
-        return {**base, "disposition": "oa_landing_only"}
+        pdf_url = str(pdf_url)
+        if pdf_url in seen_pdf_urls:
+            continue
+        seen_pdf_urls.add(pdf_url)
+        candidates.append({
+            "pdf_url": pdf_url,
+            "landing_url": landing_url,
+            "license": license_name,
+            "host_type": location.get("host_type"),
+            "version": location.get("version"),
+        })
+    if candidates:
+        # Retain the historical top-level candidate fields for callers and
+        # audit readers while exposing every safe alternative to the resolver.
+        return {**base, "disposition": "doi_oa_candidate", **candidates[0],
+                "candidates": candidates,
+                "landing_candidates": landing_candidates}
+    if landing_candidates:
+        return {**base, "disposition": "oa_landing_only",
+                "landing_candidates": landing_candidates}
     if saw_ambiguous_license:
         return {**base, "disposition": "license_ambiguous"}
     if saw_invalid_url:

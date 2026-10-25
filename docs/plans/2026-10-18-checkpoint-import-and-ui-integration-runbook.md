@@ -912,3 +912,49 @@ Remaining ordered work:
 3. Produce a normalization-vocabulary review package showing the current
    vocabulary, proposed additions, supporting usage counts, mappings, and a
    recommended expert disposition.
+
+## 2026-10-25 — Full-text recovery assessment and alternate-location repair
+
+Objective: account for all 53 accepted studies that lack a verified full-text
+source and recover every source supported by an exact identity and explicit
+open license.
+
+Diagnosis:
+
+- The paired regression run has 109 accepted studies, 56 verified full texts,
+  and 53 unresolved studies. Every unresolved record has both PMID and DOI.
+- Final dispositions are 28 closed access, 10 license ambiguous, 7 invalid
+  full text, 6 OA landing page only, and 2 access denied.
+- The seven invalid PMC candidates matched the expected PMID and DOI. Their
+  XML packages contained citation metadata and lacked machine-readable body
+  content.
+- The DOI resolver selected one licensed PDF from Unpaywall. A download,
+  content, or identity failure on that location ended DOI recovery even when
+  Unpaywall supplied another licensed repository or publisher location.
+
+Implementation:
+
+- Preserve every distinct explicitly licensed Unpaywall PDF candidate in
+  ranked order while retaining the historical top-level candidate fields.
+- Continue through alternative candidates after not found, access denied,
+  transient request failure, malformed content, empty PDF, or identity
+  rejection.
+- Record candidate number and candidate count on every attempt.
+- Preserve explicitly licensed landing-page candidates for the manual recovery
+  queue.
+- Added an expert-operable recovery plan and a 53-study CSV manifest under
+  `docs/reports/`.
+
+Acceptance:
+
+- Full-text discovery, resolution, identity, and ingestion tests: **81 passed,
+  1 skipped**.
+- The regression fixture verifies that an HTTP 403 from the first licensed PDF
+  advances to a second licensed repository PDF and completes extraction.
+- Compilation and whitespace validation passed.
+
+Activation note:
+
+- A fresh Unpaywall re-query sends the project's configured contact address
+  with DOI requests, as required by that service. Live refresh and extraction
+  will proceed after that external disclosure is confirmed interactively.

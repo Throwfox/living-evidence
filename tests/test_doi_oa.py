@@ -18,6 +18,37 @@ def test_discover_returns_licensed_exact_doi_pdf():
     assert result["pdf_url"] == "https://x.test/a.pdf"
 
 
+def test_discover_returns_every_distinct_licensed_pdf_candidate():
+    payload = {
+        "doi": "10.1234/abc", "is_oa": True,
+        "best_oa_location": {
+            "url_for_pdf": "https://publisher.test/a.pdf", "license": "cc-by"},
+        "oa_locations": [
+            {"url_for_pdf": "https://publisher.test/a.pdf", "license": "cc-by"},
+            {"url_for_pdf": "https://repository.test/a.pdf", "license": "cc-by-nc",
+             "host_type": "repository"},
+        ],
+    }
+    result = discover("10.1234/abc", "me@example.org",
+                      fetch=lambda _: json.dumps(payload).encode())
+    assert [item["pdf_url"] for item in result["candidates"]] == [
+        "https://publisher.test/a.pdf", "https://repository.test/a.pdf"]
+
+
+def test_discover_preserves_auditable_landing_candidates():
+    payload = {
+        "doi": "10.1234/abc", "is_oa": True,
+        "oa_locations": [{
+            "url_for_landing_page": "https://repository.test/article",
+            "license": "cc-by", "host_type": "repository"}],
+    }
+    result = discover("10.1234/abc", "me@example.org",
+                      fetch=lambda _: json.dumps(payload).encode())
+    assert result["disposition"] == "oa_landing_only"
+    assert result["landing_candidates"][0]["landing_url"] == (
+        "https://repository.test/article")
+
+
 def test_discover_keeps_closed_and_ambiguous_license_distinct():
     closed = discover("10.1234/a", "me@example.org",
                       fetch=lambda _: json.dumps({"doi": "10.1234/a",

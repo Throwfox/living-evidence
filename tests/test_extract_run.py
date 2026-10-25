@@ -284,6 +284,50 @@ def test_doi_oa_publisher_403_is_explicitly_unresolved_not_transient(tmp_path):
     assert result["needs_fulltext"][0]["disposition"] == "access_denied"
 
 
+def test_doi_oa_tries_next_licensed_location_after_first_is_denied(tmp_path):
+    import urllib.error
+
+    (tmp_path / "studies").mkdir()
+    study = Study(study_id="s_oa403next0", venue_type=VenueType.peer_reviewed_journal,
+                  identifiers={"doi": "10.1234/alternate"},
+                  title="Alternate OA study", study_type="primary")
+    write_md(study, tmp_path / "studies" / "s_oa403next0.json", body="abstract")
+    pdf = _pdf_with_text(
+        "Alternate OA study DOI: 10.1234/alternate Results HR 0.82")
+    requested = []
+
+    def oa_fetch(url):
+        requested.append(url)
+        if "api.unpaywall.org" in url:
+            return json.dumps({
+                "doi": "10.1234/alternate", "is_oa": True,
+                "title": "Alternate OA study",
+                "best_oa_location": {
+                    "url_for_pdf": "https://publisher.test/blocked.pdf",
+                    "license": "cc-by"},
+                "oa_locations": [{
+                    "url_for_pdf": "https://repository.test/available.pdf",
+                    "license": "cc-by", "host_type": "repository"}],
+            }).encode()
+        if "blocked.pdf" in url:
+            raise urllib.error.HTTPError(url, 403, "forbidden", {}, None)
+        return pdf
+
+    result = run_extract(tmp_path, FakeExtractor([DRAFT]), fetch=None,
+                         oa_fetch=oa_fetch, unpaywall_email="researcher@example.org")
+    assert result["studies_extracted"] == 1
+    assert result["needs_fulltext"] == []
+    assert requested[-2:] == [
+        "https://publisher.test/blocked.pdf",
+        "https://repository.test/available.pdf",
+    ]
+    resolution = result["fulltext_resolutions"][0]
+    denied = [attempt for attempt in resolution["attempts"]
+              if attempt.get("disposition") == "access_denied"]
+    assert denied[0]["candidate_number"] == 1
+    assert resolution["disposition"] == "doi_oa_verified"
+
+
 def test_reacquired_correct_xml_does_not_overwrite_legacy_and_forces_rerun(tmp_path):
     from living_evidence.tools.schema.models import Provenance
     from living_evidence.tools.state.ledger import SCHEMA_VERSION

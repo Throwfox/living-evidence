@@ -558,75 +558,96 @@ def resolve_fulltext(study, fulltext_dir: Path, fetch, api_key, sleep=None, *,
             if discovery.get("disposition") != "doi_oa_candidate":
                 attempts.append(base)
             else:
-                try:
-                    raw = doi_oa.download_pdf(discovery["pdf_url"],
-                                              fetch=oa_fetch or doi_oa._default_fetch,
-                                              sleep=sleeper)
-                except doi_oa.DoiOaNotFound as exc:
-                    attempts.append({**base, "disposition": "not_found",
-                                     "error": str(exc)})
-                except doi_oa.DoiOaAccessDenied as exc:
-                    attempts.append({**base, "disposition": "access_denied",
-                                     "error": str(exc)})
-                except doi_oa.DoiOaTransientError as exc:
-                    attempts.append({**base, "disposition": "transient_error",
-                                     "error": str(exc)})
-                else:
+                candidates = discovery.get("candidates")
+                if not isinstance(candidates, list) or not candidates:
+                    candidates = [{
+                        key: discovery.get(key) for key in (
+                            "pdf_url", "landing_url", "license", "host_type", "version")
+                    }]
+                for candidate_number, location in enumerate(candidates, start=1):
+                    candidate_base = {
+                        **base,
+                        **{key: location.get(key) for key in (
+                            "pdf_url", "landing_url", "license", "host_type", "version")},
+                        "candidate_number": candidate_number,
+                        "candidate_count": len(candidates),
+                    }
+                    try:
+                        raw = doi_oa.download_pdf(
+                            location["pdf_url"],
+                            fetch=oa_fetch or doi_oa._default_fetch,
+                            sleep=sleeper)
+                    except doi_oa.DoiOaNotFound as exc:
+                        attempts.append({**candidate_base, "disposition": "not_found",
+                                         "error": str(exc)})
+                        continue
+                    except doi_oa.DoiOaAccessDenied as exc:
+                        attempts.append({**candidate_base, "disposition": "access_denied",
+                                         "error": str(exc)})
+                        continue
+                    except doi_oa.DoiOaTransientError as exc:
+                        attempts.append({**candidate_base, "disposition": "transient_error",
+                                         "error": str(exc)})
+                        continue
                     candidate = None
                     if run_dir is not None:
-                        candidate = run_dir / "fulltext-candidates" / f"{study.study_id}-doi.pdf"
+                        candidate = (run_dir / "fulltext-candidates" /
+                                     f"{study.study_id}-doi-{candidate_number}.pdf")
                         candidate.parent.mkdir(parents=True, exist_ok=True)
                         candidate.write_bytes(raw)
                     candidate_path = str(candidate) if candidate else None
                     if not raw.lstrip().startswith(b"%PDF"):
-                        attempts.append({**base, "candidate_path": candidate_path,
+                        attempts.append({**candidate_base,
+                                         "candidate_path": candidate_path,
                                          "disposition": "invalid_fulltext",
                                          "error": "OA candidate is not a PDF"})
+                        continue
+                    try:
+                        text = pdf_bytes_to_text(raw)
+                    except IngestError as exc:
+                        attempts.append({**candidate_base,
+                                         "candidate_path": candidate_path,
+                                         "disposition": "invalid_fulltext",
+                                         "error": str(exc)})
+                        continue
+                    decision = check_identity(
+                        study, text_metadata(text, title=discovery.get("title")),
+                        automated=True)
+                    if not text.strip():
+                        decision = {
+                            **decision, "disposition": "invalid_fulltext",
+                            "extraction_allowed": False,
+                            "error": "empty rendered text",
+                        }
+                    record = {**candidate_base, "candidate_path": candidate_path,
+                              **decision}
+                    attempts.append(record)
+                    if not (decision["extraction_allowed"] and text.strip()):
+                        continue
+                    try:
+                        path = _promote_version(
+                            fulltext_dir, study.study_id, run_id,
+                            ".pdf", raw, {
+                                "source": "doi_oa",
+                                "doi": discovery.get("doi"),
+                                "source_url": location.get("pdf_url"),
+                                "license": location.get("license"),
+                                "identity": decision,
+                                "acquired_run_id": run_id,
+                            })
+                    except OSError as exc:
+                        attempts.append({
+                            "source": "doi_oa",
+                            "disposition": "transient_error",
+                            "error": f"fulltext_persist_failed: {exc}",
+                            "extraction_allowed": False,
+                        })
                     else:
-                        try:
-                            text = pdf_bytes_to_text(raw)
-                        except IngestError as exc:
-                            attempts.append({**base, "candidate_path": candidate_path,
-                                             "disposition": "invalid_fulltext",
-                                             "error": str(exc)})
-                        else:
-                            decision = check_identity(
-                                study, text_metadata(text, title=discovery.get("title")),
-                                automated=True)
-                            if not text.strip():
-                                decision = {
-                                    **decision, "disposition": "invalid_fulltext",
-                                    "extraction_allowed": False,
-                                    "error": "empty rendered text",
-                                }
-                            record = {**base, "candidate_path": candidate_path,
-                                      **decision}
-                            attempts.append(record)
-                            if decision["extraction_allowed"] and text.strip():
-                                try:
-                                    path = _promote_version(
-                                        fulltext_dir, study.study_id, run_id,
-                                        ".pdf", raw, {
-                                            "source": "doi_oa",
-                                            "doi": discovery.get("doi"),
-                                            "source_url": discovery.get("pdf_url"),
-                                            "license": discovery.get("license"),
-                                            "identity": decision,
-                                            "acquired_run_id": run_id,
-                                        })
-                                except OSError as exc:
-                                    attempts.append({
-                                        "source": "doi_oa",
-                                        "disposition": "transient_error",
-                                        "error": f"fulltext_persist_failed: {exc}",
-                                        "extraction_allowed": False,
-                                    })
-                                else:
-                                    return FulltextResolution(
-                                        text, "doi_oa", source_path=path,
-                                        disposition="doi_oa_verified",
-                                        attempts=attempts, newly_acquired=True,
-                                        requires_reextract=True)
+                        return FulltextResolution(
+                            text, "doi_oa", source_path=path,
+                            disposition="doi_oa_verified",
+                            attempts=attempts, newly_acquired=True,
+                            requires_reextract=True)
 
     return FulltextResolution(None, None, disposition=_final_disposition(attempts),
                               attempts=attempts)
