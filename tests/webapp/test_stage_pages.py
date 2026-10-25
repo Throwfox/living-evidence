@@ -175,6 +175,22 @@ def test_normalize_page_get_and_post(app_client, monkeypatch):
 
     r = client.get("/store/demo/normalize")
     assert r.status_code == 200
+    assert 'name="roles" value="primary" checked' in r.text
+    assert 'name="roles" value="secondary" checked' in r.text
+    assert "Secondary</span><strong>1</strong>" in r.text
+
+    primary_only = client.get(
+        "/store/demo/normalize?role_filter=1&roles=primary")
+    assert primary_only.status_code == 200
+    assert "0 claims" in primary_only.text
+    assert 'name="roles" value="primary" checked' in primary_only.text
+    assert 'name="roles" value="secondary" checked' not in primary_only.text
+
+    secondary_only = client.get(
+        "/store/demo/normalize?role_filter=1&roles=secondary")
+    assert secondary_only.status_code == 200
+    assert "1 claims" in secondary_only.text
+    assert "S1" in secondary_only.text
 
     r = client.post("/store/demo/normalize", data={})
     assert r.status_code == 200

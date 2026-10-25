@@ -51,3 +51,5 @@ def test_dashboard_html_carries_claims_data_and_filter_ui(tmp_path):
     assert '"role":"primary"' in html or '"role": "primary"' in html or "c_primary" in html
     assert "roleFilterControl" in html
     assert "CLAIMS_BY_ID" in html
+    assert "ROLE_COUNTS" in html
+    assert 'r+" ("+ROLE_COUNTS[r]+")"' in html

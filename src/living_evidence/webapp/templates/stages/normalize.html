@@ -33,6 +33,7 @@
   {% endif %}
   {% if summary.read_errors %}<p class="find-warning">{{ summary.read_errors }} claim files could not be read.</p>{% endif %}
   <form method="get" action="/store/{{ slug }}/normalize">
+    <input type="hidden" name="role_filter" value="1">
     <div class="find-options">
       <label>Search claims<input name="q" value="{{ q }}" placeholder="Study, claim, or PICO text"></label>
       <label>Normalization status
@@ -48,6 +49,18 @@
         </select>
       </label>
     </div>
+    <fieldset class="role-facets">
+      <legend>Outcome role</legend>
+      <p class="muted small">Select one or more roles. Counts reflect the current search and normalization-status filters.</p>
+      <div class="role-facet-options">
+        {% for option in role_options %}
+        <label>
+          <input type="checkbox" name="roles" value="{{ option.value }}" {{ "checked" if option.value in selected_roles else "" }}>
+          <span>{{ option.label }}</span><strong>{{ option.count }}</strong>
+        </label>
+        {% endfor %}
+      </div>
+    </fieldset>
     <div class="actions"><button type="submit" class="secondary">Apply filters</button></div>
   </form>
   <div class="find-study-list">
@@ -59,6 +72,7 @@
         {% for name, facet in claim.facets.items() %}<tr><td>{{ name|title }}</td><td>{{ facet.label }}</td><td>{{ facet.code or "—" }}</td></tr>{% endfor %}
       </table>
       <p class="small">Code status: <strong>{{ claim.code_status }}</strong> · {{ claim.coded_facets }}/4 PICO facets coded{% if claim.proposal_count %} · {{ claim.proposal_count }} proposed mappings{% endif %}</p>
+      <span class="badge">{{ claim.claim_role|title }}</span>
       {% if claim.review_disposition == "human_required" %}<span class="find-flag">Requires human review</span>
       {% elif claim.review_disposition == "remediation_required" %}<span class="find-flag">Pipeline remediation</span>
       {% elif claim.review_disposition == "normalization_governance" %}<span class="badge b-blocked">Normalization governance</span>

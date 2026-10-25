@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlencode
 
-from fastapi import APIRouter, Form, HTTPException, Request, UploadFile
+from fastapi import APIRouter, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import RedirectResponse
 
 from living_evidence.tools.review.workload import (
@@ -124,14 +124,14 @@ def _study_titles(store: Path) -> dict[str, str]:
 
 
 def _page(items: list, page: int, page_size: int, *, path: str,
-          query: dict[str, str]) -> dict:
+          query: dict[str, str | list[str]]) -> dict:
     page_size = min(max(page_size, 10), 100)
     pages = max(1, (len(items) + page_size - 1) // page_size)
     page = min(max(page, 1), pages)
     start = (page - 1) * page_size
 
     def page_url(target: int) -> str:
-        return f"{path}?{urlencode({**query, 'page': target, 'page_size': page_size})}"
+        return f"{path}?{urlencode({**query, 'page': target, 'page_size': page_size}, doseq=True)}"
 
     return {
         "items": items[start:start + page_size], "page": page, "pages": pages,
@@ -192,7 +192,18 @@ def _facet_view(facet) -> dict[str, str | None]:
 
 
 def _normalize_inventory(store: Path, state, *, q: str, status: str, page: int,
-                         page_size: int, slug: str) -> dict:
+                         page_size: int, slug: str,
+                         roles: list[str] | None = None,
+                         role_filter: bool = False) -> dict:
+    from living_evidence.tools.claims.role import ROLES, claim_role
+
+    selected_roles = list(dict.fromkeys(roles or []))
+    unknown_roles = [role for role in selected_roles if role not in ROLES]
+    if unknown_roles:
+        raise HTTPException(422, f"unknown claim role: {', '.join(unknown_roles)}")
+    if not role_filter:
+        selected_roles = list(ROLES)
+
     claims, read_errors = _claim_inventory(store)
     assessments = classify_claims(
         claims, recorded_decisions=load_recorded_decisions(store, slug))
@@ -213,6 +224,7 @@ def _normalize_inventory(store: Path, state, *, q: str, status: str, page: int,
             "claim_id": claim.claim_id, "study_id": claim.study_id,
             "study_title": titles.get(claim.study_id, claim.study_id),
             "facets": facets, "coded_facets": coded,
+            "claim_role": claim_role(claim),
             "code_status": claim.code_status or "unclassified",
             "proposal_count": proposal_count,
             "needs_review": assessment["human_review_required"],
@@ -242,6 +254,13 @@ def _normalize_inventory(store: Path, state, *, q: str, status: str, page: int,
         rows = [row for row in rows if row["review_disposition"] in {
             EXCLUDED_RESOLVED, INFORMATIONAL_RESOLVED}]
 
+    # Facet counts reflect the current text/status result set before the role
+    # selection, so each checkbox shows how many claims it contributes.
+    role_counts = {role: sum(row["claim_role"] == role for row in rows)
+                   for role in ROLES}
+    if role_filter:
+        rows = [row for row in rows if row["claim_role"] in selected_roles]
+
     imported = imported_checkpoint_context(state)
     counts = dict(imported.get("counts") or {}) if imported else {}
     if not counts:
@@ -266,8 +285,16 @@ def _normalize_inventory(store: Path, state, *, q: str, status: str, page: int,
             "read_errors": read_errors,
         },
         "q": q, "status_filter": status,
+        "role_filter": role_filter,
+        "selected_roles": selected_roles,
+        "role_options": [
+            {"value": role, "label": role.title(), "count": role_counts[role]}
+            for role in ROLES
+        ],
         "page_data": _page(rows, page, page_size, path=f"/store/{slug}/normalize",
-                           query={"q": q, "status": status}),
+                           query={"q": q, "status": status,
+                                  "role_filter": "1" if role_filter else "0",
+                                  "roles": selected_roles if role_filter else []}),
     }
 
 
@@ -699,11 +726,13 @@ NORMALIZE_DESCRIPTION = ("Maps each claim's facets (population/intervention/comp
 
 @router.get("/store/{slug}/normalize")
 def normalize_page(request: Request, slug: str, warning: str | None = None,
-                   q: str = "", status: str = "all", page: int = 1, page_size: int = 25):
+                   q: str = "", status: str = "all", page: int = 1, page_size: int = 25,
+                   roles: list[str] | None = Query(None), role_filter: bool = False):
     store = _store_dir(request, slug)
     state = load_state(store)
     inventory = _normalize_inventory(
-        store, state, q=q, status=status, page=page, page_size=page_size, slug=slug)
+        store, state, q=q, status=status, page=page, page_size=page_size, slug=slug,
+        roles=roles, role_filter=role_filter)
     return _render(request, slug, "normalize", "stages/normalize.html",
                    {"phase": state.phases.get("normalize"), "result": None, "warning": warning,
                     "description": NORMALIZE_DESCRIPTION,

@@ -88,6 +88,8 @@ const badge = (v)=>el("span","badge b-"+(v||"unjudged"),v||"unjudged");
 const CLAIMS_BY_ID = {};
 (D.claims||[]).forEach(c=>{CLAIMS_BY_ID[c.claim_id]=c;});
 const ALL_ROLES = ["primary","secondary","subgroup","sensitivity"];
+const ROLE_COUNTS = Object.fromEntries(ALL_ROLES.map(r=>[r,0]));
+(D.claims||[]).forEach(c=>{if(c.role in ROLE_COUNTS)ROLE_COUNTS[c.role]++;});
 let ROLE_FILTER = new Set(ALL_ROLES);
 function roleFilterControl(onChange){
   const wrap = el("div","filters");
@@ -97,7 +99,7 @@ function roleFilterControl(onChange){
     lab.style.cssText="display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--mut)";
     const cb=document.createElement("input");cb.type="checkbox";cb.checked=ROLE_FILTER.has(r);
     cb.onchange=()=>{if(cb.checked)ROLE_FILTER.add(r);else ROLE_FILTER.delete(r);onChange();};
-    lab.appendChild(cb);lab.appendChild(document.createTextNode(r));
+    lab.appendChild(cb);lab.appendChild(document.createTextNode(r+" ("+ROLE_COUNTS[r]+")"));
     wrap.appendChild(lab);
   });
   return wrap;

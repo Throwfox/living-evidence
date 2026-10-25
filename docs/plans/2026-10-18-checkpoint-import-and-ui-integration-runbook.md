@@ -803,3 +803,60 @@ Formal-store copy acceptance:
 - Focused remediation, review-workload, claim-policy, and verifier acceptance:
   **44 passed**. The non-Web application suite completed with **946 passed and
   1 skipped**.
+
+Online remediation deployment and acceptance:
+
+- Backed up the live stores and checkpoint bundles to
+  `living-evidence-data-20261025T032431Z.tar.gz` before changing code or data.
+- Deployed the runtime represented by commit `955119d`. Deployment provenance
+  records the verified runtime-overlay SHA-256 and the service passed its
+  localhost health check.
+- The live run processed all 187 remediation items. The final operational
+  reconciliation is `592 none + 37 human + 0 remediation + 297 governance +
+  228 excluded + 509 informational = 1,663 claims`.
+- Live reverification used 150 successful provider calls, 547,195 prompt
+  tokens, 18,906 completion tokens, 566,101 total tokens, and USD 0.687938.
+  Summed API latency was 342.674 seconds.
+- A second dry run targeted zero claims, processed zero claims, made zero model
+  calls, and preserved the complete 1,663-claim reconciliation.
+- Server-side HTTP acceptance confirmed Review and Normalize both display 37
+  human decisions, 0 pipeline-remediation items, and 297 normalization-
+  governance items. The remediation-filtered Normalize view contains 0 claims.
+
+## 2026-10-25 — Outcome-role faceted browsing
+
+Objective: let reviewers browse the 1,663 claims by outcome role through
+multi-select checkboxes that show the contribution of every available option.
+
+Implementation:
+
+- Normalize exposes Primary, Secondary, Subgroup, and Sensitivity checkboxes.
+  Selections use union semantics and combine with the existing text and
+  normalization-status filters.
+- Every checkbox displays its count after applying the current text and status
+  filters. This gives reviewers the expected result contribution before they
+  apply the role selection.
+- Pagination preserves every selected role as a repeated query parameter.
+- Claim cards display their derived role. The derivation reuses the frozen
+  read-time claim-role policy already used by canonicalization and review
+  queues.
+- The generated evidence dashboard retains its existing role checkboxes and
+  now displays the corresponding counts.
+
+Acceptance:
+
+- Focused role, dashboard, and Normalize-inventory tests: **28 passed**.
+- Real-store acceptance reconciled exactly to 1,663 claims: 620 primary, 1,010
+  secondary, 23 subgroup, and 10 sensitivity. Selecting Primary returns 620;
+  selecting Primary plus Secondary returns 1,630.
+- Python compilation and `git diff --check` completed successfully.
+
+Remaining ordered work:
+
+1. Reuse the established TrialRecruit login and administrator-management
+   pattern after reviewing the existing Trial Matching deployment records.
+2. Complete the open-access full-text recovery assessment for the remaining
+   studies and implement every safely automatable retrieval route.
+3. Produce a normalization-vocabulary review package showing the current
+   vocabulary, proposed additions, supporting usage counts, mappings, and a
+   recommended expert disposition.
