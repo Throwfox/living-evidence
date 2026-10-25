@@ -1078,3 +1078,15 @@ Acceptance:
   totals, 512 with complete matched-cohort totals, 1,473 with a recorded
   confounding-control method, 1,658 with effect-result content, 1,250 with a
   follow-up time, and source metadata for all 1,663 claims.
+
+Production deployment:
+
+- Deployed commit `dd1f969` to both the application source and installed
+  virtual-environment runtime on the Lightsail host after creating a
+  timestamped six-file backup under `/srv/living-evidence/backups/`.
+- Restarted `living-evidence.service`; systemd returned `active` and the
+  production root returned HTTP 200.
+- Rendered the live GLP-1 normalization page against the 1,663-claim store and
+  confirmed the integrated filter panel, Apply filters control, matched-cohort
+  fields, confounding-control method, and effect-results field. The first page
+  contained 25 claim cards and 111,310 bytes of rendered HTML.
