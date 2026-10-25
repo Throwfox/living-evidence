@@ -723,3 +723,12 @@ Online deployment and live-store acceptance:
   studies. Every emitted claim carried `human_review_required=true`.
 - `living-evidence.service` restarted successfully and deployment provenance
   now records commit `3d9fdb4`.
+
+Deferred Interface polish backlog:
+
+- **Review Claims — Vocab panel dismissal.** The `Vocab` button opens the PICO
+  vocabulary helper panel and currently acts as the only way to close it. Add
+  click-outside dismissal and `Escape`-key dismissal while retaining the
+  button toggle. Include interaction tests for opening, closing from the
+  button, closing from the page backdrop, and closing with `Escape`. Bundle
+  this change with a later group of low-priority Interface refinements.
