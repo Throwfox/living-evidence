@@ -1124,3 +1124,15 @@ Acceptance:
   filters buttons, and 25 source-anchor rows on the first page.
 - A combined PMID plus Primary-role query returned eight matching claim cards,
   confirming that text and facet filters are submitted together.
+
+Production deployment:
+
+- Deployed commit `b11003e` to the application source and installed runtime
+  after creating backup
+  `/srv/living-evidence/backups/unified-search-before-b11003e-20261025T155946Z.tar.gz`.
+- Restarted `living-evidence.service`; systemd returned `active` and the
+  production root returned HTTP 200.
+- Production acceptance confirmed one Search button, zero Apply filters
+  buttons, the revised outcome-role copy, the combined PMID/DOI row, 25 source
+  anchors on the first page, working PMID and DOI links, and eight results for
+  the PMID `39514091` plus Primary-role combined filter.
