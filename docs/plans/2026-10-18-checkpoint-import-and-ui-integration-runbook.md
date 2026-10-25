@@ -1141,3 +1141,9 @@ Production deployment:
   buttons, the revised outcome-role copy, the combined PMID/DOI row, 25 source
   anchors on the first page, working PMID and DOI links, and eight results for
   the PMID `39514091` plus Primary-role combined filter.
+- Deployed the equal-width controls and prominent Search-button polish from
+  commit `518f695`, preserving backup
+  `/srv/living-evidence/backups/filter-polish-before-518f695-20261025T161131Z.tar.gz`.
+  Production HTML confirmed the equal two-column grid, the dark-green 112 by
+  44 pixel minimum button treatment, and the single Search action. The service
+  remained active and the production root returned HTTP 200.
