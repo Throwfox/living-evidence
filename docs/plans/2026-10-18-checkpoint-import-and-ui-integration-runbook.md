@@ -1031,3 +1031,14 @@ Acceptance:
 - A real stored article with 12 claims was recovered identically by PMID, DOI,
   and full `https://doi.org/` URL.
 - The active 109-study store records both PMID and DOI for all 109 studies.
+
+Production deployment:
+
+- Updated the application source and the installed virtual-environment runtime,
+  preserving timestamped backups of both deployment layers.
+- Restarted `living-evidence.service`; service state returned `active` and the
+  local HTTP health check returned 200.
+- The production GLP-1 store returned the same 12 claim cards for PMID
+  `39514091` and DOI `10.1093/jncics/pkae095`.
+- Production HTML contains the explicit Search button and working PubMed and
+  DOI links for the recovered claims.
