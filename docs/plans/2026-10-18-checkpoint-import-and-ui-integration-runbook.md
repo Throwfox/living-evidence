@@ -697,3 +697,29 @@ Priority 1 acceptance:
 - Full regression acceptance: **1,026 passed, 1 skipped, 1 deselected**. The
   deselected security test requires Windows symbolic-link privileges that are
   unavailable to the current test account.
+
+Online deployment and live-store acceptance:
+
+- Published the workload implementation in commit `904a826` and the
+  duplicate-claim-instance correction in commit `3d9fdb4`.
+- Live acceptance identified 1,663 claim files with 108 instances sharing a
+  legacy `claim_id`. The first lookup keyed assessments by `claim_id`, so those
+  108 instances could be overwritten during aggregation. The classifier now
+  indexes every in-memory claim instance independently; a dedicated regression
+  test covers duplicate IDs with distinct estimate identities.
+- The current server store contains 975 raw flags in its claim files. Its live
+  disposition split is 37 human review, 187 pipeline remediation, 278
+  normalization governance, 47 excluded/resolved, and 426
+  informational/resolved. These five counts reconcile exactly to 975.
+- The frozen formal bundle retains its previously accepted 1,083-flag
+  population and the 37/187/436/66/357 split documented above. Both datasets
+  produce the same 37-claim human queue and the same 187-item remediation
+  queue; the current live store carries fewer normalization and exclusion
+  audit flags.
+- The live Review and Normalize routes returned HTTP 200. Normalize filters
+  returned exactly 37 human-review, 187 remediation, and 278 governance
+  claims for the current live store.
+- Live Review generation returned HTTP 303 and produced 37 claims across 18
+  studies. Every emitted claim carried `human_review_required=true`.
+- `living-evidence.service` restarted successfully and deployment provenance
+  now records commit `3d9fdb4`.
