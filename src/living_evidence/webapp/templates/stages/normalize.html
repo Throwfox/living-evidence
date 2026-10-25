@@ -35,7 +35,13 @@
   <form method="get" action="/store/{{ slug }}/normalize">
     <input type="hidden" name="role_filter" value="1">
     <div class="find-options">
-      <label>Search claims<input name="q" value="{{ q }}" placeholder="Study, claim, or PICO text"></label>
+      <label>Search claims
+        <span class="claim-search-control">
+          <input name="q" value="{{ q }}" placeholder="Title, PMID, DOI, claim ID, or PICO">
+          <button type="submit">Search</button>
+        </span>
+        <span class="field-help">Searches article titles, PMID, DOI, internal study and claim IDs, and extracted PICO labels or normalized codes.</span>
+      </label>
       <label>Normalization status
         <select name="status">
           <option value="all" {{ "selected" if status_filter == "all" else "" }}>All claims</option>
@@ -67,6 +73,13 @@
     {% for claim in page_data["items"] %}
     <article class="find-study-card">
       <div class="find-study-title"><h3>{{ claim.study_title }}</h3><span class="small muted">{{ claim.claim_id }}</span></div>
+      <p class="claim-source-identifiers small">
+        <strong>Source:</strong>
+        {% if claim.pubmed_url %}<a href="{{ claim.pubmed_url }}" target="_blank" rel="noopener noreferrer">PMID {{ claim.pmid }}</a>{% endif %}
+        {% if claim.pubmed_url and claim.doi_url %}<span aria-hidden="true">·</span>{% endif %}
+        {% if claim.doi_url %}<a href="{{ claim.doi_url }}" target="_blank" rel="noopener noreferrer">DOI {{ claim.doi }}</a>{% endif %}
+        {% if not claim.pubmed_url and not claim.doi_url %}<span class="muted">No PMID or DOI recorded</span>{% endif %}
+      </p>
       <table>
         <tr><th>Field</th><th>Extracted label</th><th>Normalized code</th></tr>
         {% for name, facet in claim.facets.items() %}<tr><td>{{ name|title }}</td><td>{{ facet.label }}</td><td>{{ facet.code or "—" }}</td></tr>{% endfor %}

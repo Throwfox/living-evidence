@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 from datetime import datetime, timezone
 from pathlib import Path
-from urllib.parse import urlencode
+from urllib.parse import quote, urlencode
 
 from fastapi import APIRouter, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import RedirectResponse
@@ -27,6 +27,7 @@ from living_evidence.tools.review.workload import (
 )
 from living_evidence.tools.schema.cli import _build_normalizer, checkpoint_after
 from living_evidence.tools.schema.mdio import read_node
+from living_evidence.tools.sources.fulltext_identity import normalize_doi, normalize_pmid
 from living_evidence.tools.state.io import load_state, save_state, state_path
 from living_evidence.tools.state.resume import imported_checkpoint_context
 from living_evidence.webapp.versioning import version_rows as _version_rows
@@ -97,9 +98,15 @@ def _papers(store: Path, dirname: str) -> list[dict]:
             study = read_node(f)
         except (ValueError, OSError):
             continue
+        identifiers = dict(study.identifiers or {})
+        pmid = normalize_pmid(identifiers.get("pmid"))
+        doi = normalize_doi(identifiers.get("doi"))
         out.append({
             "study_id": study.study_id, "title": study.title or "(untitled)",
             "body": study.body or "(no abstract text captured)",
+            "identifiers": identifiers, "pmid": pmid, "doi": doi,
+            "pubmed_url": f"https://pubmed.ncbi.nlm.nih.gov/{pmid}/" if pmid else None,
+            "doi_url": f"https://doi.org/{quote(doi, safe='/')}" if doi else None,
             "verification_note": study.verification.note if study.verification else None,
             "needs_review": study.needs_review, "review_reasons": study.review_reasons,
             "screening_input": study.screening_input,
@@ -119,8 +126,8 @@ def _claim_inventory(store: Path) -> tuple[list, int]:
     return claims, read_errors
 
 
-def _study_titles(store: Path) -> dict[str, str]:
-    return {paper["study_id"]: paper["title"] for paper in _papers(store, "studies")}
+def _study_metadata(store: Path) -> dict[str, dict]:
+    return {paper["study_id"]: paper for paper in _papers(store, "studies")}
 
 
 def _page(items: list, page: int, page_size: int, *, path: str,
@@ -208,10 +215,11 @@ def _normalize_inventory(store: Path, state, *, q: str, status: str, page: int,
     assessments = classify_claims(
         claims, recorded_decisions=load_recorded_decisions(store, slug))
     workload = workload_counts(assessments.values(), raw_only=True)
-    titles = _study_titles(store)
+    studies = _study_metadata(store)
     rows = []
     for claim in claims:
         assessment = assessment_for_claim(assessments, claim)
+        study = studies.get(claim.study_id, {})
         facets = {
             "population": _facet_view(claim.population),
             "intervention": _facet_view(claim.intervention),
@@ -222,7 +230,9 @@ def _normalize_inventory(store: Path, state, *, q: str, status: str, page: int,
         proposal_count = len(claim.proposal_refs)
         rows.append({
             "claim_id": claim.claim_id, "study_id": claim.study_id,
-            "study_title": titles.get(claim.study_id, claim.study_id),
+            "study_title": study.get("title", claim.study_id),
+            "pmid": study.get("pmid"), "doi": study.get("doi"),
+            "pubmed_url": study.get("pubmed_url"), "doi_url": study.get("doi_url"),
             "facets": facets, "coded_facets": coded,
             "claim_role": claim_role(claim),
             "code_status": claim.code_status or "unclassified",
@@ -236,7 +246,10 @@ def _normalize_inventory(store: Path, state, *, q: str, status: str, page: int,
     if q_norm:
         rows = [row for row in rows if q_norm in " ".join([
             row["claim_id"], row["study_id"], row["study_title"],
+            row["pmid"] or "", row["doi"] or "",
+            row["pubmed_url"] or "", row["doi_url"] or "",
             *(facet["label"] for facet in row["facets"].values()),
+            *(facet["code"] or "" for facet in row["facets"].values()),
         ]).casefold()]
     if status == "coded":
         rows = [row for row in rows if row["coded_facets"] == 4]

@@ -1,3 +1,4 @@
+from living_evidence.tools.schema.mdio import read_node, write_node
 from living_evidence.tools.state.io import load_state
 from living_evidence.webapp.routes.stages import _normalize_inventory, _page
 from tests.webapp.conftest import seed_store
@@ -42,3 +43,27 @@ def test_normalize_inventory_allows_zero_selected_roles(tmp_path):
         slug="demo", roles=[], role_filter=True)
     assert inventory["selected_roles"] == []
     assert inventory["page_data"]["total"] == 0
+
+
+def test_normalize_inventory_searches_source_identifiers_and_codes(tmp_path):
+    store = tmp_path / "demo"
+    seed_store(store)
+    study_path = store / "studies" / "s_1.json"
+    study = read_node(study_path)
+    study.identifiers = {"pmid": "12345678", "doi": "10.1000/Test.DOI"}
+    write_node(study, study_path)
+    claim_path = store / "claims" / "c_1.json"
+    claim = read_node(claim_path)
+    claim.outcome.code = "outcome:body-weight"
+    write_node(claim, claim_path)
+
+    state = load_state(store)
+    for query in ("12345678", "10.1000/test.doi", "outcome:body-weight"):
+        inventory = _normalize_inventory(
+            store, state, q=query, status="all", page=1, page_size=25,
+            slug="demo")
+        assert inventory["page_data"]["total"] == 1
+        item = inventory["page_data"]["items"][0]
+        assert item["pmid"] == "12345678"
+        assert item["doi"] == "10.1000/test.doi"
+        assert item["pubmed_url"].endswith("/12345678/")

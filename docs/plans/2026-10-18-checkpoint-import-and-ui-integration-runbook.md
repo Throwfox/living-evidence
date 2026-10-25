@@ -1007,3 +1007,27 @@ Acceptance:
 - Reconciled proposal impact to 4,894 occurrences, 1,530 claims, and 56 studies.
 - Workbook formula/error scan returned zero matches.
 - Rendered and visually reviewed both workbook sheets.
+
+## 2026-10-25 — Claim search and source traceability
+
+Observed issue: the Normalize page described a general claim search while its
+index covered only internal IDs, article titles, and extracted PICO labels.
+PMID, DOI, and normalized PICO codes were unavailable to the search index, and
+claim cards did not expose article identifiers.
+
+Implementation:
+
+- Expanded claim search to article title, PMID, DOI, internal study ID,
+  internal claim ID, extracted PICO labels, and normalized PICO codes.
+- Added an explicit `Search` button and concise field-level search guidance.
+- Added linked PMID and DOI identifiers to every claim card when recorded in
+  the source study.
+- Added tests for PMID, DOI, normalized-code search, visible search controls,
+  and source links.
+
+Acceptance:
+
+- Five targeted inventory and rendered-page tests passed.
+- A real stored article with 12 claims was recovered identically by PMID, DOI,
+  and full `https://doi.org/` URL.
+- The active 109-study store records both PMID and DOI for all 109 studies.

@@ -208,6 +208,10 @@ def test_imported_extract_and_normalize_results_are_browseable(app_client):
     claim["code_status"] = "provisional"
     claim["proposal_refs"] = {"comparator": "proposal-1"}
     claim_path.write_text(json.dumps(claim), encoding="utf-8")
+    study_path = store / "studies" / "s_1.json"
+    study = json.loads(study_path.read_text(encoding="utf-8"))
+    study["identifiers"] = {"pmid": "12345678", "doi": "10.1000/example"}
+    study_path.write_text(json.dumps(study), encoding="utf-8")
 
     state = load_state(store)
     state.protocol = Protocol(
@@ -242,6 +246,11 @@ def test_imported_extract_and_normalize_results_are_browseable(app_client):
     assert "1 claim requires proposal adjudication" in normalize.text
     assert "proposal-1" not in normalize.text
     assert "P:1" in normalize.text
+    assert ">Search</button>" in normalize.text
+    assert "PMID 12345678" in normalize.text
+    assert "DOI 10.1000/example" in normalize.text
+    assert client.get("/store/demo/normalize?q=12345678").status_code == 200
+    assert "1 claims" in client.get("/store/demo/normalize?q=10.1000/example").text
 
 
 def test_fidelity_page_get_and_post(app_client, monkeypatch):
