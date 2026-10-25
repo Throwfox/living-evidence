@@ -1,5 +1,5 @@
 from living_evidence.tools.schema.mdio import read_node, write_node
-from living_evidence.tools.schema.models import Claim, Verification
+from living_evidence.tools.schema.models import Claim, ClaimRelevance, Verification
 from living_evidence.tools.state.io import load_state, save_state
 from living_evidence.tools.state.ledger import (
     PhaseState, PhaseStatus, Picos, Protocol,
@@ -107,6 +107,8 @@ def test_overview_shows_distinct_evidence_and_attention_states(app_client):
     claim = read_node(store / "claims" / "c_1.json")
     claim.needs_review = True
     claim.extraction_check = Verification(status="technical_failure")
+    claim.relevance = ClaimRelevance(
+        disposition="protocol_specific", reason="in scope", method="test")
     write_node(claim, store / "claims" / "c_1.json")
     queue = store / "_queue"
     queue.mkdir()
@@ -123,6 +125,5 @@ def test_overview_shows_distinct_evidence_and_attention_states(app_client):
     assert "Claims extracted" in response.text
     assert "Citations need a source decision" in response.text
     assert "Full text needed" in response.text
-    assert "Claims need review" in response.text
-    assert "Claim checks did not complete" in response.text
+    assert "Claims need pipeline remediation" in response.text
     assert 'href="/store/demo/normalize"' in response.text

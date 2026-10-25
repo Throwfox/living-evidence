@@ -38,7 +38,7 @@
     {% for study in page_data["items"] %}
     <article class="find-study-card">
       <div class="find-study-title"><h3>{{ study.title }}</h3><span class="small muted">{{ study.study_id }}</span></div>
-      <p class="small"><strong>{{ study.claim_count }}</strong> stored claims{% if study.review_count %}; {{ study.review_count }} flagged for review{% endif %}</p>
+      <p class="small"><strong>{{ study.claim_count }}</strong> stored claims{% if study.review_count %}; {{ study.review_count }} require human review{% endif %}</p>
     </article>
     {% else %}<p class="find-empty">No studies match these filters.</p>{% endfor %}
   </div>

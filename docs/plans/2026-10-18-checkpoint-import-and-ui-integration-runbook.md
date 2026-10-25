@@ -646,3 +646,54 @@ Implementation and acceptance sequence:
    claim counts.
 6. Validate the before/after counts, filter combinations, reason provenance,
    and deduplicated claim totals.
+
+Priority 1 implementation — frozen operational classification:
+
+| Disposition | Handling rule | Formal bundle count |
+| --- | --- | ---: |
+| Human review required | Uncertain protocol relevance, source/model mismatch, or an unresolved estimate-identity collision | 37 |
+| Pipeline remediation required | Unsupported or technically incomplete verification, missing source support, or insufficient minimum claim content | 187 |
+| Normalization governance | A remaining normalization proposal or terminology decision after higher-priority checks | 436 |
+| Excluded and resolved | Claim is outside the protocol-specific synthesis scope | 66 |
+| Informational and resolved | Historical flag is fully explained by the structured current state | 357 |
+
+- The five dispositions are mutually exclusive and reconcile exactly to the
+  1,083 historically flagged claims: `37 + 187 + 436 + 66 + 357 = 1,083`.
+- Classification follows the precedence order scope exclusion, human
+  scientific judgment, pipeline remediation, normalization governance, and
+  informational closure. A claim therefore appears in one operational queue.
+- All 191 claims carrying a legacy identity-collision reason belong to 65
+  collision groups. Every group now has unique estimate identifiers under the
+  v2 claim hierarchy. These historical reasons are retained as resolved audit
+  provenance. Any future group with a missing or repeated estimate identifier
+  enters the human-review queue.
+- Raw `review_reasons` remain stored on each claim. The derived
+  `claim-review-workload-v1` assessment controls workload presentation and can
+  be recalculated from the scientific records.
+- Overview now presents 37 human decisions, 187 pipeline-remediation items,
+  and 436 normalization-governance items as separate work queues.
+- Extract reports human-review claims by study. Normalize supports filters for
+  human review, pipeline remediation, normalization governance, and resolved
+  audit flags. Each claim retains an expandable view of its original reasons.
+- Review Claims reports the complete workload reconciliation and generates a
+  human-review page containing only the 37 claims that require scientific
+  judgment. The formal output contains 37 claims across 18 studies.
+
+Priority 1 acceptance:
+
+- Focused workload, review-generation, CLI, and Web suites: **69 passed**.
+- Formal-store read validation: 1,663 claims, 1,083 historical flags, 0 claim
+  read errors, and exact disposition reconciliation.
+- Formal Normalize filters returned 37 human-review, 187 remediation, and 436
+  governance claims.
+- Formal human-review generation produced 37 claims from 18 studies; every
+  emitted claim carried `human_review_required=true`.
+- Direct Jinja rendering of Review and Normalize completed successfully with
+  the formal store. The Review page displays 37 current human decisions and
+  retains the 1,083 historical flags as an audit-trail total.
+- Imported human decisions immediately leave the pending human-review queue;
+  subsequent Overview, Normalize, CLI queue, and generated Review views use
+  the recalculated residual count.
+- Full regression acceptance: **1,026 passed, 1 skipped, 1 deselected**. The
+  deselected security test requires Windows symbolic-link privileges that are
+  unavailable to the current test account.

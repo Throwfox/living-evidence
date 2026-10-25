@@ -46,6 +46,42 @@ def test_generate_writes_html_with_embedded_data(tmp_path):
     assert "incident EC" in st["fulltext"]
 
 
+def test_human_only_review_page_excludes_pipeline_remediation(tmp_path):
+    _seed_store(tmp_path)
+    from living_evidence.tools.schema.mdio import read_node, write_node
+    from living_evidence.tools.schema.models import (
+        ClaimContentAssessment, ClaimRelevance, Verification,
+    )
+
+    original_path = tmp_path / "claims" / "c_1.json"
+    original = read_node(original_path).model_copy(update={
+        "needs_review": True,
+        "review_reasons": ["verify: source conflict"],
+        "extraction_check": Verification(status="mismatch", cause="source_conflict"),
+        "relevance": ClaimRelevance(
+            disposition="protocol_specific", reason="in scope", method="test"),
+        "content_assessment": ClaimContentAssessment(
+            evidence_type="quantitative", disposition="complete"),
+    })
+    write_node(original, original_path)
+    remediation = original.model_copy(update={
+        "claim_id": "c_2",
+        "content_key": "ck_2",
+        "review_reasons": ["verify: source not found"],
+        "extraction_check": Verification(status="unsupported", cause="source_not_found"),
+    })
+    write_node(remediation, tmp_path / "claims" / "c_2.json")
+
+    out = generate_review_html(tmp_path, slug="glp1-cancer", human_only=True)
+    html = out.read_text(encoding="utf-8")
+    start = html.index('<script id="data"')
+    payload = html[html.index('>', start) + 1: html.index('</script>', start)]
+    claims = json.loads(payload)["studies"][0]["claims"]
+    assert [claim["claim_id"] for claim in claims] == ["c_1"]
+    assert claims[0]["needs_review"] is True
+    assert claims[0]["review_workload"]["disposition"] == "human_required"
+
+
 def test_source_panel_uses_txt_fulltext_not_abstract(tmp_path):
     """A full-text extraction backed by a dropped .txt (non-PMC) must show that
     full text in the source panel — not fall back to the abstract (study.body).

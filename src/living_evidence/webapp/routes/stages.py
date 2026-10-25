@@ -14,6 +14,16 @@ from urllib.parse import urlencode
 from fastapi import APIRouter, Form, HTTPException, Request, UploadFile
 from fastapi.responses import RedirectResponse
 
+from living_evidence.tools.review.workload import (
+    EXCLUDED_RESOLVED,
+    HUMAN_REQUIRED,
+    INFORMATIONAL_RESOLVED,
+    NORMALIZATION_GOVERNANCE,
+    REMEDIATION_REQUIRED,
+    classify_claims,
+    load_recorded_decisions,
+    workload_counts,
+)
 from living_evidence.tools.schema.cli import _build_normalizer, checkpoint_after
 from living_evidence.tools.schema.mdio import read_node
 from living_evidence.tools.state.io import load_state, save_state, state_path
@@ -134,11 +144,14 @@ def _extract_inventory(store: Path, *, q: str, status: str, page: int,
                        page_size: int, slug: str) -> dict:
     studies = _papers(store, "studies")
     claims, read_errors = _claim_inventory(store)
+    assessments = classify_claims(
+        claims, recorded_decisions=load_recorded_decisions(store, slug))
+    workload = workload_counts(assessments.values(), raw_only=True)
     claim_counts: dict[str, int] = {}
     review_counts: dict[str, int] = {}
     for claim in claims:
         claim_counts[claim.study_id] = claim_counts.get(claim.study_id, 0) + 1
-        if claim.needs_review:
+        if assessments[claim.claim_id]["human_review_required"]:
             review_counts[claim.study_id] = review_counts.get(claim.study_id, 0) + 1
     rows = []
     for study in studies:
@@ -160,6 +173,8 @@ def _extract_inventory(store: Path, *, q: str, status: str, page: int,
             "studies": len(studies), "studies_with_claims": len(claim_counts),
             "studies_without_claims": max(0, len(studies) - len(claim_counts)),
             "claims": len(claims), "claims_needing_review": sum(review_counts.values()),
+            "claims_needing_remediation": workload[REMEDIATION_REQUIRED],
+            "normalization_governance": workload[NORMALIZATION_GOVERNANCE],
             "read_errors": read_errors,
         },
         "q": q, "status_filter": status,
@@ -178,9 +193,13 @@ def _facet_view(facet) -> dict[str, str | None]:
 def _normalize_inventory(store: Path, state, *, q: str, status: str, page: int,
                          page_size: int, slug: str) -> dict:
     claims, read_errors = _claim_inventory(store)
+    assessments = classify_claims(
+        claims, recorded_decisions=load_recorded_decisions(store, slug))
+    workload = workload_counts(assessments.values(), raw_only=True)
     titles = _study_titles(store)
     rows = []
     for claim in claims:
+        assessment = assessments[claim.claim_id]
         facets = {
             "population": _facet_view(claim.population),
             "intervention": _facet_view(claim.intervention),
@@ -194,7 +213,10 @@ def _normalize_inventory(store: Path, state, *, q: str, status: str, page: int,
             "study_title": titles.get(claim.study_id, claim.study_id),
             "facets": facets, "coded_facets": coded,
             "code_status": claim.code_status or "unclassified",
-            "proposal_count": proposal_count, "needs_review": claim.needs_review,
+            "proposal_count": proposal_count,
+            "needs_review": assessment["human_review_required"],
+            "review_disposition": assessment["disposition"],
+            "review_categories": assessment["categories"],
             "review_reasons": claim.review_reasons,
         })
     q_norm = q.strip().casefold()
@@ -211,6 +233,13 @@ def _normalize_inventory(store: Path, state, *, q: str, status: str, page: int,
         rows = [row for row in rows if row["proposal_count"]]
     elif status == "review":
         rows = [row for row in rows if row["needs_review"]]
+    elif status == "remediation":
+        rows = [row for row in rows if row["review_disposition"] == REMEDIATION_REQUIRED]
+    elif status == "governance":
+        rows = [row for row in rows if row["review_disposition"] == NORMALIZATION_GOVERNANCE]
+    elif status == "resolved":
+        rows = [row for row in rows if row["review_disposition"] in {
+            EXCLUDED_RESOLVED, INFORMATIONAL_RESOLVED}]
 
     imported = imported_checkpoint_context(state)
     counts = dict(imported.get("counts") or {}) if imported else {}
@@ -223,7 +252,13 @@ def _normalize_inventory(store: Path, state, *, q: str, status: str, page: int,
             "fields_coded": counts.get("fields_coded"),
             "fields_attempted": counts.get("fields_attempted"),
             "matched": counts.get("matched"), "proposed_new": counts.get("proposed_new"),
-            "missing": counts.get("missing"), "needs_review": counts.get("needs_review"),
+            "missing": counts.get("missing"),
+            "raw_needs_review": counts.get("needs_review"),
+            "human_review_required": workload[HUMAN_REQUIRED],
+            "remediation_required": workload[REMEDIATION_REQUIRED],
+            "normalization_governance": workload[NORMALIZATION_GOVERNANCE],
+            "excluded_resolved": workload[EXCLUDED_RESOLVED],
+            "informational_resolved": workload[INFORMATIONAL_RESOLVED],
             "technical_complete": counts.get("technical_complete"),
             "completion_gate_passed": counts.get("completion_gate_passed"),
             "completion_gate_reasons": list(counts.get("completion_gate_reasons") or []),
@@ -232,6 +267,26 @@ def _normalize_inventory(store: Path, state, *, q: str, status: str, page: int,
         "q": q, "status_filter": status,
         "page_data": _page(rows, page, page_size, path=f"/store/{slug}/normalize",
                            query={"q": q, "status": status}),
+    }
+
+
+def _review_workload_inventory(store: Path) -> dict:
+    claims, read_errors = _claim_inventory(store)
+    assessments = classify_claims(
+        claims, recorded_decisions=load_recorded_decisions(store, store.name))
+    counts = workload_counts(assessments.values(), raw_only=True)
+    raw_flagged = sum(1 for assessment in assessments.values() if assessment["raw_flagged"])
+    return {
+        "review_summary": {
+            "claims": len(claims),
+            "raw_flagged": raw_flagged,
+            "human_review_required": counts[HUMAN_REQUIRED],
+            "remediation_required": counts[REMEDIATION_REQUIRED],
+            "normalization_governance": counts[NORMALIZATION_GOVERNANCE],
+            "excluded_resolved": counts[EXCLUDED_RESOLVED],
+            "informational_resolved": counts[INFORMATIONAL_RESOLVED],
+            "read_errors": read_errors,
+        }
     }
 
 
@@ -567,9 +622,8 @@ async def extract_ingest_and_rerun(request: Request, slug: str, files: list[Uplo
 
 # ---- review -----------------------------------------------------------------
 
-REVIEW_DESCRIPTION = ("Optional human check of what Extract pulled out. Generate a review page, "
-                     "mark claims there, export, and import the results back -- or skip this "
-                     "entirely and go straight to Normalize.")
+REVIEW_DESCRIPTION = ("Resolve the claims that require a scientific judgment. Pipeline remediation "
+                     "and normalization-governance items remain in their respective workflows.")
 
 
 @router.get("/store/{slug}/review")
@@ -578,7 +632,8 @@ def review_page(request: Request, slug: str, warning: str | None = None):
     review_files = sorted(store.glob("review-*.html"))
     return _render(request, slug, "review", "stages/review.html",
                    {"review_html": review_files[0].name if review_files else None, "imported": None,
-                    "description": REVIEW_DESCRIPTION, "warning": warning})
+                    "description": REVIEW_DESCRIPTION, "warning": warning,
+                    **_review_workload_inventory(store)})
 
 
 @router.post("/store/{slug}/review/generate")
@@ -586,13 +641,14 @@ def review_generate(request: Request, slug: str):
     from living_evidence.tools.review.generate import generate_review_html
     store = _store_dir(request, slug)
     try:
-        generate_review_html(str(store), slug=slug)
+        generate_review_html(str(store), slug=slug, human_only=True)
     except (OSError, ValueError) as exc:
         review_files = sorted(store.glob("review-*.html"))
         return _render(request, slug, "review", "stages/review.html", {
             "review_html": review_files[0].name if review_files else None,
             "imported": None, "description": REVIEW_DESCRIPTION,
             "warning": f"Review page generation failed: {exc}",
+            **_review_workload_inventory(store),
         })
     return RedirectResponse(f"/store/{slug}/review", status_code=303)
 
@@ -628,6 +684,7 @@ async def review_import(request: Request, slug: str, file: UploadFile):
     return _render(request, slug, "review", "stages/review.html",
                    {"review_html": review_files[0].name if review_files else None,
                     "imported": {"counts": counts, "rollup": rollup}, "description": REVIEW_DESCRIPTION,
+                    **_review_workload_inventory(store),
                     "next_stage": {"message": "Reviews imported. Move on to Normalize.",
                                    "links": [("Normalize", f"/store/{slug}/normalize")]}})
 

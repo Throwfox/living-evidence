@@ -11,6 +11,7 @@ from living_evidence.tools.review.identity import study_content_key
 from living_evidence.tools.pipeline.extract_run import (
     fulltext_source_expected, local_fulltext,
 )
+from living_evidence.tools.review.workload import classify_claims, load_recorded_decisions
 from living_evidence.tools.schema.mdio import read_node
 
 _TEMPLATE = Path(__file__).with_name("template.html")
@@ -105,7 +106,8 @@ def _rwe_payload(r) -> dict | None:
     }
 
 
-def _claim_payload(c, meta_by_dim: dict | None = None) -> dict:
+def _claim_payload(c, meta_by_dim: dict | None = None,
+                   review_workload: dict | None = None) -> dict:
     fn = c.finding
     m = meta_by_dim or {}
     return {
@@ -129,18 +131,26 @@ def _claim_payload(c, meta_by_dim: dict | None = None) -> dict:
         "content_assessment": c.content_assessment.model_dump(mode="json"),
         "extraction_check": (c.extraction_check.model_dump(mode="json")
                              if c.extraction_check else None),
-        "needs_review": c.needs_review,
+        "needs_review": (review_workload["human_review_required"]
+                         if review_workload is not None else c.needs_review),
+        "review_reasons": list(c.review_reasons),
+        "review_workload": review_workload,
     }
 
 
 def generate_review_html(store_dir: str | Path, slug: str,
-                         vocab_root: Path | None = None) -> Path:
+                         vocab_root: Path | None = None,
+                         human_only: bool = False) -> Path:
     store = Path(store_dir)
     meta_by_dim, vocab_rows = _load_vocabs(Path(vocab_root) if vocab_root else VOCAB_ROOT)
 
+    claims = [read_node(cf) for cf in sorted((store / "claims").glob("c_*.json"))]
+    assessments = classify_claims(
+        claims, recorded_decisions=load_recorded_decisions(store, slug))
     claims_by_study: dict[str, list] = {}
-    for cf in sorted((store / "claims").glob("c_*.json")):
-        c = read_node(cf)
+    for c in claims:
+        if human_only and not assessments[c.claim_id]["human_review_required"]:
+            continue
         claims_by_study.setdefault(c.study_id, []).append(c)
 
     studies = []
@@ -166,7 +176,8 @@ def generate_review_html(store_dir: str | Path, slug: str,
             "links": _links(s.identifiers),
             "fulltext": fulltext, "fulltext_status": fulltext_status,
             "synthesis": (s.synthesis.model_dump() if s.synthesis else None),
-            "claims": [_claim_payload(c, meta_by_dim) for c in claims_by_study.get(s.study_id, [])],
+            "claims": [_claim_payload(c, meta_by_dim, assessments[c.claim_id])
+                       for c in claims_by_study.get(s.study_id, [])],
         })
 
     # Review is claim-by-claim: only studies with extracted claims belong in the

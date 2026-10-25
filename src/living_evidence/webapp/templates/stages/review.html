@@ -4,8 +4,17 @@
 <div class="card">
   <h3>Review</h3>
   <p class="muted small">{{ description }}</p>
+  {% if review_summary %}
+  <div class="find-result-stats">
+    <a><strong>{{ review_summary.human_review_required }}</strong><span>Human decisions</span></a>
+    <a href="/store/{{ slug }}/extract"><strong>{{ review_summary.remediation_required }}</strong><span>Pipeline remediation</span></a>
+    <a href="/store/{{ slug }}/normalize?status=governance"><strong>{{ review_summary.normalization_governance }}</strong><span>Normalization governance</span></a>
+    <a><strong>{{ review_summary.excluded_resolved + review_summary.informational_resolved }}</strong><span>Resolved audit flags</span></a>
+  </div>
+  <p class="muted small">The imported audit trail contains {{ review_summary.raw_flagged }} historically flagged claims. The current policy assigns each claim to one operational queue.</p>
+  {% endif %}
   <form method="post" action="/store/{{ slug }}/review/generate">
-    <div class="actions"><button type="submit">Generate review page</button></div>
+    <div class="actions"><button type="submit">Generate human-review page</button></div>
   </form>
   {% if review_html %}
   <p class="small">Mark claims below, export, then import the reviews file back in.
@@ -14,7 +23,7 @@
 </div>
 
 <div class="card">
-  <h3>Import reviews</h3>
+  <h3>Import human-review decisions</h3>
   <form method="post" action="/store/{{ slug }}/review/import" enctype="multipart/form-data">
     <input type="file" name="file" accept="application/json" required>
     <div class="actions"><button type="submit">Import</button></div>

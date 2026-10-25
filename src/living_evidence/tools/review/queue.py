@@ -11,14 +11,15 @@ from pathlib import Path
 from living_evidence.tools.claims.role import include_claim
 from living_evidence.tools.review.generate import _claim_payload, _links
 from living_evidence.tools.review.reviews_io import reviews_path
+from living_evidence.tools.review.workload import classify_claims, workload_counts
 from living_evidence.tools.schema.mdio import read_node
 
 _CORRECTNESS = ("mismatch", "unsupported", "technical_failure")
 _CORR_ORDER = {"mismatch": 0, "unsupported": 1, "technical_failure": 2}
 
 
-def _bundle(claim, study) -> dict:
-    b = _claim_payload(claim)
+def _bundle(claim, study, review_workload: dict | None = None) -> dict:
+    b = _claim_payload(claim, review_workload=review_workload)
     b["review_reasons"] = list(claim.review_reasons)
     ec = claim.extraction_check
     if ec:
@@ -40,7 +41,8 @@ def _bundle(claim, study) -> dict:
 
 
 def build_queue(store_dir: str | Path, slug: str,
-                roles: set[str] | None = None) -> dict:
+                roles: set[str] | None = None,
+                actionable_only: bool = False) -> dict:
     """`roles` (from `--outcomes`) focuses the queue on claims of the given
     derived roles (None = all); subgroup/sensitivity sub-results are dropped from
     both the tiers and the `flagged` count when out of scope."""
@@ -56,16 +58,22 @@ def build_queue(store_dir: str | Path, slug: str,
         data = json.loads(rp.read_text(encoding="utf-8"))
         recorded = dict(data.get("claims") or {})
 
+    selected_claims = []
+    for cf in sorted((store / "claims").glob("c_*.json")):
+        claim = read_node(cf)
+        if include_claim(claim, roles):
+            selected_claims.append(claim)
+    assessments = classify_claims(selected_claims)
+
     flagged = skipped = 0
     correctness = []
     rest = []
-    for cf in sorted((store / "claims").glob("c_*.json")):
-        c = read_node(cf)
-        if not include_claim(c, roles):
-            continue
+    for c in selected_claims:
         if not c.needs_review:
             continue
         flagged += 1
+        if actionable_only and not assessments[c.claim_id]["human_review_required"]:
+            continue
         decision = recorded.get(c.content_key)
         scope_resolved = (c.relevance.disposition != "uncertain" or
                           (decision or {}).get("relevance_disposition") in
@@ -82,7 +90,8 @@ def build_queue(store_dir: str | Path, slug: str,
 
     correctness.sort(key=lambda c: (_CORR_ORDER.get(c.extraction_check.status, 9),
                                     c.content_key or ""))
-    correctness_items = [_bundle(c, studies.get(c.study_id)) for c in correctness]
+    correctness_items = [_bundle(c, studies.get(c.study_id), assessments[c.claim_id])
+                         for c in correctness]
 
     by_study: dict[str, list] = {}
     for c in rest:
@@ -101,19 +110,22 @@ def build_queue(store_dir: str | Path, slug: str,
             "group_key": f"study:{sid}",
             "study_title": study.title if study else None,
             "shared_reasons": sorted(shared),
-            "items": [_bundle(c, study) for c in claims],
+            "items": [_bundle(c, study, assessments[c.claim_id]) for c in claims],
         })
     groups.sort(key=lambda g: -len(g["items"]))
     if misc:
         groups.append({
             "group_key": "misc", "study_title": None, "shared_reasons": [],
-            "items": [_bundle(c, studies.get(c.study_id)) for c in misc],
+            "items": [_bundle(c, studies.get(c.study_id), assessments[c.claim_id]) for c in misc],
         })
 
     remaining = len(correctness_items) + sum(len(g["items"]) for g in groups)
+    counts = {"flagged": flagged, "recorded": skipped, "remaining": remaining}
+    if actionable_only:
+        counts["workload"] = workload_counts(assessments.values(), raw_only=True)
     return {
         "slug": slug,
-        "counts": {"flagged": flagged, "recorded": skipped, "remaining": remaining},
+        "counts": counts,
         "tiers": [
             {"tier": "correctness", "label": "Extraction-check failures",
              "items": correctness_items},

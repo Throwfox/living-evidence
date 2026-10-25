@@ -6,6 +6,14 @@ from pathlib import Path
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse
 
+from living_evidence.tools.review.workload import (
+    HUMAN_REQUIRED,
+    NORMALIZATION_GOVERNANCE,
+    REMEDIATION_REQUIRED,
+    classify_claims,
+    load_recorded_decisions,
+    workload_counts,
+)
 from living_evidence.tools.schema.mdio import read_node
 from living_evidence.tools.state.io import load_state, state_path
 from living_evidence.tools.state.ledger import PHASES, PhaseState, PhaseStatus
@@ -26,7 +34,8 @@ def _phase_status(state, name: str) -> str:
     return phase.status.value if phase else "pending"
 
 
-def _workflow(state, has_dashboard: bool, resume_stage: str | None = None) -> list[dict[str, str]]:
+def _workflow(state, has_dashboard: bool, resume_stage: str | None = None,
+              human_review_required: int = 0) -> list[dict[str, str]]:
     protocol_ready = state.protocol is not None
     resume_order = {
         "find": 1, "extract": 2, "normalize": 3, "normalize_review": 3, "canonicalize": 4,
@@ -59,8 +68,11 @@ def _workflow(state, has_dashboard: bool, resume_stage: str | None = None) -> li
     review_done = _phase_status(state, "review") == "done"
     if review_done:
         review_status, review_detail = "complete", "Review decisions imported"
+    elif extract_done and human_review_required:
+        review_status = "current"
+        review_detail = f"Resolve {human_review_required} claims requiring scientific judgment"
     elif extract_done:
-        review_status, review_detail = "optional", "Optional: review flagged claims before synthesis"
+        review_status, review_detail = "optional", "No unresolved human-review decisions"
     else:
         review_status, review_detail = "upcoming", "Available after claims are extracted"
 
@@ -208,12 +220,10 @@ def _evidence_snapshot(store: Path, state, *, imported: bool = False) -> tuple[d
         except (OSError, ValueError):
             claim_read_errors += 1
 
-    needs_review = sum(1 for claim in claims if claim.needs_review)
+    review_assessments = classify_claims(
+        claims, recorded_decisions=load_recorded_decisions(store, store.name))
+    review_counts = workload_counts(review_assessments.values(), raw_only=True)
     studies_with_claims = len({claim.study_id for claim in claims})
-    technical_failures = sum(
-        1 for claim in claims
-        if claim.extraction_check and claim.extraction_check.status == "technical_failure"
-    )
     extraction = state.phases.get("extract")
     needs_fulltext = extraction.counts.get("needs_fulltext", 0) if extraction else 0
     queue_count = _count_json(queue_dir)
@@ -224,6 +234,9 @@ def _evidence_snapshot(store: Path, state, *, imported: bool = False) -> tuple[d
         "accepted": accepted_count,
         "claims": len(claim_paths),
         "studies_with_claims": studies_with_claims,
+        "human_review_required": review_counts[HUMAN_REQUIRED],
+        "remediation_required": review_counts[REMEDIATION_REQUIRED],
+        "normalization_governance": review_counts[NORMALIZATION_GOVERNANCE],
     }
     attention = []
     if queue_count:
@@ -240,19 +253,26 @@ def _evidence_snapshot(store: Path, state, *, imported: bool = False) -> tuple[d
             "description": "These studies need a usable full-text source before claims can be extracted.",
             "href": f"/store/{store.name}/extract",
         })
-    if needs_review:
+    if review_counts[HUMAN_REQUIRED]:
         attention.append({
-            "count": needs_review,
-            "title": "Claims need review",
-            "description": "Review flagged claims against their source evidence; claims are retained, not silently corrected or removed.",
+            "count": review_counts[HUMAN_REQUIRED],
+            "title": "Claims need human review",
+            "description": "Resolve source conflicts, uncertain protocol relevance, and any unresolved estimate identities.",
             "href": f"/store/{store.name}/review",
         })
-    if technical_failures:
+    if review_counts[REMEDIATION_REQUIRED]:
         attention.append({
-            "count": technical_failures,
-            "title": "Claim checks did not complete",
-            "description": "Technical verification failures are separate from scientific mismatch or unsupported findings.",
-            "href": f"/store/{store.name}/review",
+            "count": review_counts[REMEDIATION_REQUIRED],
+            "title": "Claims need pipeline remediation",
+            "description": "Retry source acquisition or extraction and complete missing claim content through the pipeline.",
+            "href": f"/store/{store.name}/extract",
+        })
+    if review_counts[NORMALIZATION_GOVERNANCE]:
+        attention.append({
+            "count": review_counts[NORMALIZATION_GOVERNANCE],
+            "title": "Normalization decisions pending",
+            "description": "Review proposed terminology mappings through the normalization vocabulary workflow.",
+            "href": f"/store/{store.name}/normalize?status=governance",
         })
     if claim_read_errors:
         attention.append({
@@ -388,7 +408,9 @@ def overview(request: Request, slug: str, checkpoint_imported: bool = False):
     evidence, attention, has_evidence = _evidence_snapshot(store, state, imported=bool(imported))
     dashboard_current = dashboard_path.exists() and (not state.protocol_changed_at or
                         state.dashboard_protocol_version == state.protocol.version)
-    workflow = _workflow(state, dashboard_current, resume_stage)
+    workflow = _workflow(
+        state, dashboard_current, resume_stage,
+        human_review_required=evidence.get("human_review_required", 0))
     return request.app.state.templates.TemplateResponse(request, "store_overview.html", {
         "slug": slug, "project_name": state.project_name, "active": "overview",
         "next_step": _next_step(state, slug, dashboard_current, resume_stage),

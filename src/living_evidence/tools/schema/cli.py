@@ -1164,7 +1164,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "review-ui":
         from living_evidence.tools.review.generate import generate_review_html
         slug = Path(args.store).name
-        out = generate_review_html(args.store, slug=slug)
+        out = generate_review_html(args.store, slug=slug, human_only=True)
         print(json.dumps({"html": str(out), "slug": slug}))
         return 0
 
@@ -1178,7 +1178,7 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps({"error": str(exc)}))
             return 1
         try:
-            q = build_queue(args.store, slug=slug, roles=roles)
+            q = build_queue(args.store, slug=slug, roles=roles, actionable_only=True)
         except (FileNotFoundError, NotADirectoryError, ValueError, json.JSONDecodeError) as exc:
             print(json.dumps({"error": f"cannot build review queue: {exc}"}))
             return 1
