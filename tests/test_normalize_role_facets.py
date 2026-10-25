@@ -1,4 +1,5 @@
 from living_evidence.tools.schema.mdio import read_node, write_node
+from living_evidence.tools.schema.models import CountSet, Estimand, RWEMethods
 from living_evidence.tools.state.io import load_state
 from living_evidence.webapp.routes.stages import _normalize_inventory, _page
 from tests.webapp.conftest import seed_store
@@ -67,3 +68,39 @@ def test_normalize_inventory_searches_source_identifiers_and_codes(tmp_path):
         assert item["pmid"] == "12345678"
         assert item["doi"] == "10.1000/test.doi"
         assert item["pubmed_url"].endswith("/12345678/")
+
+
+def test_normalize_inventory_builds_source_grounded_claim_details(tmp_path):
+    store = tmp_path / "demo"
+    seed_store(store)
+    claim_path = store / "claims" / "c_1.json"
+    claim = read_node(claim_path)
+    claim.intervention.label = "GLP-1RA users"
+    claim.comparator = type(claim.intervention)(label="Non-users")
+    claim.estimand = Estimand(time_frame="12 months")
+    claim.estimate_attributes.analysis_population = "propensity-score matched cohort"
+    claim.rwe = RWEMethods(
+        follow_up_start="index date", follow_up_exit="12 months",
+        confounding_adjustment_method="1:1 propensity-score matching",
+        counts=CountSet(n_exposed=120, n_comparator=120, n_events=18),
+    )
+    claim.finding.effect = "HR"
+    claim.finding.value = 0.75
+    claim.finding.ci = [0.60, 0.94]
+    write_node(claim, claim_path)
+
+    item = _normalize_inventory(
+        store, load_state(store), q="", status="all", page=1, page_size=25,
+        slug="demo")["page_data"]["items"][0]
+    details = item["details"]
+    assert details["cohort_size"] == "240"
+    assert details["case_group"] == "GLP-1RA users (n=120)"
+    assert details["control_group"] == "Non-users (n=120)"
+    assert details["matched_analysis_cohort_size"] == "240"
+    assert details["matched_glp1ra_users"] == "120"
+    assert details["matched_non_users"] == "120"
+    assert details["follow_up_window"] == "index date → 12 months"
+    assert details["follow_up_time"] == "12 months"
+    assert details["confounding_control_method"] == "1:1 propensity-score matching"
+    assert details["effect_results"].startswith("HR · 0.75 · 95% CI 0.6–0.94")
+    assert details["event_rate"] == "18 events recorded; structured rate pending"

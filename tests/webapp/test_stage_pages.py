@@ -178,6 +178,11 @@ def test_normalize_page_get_and_post(app_client, monkeypatch):
     assert 'name="roles" value="primary" checked' in r.text
     assert 'name="roles" value="secondary" checked' in r.text
     assert "Secondary</span><strong>1</strong>" in r.text
+    assert 'class="claim-filter-panel"' in r.text
+    assert "Combine text, normalization status, and outcome roles." in r.text
+    assert "Matched analysis cohort size" in r.text
+    assert "Confounding control method" in r.text
+    assert "Effect results" in r.text
 
     primary_only = client.get(
         "/store/demo/normalize?role_filter=1&roles=primary")

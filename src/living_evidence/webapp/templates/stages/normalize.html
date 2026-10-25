@@ -32,8 +32,12 @@
   <div class="find-warning"><strong>Completion gate needs review</strong><ul>{% for reason in summary.completion_gate_reasons %}<li>{{ reason }}</li>{% endfor %}</ul></div>
   {% endif %}
   {% if summary.read_errors %}<p class="find-warning">{{ summary.read_errors }} claim files could not be read.</p>{% endif %}
-  <form method="get" action="/store/{{ slug }}/normalize">
+  <form method="get" action="/store/{{ slug }}/normalize" class="claim-filter-panel">
     <input type="hidden" name="role_filter" value="1">
+    <div class="claim-filter-heading">
+      <div><h4>Filter claims</h4><p class="muted small">Combine text, normalization status, and outcome roles.</p></div>
+      <button type="submit" class="secondary">Apply filters</button>
+    </div>
     <div class="find-options">
       <label>Search claims
         <span class="claim-search-control">
@@ -55,7 +59,7 @@
         </select>
       </label>
     </div>
-    <fieldset class="role-facets">
+    <fieldset class="role-facets integrated">
       <legend>Outcome role</legend>
       <p class="muted small">Select one or more roles. Counts reflect the current search and normalization-status filters.</p>
       <div class="role-facet-options">
@@ -67,22 +71,36 @@
         {% endfor %}
       </div>
     </fieldset>
-    <div class="actions"><button type="submit" class="secondary">Apply filters</button></div>
   </form>
   <div class="find-study-list">
     {% for claim in page_data["items"] %}
     <article class="find-study-card">
       <div class="find-study-title"><h3>{{ claim.study_title }}</h3><span class="small muted">{{ claim.claim_id }}</span></div>
-      <p class="claim-source-identifiers small">
-        <strong>Source:</strong>
-        {% if claim.pubmed_url %}<a href="{{ claim.pubmed_url }}" target="_blank" rel="noopener noreferrer">PMID {{ claim.pmid }}</a>{% endif %}
-        {% if claim.pubmed_url and claim.doi_url %}<span aria-hidden="true">·</span>{% endif %}
-        {% if claim.doi_url %}<a href="{{ claim.doi_url }}" target="_blank" rel="noopener noreferrer">DOI {{ claim.doi }}</a>{% endif %}
-        {% if not claim.pubmed_url and not claim.doi_url %}<span class="muted">No PMID or DOI recorded</span>{% endif %}
-      </p>
-      <table>
-        <tr><th>Field</th><th>Extracted label</th><th>Normalized code</th></tr>
-        {% for name, facet in claim.facets.items() %}<tr><td>{{ name|title }}</td><td>{{ facet.label }}</td><td>{{ facet.code or "—" }}</td></tr>{% endfor %}
+      <table class="claim-detail-table">
+        <tr><th>Field</th><th>Extracted value</th><th>Normalized code</th></tr>
+        <tr><td>PMID</td><td>{% if claim.pubmed_url %}<a href="{{ claim.pubmed_url }}" target="_blank" rel="noopener noreferrer">{{ claim.pmid }}</a>{% else %}—{% endif %}</td><td>—</td></tr>
+        <tr><td>Population</td><td>{{ claim.facets.population.label }}</td><td>{{ claim.facets.population.code or "—" }}</td></tr>
+        <tr><td>Cohort size</td><td>{{ claim.details.cohort_size }}</td><td>—</td></tr>
+        <tr><td>Case group</td><td>{{ claim.details.case_group }}</td><td>—</td></tr>
+        <tr><td>Control group</td><td>{{ claim.details.control_group }}</td><td>—</td></tr>
+        <tr><td>Matched analysis cohort size</td><td>{{ claim.details.matched_analysis_cohort_size }}</td><td>—</td></tr>
+        <tr><td>Matched GLP-1RA users</td><td>{{ claim.details.matched_glp1ra_users }}</td><td>—</td></tr>
+        <tr><td>Matched non-users</td><td>{{ claim.details.matched_non_users }}</td><td>—</td></tr>
+        <tr><td>Intervention</td><td>{{ claim.facets.intervention.label }}</td><td>{{ claim.facets.intervention.code or "—" }}</td></tr>
+        <tr><td>Comparator</td><td>{{ claim.facets.comparator.label }}</td><td>{{ claim.facets.comparator.code or "—" }}</td></tr>
+        <tr><td>Outcome</td><td>{{ claim.facets.outcome.label }}</td><td>{{ claim.facets.outcome.code or "—" }}</td></tr>
+        <tr><td>Analysis role</td><td>{{ claim.claim_role|title }}{% if claim.details.analysis_population != "—" %} · {{ claim.details.analysis_population }}{% endif %}</td><td>—</td></tr>
+        <tr><td>Follow-up window</td><td>{{ claim.details.follow_up_window }}</td><td>—</td></tr>
+        <tr><td>Confounding control method</td><td>{{ claim.details.confounding_control_method }}</td><td>—</td></tr>
+        <tr><td>Effect results</td><td>{{ claim.details.effect_results }}</td><td>—</td></tr>
+        <tr><td>Event rate</td><td>{{ claim.details.event_rate }}</td><td>—</td></tr>
+        <tr><td>Follow-up time</td><td>{{ claim.details.follow_up_time }}</td><td>—</td></tr>
+        <tr><td>Source</td><td>
+          {% if claim.pubmed_url %}<a href="{{ claim.pubmed_url }}" target="_blank" rel="noopener noreferrer">PMID {{ claim.pmid }}</a>{% endif %}
+          {% if claim.pubmed_url and claim.doi_url %}<span aria-hidden="true">·</span>{% endif %}
+          {% if claim.doi_url %}<a href="{{ claim.doi_url }}" target="_blank" rel="noopener noreferrer">DOI {{ claim.doi }}</a>{% endif %}
+          {% if not claim.pubmed_url and not claim.doi_url %}{{ claim.details.source }}{% endif %}
+        </td><td>—</td></tr>
       </table>
       <p class="small">Code status: <strong>{{ claim.code_status }}</strong> · {{ claim.coded_facets }}/4 PICO facets coded{% if claim.proposal_count %} · {{ claim.proposal_count }} proposed mappings{% endif %}</p>
       <span class="badge">{{ claim.claim_role|title }}</span>

@@ -1042,3 +1042,39 @@ Production deployment:
   `39514091` and DOI `10.1093/jncics/pkae095`.
 - Production HTML contains the explicit Search button and working PubMed and
   DOI links for the recovered claims.
+
+## 2026-10-25 — Integrated claim filters and expanded claim details
+
+Observed issues:
+
+- Search, normalization status, outcome-role facets, and the filter action
+  appeared as separate visual controls although they operate as one combined
+  filter.
+- Claim cards exposed source identifiers and PICO normalization while hiding
+  most of the structured extraction fields needed to distinguish estimates.
+
+Implementation:
+
+- Combined text search, normalization status, outcome-role checkboxes, role
+  counts, and the Apply filters action in one filter panel.
+- Expanded each claim card to display PMID, population, cohort and group
+  sizes, matched-cohort counts, intervention, comparator, outcome, analysis
+  role and population, follow-up window and time, confounding-control method,
+  effect results, event information, source identifiers, and PICO codes.
+- Derived displayed cohort totals only when both stored group counts are
+  present. Matched-cohort fields are populated only when the recorded analysis
+  population, design features, or adjustment method identifies matching.
+- Preserved missing values as visible em dashes. Event counts are shown as
+  recorded; the interface labels the structured event rate as pending because
+  the current Claim schema stores an aggregate event count without a dedicated
+  rate field or arm-specific event denominators.
+
+Acceptance:
+
+- Four inventory/detail tests and thirteen rendered-stage tests passed.
+- The complete 1,663-claim store rendered successfully with HTTP 200 in 1.14
+  seconds in the local acceptance environment.
+- Real-data reconciliation found 747 claims with complete two-group cohort
+  totals, 512 with complete matched-cohort totals, 1,473 with a recorded
+  confounding-control method, 1,658 with effect-result content, 1,250 with a
+  follow-up time, and source metadata for all 1,663 claims.

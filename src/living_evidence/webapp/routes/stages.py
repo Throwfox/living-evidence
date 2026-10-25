@@ -198,6 +198,105 @@ def _facet_view(facet) -> dict[str, str | None]:
     return {"label": facet.label or "—", "code": ", ".join(dict.fromkeys(c for c in codes if c)) or None}
 
 
+def _first_text(*values) -> str | None:
+    for value in values:
+        if value is not None and str(value).strip():
+            return str(value).strip()
+    return None
+
+
+def _number(value) -> str | None:
+    return f"{value:,}" if isinstance(value, int) else None
+
+
+def _group_value(label: str | None, count: int | None) -> str:
+    if label and count is not None:
+        return f"{label} (n={count:,})"
+    return label or (_number(count) if count is not None else "—")
+
+
+def _claim_display_details(claim, study: dict) -> dict[str, str]:
+    """Prepare source-grounded Claim fields for the normalization browser."""
+    rwe = claim.rwe
+    counts = rwe.counts if rwe else None
+    n_exposed = counts.n_exposed if counts else None
+    n_comparator = counts.n_comparator if counts else None
+    n_events = counts.n_events if counts else None
+    cohort_size = (n_exposed + n_comparator
+                   if n_exposed is not None and n_comparator is not None else None)
+
+    estimate = claim.estimate_attributes
+    estimand = claim.estimand
+    analysis_population = _first_text(
+        estimate.analysis_population if estimate else None,
+        estimand.analysis_population if estimand else None,
+    )
+    matching_context = " ".join(filter(None, [
+        analysis_population,
+        rwe.confounding_adjustment_method if rwe else None,
+        " ".join(rwe.design_features) if rwe else None,
+    ])).casefold()
+    is_matched = "match" in matching_context
+
+    follow_up_window = None
+    if rwe and (rwe.follow_up_start or rwe.follow_up_exit):
+        follow_up_window = " → ".join(filter(None, [rwe.follow_up_start, rwe.follow_up_exit]))
+    follow_up_time = _first_text(
+        estimate.time_frame if estimate else None,
+        estimand.time_frame if estimand else None,
+    )
+
+    finding = claim.finding
+    effect_parts: list[str] = []
+    if finding:
+        if finding.effect:
+            effect_parts.append(finding.effect)
+        if finding.value is not None:
+            effect_parts.append(f"{finding.value:g}")
+        if finding.ci and len(finding.ci) >= 2:
+            effect_parts.append(f"95% CI {finding.ci[0]:g}–{finding.ci[1]:g}")
+        if finding.direction:
+            effect_parts.append(finding.direction)
+    effect_result = " · ".join(effect_parts)
+    if finding and finding.quote:
+        effect_result = (f"{effect_result} — {finding.quote}"
+                         if effect_result else finding.quote)
+
+    source_parts = []
+    if study.get("pmid"):
+        source_parts.append(f"PMID {study['pmid']}")
+    if study.get("doi"):
+        source_parts.append(f"DOI {study['doi']}")
+    if claim.provenance and claim.provenance.fetched:
+        source_parts.append(claim.provenance.fetched.replace("-", " ").title())
+    valid_evidence = next((span for span in claim.evidence if span.valid), None)
+    if valid_evidence:
+        anchor = valid_evidence.section or valid_evidence.chunk_id
+        source_parts.append(f"Evidence anchor: {anchor}")
+
+    event_rate = "—"
+    if n_events is not None:
+        event_rate = f"{n_events:,} events recorded; structured rate pending"
+
+    return {
+        "cohort_size": _number(cohort_size) or "—",
+        "case_group": _group_value(claim.intervention.label, n_exposed),
+        "control_group": _group_value(
+            claim.comparator.label if claim.comparator else None, n_comparator),
+        "matched_analysis_cohort_size": (_number(cohort_size) or "—") if is_matched else "—",
+        "matched_glp1ra_users": (_number(n_exposed) or "—") if is_matched else "—",
+        "matched_non_users": (_number(n_comparator) or "—") if is_matched else "—",
+        "analysis_population": analysis_population or "—",
+        "follow_up_window": follow_up_window or "—",
+        "follow_up_time": follow_up_time or "—",
+        "confounding_control_method": (
+            rwe.confounding_adjustment_method if rwe and rwe.confounding_adjustment_method else "—"),
+        "effect_results": effect_result or "—",
+        "event_rate": event_rate,
+        "source": " · ".join(source_parts) or "No source identifier recorded",
+    }
+
+
 def _normalize_inventory(store: Path, state, *, q: str, status: str, page: int,
                          page_size: int, slug: str,
                          roles: list[str] | None = None,
@@ -228,12 +327,14 @@ def _normalize_inventory(store: Path, state, *, q: str, status: str, page: int,
         }
         coded = sum(1 for facet in facets.values() if facet["code"])
         proposal_count = len(claim.proposal_refs)
+        details = _claim_display_details(claim, study)
         rows.append({
             "claim_id": claim.claim_id, "study_id": claim.study_id,
             "study_title": study.get("title", claim.study_id),
             "pmid": study.get("pmid"), "doi": study.get("doi"),
             "pubmed_url": study.get("pubmed_url"), "doi_url": study.get("doi_url"),
             "facets": facets, "coded_facets": coded,
+            "details": details,
             "claim_role": claim_role(claim),
             "code_status": claim.code_status or "unclassified",
             "proposal_count": proposal_count,
