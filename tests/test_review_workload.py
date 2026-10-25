@@ -12,6 +12,7 @@ from living_evidence.tools.review.workload import (
 from living_evidence.tools.schema.models import (
     Claim,
     ClaimContentAssessment,
+    ClaimRemediation,
     ClaimRelevance,
     Facet,
     Verification,
@@ -137,3 +138,15 @@ def test_duplicate_claim_ids_are_classified_as_distinct_instances():
     assert len(assessments) == 2
     assert all(assessment_for_claim(assessments, claim)["raw_flagged"]
                for claim in claims)
+
+
+def test_terminal_pipeline_exclusion_leaves_active_remediation_queue():
+    claim = _claim(
+        status="unsupported", cause="source_not_found", reasons=["finding"])
+    claim = claim.model_copy(update={
+        "remediation": ClaimRemediation(
+            disposition="excluded_unsupported", reason="bounded verification failed"),
+    })
+    assessment = classify_claim_review(claim)
+    assert assessment["disposition"] == EXCLUDED_RESOLVED
+    assert assessment["remediation_disposition"] == "excluded_unsupported"

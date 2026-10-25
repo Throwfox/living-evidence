@@ -225,6 +225,27 @@ class ClaimContentAssessment(BaseModel):
     rule_version: str = "claim-content-v1"
 
 
+class ClaimRemediation(BaseModel):
+    """Terminal handling of a pipeline-owned Claim defect.
+
+    The original review reasons and verifier verdict remain on the Claim as an
+    immutable audit trail.  This record states what the pipeline subsequently
+    did with the defect so completed work does not remain in an active queue.
+    """
+    disposition: Literal[
+        "repaired",
+        "excluded_invalid_claim",
+        "excluded_source_unavailable",
+        "excluded_unsupported",
+    ]
+    reason: str
+    policy_version: str = "claim-remediation-v1"
+    resolved_at: str | None = None
+    method: str | None = None
+    prior_verification_status: str | None = None
+    prior_verification_cause: str | None = None
+
+
 class EvidenceSpan(BaseModel):
     """Exact, version-bound source location supporting one Claim field."""
     field: str
@@ -443,6 +464,7 @@ class Claim(BaseModel):
     extraction_check: Verification | None = None         # verified|mismatch|unsupported|technical_failure
     relevance: ClaimRelevance = Field(default_factory=ClaimRelevance)
     content_assessment: ClaimContentAssessment = Field(default_factory=ClaimContentAssessment)
+    remediation: ClaimRemediation | None = None
     evidence: list[EvidenceSpan] = Field(default_factory=list)
     codes: dict[str, str] = Field(default_factory=dict)   # non-facet field-path -> canonical code (Tier 2 mostly)
     proposal_refs: dict[str, str] = Field(default_factory=dict)  # field-path -> run proposal id

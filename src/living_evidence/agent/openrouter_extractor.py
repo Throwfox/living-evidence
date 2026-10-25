@@ -15,7 +15,7 @@ from living_evidence.tools.extract.chunks import (
 from living_evidence.tools.extract.extractor import ExtractorUnreachable
 
 _ENDPOINT = "https://openrouter.ai/api/v1/chat/completions"
-PROMPT_VERSION = "claim-extraction-v4-verbatim-evidence"
+PROMPT_VERSION = "claim-extraction-v5-effect-measures"
 _MAX_RAW_RESPONSE_CHARS = 2000
 
 # A compatibility name imported by older modules.  It now means a per-call
@@ -99,8 +99,11 @@ _BASE_TAIL = (
     "for the study's primary outcome. Use \"code_list\" for "
     'any ICD/CPT/Read codes that operationalize the concept and "validation" for a '
     'stated algorithm validation / positive predictive value (especially the outcome);\n'
-    '  "finding": {"effect": "HR"|"OR"|"RR"|null, "value": number|null, '
+    '  "finding": {"effect": str|null, "value": number|null, '
     '"ci": [low, high]|null, "direction": str|null, "quote": str};\n'
+    'Use the measure reported by the paper, including HR, OR, RR, RD, IRR, '
+    'incidence rate, proportion, absolute risk, mean change, event count, or NNH. '
+    'Keep effect null only for a genuinely qualitative finding;\n'
     '  "estimand": the five ICH E9(R1) attributes when stated: '
     '{"treatment_strategy": str|null, "variable_endpoint": str|null, '
     '"population_summary_measure": str|null, "intercurrent_event_strategy": one of '

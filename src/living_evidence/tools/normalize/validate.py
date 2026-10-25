@@ -17,6 +17,8 @@ _EFFECT_VOCAB = {
     "hazard ratio", "odds ratio", "risk ratio", "rate ratio",
     "incidence rate ratio", "subdistribution hazard ratio",
     "risk difference", "mean difference",
+    "incidence rate", "proportion", "absolute risk", "mean change",
+    "event count", "number needed to harm", "nnh",
 }
 _COMPARATOR_TYPE_VOCAB = {"active_comparator", "non_user", "other"}
 _OUTCOME_LEVEL_VOCAB = {"clinical", "surrogate"}

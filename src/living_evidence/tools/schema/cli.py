@@ -195,6 +195,16 @@ def main(argv: list[str] | None = None) -> int:
                              help="force BioPortal-first grounding for this run "
                                   "(overrides config normalize.bioportal_first)")
 
+    p_remediate = sub.add_parser(
+        "remediate-claims",
+        help="repair and reverify pipeline-owned Claim defects")
+    p_remediate.add_argument("--store", required=True)
+    p_remediate.add_argument("--config", default="config.json")
+    p_remediate.add_argument("--dry-run", action="store_true")
+    p_remediate.add_argument(
+        "--finalize-unresolved", action="store_true",
+        help="give remaining unsupported records a terminal exclusion disposition")
+
     p_canon = sub.add_parser("canonicalize", help="roll coded claims into CanonicalQuestions")
     p_canon.add_argument("--store", required=True)
     p_canon.add_argument("--hierarchical", action="store_true")
@@ -786,6 +796,49 @@ def main(argv: list[str] | None = None) -> int:
                                      "bioportal_first": bool(nz.get("bioportal_first")),
                                      "resilience": nz.get("resilience", {})},
                              counts=result, now=_now())
+        print(json.dumps(result))
+        return 0
+
+    if args.command == "remediate-claims":
+        from living_evidence.tools.remediation.claims import run_claim_remediation
+        cfg_path = Path(args.config)
+        try:
+            cfg = (json.loads(cfg_path.read_text(encoding="utf-8"))
+                   if cfg_path.exists() else {})
+        except json.JSONDecodeError as exc:
+            print(json.dumps({"error": f"{args.config} is not valid JSON: {exc}"}))
+            return 1
+        key = cfg.get("openrouter_api_key")
+        verifier = None
+        if key:
+            from living_evidence.agent.dual_verifier import DualVerifier
+            ex = cfg.get("extract", {})
+            vf = cfg.get("verify", {})
+            verifier = DualVerifier(
+                api_key=key,
+                verifier_a_model=vf.get(
+                    "verifier_a_model",
+                    ex.get("extractor_a_model", "anthropic/claude-haiku-4.5")),
+                verifier_b_model=vf.get(
+                    "verifier_b_model",
+                    ex.get("extractor_b_model", "google/gemini-3-flash-preview")),
+                judge_model=vf.get(
+                    "judge_model", ex.get("judge_model", "anthropic/claude-sonnet-4.6")),
+            )
+        result = run_claim_remediation(
+            args.store, verifier=verifier,
+            finalize_unresolved=args.finalize_unresolved,
+            dry_run=args.dry_run,
+            on_progress=(lambda event: print(
+                json.dumps({
+                    "remediation_progress": {
+                        "processed": event["claims_processed"],
+                        "total": event["claims_targeted"],
+                        "claim_id": event["last_claim_id"],
+                        "outcome": event["last_outcome"],
+                    }
+                }), file=sys.stderr, flush=True)),
+        )
         print(json.dumps(result))
         return 0
 

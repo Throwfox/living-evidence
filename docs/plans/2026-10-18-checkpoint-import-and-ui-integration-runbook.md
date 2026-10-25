@@ -732,3 +732,74 @@ Deferred Interface polish backlog:
   button toggle. Include interaction tests for opening, closing from the
   button, closing from the page backdrop, and closing with `Escape`. Bundle
   this change with a later group of low-priority Interface refinements.
+- **Review Claims — Queue-summary visual hierarchy.** Reduce the font size and
+  visual weight of the four queue-summary counts and labels (`Human decisions`,
+  `Pipeline remediation`, `Normalization governance`, and `Resolved audit
+  flags`). Tighten the card height and spacing so the summary functions as an
+  operational navigation aid without presenting the issue counts as headline
+  results. Preserve the current categories, counts, and responsive layout.
+  Bundle this change with a later group of low-priority Interface refinements.
+
+## 2026-10-24 — Pipeline-remediation investigation and repair
+
+Objective: reduce the machine-owned `Pipeline remediation` queue from 187 to
+zero while preserving the 37 claims that require scientific judgment and the
+separate normalization-governance queue.
+
+Diagnosis:
+
+- The 187-item queue contained 129 unsupported claims and 58 verified claims
+  with incomplete minimum content.
+- Cause counts were 58 supported, 58 insufficient claim content, 39 source not
+  found, 29 missing supplement, and 3 qualitative evidence.
+- Sixty-five unsupported claims had received a valid finding evidence anchor
+  after their recorded verification call. Their stale verifier result had not
+  been invalidated or rerun: 35 source-not-found, 17 missing-supplement, and 13
+  insufficient-content records.
+- Forty-nine verified claims lacked only an effect-measure label. Three
+  grounded qualitative findings retained an obsolete unsupported status.
+- The remaining records included methods or analysis-plan statements extracted
+  as findings, incomplete claim content, and findings whose required source was
+  unavailable.
+
+Implemented repair policy (`claim-remediation-v1`):
+
+- Reverify every unsupported claim whose finding anchor appeared after its
+  recorded verification input.
+- Recognize grounded qualitative evidence as verified.
+- Infer conservative effect-measure labels from anchored result text for common
+  ratio, difference, incidence-rate, proportion, absolute-risk, mean-change,
+  event-count, and NNH findings.
+- Assign an explicit terminal disposition to unresolved machine-owned records:
+  repaired, excluded invalid claim, excluded source unavailable, or excluded
+  unsupported. Terminal exclusions are omitted from formal synthesis.
+- Preserve the former verification status and cause in each remediation record.
+  Write a run-scoped audit receipt under `_audit/claim-remediation`.
+- Save each processed claim atomically and update a running receipt after every
+  item. An interrupted command resumes from the residual remediation queue.
+- Report model calls, tokens, cost, and call latency in the final run receipt.
+
+Formal-store copy acceptance:
+
+- Real dual-model reverification processed all 187 queue items.
+- Of 65 stale claims, 49 became verified and 16 remained unsupported after
+  fresh source review.
+- Final outcomes were 101 repaired, 73 excluded invalid claim, 12 excluded
+  source unavailable, and 1 excluded unsupported.
+- Operational reconciliation changed from
+  `503 none + 37 human + 187 remediation + 436 governance + 143 excluded + 357 informational`
+  to
+  `503 none + 37 human + 0 remediation + 467 governance + 229 excluded + 427 informational`.
+  Both totals equal 1,663 claims.
+- An immediate second dry run targeted zero claims and made zero changes.
+- Sample review caught four effect-measure inferences where the acronym `OR`
+  collided with the English conjunction “or.” The rule now accepts the acronym
+  only in uppercase source text or an explicit odds-ratio phrase. Three records
+  resolve to risk difference and one to absolute risk; a regression test covers
+  all three cases.
+- The reverification used 150 successful provider calls, 549,431 prompt tokens,
+  19,051 completion tokens, 568,482 total tokens, and USD 0.695669. Summed API
+  latency was 369.36 seconds.
+- Focused remediation, review-workload, claim-policy, and verifier acceptance:
+  **44 passed**. The non-Web application suite completed with **946 passed and
+  1 skipped**.

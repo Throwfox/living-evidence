@@ -17,7 +17,7 @@ VERIFICATION_CAUSES = {
 _CAUSES_BY_STATUS = {
     "verified": {"supported", "qualitative_evidence"},
     "mismatch": {"source_conflict", "model_error"},
-    "unsupported": {"model_error", "missing_supplement", "qualitative_evidence",
+    "unsupported": {"model_error", "missing_supplement",
                     "insufficient_claim_content", "source_not_found"},
     "technical_failure": {"technical_failure"},
 }
@@ -87,7 +87,7 @@ def default_verification_cause(status: str | None, evidence_type: str | None = N
     if status == "mismatch":
         return "model_error"
     if status == "unsupported":
-        return "qualitative_evidence" if evidence_type == "qualitative" else "source_not_found"
+        return "source_not_found"
     if status == "technical_failure":
         return "technical_failure"
     return "unclassified"
@@ -103,6 +103,9 @@ def synthesis_route(claim: Claim, *, human_verdict: str | None = None) -> tuple[
     out-of-scope/uncertain relevance disposition."""
     if human_verdict == "reject":
         return None, "human_rejected"
+    remediation = claim.remediation
+    if remediation is not None and remediation.disposition.startswith("excluded_"):
+        return None, f"remediation:{remediation.disposition}"
     if claim.relevance.disposition != "protocol_specific":
         return None, f"relevance:{claim.relevance.disposition}"
     content = assess_claim_content(claim)

@@ -34,7 +34,8 @@ _JUDGE_SYSTEM = (
     "\"cause\": \"supported\"|\"source_conflict\"|\"model_error\"|"
     "\"missing_supplement\"|\"qualitative_evidence\"|"
     "\"insufficient_claim_content\"|\"source_not_found\", \"reason\": "
-    "\"<short>\", \"source_value\": \"<value or null>\"}."
+    "\"<short>\", \"source_value\": \"<value or null>\"}. A grounded "
+    "qualitative finding is verified with cause qualitative_evidence."
 )
 
 

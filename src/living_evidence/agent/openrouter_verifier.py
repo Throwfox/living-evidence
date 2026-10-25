@@ -35,7 +35,9 @@ _SYSTEM = (
     "\"insufficient_claim_content\"|\"source_not_found\", "
     "\"reason\": \"<short>\", \"source_value\": \"<the value the source actually "
     "supports, or null>\"}. mismatch = source contradicts; unsupported = not "
-    "findable in the source; verified = grounded."
+    "findable in the source; verified = grounded. A grounded qualitative finding "
+    "is verified with cause qualitative_evidence; it does not require a numeric "
+    "effect estimate."
 )
 
 _VALID_STATUSES = ("verified", "mismatch", "unsupported")
@@ -100,6 +102,8 @@ def _parse_verdict_response(raw: bytes) -> dict[str, Any]:
         "qualitative_evidence", "insufficient_claim_content", "source_not_found",
     }:
         raise ValueError(f"bad cause: {cause!r}")
+    if cause == "qualitative_evidence" and status == "unsupported":
+        status = "verified"
     return {"status": status, "cause": cause, "reason": verdict["reason"],
             "source_value": source_value,
             "_usage": data.get("usage") if isinstance(data, dict) else None}

@@ -99,6 +99,10 @@ def classify_claim_review(claim: Claim, *, unresolved_collision: bool = False,
     content = claim.content_assessment.disposition
     normalization_reasons = [reason for reason in reasons if reason.startswith("normalize:")]
     has_collision = _collision_key(claim) is not None
+    remediation = claim.remediation
+    remediation_excluded = (
+        remediation is not None and remediation.disposition.startswith("excluded_")
+    )
 
     categories: list[str] = []
     if relevance == "out_of_scope":
@@ -118,12 +122,16 @@ def classify_claim_review(claim: Claim, *, unresolved_collision: bool = False,
         categories.append(
             "identity_collision_unresolved" if unresolved_collision
             else "identity_collision_resolved_by_v2_hierarchy")
+    if remediation is not None:
+        categories.append(f"pipeline_remediation_{remediation.disposition}")
     decision_complete = _human_decision_complete(claim, recorded_decision)
     if decision_complete:
         categories.append("human_review_completed")
 
     raw_flagged = bool(claim.needs_review or reasons)
-    if decision_complete:
+    if remediation_excluded:
+        disposition = EXCLUDED_RESOLVED
+    elif decision_complete:
         disposition = (EXCLUDED_RESOLVED
                        if ((recorded_decision or {}).get("relevance_disposition") == "out_of_scope"
                            or relevance == "out_of_scope")
@@ -155,6 +163,8 @@ def classify_claim_review(claim: Claim, *, unresolved_collision: bool = False,
         "content_disposition": content,
         "normalization_reason_count": len(normalization_reasons),
         "recorded_human_decision": decision_complete,
+        "remediation_disposition": (
+            remediation.disposition if remediation is not None else None),
     }
 
 
