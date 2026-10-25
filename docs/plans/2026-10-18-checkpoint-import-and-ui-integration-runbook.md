@@ -904,13 +904,38 @@ Acceptance:
 
 Remaining ordered work:
 
-1. Bootstrap the initial production administrator and activate application
-   sign-in while retaining the current outer access control during acceptance.
-2. Complete the open-access full-text recovery assessment for the remaining
+1. Complete the open-access full-text recovery assessment for the remaining
    studies and implement every safely automatable retrieval route.
-3. Produce a normalization-vocabulary review package showing the current
+2. Produce a normalization-vocabulary review package showing the current
    vocabulary, proposed additions, supporting usage counts, mappings, and a
    recommended expert disposition.
+
+### Layer and artifact tracking rule
+
+Every future change record will identify four states: **Layer**, **Code
+status**, **Live-store status**, and **Historical-bundle status**. This keeps
+Interface behavior, pipeline mechanisms, mutable scientific data, and frozen
+portable artifacts traceable throughout development and deployment.
+
+Current classification:
+
+| Work item | Layer | Code status | Live-store status | Historical-bundle status |
+| --- | --- | --- | --- | --- |
+| Application sign-in and administrator-managed accounts | Interface and access-control layer | Implemented, accepted, and active in production | Independent production account database created; scientific store unchanged | Credentials and sessions are excluded by design |
+| Pipeline remediation | Downstream pipeline and scientific-data layer | Remediation workflow implemented and deployed | Live 1,663-claim store was remediated; machine-owned queue is 0 | The frozen formal bundle still carries the pre-remediation claim data and queue counts; regenerate a versioned bundle after the intended downstream data state is finalized |
+| Full-text recovery | Downstream retrieval/extraction mechanism and scientific-data layer | Alternate licensed-location resolver implemented and deployed | Existing store remains frozen pending an authorized recovery run | Current frozen bundle retains its existing 56 verified-full-text state |
+| Normalization vocabulary | Downstream normalization-governance and scientific-data layer | Expert-review package prepared | Vocabulary proposals remain pending expert disposition and versioned promotion | Current frozen bundle retains the vocabulary and proposal state from its original export |
+
+Important downstream data TODOs:
+
+1. Run the authorized full-text recovery workflow and propagate successful
+   studies through extraction and normalization with checkpointed receipts.
+2. Complete expert adjudication of the vocabulary proposal package, publish a
+   versioned vocabulary delta, and rerun the affected normalization decisions.
+3. Export a new versioned historical bundle after the desired remediation,
+   full-text, and vocabulary states have been accepted. Its instruction file
+   must summarize the scientific counts and identify its relationship to the
+   earlier frozen bundle.
 
 ## 2026-10-25 — Full-text recovery assessment and alternate-location repair
 
@@ -1147,3 +1172,53 @@ Production deployment:
   Production HTML confirmed the equal two-column grid, the dark-green 112 by
   44 pixel minimum button treatment, and the single Search action. The service
   remained active and the production root returned HTTP 200.
+
+## 2026-10-25 — Production activation of application authentication
+
+Layer: **Interface and access-control**. Scientific pipeline outputs and the
+historical checkpoint bundle remained unchanged during this deployment.
+
+Deployment:
+
+- Deployed the managed-account implementation from commit `8ba7d68` to the
+  application source and installed virtual-environment runtime. A timestamped
+  `auth-code-before-cb923b5-*.tar.gz` backup was retained under
+  `/srv/living-evidence/backups/`.
+- Created the independent account database at
+  `/srv/living-evidence/auth/auth.sqlite3` with service-only write access.
+  Credentials, password hashes, and sessions remain outside scientific stores
+  and exported checkpoint bundles.
+- Bootstrapped the initial administrator interactively and enabled application
+  authentication through the systemd drop-in
+  `/etc/systemd/system/living-evidence.service.d/auth.conf`.
+- Set HTTPS-only session cookies and retained the application on
+  `127.0.0.1:8010` behind Caddy.
+- Removed Living Evidence's temporary Caddy Basic Auth after application-login
+  acceptance. The previous Caddyfile remains available at
+  `/home/ubuntu/apps/trialrecruit-proxy/Caddyfile.before-app-auth-20261025T184908Z`.
+- Recreated the Caddy container so its single-file bind mount loaded the new
+  configuration. The prior stopped container is retained as
+  `trialrecruit-caddy-before-app-auth` for rollback.
+
+Production acceptance:
+
+- Anonymous Living Evidence root returned HTTP 303 to the application login;
+  `/login` returned HTTP 200 and no `WWW-Authenticate` header.
+- Administrator sign-in succeeded. The Users page displayed the active
+  administrator and the controls for creating reviewer or administrator
+  accounts, changing roles, resetting passwords, unlocking, and disabling
+  accounts.
+- The imported GLP-1 project remained intact with 109 studies and 1,663
+  extracted claims. Normalization was recorded as run and awaiting completion-
+  gate review; the generated evidence dashboard remained available.
+- TrialRecruit continued to return HTTP 200 through its existing route.
+
+Artifact states:
+
+| Artifact | State after activation |
+| --- | --- |
+| Authentication code | Deployed and active in production |
+| Account database | Created independently under `/srv/living-evidence/auth/` |
+| Live scientific store | Unchanged; 109 studies and 1,663 claims verified |
+| Historical checkpoint bundle | Unchanged; contains no credentials or sessions |
+| TrialRecruit deployment | Unchanged and reachable |
