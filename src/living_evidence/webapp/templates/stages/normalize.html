@@ -36,14 +36,11 @@
     <input type="hidden" name="role_filter" value="1">
     <div class="claim-filter-heading">
       <div><h4>Filter claims</h4><p class="muted small">Combine text, normalization status, and outcome roles.</p></div>
-      <button type="submit" class="secondary">Apply filters</button>
+      <button type="submit" class="secondary">Search</button>
     </div>
     <div class="find-options">
       <label>Search claims
-        <span class="claim-search-control">
-          <input name="q" value="{{ q }}" placeholder="Title, PMID, DOI, claim ID, or PICO">
-          <button type="submit">Search</button>
-        </span>
+        <input name="q" value="{{ q }}" placeholder="Title, PMID, DOI, claim ID, or PICO">
         <span class="field-help">Searches article titles, PMID, DOI, internal study and claim IDs, and extracted PICO labels or normalized codes.</span>
       </label>
       <label>Normalization status
@@ -59,9 +56,8 @@
         </select>
       </label>
     </div>
-    <fieldset class="role-facets integrated">
-      <legend>Outcome role</legend>
-      <p class="muted small">Select one or more roles. Counts reflect the current search and normalization-status filters.</p>
+    <fieldset class="role-facets integrated" aria-label="Outcome role filters">
+      <p class="muted small">Select one or more outcome roles. Counts reflect the current search and normalization-status filters.</p>
       <div class="role-facet-options">
         {% for option in role_options %}
         <label>
@@ -78,7 +74,12 @@
       <div class="find-study-title"><h3>{{ claim.study_title }}</h3><span class="small muted">{{ claim.claim_id }}</span></div>
       <table class="claim-detail-table">
         <tr><th>Field</th><th>Extracted value</th><th>Normalized code</th></tr>
-        <tr><td>PMID</td><td>{% if claim.pubmed_url %}<a href="{{ claim.pubmed_url }}" target="_blank" rel="noopener noreferrer">{{ claim.pmid }}</a>{% else %}—{% endif %}</td><td>—</td></tr>
+        <tr><td>PMID / DOI</td><td>
+          {% if claim.pubmed_url %}<a href="{{ claim.pubmed_url }}" target="_blank" rel="noopener noreferrer">PMID {{ claim.pmid }}</a>{% endif %}
+          {% if claim.pubmed_url and claim.doi_url %}<span aria-hidden="true">·</span>{% endif %}
+          {% if claim.doi_url %}<a href="{{ claim.doi_url }}" target="_blank" rel="noopener noreferrer">DOI {{ claim.doi }}</a>{% endif %}
+          {% if not claim.pubmed_url and not claim.doi_url %}—{% endif %}
+        </td><td>—</td></tr>
         <tr><td>Population</td><td>{{ claim.facets.population.label }}</td><td>{{ claim.facets.population.code or "—" }}</td></tr>
         <tr><td>Cohort size</td><td>{{ claim.details.cohort_size }}</td><td>—</td></tr>
         <tr><td>Case group</td><td>{{ claim.details.case_group }}</td><td>—</td></tr>
@@ -95,12 +96,7 @@
         <tr><td>Effect results</td><td>{{ claim.details.effect_results }}</td><td>—</td></tr>
         <tr><td>Event rate</td><td>{{ claim.details.event_rate }}</td><td>—</td></tr>
         <tr><td>Follow-up time</td><td>{{ claim.details.follow_up_time }}</td><td>—</td></tr>
-        <tr><td>Source</td><td>
-          {% if claim.pubmed_url %}<a href="{{ claim.pubmed_url }}" target="_blank" rel="noopener noreferrer">PMID {{ claim.pmid }}</a>{% endif %}
-          {% if claim.pubmed_url and claim.doi_url %}<span aria-hidden="true">·</span>{% endif %}
-          {% if claim.doi_url %}<a href="{{ claim.doi_url }}" target="_blank" rel="noopener noreferrer">DOI {{ claim.doi }}</a>{% endif %}
-          {% if not claim.pubmed_url and not claim.doi_url %}{{ claim.details.source }}{% endif %}
-        </td><td>—</td></tr>
+        <tr><td>Source anchor</td><td>{{ claim.details.source_anchor }}</td><td>—</td></tr>
       </table>
       <p class="small">Code status: <strong>{{ claim.code_status }}</strong> · {{ claim.coded_facets }}/4 PICO facets coded{% if claim.proposal_count %} · {{ claim.proposal_count }} proposed mappings{% endif %}</p>
       <span class="badge">{{ claim.claim_role|title }}</span>

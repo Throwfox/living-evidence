@@ -180,6 +180,12 @@ def test_normalize_page_get_and_post(app_client, monkeypatch):
     assert "Secondary</span><strong>1</strong>" in r.text
     assert 'class="claim-filter-panel"' in r.text
     assert "Combine text, normalization status, and outcome roles." in r.text
+    assert r.text.count(">Search</button>") == 1
+    assert "Apply filters" not in r.text
+    assert "<legend>Outcome role</legend>" not in r.text
+    assert "Select one or more outcome roles." in r.text
+    assert "PMID / DOI" in r.text
+    assert "Source anchor" in r.text
     assert "Matched analysis cohort size" in r.text
     assert "Confounding control method" in r.text
     assert "Effect results" in r.text

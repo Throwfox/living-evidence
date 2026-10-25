@@ -1,5 +1,5 @@
 from living_evidence.tools.schema.mdio import read_node, write_node
-from living_evidence.tools.schema.models import CountSet, Estimand, RWEMethods
+from living_evidence.tools.schema.models import CountSet, Estimand, EvidenceSpan, RWEMethods
 from living_evidence.tools.state.io import load_state
 from living_evidence.webapp.routes.stages import _normalize_inventory, _page
 from tests.webapp.conftest import seed_store
@@ -87,6 +87,11 @@ def test_normalize_inventory_builds_source_grounded_claim_details(tmp_path):
     claim.finding.effect = "HR"
     claim.finding.value = 0.75
     claim.finding.ci = [0.60, 0.94]
+    claim.evidence = [EvidenceSpan(
+        field="finding", quote="HR 0.75 (95% CI 0.60–0.94)",
+        chunk_id="ch_results", section="Results", document_sha256="a" * 64,
+        start_char=120, end_char=148, valid=True,
+    )]
     write_node(claim, claim_path)
 
     item = _normalize_inventory(
@@ -104,3 +109,5 @@ def test_normalize_inventory_builds_source_grounded_claim_details(tmp_path):
     assert details["confounding_control_method"] == "1:1 propensity-score matching"
     assert details["effect_results"].startswith("HR · 0.75 · 95% CI 0.6–0.94")
     assert details["event_rate"] == "18 events recorded; structured rate pending"
+    assert details["source_anchor"] == (
+        "Finding · Results · ch_results · characters 120–148 · 1 validated anchor")

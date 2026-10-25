@@ -215,7 +215,7 @@ def _group_value(label: str | None, count: int | None) -> str:
     return label or (_number(count) if count is not None else "—")
 
 
-def _claim_display_details(claim, study: dict) -> dict[str, str]:
+def _claim_display_details(claim) -> dict[str, str]:
     """Prepare source-grounded Claim fields for the normalization browser."""
     rwe = claim.rwe
     counts = rwe.counts if rwe else None
@@ -262,17 +262,19 @@ def _claim_display_details(claim, study: dict) -> dict[str, str]:
         effect_result = (f"{effect_result} — {finding.quote}"
                          if effect_result else finding.quote)
 
-    source_parts = []
-    if study.get("pmid"):
-        source_parts.append(f"PMID {study['pmid']}")
-    if study.get("doi"):
-        source_parts.append(f"DOI {study['doi']}")
-    if claim.provenance and claim.provenance.fetched:
-        source_parts.append(claim.provenance.fetched.replace("-", " ").title())
-    valid_evidence = next((span for span in claim.evidence if span.valid), None)
+    valid_spans = [span for span in claim.evidence if span.valid]
+    valid_evidence = valid_spans[0] if valid_spans else None
+    source_anchor = "—"
     if valid_evidence:
-        anchor = valid_evidence.section or valid_evidence.chunk_id
-        source_parts.append(f"Evidence anchor: {anchor}")
+        location = [
+            valid_evidence.field.replace("_", " ").title(),
+            valid_evidence.section,
+            valid_evidence.chunk_id,
+        ]
+        if valid_evidence.start_char is not None and valid_evidence.end_char is not None:
+            location.append(f"characters {valid_evidence.start_char:,}–{valid_evidence.end_char:,}")
+        location.append(f"{len(valid_spans)} validated anchor{'s' if len(valid_spans) != 1 else ''}")
+        source_anchor = " · ".join(value for value in location if value)
 
     event_rate = "—"
     if n_events is not None:
@@ -293,7 +295,7 @@ def _claim_display_details(claim, study: dict) -> dict[str, str]:
             rwe.confounding_adjustment_method if rwe and rwe.confounding_adjustment_method else "—"),
         "effect_results": effect_result or "—",
         "event_rate": event_rate,
-        "source": " · ".join(source_parts) or "No source identifier recorded",
+        "source_anchor": source_anchor,
     }
 
 
@@ -327,7 +329,7 @@ def _normalize_inventory(store: Path, state, *, q: str, status: str, page: int,
         }
         coded = sum(1 for facet in facets.values() if facet["code"])
         proposal_count = len(claim.proposal_refs)
-        details = _claim_display_details(claim, study)
+        details = _claim_display_details(claim)
         rows.append({
             "claim_id": claim.claim_id, "study_id": claim.study_id,
             "study_title": study.get("title", claim.study_id),

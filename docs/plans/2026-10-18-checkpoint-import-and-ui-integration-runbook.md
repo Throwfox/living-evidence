@@ -739,14 +739,6 @@ Deferred Interface polish backlog:
   operational navigation aid without presenting the issue counts as headline
   results. Preserve the current categories, counts, and responsive layout.
   Bundle this change with a later group of low-priority Interface refinements.
-- **Normalize Terms — Outcome-role filter hierarchy.** Treat outcome role as
-  one facet within the unified claim-filter panel. Remove the separate
-  `Outcome role` legend and incorporate its meaning into the explanatory copy,
-  for example: `Select one or more outcome roles. Counts reflect the current
-  search and normalization-status filters.` Preserve the existing checkboxes,
-  counts, combined filtering behavior, and responsive layout. Bundle this
-  change with a later group of low-priority Interface refinements.
-
 ## 2026-10-24 — Pipeline-remediation investigation and repair
 
 Objective: reduce the machine-owned `Pipeline remediation` queue from 187 to
@@ -1097,3 +1089,38 @@ Production deployment:
   confirmed the integrated filter panel, Apply filters control, matched-cohort
   fields, confounding-control method, and effect-results field. The first page
   contained 25 claim cards and 111,310 bytes of rendered HTML.
+
+## 2026-10-25 — Unified claim search and source-anchor presentation
+
+Observed issues:
+
+- The text-search button submitted only the search field visually, while
+  normalization status and outcome roles appeared to depend on a separate
+  Apply filters action.
+- The outcome-role legend created an extra heading level inside the unified
+  filter panel.
+- PMID appeared once as a dedicated field and again under Source. The Source
+  row represented article identifiers instead of the evidence location that
+  supports the claim.
+
+Implementation:
+
+- Replaced the two visible submit actions with one `Search` button for the
+  complete GET form. Every submission now combines the text query,
+  normalization status, and selected outcome roles.
+- Preserved the default selection of `All claims` and all four outcome roles,
+  so identifier-only searches retain the existing behavior.
+- Removed the visible outcome-role legend and incorporated the facet name into
+  the explanatory copy while retaining an accessible fieldset label.
+- Combined linked PMID and DOI values in the first identifier row.
+- Replaced the final Source row with `Source anchor`, populated from the first
+  validated evidence span and showing its field, section, chunk ID, character
+  interval, and total number of validated anchors on the claim.
+
+Acceptance:
+
+- Seventeen inventory and rendered-stage tests passed.
+- The real 1,663-claim store rendered with one Search button, zero Apply
+  filters buttons, and 25 source-anchor rows on the first page.
+- A combined PMID plus Primary-role query returned eight matching claim cards,
+  confirming that text and facet filters are submitted together.
