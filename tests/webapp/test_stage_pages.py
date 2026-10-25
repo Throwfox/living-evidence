@@ -181,6 +181,7 @@ def test_normalize_page_get_and_post(app_client, monkeypatch):
     assert 'class="claim-filter-panel"' in r.text
     assert "Combine text, normalization status, and outcome roles." in r.text
     assert r.text.count(">Search</button>") == 1
+    assert 'class="claim-filter-submit"' in r.text
     assert "Apply filters" not in r.text
     assert "<legend>Outcome role</legend>" not in r.text
     assert "Select one or more outcome roles." in r.text

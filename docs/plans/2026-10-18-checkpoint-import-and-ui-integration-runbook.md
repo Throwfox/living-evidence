@@ -1116,6 +1116,9 @@ Implementation:
 - Replaced the final Source row with `Source anchor`, populated from the first
   validated evidence span and showing its field, section, chunk ID, character
   interval, and total number of validated anchors on the claim.
+- Set the search field and normalization-status selector to equal widths within
+  the claim-filter panel. Promoted the single Search action to a larger,
+  dark-green primary button for clearer visual emphasis.
 
 Acceptance:
 
@@ -1124,6 +1127,8 @@ Acceptance:
   filters buttons, and 25 source-anchor rows on the first page.
 - A combined PMID plus Primary-role query returned eight matching claim cards,
   confirming that text and facet filters are submitted together.
+- Rendered-page acceptance confirmed the dedicated prominent Search-button
+  class while retaining the single-submit form behavior.
 
 Production deployment:
 
