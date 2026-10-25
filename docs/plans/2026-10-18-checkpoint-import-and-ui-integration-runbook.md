@@ -958,3 +958,52 @@ Activation note:
 - A fresh Unpaywall re-query sends the project's configured contact address
   with DOI requests, as required by that service. Live refresh and extraction
   will proceed after that external disclosure is confirmed interactively.
+
+Production deployment:
+
+- Deployed the alternate licensed-candidate resolver to the Lightsail service.
+- Stored a timestamped backup of both replaced runtime files under
+  `/srv/living-evidence/backups/`.
+- Verified deployed files byte-for-byte against the staged repair, imported
+  both modules under the `living-evidence` service account, confirmed the
+  systemd service is active, and received HTTP 200 from the local service.
+- Existing scientific store data remains frozen until an authorized recovery
+  run is started.
+
+## 2026-10-25 — Normalization vocabulary expert-review package
+
+Objective: convert the active run-local proposal pool into a traceable review
+queue that domain experts can use to prepare a versioned vocabulary delta.
+
+Reconciliation:
+
+- The proposal pool contains 1,261 records: 1,024 review-pending proposals,
+  236 quarantined proposals, and one settled exact-reuse record.
+- The expert queue contains the 1,260 actionable rows and excludes the settled
+  reuse record.
+- These rows account for 4,894 recorded proposal occurrences across 1,530
+  claims and all 56 studies with extracted claims.
+- The Interface's 297 normalization-governance claims are a mutually exclusive
+  claim-level display category. Proposal review uses terminology proposals as
+  its unit.
+
+Implementation:
+
+- Created an English Excel workbook with a summary sheet and a filterable
+  expert-review table.
+- Added occurrence, claim, and study impact counts; source labels; synonyms;
+  definitions; external identifiers; candidate existing concepts; relation
+  evidence; deterministic priority; and suggested action.
+- Added validated drop-down fields for expert decision and approved dimension,
+  plus editable approved-code, approved-label, reviewer, date, and notes fields.
+- Kept expert inputs separate from frozen source evidence and deterministic
+  triage suggestions.
+- Added a concise review-package report under `docs/reports/`.
+
+Acceptance:
+
+- Reconciled 1,260 workbook rows to 1,024 review-pending plus 236 quarantined
+  proposal-pool records.
+- Reconciled proposal impact to 4,894 occurrences, 1,530 claims, and 56 studies.
+- Workbook formula/error scan returned zero matches.
+- Rendered and visually reviewed both workbook sheets.
