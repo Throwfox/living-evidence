@@ -584,3 +584,65 @@ Local implementation and acceptance:
 - Built the wheel, inspected its archive, installed it into an isolated target,
   and generated a Dashboard from the formal 109-study/1,663-claim store using
   the installed package. Both Review and Dashboard templates were present.
+
+Online repair and acceptance:
+
+- Published commit `01cb95f303f681cb5bcd302d273edbb75d3a52c0` to the
+  integration branch.
+- Created a fresh stores-and-bundles backup at
+  `/srv/living-evidence/backups/living-evidence-data-20261025T015955Z.tar.gz`.
+- The server could not download the private GitHub commit archive without
+  repository credentials. Its existing application source already contained
+  the correct Dashboard template, so the live repair added the package-data
+  declaration to the server source and installed the missing template into the
+  current virtual environment. Deployment provenance records the runtime
+  hotfix while retaining the preceding source commit identifier.
+- Restarted `living-evidence.service` and passed the local health check on
+  `127.0.0.1:8010`.
+- Submitted the live Dashboard build for `glp1-cancer-imported`. The request
+  returned HTTP 200 and generated a 466,113-byte `dashboard.html`. The interim
+  result correctly reports zero questions because the imported project has not
+  run the downstream aggregate, mismatch, and fidelity stages.
+
+### 2026-10-24 — Review-claims workload reduction and faceted navigation
+
+Priority 1 — reduce the human-review workload:
+
+- Treat the current 1,083 unique claims carrying `needs_review` as a
+  quantitative quality-control problem to resolve before redesigning the
+  Review page.
+- Build a reason-classification and handling matrix. For every reason, record
+  its source stage, severity, whether it can be resolved automatically, the
+  responsible role, whether it blocks synthesis, and whether it belongs in the
+  ordinary workbench view.
+- Separate scientific decisions requiring human judgment from deterministic
+  repairs, recalculation or reverification candidates, duplicate flags, and
+  informational notices.
+- Report the starting unique-claim count, automatically resolved count,
+  informationally downgraded count, merged duplicate count, remaining human
+  review count, and synthesis-blocking count.
+
+Priority 2 — add hierarchical faceted filtering:
+
+- Present review reasons as expandable groups with checkboxes and live counts,
+  following the interaction pattern used by shopping and vehicle-search sites.
+- Show parent groups such as extraction/reconciliation, source verification,
+  claim identity/integrity, relevance, and normalization. Expanding a parent
+  reveals its specific review reasons and their counts.
+- Allow multiple selections within and across groups. Always report the number
+  of unique matching claims so a claim with several reasons is counted once.
+- Provide clear-filter, human-review-only, and synthesis-blocking-only controls.
+- Display every selected claim's complete reason list and the stage that
+  produced each reason.
+
+Implementation and acceptance sequence:
+
+1. Analyze all current review flags and unique affected claims.
+2. Freeze the reason-classification and handling matrix.
+3. Implement automatic resolution, recalculation, reverification, merging, and
+   informational downgrade rules.
+4. Recalculate the residual human-review workload and synthesis blockers.
+5. Implement the expandable multi-select reason filters with dynamic unique
+   claim counts.
+6. Validate the before/after counts, filter combinations, reason provenance,
+   and deduplicated claim totals.
