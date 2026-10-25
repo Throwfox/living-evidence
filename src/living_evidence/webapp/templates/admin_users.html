@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}User accounts · Living Evidence{% endblock %}
+{% block content %}
+<div class="account-page">
+  <div class="overview-header"><div class="eyebrow">ADMINISTRATION</div><h1>User accounts</h1>
+    <p class="muted">Create accounts for reviewers and administrators. Temporary passwords are shown once.</p></div>
+  {% if error %}<div class="form-error" role="alert">{{ error }}</div>{% endif %}
+  {% if temporary_password %}
+  <div class="card warn" role="status"><h3>{{ notice|default('Account created') }}: {{ created_user.name }}</h3>
+    <p>Temporary password: <code class="temporary-password">{{ temporary_password }}</code></p>
+    <p class="small muted">Share it through a separate secure channel. The user will choose a personal password at first sign-in.</p>
+  </div>
+  {% endif %}
+  <form class="card account-form" method="post" action="/admin/users">
+    <h3>Add a person</h3>
+    <div class="account-fields"><div><label for="name">Name</label><input id="name" name="name" required></div>
+      <div><label for="email">Email</label><input id="email" name="email" type="email" required></div>
+      <div><label for="role">Role</label><select id="role" name="role"><option value="reviewer">Reviewer</option><option value="admin">Administrator</option></select></div></div>
+    <div class="actions"><button type="submit">Create account</button></div>
+  </form>
+  <div class="card"><h3>People</h3><div class="account-table"><table><thead><tr><th>Person</th><th>Role</th><th>Status</th><th>Last sign-in</th><th>Actions</th></tr></thead><tbody>
+  {% for user in users %}<tr><td><strong>{{ user.name }}</strong><br><span class="small muted">{{ user.email }}</span>{% if user.must_change_password %}<br><span class="badge b-blocked">Password change required</span>{% endif %}</td>
+    <td><form method="post" action="/admin/users/{{ user.id }}/role"><select name="role" aria-label="Role for {{ user.name }}"><option value="reviewer" {{ 'selected' if user.role == 'reviewer' else '' }}>Reviewer</option><option value="admin" {{ 'selected' if user.role == 'admin' else '' }}>Administrator</option></select><button class="secondary compact" type="submit">Save</button></form></td>
+    <td><span class="badge {{ 'b-done' if user.status == 'active' else 'b-pending' }}">{{ user.status }}</span></td>
+    <td class="small">{{ user.last_login_at or '—' }}</td>
+    <td><div class="account-actions"><form method="post" action="/admin/users/{{ user.id }}/password"><button class="secondary compact" type="submit">Reset password</button></form>
+      <form method="post" action="/admin/users/{{ user.id }}/unlock"><button class="secondary compact" type="submit">Unlock</button></form>
+      <form method="post" action="/admin/users/{{ user.id }}/status"><input type="hidden" name="disabled" value="{{ '0' if user.status == 'disabled' else '1' }}"><button class="secondary compact" type="submit">{{ 'Enable' if user.status == 'disabled' else 'Disable' }}</button></form></div></td></tr>{% endfor %}
+  </tbody></table></div></div>
+</div>
+{% endblock %}

@@ -7,6 +7,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import getpass
 import hashlib
 import json
 import sys
@@ -353,7 +354,48 @@ def main(argv: list[str] | None = None) -> int:
     p_bimport.add_argument("--dry-run", action="store_true")
     p_bimport.add_argument("--format", choices=["json", "text"], default="json")
 
+    p_auth = sub.add_parser("auth", help="manage web-interface accounts")
+    auth_sub = p_auth.add_subparsers(dest="auth_cmd", required=True)
+    p_auth_create = auth_sub.add_parser("create-admin", help="create an administrator account")
+    p_auth_create.add_argument("--db", required=True, help="authentication SQLite database")
+    p_auth_create.add_argument("--email", required=True)
+    p_auth_create.add_argument("--name", required=True)
+    p_auth_list = auth_sub.add_parser("list", help="list accounts")
+    p_auth_list.add_argument("--db", required=True)
+    p_auth_reset = auth_sub.add_parser("reset-password", help="issue a temporary password")
+    p_auth_reset.add_argument("--db", required=True)
+    p_auth_reset.add_argument("--email", required=True)
+
     args = parser.parse_args(argv)
+
+    if args.command == "auth":
+        from living_evidence.webapp.auth import AuthStore, PasswordRejected
+        store = AuthStore(args.db)
+        if args.auth_cmd == "create-admin":
+            password = getpass.getpass("Password: ")
+            confirmation = getpass.getpass("Password again: ")
+            if password != confirmation:
+                print(json.dumps({"error": "passwords differ"}))
+                return 1
+            try:
+                user = store.create_user(args.email, args.name, password, role="admin",
+                                         must_change_password=False, actor="cli")
+            except (ValueError, PasswordRejected) as exc:
+                print(json.dumps({"error": str(exc)}))
+                return 1
+            print(json.dumps({"created": True, "user": user}))
+            return 0
+        if args.auth_cmd == "list":
+            print(json.dumps({"users": store.list_users()}))
+            return 0
+        if args.auth_cmd == "reset-password":
+            user = store.get_user_by_email(args.email)
+            if not user:
+                print(json.dumps({"error": "account not found"}))
+                return 1
+            password = store.reset_password(user["id"], actor="cli")
+            print(json.dumps({"email": user["email"], "temporary_password": password}))
+            return 0
 
     if args.command == "validate":
         try:

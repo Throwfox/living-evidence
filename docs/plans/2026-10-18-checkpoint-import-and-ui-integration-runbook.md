@@ -850,11 +850,63 @@ Acceptance:
   secondary, 23 subgroup, and 10 sensitivity. Selecting Primary returns 620;
   selecting Primary plus Secondary returns 1,630.
 - Python compilation and `git diff --check` completed successfully.
+- Published commit `c7c0f44` and deployed it through the staged application
+  and virtual-environment swap with automatic rollback protection.
+- Live HTTP acceptance returned the same four counts, 620 Primary-filtered
+  claims, and 0 pipeline-remediation claims.
+
+## 2026-10-25 — Application sign-in and administrator-managed accounts
+
+Objective: replace the browser-native access prompt with a friendly application
+sign-in and give project administrators a visual account-management page. The
+implementation reuses the proven TrialRecruit account lifecycle while fitting
+Living Evidence's single-process, file-backed architecture.
+
+Implementation:
+
+- Account data lives in an independent SQLite database beside the stores root.
+  Scientific checkpoints and exported bundles therefore exclude credentials
+  and sessions.
+- Passwords use salted `scrypt` hashes from the Python standard library. The
+  password rule requires at least 12 characters and rejects common passwords,
+  repeated-character strings, and the person's name or email.
+- Browser sessions use 256-bit opaque tokens; only SHA-256 token digests are
+  stored. Cookies are HTTP-only, SameSite=Lax, HTTPS-only by default, expire
+  after 12 idle hours, and have a seven-day absolute lifetime.
+- Failed sign-ins are throttled per account and client address. Account locks,
+  session creation, password changes, account updates, and administrative
+  actions have durable audit records.
+- Administrators can create reviewer or administrator accounts, issue a
+  one-time temporary password, reset passwords, unlock sign-in, change roles,
+  and enable or disable accounts. Disabling an account and resetting its
+  password end its sessions immediately. The final active administrator is
+  protected from demotion or disabling.
+- Temporary-password accounts are sent directly to the password-change page
+  and cannot open projects until they choose a personal password.
+- Reviewers share the research workflow and cannot open account management.
+- CLI commands support the initial administrator bootstrap, account listing,
+  and emergency password reset.
+- Cross-site unsafe requests are rejected from browser fetch metadata or an
+  incompatible Origin header.
+
+Acceptance:
+
+- Direct password-hash, authentication, throttling, unlock, and session tests
+  passed.
+- Process-level HTTP acceptance passed for health access, anonymous redirect,
+  administrator sign-in, user-management rendering, reviewer creation,
+  one-time temporary-password display, forced personal-password change,
+  reviewer authorization, sign-out, and cross-site POST rejection.
+- Compilation and whitespace validation passed.
+- Authentication remains configuration-gated during deployment preparation.
+  The production switch requires the initial administrator identity and
+  password to be supplied interactively; the existing Caddy protection stays
+  active through that switch.
 
 Remaining ordered work:
 
-1. Reuse the established TrialRecruit login and administrator-management
-   pattern after reviewing the existing Trial Matching deployment records.
+1. Bootstrap the initial production administrator and activate application
+   sign-in while retaining the current outer access control during acceptance.
 2. Complete the open-access full-text recovery assessment for the remaining
    studies and implement every safely automatable retrieval route.
 3. Produce a normalization-vocabulary review package showing the current
