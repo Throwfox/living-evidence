@@ -1242,4 +1242,7 @@ Artifact states:
 - Added an accessible `Show password` checkbox to the application sign-in
   page. It changes the existing password field between concealed and visible
   text while preserving browser password-manager metadata.
+- Added a visible `Back to projects` action at the top of the administrator
+  Users page so account management has a direct return path to the shared
+  project library.
 - The full account and sign-in regression suite passed: **8 tests passed**.

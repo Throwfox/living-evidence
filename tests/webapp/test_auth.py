@@ -69,6 +69,7 @@ def test_admin_creates_reviewer_and_temporary_password_is_shown_once(tmp_path):
         "name": "Review Person", "email": "reviewer@example.org", "role": "reviewer",
     })
     assert response.status_code == 200
+    assert 'href="/">&larr; Back to projects</a>' in response.text
     assert "Temporary password" in response.text
     reviewer = store.get_user_by_email("reviewer@example.org")
     assert reviewer["role"] == "reviewer"
