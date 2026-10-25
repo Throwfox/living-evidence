@@ -52,6 +52,15 @@ def test_auth_gate_login_and_logout(tmp_path):
     assert client.get("/", follow_redirects=False).status_code == 303
 
 
+def test_login_page_has_password_visibility_control(tmp_path):
+    client, _ = _app(tmp_path)
+    response = client.get("/login")
+    assert response.status_code == 200
+    assert 'id="show-password"' in response.text
+    assert 'aria-controls="password"' in response.text
+    assert 'password.type = event.currentTarget.checked ? "text" : "password"' in response.text
+
+
 def test_admin_creates_reviewer_and_temporary_password_is_shown_once(tmp_path):
     client, store = _app(tmp_path)
     _admin(store)

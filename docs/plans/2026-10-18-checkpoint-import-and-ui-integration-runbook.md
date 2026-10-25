@@ -1222,3 +1222,24 @@ Artifact states:
 | Live scientific store | Unchanged; 109 studies and 1,663 claims verified |
 | Historical checkpoint bundle | Unchanged; contains no credentials or sessions |
 | TrialRecruit deployment | Unchanged and reachable |
+
+### Shared collaboration semantics
+
+- Every authenticated account reads the same configured `stores_root` and
+  therefore sees the same project library, scientific records, phase state,
+  review decisions, generated resources, and checkpoint catalog.
+- Reviewers and administrators collaborate on the same GLP-1 project state.
+  The administrator role adds account-management authority; it does not create
+  a separate scientific workspace.
+- Saved review and workflow changes become the shared project state for the
+  next authenticated user.
+- The current file-backed store does not provide object-level edit locking.
+  Review assignments should avoid simultaneous saves to the same claim until
+  conflict detection or claim-level locking is implemented.
+
+### Login password visibility control
+
+- Added an accessible `Show password` checkbox to the application sign-in
+  page. It changes the existing password field between concealed and visible
+  text while preserving browser password-manager metadata.
+- The full account and sign-in regression suite passed: **8 tests passed**.

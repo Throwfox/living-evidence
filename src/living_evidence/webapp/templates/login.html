@@ -9,7 +9,7 @@
 *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--ink);font:14px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
 .login{width:min(390px,calc(100vw - 32px));padding:28px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 30px rgba(25,42,32,.07)}
 .brand{display:flex;align-items:center;gap:10px;margin-bottom:22px}.logo{width:34px;height:34px;border-radius:8px;display:grid;place-items:center;background:var(--accent);color:#fff;font-weight:700}.brand strong{font-size:17px}
-h1{font-size:25px;margin:0 0 5px}p{margin:0 0 18px;color:var(--mut)}label{display:block;font-weight:600;margin:13px 0 5px}input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:7px;font:inherit}input:focus{outline:3px solid rgba(20,125,112,.2);border-color:var(--accent)}button{width:100%;margin-top:18px;padding:11px;border:0;border-radius:7px;background:var(--accent);color:#fff;font:inherit;font-weight:650;cursor:pointer}.error{padding:10px 12px;background:rgba(184,58,58,.08);color:var(--red);border-radius:7px;margin:12px 0}
+h1{font-size:25px;margin:0 0 5px}p{margin:0 0 18px;color:var(--mut)}label{display:block;font-weight:600;margin:13px 0 5px}input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:7px;font:inherit}input:focus{outline:3px solid rgba(20,125,112,.2);border-color:var(--accent)}.password-toggle{display:flex;align-items:center;gap:8px;width:max-content;margin:9px 0 0;color:var(--mut);font-size:13px;font-weight:500;cursor:pointer}.password-toggle input{width:auto;margin:0;accent-color:var(--accent)}button{width:100%;margin-top:18px;padding:11px;border:0;border-radius:7px;background:var(--accent);color:#fff;font:inherit;font-weight:650;cursor:pointer}.error{padding:10px 12px;background:rgba(184,58,58,.08);color:var(--red);border-radius:7px;margin:12px 0}
 </style>
 </head>
 <body>
@@ -24,7 +24,14 @@ h1{font-size:25px;margin:0 0 5px}p{margin:0 0 18px;color:var(--mut)}label{displa
   <input id="email" name="email" type="email" value="{{ email|default('') }}" autocomplete="username" required autofocus>
   <label for="password">Password</label>
   <input id="password" name="password" type="password" autocomplete="current-password" required>
+  <label class="password-toggle" for="show-password"><input id="show-password" type="checkbox" aria-controls="password">Show password</label>
   <button type="submit">Sign in</button>
 </form>
+<script>
+const password = document.getElementById("password");
+document.getElementById("show-password").addEventListener("change", (event) => {
+  password.type = event.currentTarget.checked ? "text" : "password";
+});
+</script>
 </body>
 </html>
