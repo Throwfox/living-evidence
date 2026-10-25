@@ -11,7 +11,11 @@ from pathlib import Path
 from living_evidence.tools.claims.role import include_claim
 from living_evidence.tools.review.generate import _claim_payload, _links
 from living_evidence.tools.review.reviews_io import reviews_path
-from living_evidence.tools.review.workload import classify_claims, workload_counts
+from living_evidence.tools.review.workload import (
+    assessment_for_claim,
+    classify_claims,
+    workload_counts,
+)
 from living_evidence.tools.schema.mdio import read_node
 
 _CORRECTNESS = ("mismatch", "unsupported", "technical_failure")
@@ -72,7 +76,8 @@ def build_queue(store_dir: str | Path, slug: str,
         if not c.needs_review:
             continue
         flagged += 1
-        if actionable_only and not assessments[c.claim_id]["human_review_required"]:
+        assessment = assessment_for_claim(assessments, c)
+        if actionable_only and not assessment["human_review_required"]:
             continue
         decision = recorded.get(c.content_key)
         scope_resolved = (c.relevance.disposition != "uncertain" or
@@ -90,7 +95,8 @@ def build_queue(store_dir: str | Path, slug: str,
 
     correctness.sort(key=lambda c: (_CORR_ORDER.get(c.extraction_check.status, 9),
                                     c.content_key or ""))
-    correctness_items = [_bundle(c, studies.get(c.study_id), assessments[c.claim_id])
+    correctness_items = [_bundle(c, studies.get(c.study_id),
+                                 assessment_for_claim(assessments, c))
                          for c in correctness]
 
     by_study: dict[str, list] = {}
@@ -110,13 +116,15 @@ def build_queue(store_dir: str | Path, slug: str,
             "group_key": f"study:{sid}",
             "study_title": study.title if study else None,
             "shared_reasons": sorted(shared),
-            "items": [_bundle(c, study, assessments[c.claim_id]) for c in claims],
+            "items": [_bundle(c, study, assessment_for_claim(assessments, c))
+                      for c in claims],
         })
     groups.sort(key=lambda g: -len(g["items"]))
     if misc:
         groups.append({
             "group_key": "misc", "study_title": None, "shared_reasons": [],
-            "items": [_bundle(c, studies.get(c.study_id), assessments[c.claim_id]) for c in misc],
+            "items": [_bundle(c, studies.get(c.study_id),
+                              assessment_for_claim(assessments, c)) for c in misc],
         })
 
     remaining = len(correctness_items) + sum(len(g["items"]) for g in groups)

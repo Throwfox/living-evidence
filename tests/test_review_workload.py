@@ -4,6 +4,7 @@ from living_evidence.tools.review.workload import (
     INFORMATIONAL_RESOLVED,
     NORMALIZATION_GOVERNANCE,
     REMEDIATION_REQUIRED,
+    assessment_for_claim,
     classify_claim_review,
     classify_claims,
     workload_counts,
@@ -121,6 +122,18 @@ def test_completed_human_decision_leaves_the_pending_queue():
         [claim], recorded_decisions={
             "ck_c_human": {"verdict": "approve"},
         })
-    assessment = assessments["c_human"]
+    assessment = assessment_for_claim(assessments, claim)
     assert assessment["disposition"] == INFORMATIONAL_RESOLVED
     assert assessment["recorded_human_decision"] is True
+
+
+def test_duplicate_claim_ids_are_classified_as_distinct_instances():
+    reason = "claim identity collision: same study/outcome/population/intervention/comparator (c_base)"
+    claims = [
+        _claim("c_base", reasons=[reason], estimate_id="ce_1"),
+        _claim("c_base", reasons=[reason], estimate_id="ce_2"),
+    ]
+    assessments = classify_claims(claims)
+    assert len(assessments) == 2
+    assert all(assessment_for_claim(assessments, claim)["raw_flagged"]
+               for claim in claims)

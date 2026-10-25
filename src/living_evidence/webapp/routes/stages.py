@@ -20,6 +20,7 @@ from living_evidence.tools.review.workload import (
     INFORMATIONAL_RESOLVED,
     NORMALIZATION_GOVERNANCE,
     REMEDIATION_REQUIRED,
+    assessment_for_claim,
     classify_claims,
     load_recorded_decisions,
     workload_counts,
@@ -151,7 +152,7 @@ def _extract_inventory(store: Path, *, q: str, status: str, page: int,
     review_counts: dict[str, int] = {}
     for claim in claims:
         claim_counts[claim.study_id] = claim_counts.get(claim.study_id, 0) + 1
-        if assessments[claim.claim_id]["human_review_required"]:
+        if assessment_for_claim(assessments, claim)["human_review_required"]:
             review_counts[claim.study_id] = review_counts.get(claim.study_id, 0) + 1
     rows = []
     for study in studies:
@@ -199,7 +200,7 @@ def _normalize_inventory(store: Path, state, *, q: str, status: str, page: int,
     titles = _study_titles(store)
     rows = []
     for claim in claims:
-        assessment = assessments[claim.claim_id]
+        assessment = assessment_for_claim(assessments, claim)
         facets = {
             "population": _facet_view(claim.population),
             "intervention": _facet_view(claim.intervention),

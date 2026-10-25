@@ -159,18 +159,29 @@ def classify_claim_review(claim: Claim, *, unresolved_collision: bool = False,
 
 
 def classify_claims(claims: Iterable[Claim], *,
-                    recorded_decisions: dict[str, dict] | None = None) -> dict[str, dict]:
+                    recorded_decisions: dict[str, dict] | None = None) -> dict[int, dict]:
+    """Classify every in-memory claim instance without collapsing legacy IDs.
+
+    Historical stores can contain several distinct estimates with the same
+    ``claim_id``. The object identity is therefore the lookup key for this
+    run; callers use :func:`assessment_for_claim` with the same objects.
+    """
     claim_list = list(claims)
     unresolved = unresolved_collision_claim_ids(claim_list)
     decisions = recorded_decisions or {}
     return {
-        claim.claim_id: classify_claim_review(
+        id(claim): classify_claim_review(
             claim,
             unresolved_collision=claim.claim_id in unresolved,
             recorded_decision=decisions.get(claim.content_key or ""),
         )
         for claim in claim_list
     }
+
+
+def assessment_for_claim(assessments: dict[int, dict], claim: Claim) -> dict:
+    """Return the assessment for one claim from the same classified inventory."""
+    return assessments[id(claim)]
 
 
 def workload_counts(assessments: Iterable[dict], *, raw_only: bool = False) -> dict[str, int]:

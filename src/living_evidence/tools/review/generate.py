@@ -11,7 +11,11 @@ from living_evidence.tools.review.identity import study_content_key
 from living_evidence.tools.pipeline.extract_run import (
     fulltext_source_expected, local_fulltext,
 )
-from living_evidence.tools.review.workload import classify_claims, load_recorded_decisions
+from living_evidence.tools.review.workload import (
+    assessment_for_claim,
+    classify_claims,
+    load_recorded_decisions,
+)
 from living_evidence.tools.schema.mdio import read_node
 
 _TEMPLATE = Path(__file__).with_name("template.html")
@@ -149,7 +153,7 @@ def generate_review_html(store_dir: str | Path, slug: str,
         claims, recorded_decisions=load_recorded_decisions(store, slug))
     claims_by_study: dict[str, list] = {}
     for c in claims:
-        if human_only and not assessments[c.claim_id]["human_review_required"]:
+        if human_only and not assessment_for_claim(assessments, c)["human_review_required"]:
             continue
         claims_by_study.setdefault(c.study_id, []).append(c)
 
@@ -176,7 +180,8 @@ def generate_review_html(store_dir: str | Path, slug: str,
             "links": _links(s.identifiers),
             "fulltext": fulltext, "fulltext_status": fulltext_status,
             "synthesis": (s.synthesis.model_dump() if s.synthesis else None),
-            "claims": [_claim_payload(c, meta_by_dim, assessments[c.claim_id])
+            "claims": [_claim_payload(c, meta_by_dim,
+                                      assessment_for_claim(assessments, c))
                        for c in claims_by_study.get(s.study_id, [])],
         })
 
