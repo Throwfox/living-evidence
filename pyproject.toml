@@ -36,6 +36,7 @@ where = ["src"]
     "templates/stages/*.html",
 ]
 "living_evidence.tools.review" = ["template.html"]
+"living_evidence.tools.dashboard" = ["template.html"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

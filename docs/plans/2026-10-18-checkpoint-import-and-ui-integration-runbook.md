@@ -536,3 +536,51 @@ Online deployment and acceptance:
   shutdown. After the configured wait, systemd terminated that process and
   launched the verified revision successfully. Subsequent service logs contain
   successful page requests and review generation.
+
+### 2026-10-24 — Dashboard generation packaging debug
+
+Product clarification:
+
+- The Web Interface is the shared knowledge-base production workbench for
+  project administrators and reviewers. Both roles can use the same workflow
+  views. The generated Dashboard is the downstream evidence view.
+- The immediate quality-control priority is to classify and reduce the 1,083
+  recorded `needs_review` flags to a tractable internal workload.
+- The imported GLP-1 cancer project currently contains results through
+  normalization. Running and accepting the remaining downstream pipeline is a
+  separate tracked task before the final Dashboard can contain canonical
+  questions, comparison clusters, distance results, and fidelity results.
+
+Observed failure and diagnosis:
+
+- The live **Build dashboard** action returned HTTP 500.
+- The service traceback identified a `FileNotFoundError` for
+  `living_evidence/tools/dashboard/template.html` inside the installed virtual
+  environment.
+- The same formal store generated a Dashboard successfully from the source
+  checkout, confirming that incomplete downstream stages explain the empty
+  Dashboard content and do not explain the server error.
+- The wheel package-data configuration included the Review template and omitted
+  the Dashboard template.
+
+Repair and acceptance plan:
+
+- Include `living_evidence.tools.dashboard/template.html` in wheel package
+  data and add a regression check for both generated-page templates.
+- Build and inspect the wheel, install the verified revision on Lightsail, and
+  confirm that Dashboard generation returns a normal page for the current
+  normalization-only store.
+- The expected interim Dashboard has four available tabs with zero canonical
+  questions, clusters, pairs, and fidelity studies until the downstream stages
+  are run.
+
+Local implementation and acceptance:
+
+- Added the Dashboard template to setuptools package data.
+- Added a fail-soft Web route that renders an actionable generation warning for
+  file and data errors instead of returning an unhandled HTTP 500.
+- Added package-data and route-error regression checks. The focused Dashboard
+  suite passed **8 tests**.
+- Built the wheel, inspected its archive, installed it into an isolated target,
+  and generated a Dashboard from the formal 109-study/1,663-claim store using
+  the installed package. Both Review and Dashboard templates were present.

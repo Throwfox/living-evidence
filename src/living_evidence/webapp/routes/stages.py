@@ -935,7 +935,15 @@ def _run_dashboard(request: Request, store: Path):
 @router.post("/store/{slug}/dashboard")
 def dashboard_run(request: Request, slug: str):
     store = _store_dir(request, slug)
-    result = _run_dashboard(request, store)
+    try:
+        result = _run_dashboard(request, store)
+    except (OSError, ValueError) as exc:
+        return _render(request, slug, "dashboard", "stages/dashboard.html", {
+            "has_dashboard": (store / "dashboard.html").exists(),
+            "result": None,
+            "description": DASHBOARD_DESCRIPTION,
+            "warning": f"Dashboard generation failed: {exc}",
+        })
     return _render(request, slug, "dashboard", "stages/dashboard.html",
                    {"has_dashboard": True, "result": result, "description": DASHBOARD_DESCRIPTION,
                     "next_stage": {"message": "This is the end of the pipeline for this run. Open "
