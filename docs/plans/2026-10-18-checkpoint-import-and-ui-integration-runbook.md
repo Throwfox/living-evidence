@@ -739,6 +739,13 @@ Deferred Interface polish backlog:
   operational navigation aid without presenting the issue counts as headline
   results. Preserve the current categories, counts, and responsive layout.
   Bundle this change with a later group of low-priority Interface refinements.
+- **Normalize Terms — Outcome-role filter hierarchy.** Treat outcome role as
+  one facet within the unified claim-filter panel. Remove the separate
+  `Outcome role` legend and incorporate its meaning into the explanatory copy,
+  for example: `Select one or more outcome roles. Counts reflect the current
+  search and normalization-status filters.` Preserve the existing checkboxes,
+  counts, combined filtering behavior, and responsive layout. Bundle this
+  change with a later group of low-priority Interface refinements.
 
 ## 2026-10-24 — Pipeline-remediation investigation and repair
 
