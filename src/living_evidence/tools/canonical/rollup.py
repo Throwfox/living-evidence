@@ -14,6 +14,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 from living_evidence.tools.claims.role import include_claim
+from living_evidence.tools.claims.curation import active_claim_paths
 from living_evidence.tools.claims.hierarchy import pooling_signature
 from living_evidence.tools.claim_policy import disposition_counts, synthesis_route
 from living_evidence.tools.audit import write_artifact
@@ -67,7 +68,7 @@ def build_canonical_questions(store_dir, vocab_root: Path | None = None,
     exclusion_counts: Counter[str] = Counter()
     considered_claims = []
 
-    for cf in sorted((store / "claims").glob("c_*.json")):
+    for cf in active_claim_paths(store):
         c = read_node(cf)
         if not include_claim(c, roles):
             continue

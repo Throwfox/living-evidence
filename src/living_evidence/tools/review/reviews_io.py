@@ -10,6 +10,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from living_evidence.tools.review.identity import study_content_key
+from living_evidence.tools.claims.curation import active_claim_paths
 from living_evidence.tools.review.overlay import Overlay, _field_is_text, _get_path
 from living_evidence.tools.schema.mdio import read_node
 from living_evidence.tools.schema.models import Claim
@@ -78,7 +79,7 @@ def _normalize_corrections(entry: dict) -> dict:
 
 def _claim_by_content_key(store_dir, content_key: str):
     """Return the pristine claim whose content_key matches, else None."""
-    for cf in (Path(store_dir) / "claims").glob("c_*.json"):
+    for cf in active_claim_paths(store_dir):
         try:
             c = read_node(cf)
         except (OSError, ValueError):
@@ -156,7 +157,7 @@ def record_verdict(store_dir: str | Path, slug: str, content_key: str, verdict: 
             return None
 
     if kind in ("claim", "estimate", "estimand", "claim_family"):
-        nodes = [n for cf in (store / "claims").glob("c_*.json")
+        nodes = [n for cf in active_claim_paths(store)
                  if (n := _safe_read(cf)) is not None]
         scope = {"estimate": "estimate", "estimand": "estimand",
                  "claim_family": "family"}.get(kind)
@@ -199,7 +200,7 @@ def record_verdict(store_dir: str | Path, slug: str, content_key: str, verdict: 
     rp.write_text(json.dumps(current, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
     present = set()
-    for cf in (store / "claims").glob("c_*.json"):
+    for cf in active_claim_paths(store):
         n = _safe_read(cf)
         if n is not None:
             present.add(n.content_key)

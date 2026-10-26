@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from living_evidence.tools.claims.curation import active_claim_paths
 from living_evidence.tools.schema.mdio import read_node
 from living_evidence.tools.schema.models import CanonicalQuestion, Claim
 
@@ -20,10 +21,7 @@ def _claim_label_lookup(store_dir: str | Path) -> dict[str, dict[str, str]]:
     the only place a human-readable label lives for a given code, since
     QuestionKey only carries the bare code."""
     lookup: dict[str, dict[str, str]] = {f: {} for f in PICO_FACETS}
-    claims_dir = Path(store_dir) / "claims"
-    if not claims_dir.is_dir():
-        return lookup
-    for f in claims_dir.glob("c_*.json"):
+    for f in active_claim_paths(store_dir):
         try:
             claim = read_node(f)
         except (ValueError, OSError):

@@ -10,6 +10,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from living_evidence.tools.audit import start_run, write_artifact
+from living_evidence.tools.claims.curation import active_claim_paths
 from living_evidence.tools.normalize.governance import (
     DIMENSIONS, ProposalPool, vocabulary_identity,
 )
@@ -25,7 +26,7 @@ def collect_labels(store_dir) -> dict[str, list[str]]:
     store = Path(store_dir)
     acc: dict[str, list[str]] = {d: [] for d in _FACET_DIMENSION.values()}
     seen: dict[str, set[str]] = {d: set() for d in _FACET_DIMENSION.values()}
-    for cf in sorted((store / "claims").glob("c_*.json")):
+    for cf in active_claim_paths(store):
         c = read_node(cf)
         for facet_name, dim in _FACET_DIMENSION.items():
             f = getattr(c, facet_name)

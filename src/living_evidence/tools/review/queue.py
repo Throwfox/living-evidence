@@ -8,6 +8,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from living_evidence.tools.claims.curation import active_claim_paths
+
 from living_evidence.tools.claims.role import include_claim
 from living_evidence.tools.review.generate import _claim_payload, _links
 from living_evidence.tools.review.reviews_io import reviews_path
@@ -63,7 +65,7 @@ def build_queue(store_dir: str | Path, slug: str,
         recorded = dict(data.get("claims") or {})
 
     selected_claims = []
-    for cf in sorted((store / "claims").glob("c_*.json")):
+    for cf in active_claim_paths(store):
         claim = read_node(cf)
         if include_claim(claim, roles):
             selected_claims.append(claim)

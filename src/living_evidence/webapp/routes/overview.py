@@ -3,6 +3,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from living_evidence.tools.claims.curation import active_claim_paths
+
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse
 
@@ -207,11 +209,10 @@ def _count_json(directory: Path) -> int:
 def _evidence_snapshot(store: Path, state, *, imported: bool = False) -> tuple[dict, list[dict[str, str]], bool]:
     studies_dir = store / "studies"
     queue_dir = store / "_queue"
-    claims_dir = store / "claims"
     candidates = state.phases.get("find")
     candidate_count = candidates.counts.get("studies", 0) if candidates else 0
     accepted_count = _count_json(studies_dir)
-    claim_paths = sorted(claims_dir.glob("c_*.json")) if claims_dir.is_dir() else []
+    claim_paths = active_claim_paths(store)
     claims = []
     claim_read_errors = 0
     for path in claim_paths:
@@ -466,6 +467,6 @@ def claims_view(request: Request, slug: str,
     from living_evidence.tools.claims.hierarchy import view_projection
     from living_evidence.tools.schema.mdio import read_node
     store = store_dir(request, slug)
-    claims = [read_node(path) for path in sorted((store / "claims").glob("c_*.json"))]
+    claims = [read_node(path) for path in active_claim_paths(store)]
     return {"granularity": granularity, "scientific_storage_mutated": False,
             "items": view_projection(claims, granularity)}

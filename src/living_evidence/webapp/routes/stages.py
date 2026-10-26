@@ -25,6 +25,7 @@ from living_evidence.tools.review.workload import (
     load_recorded_decisions,
     workload_counts,
 )
+from living_evidence.tools.claims.curation import active_claim_paths
 from living_evidence.tools.schema.cli import _build_normalizer, checkpoint_after
 from living_evidence.tools.schema.mdio import read_node
 from living_evidence.tools.sources.fulltext_identity import normalize_doi, normalize_pmid
@@ -118,7 +119,7 @@ def _papers(store: Path, dirname: str) -> list[dict]:
 def _claim_inventory(store: Path) -> tuple[list, int]:
     claims = []
     read_errors = 0
-    for path in sorted((store / "claims").glob("c_*.json")):
+    for path in active_claim_paths(store):
         try:
             claims.append(read_node(path))
         except (OSError, ValueError):
@@ -813,7 +814,7 @@ async def review_import(request: Request, slug: str, file: UploadFile):
         tmp.unlink(missing_ok=True)
 
     present = set()
-    for cf in (store / "claims").glob("c_*.json"):
+    for cf in active_claim_paths(store):
         present.add(read_node(cf).content_key)
     present.discard(None)
     ov = Overlay.load(reviews_path(store, slug))

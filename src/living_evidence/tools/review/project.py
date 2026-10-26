@@ -10,6 +10,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from living_evidence.tools.claims.curation import active_claim_paths
+
 from living_evidence.tools.review.overlay import (
     Overlay, _field_is_text, _get_path, _set_path, apply_to_claim)
 from living_evidence.tools.review.reviews_io import reviews_path
@@ -23,7 +25,7 @@ def project_corrections(store_dir) -> dict:
     ov = Overlay.load(reviews_path(store, slug))
     claims_projected = fields_relabeled = codes_cleared = 0
 
-    for cf in sorted((store / "claims").glob("c_*.json")):
+    for cf in active_claim_paths(store):
         try:
             claim = read_node(cf)
         except (OSError, ValueError):

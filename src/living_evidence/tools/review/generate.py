@@ -6,6 +6,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from living_evidence.tools.claims.curation import active_claim_paths
+
 from living_evidence.tools.normalize.vocab import Vocab, VOCAB_ROOT
 from living_evidence.tools.review.identity import study_content_key
 from living_evidence.tools.pipeline.extract_run import (
@@ -148,7 +150,7 @@ def generate_review_html(store_dir: str | Path, slug: str,
     store = Path(store_dir)
     meta_by_dim, vocab_rows = _load_vocabs(Path(vocab_root) if vocab_root else VOCAB_ROOT)
 
-    claims = [read_node(cf) for cf in sorted((store / "claims").glob("c_*.json"))]
+    claims = [read_node(cf) for cf in active_claim_paths(store)]
     assessments = classify_claims(
         claims, recorded_decisions=load_recorded_decisions(store, slug))
     claims_by_study: dict[str, list] = {}

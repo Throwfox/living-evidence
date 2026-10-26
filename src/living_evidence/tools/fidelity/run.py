@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Callable
 
 from living_evidence.tools.fidelity.judge import FidelityJudge, FidelityUnreachable
+from living_evidence.tools.claims.curation import active_claim_paths
 from living_evidence.tools.progress import _noop
 from living_evidence.tools.schema.mdio import read_node, write_node
 from living_evidence.tools.schema.models import HeadlineClaim, HeadlineFidelity
@@ -49,7 +50,7 @@ def _claim_brief(c) -> dict:
 
 def _claims_for(store: Path, study_id: str) -> list:
     out = []
-    for cf in sorted((store / "claims").glob("c_*.json")):
+    for cf in active_claim_paths(store):
         try:
             c = read_node(cf)
         except Exception:

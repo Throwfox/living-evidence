@@ -206,6 +206,17 @@ def main(argv: list[str] | None = None) -> int:
         "--finalize-unresolved", action="store_true",
         help="give remaining unsupported records a terminal exclusion disposition")
 
+    p_curate = sub.add_parser(
+        "claim-curate",
+        help="build a traceable active claim set while preserving raw claims")
+    p_curate.add_argument("--store", required=True)
+    p_curate.add_argument(
+        "--roles", default="primary,secondary,subgroup",
+        help="comma-separated active roles, or 'all' (default: primary,secondary,subgroup)")
+    p_curate.add_argument(
+        "--apply", action="store_true",
+        help="materialize curated_claims and activate its lineage manifest")
+
     p_canon = sub.add_parser("canonicalize", help="roll coded claims into CanonicalQuestions")
     p_canon.add_argument("--store", required=True)
     p_canon.add_argument("--hierarchical", action="store_true")
@@ -884,6 +895,19 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(result))
         return 0
 
+    if args.command == "claim-curate":
+        from living_evidence.tools.claims.curation import build_claim_curation
+        from living_evidence.tools.claims.role import ROLES, parse_roles
+        try:
+            parsed = parse_roles(args.roles)
+        except ValueError as exc:
+            print(json.dumps({"error": str(exc)}))
+            return 1
+        roles = frozenset(ROLES if parsed is None else parsed)
+        result = build_claim_curation(args.store, apply=args.apply, roles=roles)
+        print(json.dumps(result))
+        return 0
+
     if args.command == "crosswalk":
         from living_evidence.tools.normalize.vocab import Vocab
         from living_evidence.tools.normalize.crosswalk import crosswalk_vocab, DEFAULT_ONTOLOGIES
@@ -1302,9 +1326,9 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.command == "claims-view":
+        from living_evidence.tools.claims.curation import active_claim_paths
         from living_evidence.tools.claims.hierarchy import view_projection
-        claims = [read_node(path) for path in sorted(
-            (Path(args.store) / "claims").glob("c_*.json"))]
+        claims = [read_node(path) for path in active_claim_paths(args.store)]
         print(json.dumps({"granularity": args.granularity,
                           "scientific_storage_mutated": False,
                           "items": view_projection(claims, args.granularity)}))
@@ -1338,6 +1362,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.command == "reviews" and args.reviews_cmd == "import":
+        from living_evidence.tools.claims.curation import active_claim_paths
         from living_evidence.tools.review.reviews_io import import_reviews, reviews_path
         from living_evidence.tools.review.overlay import Overlay
         from living_evidence.tools.state.io import state_path, load_state, save_state
@@ -1349,7 +1374,7 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps({"error": f"cannot import reviews: {exc}"}))
             return 1
         present = set()
-        for cf in (Path(args.store) / "claims").glob("c_*.json"):
+        for cf in active_claim_paths(args.store):
             node = read_node(cf)
             present.add(node.content_key)
             present.update((node.review_keys or {}).values())

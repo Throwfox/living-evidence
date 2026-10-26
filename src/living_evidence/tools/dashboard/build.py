@@ -11,6 +11,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from living_evidence.tools.schema.mdio import read_node
+from living_evidence.tools.claims.curation import active_claim_paths
 
 _TEMPLATE = Path(__file__).with_name("template.html")
 
@@ -35,9 +36,8 @@ def _study_labels(store: Path) -> dict:
 
 def _questions(store: Path) -> list:
     qdir = store / "canonical_question"
-    cdir = store / "claims"
     claim_study = {}
-    for cf in sorted(cdir.glob("c_*.json")):
+    for cf in active_claim_paths(store):
         try:
             c = read_node(cf)
         except Exception:
@@ -95,7 +95,7 @@ def _claims(store: Path) -> list:
     from living_evidence.tools.claims.role import claim_role
     question_of = _claim_question_map(store)
     out = []
-    for cf in sorted((store / "claims").glob("c_*.json")):
+    for cf in active_claim_paths(store):
         try:
             c = read_node(cf)
         except Exception:

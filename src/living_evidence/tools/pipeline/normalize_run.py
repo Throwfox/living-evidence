@@ -8,6 +8,7 @@ from typing import Any, Callable
 
 from living_evidence.tools.audit import start_run, utc_now, write_artifact
 from living_evidence.tools.claim_policy import assess_claim_content, disposition_counts
+from living_evidence.tools.claims.curation import active_claim_paths, active_claims_dir
 from living_evidence.tools.normalize.normalizer import FieldNormalizer, NormalizerUnreachable
 from living_evidence.tools.normalize.governance import (
     DIMENSIONS, ProposalPool, proposal_integrity,
@@ -144,7 +145,7 @@ def _completion_report(store: Path, run_id: str, field_records: list[dict[str, A
                 coverage.get("coverage_status") == "partial"):
             partial_studies[study.study_id] = coverage
     eligible = ready = provisional_ready = 0
-    for path in sorted((store / "claims").glob("c_*.json")):
+    for path in active_claim_paths(store):
         claim = read_node(path)
         if claim.relevance.disposition != "protocol_specific":
             continue
@@ -263,7 +264,7 @@ def run_normalize(store_dir, normalizer: FieldNormalizer, vocab_root: Path | Non
         "grounded", "backfilled", "no_match", "no_overlap", "unreachable",
         "not_configured", "fallback_used", "cache_hits", "backfill_candidates")}
     project_corrections(store)
-    claims_dir = store / "claims"
+    claims_dir = active_claims_dir(store)
     dimensions = list(DIMENSIONS)
     vocab_root_path = Path(vocab_root) if vocab_root is not None else VOCAB_ROOT
     vocabs = {dim: Vocab.load(dim, root=vocab_root_path, read_only=True)

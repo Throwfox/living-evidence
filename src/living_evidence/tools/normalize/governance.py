@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from living_evidence.tools.audit import utc_now
+from living_evidence.tools.claims.curation import active_claim_paths
 from living_evidence.tools.normalize.vocab import (
     MANIFEST_FILE, Vocab, VocabEntry, normalize_alias,
 )
@@ -504,7 +505,7 @@ def proposal_integrity(store: str | Path, vocab_root: str | Path,
     checked = 0
     facet_dims = {"population": "populations", "intervention": "interventions",
                   "comparator": "comparators", "outcome": "outcomes"}
-    for path in sorted((store / "claims").glob("c_*.json")):
+    for path in active_claim_paths(store):
         try:
             claim = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError):
@@ -547,7 +548,7 @@ def remove_quarantined_claim_references(store: str | Path,
     # resumed field may legitimately reuse a proposal without appending another
     # occurrence; if that proposal is quarantined later in the pass, the claim
     # still has to receive the isolated code.
-    for path in sorted((store / "claims").glob("c_*.json")):
+    for path in active_claim_paths(store):
         try:
             claim = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError):

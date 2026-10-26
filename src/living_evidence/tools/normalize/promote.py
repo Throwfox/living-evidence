@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from living_evidence.tools.audit import utc_now
+from living_evidence.tools.claims.curation import active_claims_dir
 from living_evidence.tools.normalize.governance import DIMENSIONS, vocabulary_identity
 from living_evidence.tools.normalize.vocab import VOCAB_ROOT, Vocab
 from living_evidence.tools.normalize.vocab import MANIFEST_FILE, VocabEntry, normalize_alias
@@ -41,7 +42,7 @@ def _reconcile_claim_references(pool_path: Path, pool_data: dict[str, Any],
         claim_ids = {occ.get("claim_id") for occ in pool_row.get("occurrences", [])
                      if occ.get("claim_id")}
         for claim_id in claim_ids:
-            path = store / "claims" / f"{claim_id}.json"
+            path = active_claims_dir(store) / f"{claim_id}.json"
             if not path.exists():
                 continue
             try:

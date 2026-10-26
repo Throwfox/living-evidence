@@ -11,6 +11,8 @@ from collections import defaultdict, deque
 from itertools import combinations
 from pathlib import Path
 
+from living_evidence.tools.claims.curation import active_claim_paths
+
 from living_evidence.tools.normalize.vocab import Vocab
 from living_evidence.tools.schema.mdio import read_node
 
@@ -99,7 +101,7 @@ def build_distance_map(store_dir, vocab_root=None) -> dict:
     store = Path(store_dir)
     questions = [read_node(p) for p in sorted((store / "canonical_question").glob("q_*.json"))]
     claims_by_id = {c.claim_id: c for c in
-                    (read_node(p) for p in (store / "claims").glob("c_*.json"))}
+                    (read_node(p) for p in active_claim_paths(store))}
     studies_by_id = {s.study_id: s for s in
                      (read_node(p) for p in (store / "studies").glob("s_*.json"))}
     vocabs = {vdim: Vocab.load(vdim, root=vocab_root) for dim, vdim in _FACET_DIM.items()}

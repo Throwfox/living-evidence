@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from living_evidence.tools.audit import utc_now, write_artifact
+from living_evidence.tools.claims.curation import active_claim_paths
 from living_evidence.tools.normalize.normalizer import NormalizerUnreachable
 
 COMPLETION_FILE = "normalization-completion.json"
@@ -378,7 +379,7 @@ def field_work_key(*, claim_identity: str, field_path: str, dimension: str,
 
 def claims_fingerprint(store: Path) -> str:
     rows = []
-    for path in sorted((store / "claims").glob("c_*.json")):
+    for path in active_claim_paths(store):
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError):

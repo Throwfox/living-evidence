@@ -9,6 +9,8 @@ from __future__ import annotations
 from collections import defaultdict, deque
 from pathlib import Path
 
+from living_evidence.tools.claims.curation import active_claim_paths
+
 from living_evidence.tools.mismatch.compute import build_distance_map
 from living_evidence.tools.schema.mdio import read_node
 from living_evidence.tools.schema.models import CanonicalQuestion  # noqa: F401  (read_node returns it)
@@ -118,7 +120,7 @@ def build_clusters(store_dir, threshold: float = 0.25, vocab_root=None) -> dict:
     questions_by_id = {q.question_id: q for q in
                        (read_node(p) for p in (store / "canonical_question").glob("q_*.json"))}
     claims_by_id = {c.claim_id: c for c in
-                    (read_node(p) for p in (store / "claims").glob("c_*.json"))}
+                    (read_node(p) for p in active_claim_paths(store))}
     studies_by_id = {s.study_id: s for s in
                      (read_node(p) for p in (store / "studies").glob("s_*.json"))}
     for cl in clusters:

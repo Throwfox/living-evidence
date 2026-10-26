@@ -17,6 +17,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field
 
 from living_evidence.tools.audit import utc_now
+from living_evidence.tools.claims.curation import active_claim_paths
 from living_evidence.tools.normalize.governance import DIMENSIONS, vocabulary_identity
 from living_evidence.tools.normalize.vocab import Vocab, VocabEntry, normalize_alias
 
@@ -501,7 +502,7 @@ def occurrence_migration_dry_run(store: str | Path,
                   "comparator": "comparators", "outcome": "outcomes"}
     occurrences = []
     before = {}
-    for path in sorted((store / "claims").glob("c_*.json")):
+    for path in active_claim_paths(store):
         raw = json.loads(path.read_text(encoding="utf-8"))
         before[path.name] = _hash(raw)
         for field, dimension in facet_dims.items():
@@ -524,7 +525,7 @@ def occurrence_migration_dry_run(store: str | Path,
                 evidence=[{"method": "existing_dimension_code", "code": code}],
             ).model_dump(mode="json"))
     after = {path.name: _hash(json.loads(path.read_text(encoding="utf-8")))
-             for path in sorted((store / "claims").glob("c_*.json"))}
+             for path in active_claim_paths(store)}
     return {
         "release_id": release.release_id, "mode": "dry_run",
         "claims_mutated": before != after, "occurrences": occurrences,
