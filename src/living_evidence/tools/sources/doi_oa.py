@@ -7,6 +7,7 @@ import time
 import urllib.parse
 import urllib.error
 import urllib.request
+from html.parser import HTMLParser
 from collections.abc import Callable
 from typing import Any
 
@@ -46,8 +47,45 @@ def _parse_metadata(raw: bytes) -> dict[str, Any]:
 
 
 def _default_fetch(url: str) -> bytes:
-    with urllib.request.urlopen(url, timeout=30) as response:  # noqa: S310
+    request = urllib.request.Request(  # noqa: S310
+        url, headers={
+            "User-Agent": "LivingEvidence/1.0 (research full-text resolver)",
+            "Accept": "text/html,application/pdf;q=0.9,*/*;q=0.8",
+        })
+    with urllib.request.urlopen(request, timeout=30) as response:  # noqa: S310
         return response.read()
+
+
+class _LandingPdfParser(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__()
+        self.links: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs) -> None:
+        values = {str(key).lower(): value for key, value in attrs if value is not None}
+        if tag.lower() == "meta" and values.get("name", "").lower() == "citation_pdf_url":
+            if values.get("content"):
+                self.links.append(values["content"])
+        if tag.lower() == "link" and (
+                values.get("type", "").lower() == "application/pdf" or
+                "alternate" in values.get("rel", "").lower()):
+            if values.get("href", "").lower().split("?")[0].endswith(".pdf"):
+                self.links.append(values["href"])
+        if tag.lower() == "a" and values.get("href", "").lower().split("?")[0].endswith(".pdf"):
+            self.links.append(values["href"])
+
+
+def pdf_urls_from_landing(raw: bytes, landing_url: str) -> list[str]:
+    """Extract auditable HTTP(S) PDF links from licensed repository HTML."""
+    parser = _LandingPdfParser()
+    parser.feed(raw.decode("utf-8", "replace"))
+    result: list[str] = []
+    for value in parser.links:
+        resolved = urllib.parse.urljoin(landing_url, value)
+        if (urllib.parse.urlparse(resolved).scheme.lower() in {"http", "https"} and
+                resolved not in result):
+            result.append(resolved)
+    return result[:32]
 
 
 def _retry(fetch: Callable[[str], bytes], url: str, *, attempts: int,
@@ -73,7 +111,7 @@ def _retry(fetch: Callable[[str], bytes], url: str, *, attempts: int,
 
 
 def _license_is_explicitly_open(value: str | None) -> bool:
-    value = str(value or "").strip().lower().replace("_", "-")
+    value = re.sub(r"[\s_]+", "-", str(value or "").strip().lower())
     if value in {"cc0", "public-domain", "public domain", "pd", "odc-by", "odbl"}:
         return True
     bases = ("cc-by", "cc-by-sa", "cc-by-nd", "cc-by-nc",

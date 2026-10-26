@@ -800,8 +800,10 @@ def main(argv: list[str] | None = None) -> int:
 
         from living_evidence.tools.progress import make_emitter, finalize_progress
         on_progress = make_emitter(args.store, quiet=args.quiet)
+        from living_evidence.tools.sources import pmc_cloud
         result = run_extract(args.store, extractor, scope=scope,
                              fetch=pubmed._default_fetch, api_key=api_key, verifier=verifier,
+                             pmc_cloud_fetch=pmc_cloud._default_fetch,
                              unpaywall_email=cfg.get("unpaywall_email"),
                              on_progress=on_progress)
         finalize_progress(args.store, "extract")
@@ -1143,8 +1145,10 @@ def main(argv: list[str] | None = None) -> int:
                 verifier_a_model=vf.get("verifier_a_model", ex.get("extractor_a_model", "anthropic/claude-haiku-4.5")),
                 verifier_b_model=vf.get("verifier_b_model", ex.get("extractor_b_model", "google/gemini-3-flash-preview")),
                 judge_model=vf.get("judge_model", ex.get("judge_model", "anthropic/claude-sonnet-4.6")))
+            from living_evidence.tools.sources import pmc_cloud
             res = run_extract(args.store, extractor, scope=None, fetch=pubmed._default_fetch,
                               api_key=ncbi_key, verifier=verifier,
+                              pmc_cloud_fetch=pmc_cloud._default_fetch,
                               unpaywall_email=cfg.get("unpaywall_email"),
                               force_extract=args.force_extract, on_progress=on_progress)
             st = _state(); record_extract(st, res, now=_now()); save_state(st, args.store)

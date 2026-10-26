@@ -37,7 +37,7 @@ from living_evidence.tools.review.overlay import Overlay, apply_to_claim
 from living_evidence.tools.review.reviews_io import reviews_path
 from living_evidence.tools.schema.mdio import read_node, write_node
 from living_evidence.tools.schema.models import Provenance, Verification
-from living_evidence.tools.sources import doi_oa, pmc
+from living_evidence.tools.sources import doi_oa, openalex_oa, pmc, pmc_cloud
 from living_evidence.tools.sources.fulltext_identity import (
     check_identity, jats_metadata, text_metadata,
 )
@@ -409,7 +409,8 @@ def _final_disposition(attempts: list[dict[str, Any]]) -> str:
     # was not configured or found to be closed.
     for value in ("transient_error", "identity_mismatch", "identity_ambiguous",
                   "invalid_fulltext", "invalid_source_url",
-                  "access_denied", "license_ambiguous", "closed_access", "oa_landing_only",
+                  "access_denied", "tdm_only", "license_ambiguous", "closed_access",
+                  "oa_landing_only",
                   "doi_oa_not_configured"):
         if value in dispositions:
             return value
@@ -418,9 +419,10 @@ def _final_disposition(attempts: list[dict[str, Any]]) -> str:
 
 def resolve_fulltext(study, fulltext_dir: Path, fetch, api_key, sleep=None, *,
                      run_dir: Path | None = None, run_id: str = "adhoc",
-                     oa_fetch=None, unpaywall_email: str | None = None
+                     oa_fetch=None, openalex_fetch=None, pmc_cloud_fetch=None,
+                     unpaywall_email: str | None = None
                      ) -> FulltextResolution:
-    """Resolve local -> PMC -> DOI OA, gating every automated candidate.
+    """Resolve local -> PMC -> PMC Cloud -> Unpaywall -> OpenAlex.
 
     Downloaded bytes first land in the current run's candidate directory.  Only
     an exact, conflict-free identity match is promoted to immutable versioned
@@ -493,6 +495,7 @@ def resolve_fulltext(study, fulltext_dir: Path, fetch, api_key, sleep=None, *,
                                       requires_reextract=pending)
 
     pmid = study.identifiers.get("pmid")
+    pmcid = None
     if pmid and fetch is not None:
         pmc_audit: dict = {}
         try:
@@ -544,6 +547,128 @@ def resolve_fulltext(study, fulltext_dir: Path, fetch, api_key, sleep=None, *,
             attempts.append({"source": "pmc", "disposition": "not_found",
                              "extraction_allowed": False, **pmc_audit})
 
+    # The current PMC Article Dataset publishes versioned PDF and plain-text
+    # files in a public S3 bucket. This route can recover an article whose
+    # EFetch JATS record exists but renders without a usable body.
+    if pmcid and pmc_cloud_fetch is not None:
+        doi = study.identifiers.get("doi")
+        try:
+            discovery = pmc_cloud.discover(
+                pmcid, pmid=pmid, doi=doi, fetch=pmc_cloud_fetch,
+                sleep=sleeper)
+        except doi_oa.DoiOaTransientError as exc:
+            attempts.append({
+                "source": "pmc_cloud", "disposition": "transient_error",
+                "error": str(exc), "extraction_allowed": False,
+            })
+        except doi_oa.DoiOaAccessDenied as exc:
+            attempts.append({
+                "source": "pmc_cloud", "disposition": "access_denied",
+                "error": str(exc), "extraction_allowed": False,
+            })
+        else:
+            base = {"source": "pmc_cloud", **discovery,
+                    "extraction_allowed": False}
+            if discovery.get("disposition") != "pmc_cloud_candidate":
+                attempts.append(base)
+            else:
+                candidates = discovery.get("candidates") or []
+                for candidate_number, location in enumerate(candidates, start=1):
+                    candidate_base = {
+                        **base,
+                        **{key: location.get(key) for key in (
+                            "version_id", "metadata_url", "source_url",
+                            "file_type", "license", "title")},
+                        "candidate_number": candidate_number,
+                        "candidate_count": len(candidates),
+                    }
+                    try:
+                        raw = doi_oa._retry(
+                            pmc_cloud_fetch, location["source_url"], attempts=3,
+                            sleep=sleeper)
+                    except doi_oa.DoiOaNotFound as exc:
+                        attempts.append({
+                            **candidate_base, "disposition": "not_found",
+                            "error": str(exc),
+                        })
+                        continue
+                    except doi_oa.DoiOaAccessDenied as exc:
+                        attempts.append({
+                            **candidate_base, "disposition": "access_denied",
+                            "error": str(exc),
+                        })
+                        continue
+                    except doi_oa.DoiOaTransientError as exc:
+                        attempts.append({
+                            **candidate_base, "disposition": "transient_error",
+                            "error": str(exc),
+                        })
+                        continue
+                    file_type = location.get("file_type")
+                    suffix = ".pdf" if file_type == "pdf" else ".txt"
+                    candidate = None
+                    if run_dir is not None:
+                        candidate = (
+                            run_dir / "fulltext-candidates" /
+                            f"{study.study_id}-pmc-cloud-{candidate_number}{suffix}")
+                        candidate.parent.mkdir(parents=True, exist_ok=True)
+                        candidate.write_bytes(raw)
+                    candidate_path = str(candidate) if candidate else None
+                    try:
+                        if file_type == "pdf":
+                            if not raw.lstrip().startswith(b"%PDF"):
+                                raise IngestError("PMC Cloud candidate is not a PDF")
+                            text = pdf_bytes_to_text(raw)
+                        else:
+                            text = raw.decode("utf-8", "replace")
+                    except (IngestError, UnicodeError) as exc:
+                        attempts.append({
+                            **candidate_base, "candidate_path": candidate_path,
+                            "disposition": "invalid_fulltext", "error": str(exc),
+                        })
+                        continue
+                    decision = check_identity(
+                        study, text_metadata(text, title=location.get("title")),
+                        automated=True, candidate_pmcid=pmcid)
+                    if not text.strip():
+                        decision = {
+                            **decision, "disposition": "invalid_fulltext",
+                            "extraction_allowed": False,
+                            "error": "empty rendered text",
+                        }
+                    record = {
+                        **candidate_base, "candidate_path": candidate_path,
+                        **decision,
+                    }
+                    attempts.append(record)
+                    if not (decision["extraction_allowed"] and text.strip()):
+                        continue
+                    try:
+                        path = _promote_version(
+                            fulltext_dir, study.study_id, run_id, suffix, raw, {
+                                "source": "pmc_cloud", "pmcid": pmcid,
+                                "pmid": location.get("pmid"),
+                                "doi": location.get("doi"),
+                                "source_url": location.get("source_url"),
+                                "license": location.get("license"),
+                                "pmc_version_id": location.get("version_id"),
+                                "metadata_url": location.get("metadata_url"),
+                                "identity": decision,
+                                "acquired_run_id": run_id,
+                            })
+                    except OSError as exc:
+                        attempts.append({
+                            "source": "pmc_cloud",
+                            "disposition": "transient_error",
+                            "error": f"fulltext_persist_failed: {exc}",
+                            "extraction_allowed": False,
+                        })
+                    else:
+                        return FulltextResolution(
+                            text, "pmc_cloud", pmcid=pmcid, source_path=path,
+                            disposition="pmc_cloud_verified", attempts=attempts,
+                            newly_acquired=True, requires_reextract=True)
+
     doi = study.identifiers.get("doi")
     if doi:
         try:
@@ -555,20 +680,62 @@ def resolve_fulltext(study, fulltext_dir: Path, fetch, api_key, sleep=None, *,
                              "error": str(exc), "extraction_allowed": False})
         else:
             base = {"source": "doi_oa", **discovery, "extraction_allowed": False}
-            if discovery.get("disposition") != "doi_oa_candidate":
+            candidates = (list(discovery.get("candidates") or [])
+                          if discovery.get("disposition") == "doi_oa_candidate"
+                          else [])
+            if (discovery.get("disposition") == "doi_oa_candidate" and
+                    not candidates):
+                candidates = [{
+                    key: discovery.get(key) for key in (
+                        "pdf_url", "landing_url", "license", "host_type", "version")
+                }]
+            for landing in discovery.get("landing_candidates") or []:
+                landing_url = landing.get("landing_url")
+                landing_base = {
+                    "source": "doi_oa_landing", "landing_url": landing_url,
+                    "license": landing.get("license"),
+                    "host_type": landing.get("host_type"),
+                    "version": landing.get("version"),
+                    "extraction_allowed": False,
+                }
+                try:
+                    html = doi_oa._retry(
+                        oa_fetch or doi_oa._default_fetch, landing_url,
+                        attempts=3, sleep=sleeper)
+                except doi_oa.DoiOaNotFound as exc:
+                    attempts.append({**landing_base, "disposition": "not_found",
+                                     "error": str(exc)})
+                    continue
+                except doi_oa.DoiOaAccessDenied as exc:
+                    attempts.append({**landing_base, "disposition": "access_denied",
+                                     "error": str(exc)})
+                    continue
+                except doi_oa.DoiOaTransientError as exc:
+                    attempts.append({**landing_base, "disposition": "transient_error",
+                                     "error": str(exc)})
+                    continue
+                pdf_urls = doi_oa.pdf_urls_from_landing(html, landing_url)
+                attempts.append({
+                    **landing_base,
+                    "disposition": ("landing_pdf_discovered" if pdf_urls
+                                    else "oa_landing_only"),
+                    "pdf_urls": pdf_urls,
+                })
+                for pdf_url in pdf_urls:
+                    candidates.append({
+                        **landing, "pdf_url": pdf_url,
+                        "source_landing_url": landing_url,
+                        "discovered_via": "licensed_landing_page",
+                    })
+            if not candidates:
                 attempts.append(base)
             else:
-                candidates = discovery.get("candidates")
-                if not isinstance(candidates, list) or not candidates:
-                    candidates = [{
-                        key: discovery.get(key) for key in (
-                            "pdf_url", "landing_url", "license", "host_type", "version")
-                    }]
                 for candidate_number, location in enumerate(candidates, start=1):
                     candidate_base = {
                         **base,
                         **{key: location.get(key) for key in (
-                            "pdf_url", "landing_url", "license", "host_type", "version")},
+                            "pdf_url", "landing_url", "source_landing_url",
+                            "discovered_via", "license", "host_type", "version")},
                         "candidate_number": candidate_number,
                         "candidate_count": len(candidates),
                     }
@@ -631,6 +798,9 @@ def resolve_fulltext(study, fulltext_dir: Path, fetch, api_key, sleep=None, *,
                                 "source": "doi_oa",
                                 "doi": discovery.get("doi"),
                                 "source_url": location.get("pdf_url"),
+                                "source_landing_url": location.get(
+                                    "source_landing_url"),
+                                "discovered_via": location.get("discovered_via"),
                                 "license": location.get("license"),
                                 "identity": decision,
                                 "acquired_run_id": run_id,
@@ -646,6 +816,137 @@ def resolve_fulltext(study, fulltext_dir: Path, fetch, api_key, sleep=None, *,
                         return FulltextResolution(
                             text, "doi_oa", source_path=path,
                             disposition="doi_oa_verified",
+                            attempts=attempts, newly_acquired=True,
+                            requires_reextract=True)
+
+        # OpenAlex indexes publisher and repository copies independently and
+        # can expose an explicitly licensed location absent from Unpaywall.
+        # The same strict DOI, embedded-document identity, and license gates
+        # apply before any candidate becomes an active source.
+        openalex_transport = openalex_fetch
+        # Existing callers commonly inject a single Unpaywall test transport.
+        # Production leaves both transports unset and uses the real clients.
+        if (not (unpaywall_email or "").strip() or
+                (oa_fetch is not None and openalex_transport is None)):
+            openalex_transport = False
+        try:
+            if openalex_transport is False:
+                raise doi_oa.DoiOaNotFound("OpenAlex test transport not supplied")
+            discovery = openalex_oa.discover(
+                doi, unpaywall_email or "",
+                fetch=openalex_transport or doi_oa._default_fetch,
+                sleep=sleeper)
+        except doi_oa.DoiOaNotFound:
+            discovery = None
+        except doi_oa.DoiOaAccessDenied as exc:
+            discovery = None
+            attempts.append({"source": "openalex_oa", "disposition": "access_denied",
+                             "error": str(exc), "extraction_allowed": False})
+        except doi_oa.DoiOaTransientError as exc:
+            attempts.append({"source": "openalex_oa", "disposition": "transient_error",
+                             "error": str(exc), "extraction_allowed": False})
+        else:
+            if discovery is None:
+                return FulltextResolution(
+                    None, None, disposition=_final_disposition(attempts),
+                    attempts=attempts)
+            base = {"source": "openalex_oa", **discovery,
+                    "extraction_allowed": False}
+            if discovery.get("disposition") != "openalex_oa_candidate":
+                attempts.append(base)
+            else:
+                candidates = discovery.get("candidates")
+                if not isinstance(candidates, list) or not candidates:
+                    candidates = [{
+                        key: discovery.get(key) for key in (
+                            "pdf_url", "landing_url", "license", "host_type",
+                            "host_name", "version", "openalex_location_id")
+                    }]
+                for candidate_number, location in enumerate(candidates, start=1):
+                    candidate_base = {
+                        **base,
+                        **{key: location.get(key) for key in (
+                            "pdf_url", "landing_url", "license", "host_type",
+                            "host_name", "version", "openalex_location_id")},
+                        "candidate_number": candidate_number,
+                        "candidate_count": len(candidates),
+                    }
+                    try:
+                        raw = doi_oa.download_pdf(
+                            location["pdf_url"],
+                            fetch=openalex_transport or doi_oa._default_fetch,
+                            sleep=sleeper)
+                    except doi_oa.DoiOaNotFound as exc:
+                        attempts.append({**candidate_base, "disposition": "not_found",
+                                         "error": str(exc)})
+                        continue
+                    except doi_oa.DoiOaAccessDenied as exc:
+                        attempts.append({**candidate_base, "disposition": "access_denied",
+                                         "error": str(exc)})
+                        continue
+                    except doi_oa.DoiOaTransientError as exc:
+                        attempts.append({**candidate_base, "disposition": "transient_error",
+                                         "error": str(exc)})
+                        continue
+                    candidate = None
+                    if run_dir is not None:
+                        candidate = (run_dir / "fulltext-candidates" /
+                                     f"{study.study_id}-openalex-{candidate_number}.pdf")
+                        candidate.parent.mkdir(parents=True, exist_ok=True)
+                        candidate.write_bytes(raw)
+                    candidate_path = str(candidate) if candidate else None
+                    if not raw.lstrip().startswith(b"%PDF"):
+                        attempts.append({**candidate_base,
+                                         "candidate_path": candidate_path,
+                                         "disposition": "invalid_fulltext",
+                                         "error": "OpenAlex candidate is not a PDF"})
+                        continue
+                    try:
+                        text = pdf_bytes_to_text(raw)
+                    except IngestError as exc:
+                        attempts.append({**candidate_base,
+                                         "candidate_path": candidate_path,
+                                         "disposition": "invalid_fulltext",
+                                         "error": str(exc)})
+                        continue
+                    decision = check_identity(
+                        study, text_metadata(text, title=discovery.get("title")),
+                        automated=True)
+                    if not text.strip():
+                        decision = {
+                            **decision, "disposition": "invalid_fulltext",
+                            "extraction_allowed": False,
+                            "error": "empty rendered text",
+                        }
+                    record = {**candidate_base, "candidate_path": candidate_path,
+                              **decision}
+                    attempts.append(record)
+                    if not (decision["extraction_allowed"] and text.strip()):
+                        continue
+                    try:
+                        path = _promote_version(
+                            fulltext_dir, study.study_id, run_id, ".pdf", raw, {
+                                "source": "openalex_oa",
+                                "doi": discovery.get("doi"),
+                                "source_url": location.get("pdf_url"),
+                                "license": location.get("license"),
+                                "openalex_id": discovery.get("openalex_id"),
+                                "openalex_location_id": location.get(
+                                    "openalex_location_id"),
+                                "identity": decision,
+                                "acquired_run_id": run_id,
+                            })
+                    except OSError as exc:
+                        attempts.append({
+                            "source": "openalex_oa",
+                            "disposition": "transient_error",
+                            "error": f"fulltext_persist_failed: {exc}",
+                            "extraction_allowed": False,
+                        })
+                    else:
+                        return FulltextResolution(
+                            text, "openalex_oa", source_path=path,
+                            disposition="openalex_oa_verified",
                             attempts=attempts, newly_acquired=True,
                             requires_reextract=True)
 
@@ -851,7 +1152,8 @@ def _sync_claim_hierarchy(store: Path) -> dict[str, int]:
 def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
                 scope: str | None = None, fetch=None, api_key: str | None = None,
                 sleep=None, verifier: "ClaimVerifier | None" = None,
-                force_extract: bool = False, *, oa_fetch=None,
+                force_extract: bool = False, *, oa_fetch=None, openalex_fetch=None,
+                pmc_cloud_fetch=None,
                 unpaywall_email: str | None = None,
                 on_progress: Callable = _noop) -> dict:
     """Extract claims for every accepted study that has full text available.
@@ -911,6 +1213,8 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
         resolution = resolve_fulltext(
             study, fulltext_dir, fetch, api_key, sleep=sleep,
             run_dir=run_dir, run_id=run_id, oa_fetch=oa_fetch,
+            openalex_fetch=openalex_fetch,
+            pmc_cloud_fetch=pmc_cloud_fetch,
             unpaywall_email=unpaywall_email)
         quarantined_claim_ids: list[str] = []
         source_identity_reset = False

@@ -76,3 +76,14 @@ def test_exact_pdf_doi_with_wrong_first_page_title_is_rejected():
     result = check_identity(_study(doi="10.1234/right"), metadata)
     assert result["disposition"] == "identity_mismatch"
     assert "title_header" in result["conflicts"]
+
+
+def test_exact_pdf_doi_allows_additional_unstructured_header_identifier():
+    metadata = text_metadata(
+        "GLP-1 and colorectal cancer DOI: 10.1234/right Journal DOI: 10.1234",
+        title="GLP-1 and colorectal cancer")
+    result = check_identity(_study(doi="10.1234/right"), metadata)
+    assert result["disposition"] == "identity_verified"
+    assert result["extraction_allowed"] is True
+    assert result["exact_identifier_matches"] == ["doi"]
+    assert result["conflicts"] == []

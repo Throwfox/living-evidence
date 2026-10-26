@@ -657,7 +657,7 @@ def extract_page(request: Request, slug: str, warning: str | None = None,
 
 def _run_extract(request: Request, store: Path):
     from living_evidence.tools.pipeline.extract_run import run_extract
-    from living_evidence.tools.sources import pubmed
+    from living_evidence.tools.sources import pmc_cloud, pubmed
     from living_evidence.tools.state.ledger import record_extract
 
     cfg = _config(request)
@@ -690,6 +690,7 @@ def _run_extract(request: Request, store: Path):
 
     result = run_extract(str(store), extractor, scope=scope, fetch=pubmed._default_fetch,
                          api_key=api_key, verifier=verifier,
+                         pmc_cloud_fetch=pmc_cloud._default_fetch,
                          unpaywall_email=cfg.get("unpaywall_email"))
     record_extract(state, result, now=_now())
     save_state(state, store)

@@ -197,11 +197,15 @@ def record_extract(state: ProjectState, result: dict, now: str) -> None:
                 "source_identity_quarantined_claims": result.get(
                     "source_identity_quarantined_claims", 0),
                 "fulltext_verified": sum(dispositions.get(key, 0) for key in (
-                    "pmc_verified", "doi_oa_verified", "identity_verified",
+                    "pmc_verified", "pmc_cloud_verified", "doi_oa_verified",
+                    "openalex_oa_verified", "identity_verified",
                     "local_user_attested")),
                 "fulltext_identity_mismatch": dispositions.get("identity_mismatch", 0),
                 "fulltext_identity_ambiguous": dispositions.get("identity_ambiguous", 0),
                 "fulltext_license_ambiguous": dispositions.get("license_ambiguous", 0),
+                "fulltext_tdm_only": dispositions.get("tdm_only", 0),
+                "fulltext_access_denied": dispositions.get("access_denied", 0),
+                "fulltext_oa_landing_only": dispositions.get("oa_landing_only", 0),
                 "fulltext_closed_access": dispositions.get("closed_access", 0),
                 "fulltext_invalid": dispositions.get("invalid_fulltext", 0)},
         last_run=now)

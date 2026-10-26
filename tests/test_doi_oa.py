@@ -5,6 +5,7 @@ import pytest
 
 from living_evidence.tools.sources.doi_oa import (
     DoiOaAccessDenied, DoiOaTransientError, discover, download_pdf,
+    pdf_urls_from_landing,
 )
 
 
@@ -47,6 +48,16 @@ def test_discover_preserves_auditable_landing_candidates():
     assert result["disposition"] == "oa_landing_only"
     assert result["landing_candidates"][0]["landing_url"] == (
         "https://repository.test/article")
+
+
+def test_landing_page_discovers_meta_and_relative_pdf_links():
+    raw = (b'<meta content="https://repository.test/full.pdf" '
+           b'name="citation_pdf_url">'
+           b'<a href="/files/accepted.pdf?download=1">Download</a>')
+    assert pdf_urls_from_landing(raw, "https://repository.test/article") == [
+        "https://repository.test/full.pdf",
+        "https://repository.test/files/accepted.pdf?download=1",
+    ]
 
 
 def test_discover_keeps_closed_and_ambiguous_license_distinct():

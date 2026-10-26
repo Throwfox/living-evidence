@@ -328,6 +328,138 @@ def test_doi_oa_tries_next_licensed_location_after_first_is_denied(tmp_path):
     assert resolution["disposition"] == "doi_oa_verified"
 
 
+def test_doi_oa_recovers_pdf_advertised_by_licensed_repository_landing(tmp_path):
+    (tmp_path / "studies").mkdir()
+    study = Study(
+        study_id="s_landingpdf1", venue_type=VenueType.peer_reviewed_journal,
+        identifiers={"doi": "10.1234/landing-pdf"},
+        title="Repository landing study", study_type="primary")
+    write_md(study, tmp_path / "studies" / "s_landingpdf1.json", body="abstract")
+    pdf = _pdf_with_text(
+        "Repository landing study DOI: 10.1234/landing-pdf Results HR 0.82")
+
+    def fetch(url):
+        if "api.unpaywall.org" in url:
+            return json.dumps({
+                "doi": "10.1234/landing-pdf", "is_oa": True,
+                "title": "Repository landing study",
+                "oa_locations": [{
+                    "url_for_landing_page": "https://repository.test/item/1",
+                    "license": "cc-by-nc", "host_type": "repository",
+                }],
+            }).encode()
+        if url == "https://repository.test/item/1":
+            return (b'<html><head><meta name="citation_pdf_url" '
+                    b'content="https://repository.test/files/article.pdf">'
+                    b'</head></html>')
+        assert url == "https://repository.test/files/article.pdf"
+        return pdf
+
+    result = run_extract(
+        tmp_path, FakeExtractor([DRAFT]), fetch=None, oa_fetch=fetch,
+        unpaywall_email="researcher@example.org", sleep=lambda _: None)
+    assert result["studies_extracted"] == 1
+    resolution = result["fulltext_resolutions"][0]
+    assert resolution["disposition"] == "doi_oa_verified"
+    index = json.loads((tmp_path / "fulltext" / "index.json").read_text())
+    entry = index["s_landingpdf1"]
+    assert entry["source_landing_url"] == "https://repository.test/item/1"
+    assert entry["discovered_via"] == "licensed_landing_page"
+
+
+def test_openalex_recovers_explicitly_licensed_repository_copy(tmp_path):
+    (tmp_path / "studies").mkdir()
+    study = Study(
+        study_id="s_openalex01", venue_type=VenueType.peer_reviewed_journal,
+        identifiers={"doi": "10.1234/openalex"},
+        title="OpenAlex repository study", study_type="primary")
+    write_md(study, tmp_path / "studies" / "s_openalex01.json", body="abstract")
+    pdf = _pdf_with_text(
+        "OpenAlex repository study DOI: 10.1234/openalex Results HR 0.82")
+
+    def unpaywall_fetch(_url):
+        return json.dumps({
+            "doi": "10.1234/openalex", "is_oa": False,
+            "title": "OpenAlex repository study",
+        }).encode()
+
+    def openalex_fetch(url):
+        if "api.openalex.org" in url:
+            return json.dumps({
+                "id": "https://openalex.org/W1",
+                "doi": "https://doi.org/10.1234/openalex",
+                "display_name": "OpenAlex repository study",
+                "locations": [{
+                    "id": "pmh:repository:item", "is_oa": True,
+                    "license": "cc-by", "version": "acceptedVersion",
+                    "pdf_url": "https://repository.test/openalex.pdf",
+                    "source": {"type": "repository",
+                               "display_name": "Institutional repository"},
+                }],
+            }).encode()
+        return pdf
+
+    result = run_extract(
+        tmp_path, FakeExtractor([DRAFT]), fetch=None,
+        oa_fetch=unpaywall_fetch, openalex_fetch=openalex_fetch,
+        unpaywall_email="researcher@example.org", sleep=lambda _: None)
+    assert result["studies_extracted"] == 1
+    assert result["needs_fulltext"] == []
+    resolution = result["fulltext_resolutions"][0]
+    assert resolution["disposition"] == "openalex_oa_verified"
+    index = json.loads((tmp_path / "fulltext" / "index.json").read_text())
+    assert index["s_openalex01"]["source"] == "openalex_oa"
+    assert index["s_openalex01"]["license"] == "cc-by"
+
+
+def test_pmc_cloud_recovers_when_efetch_jats_has_no_body(tmp_path):
+    (tmp_path / "studies").mkdir()
+    study = Study(
+        study_id="s_pmccloud01", venue_type=VenueType.peer_reviewed_journal,
+        identifiers={"pmid": "40000031", "doi": "10.1234/pmc-cloud"},
+        title="PMC Cloud recovery study", study_type="primary")
+    write_md(study, tmp_path / "studies" / "s_pmccloud01.json", body="abstract")
+    elink = (b'{"linksets":[{"linksetdbs":[{"dbto":"pmc",'
+             b'"linkname":"pubmed_pmc","links":["12345"]}]}]}')
+    empty_jats = (
+        b'<article><front><article-meta>'
+        b'<article-id pub-id-type="pmid">40000031</article-id>'
+        b'<article-id pub-id-type="doi">10.1234/pmc-cloud</article-id>'
+        b'<article-title>PMC Cloud recovery study</article-title>'
+        b'</article-meta></front></article>')
+    listing = (b'<ListBucketResult><CommonPrefixes>'
+               b'<Prefix>PMC12345.1/</Prefix></CommonPrefixes></ListBucketResult>')
+    metadata = {
+        "pmcid": "PMC12345", "pmid": "40000031",
+        "doi": "10.1234/pmc-cloud", "title": "PMC Cloud recovery study",
+        "license_code": "CC BY", "is_pmc_openaccess": "yes",
+        "text_url": "https://pmc-bucket.test/PMC12345.1.txt",
+    }
+    text = (b'PMC Cloud recovery study PMID 40000031 '
+            b'DOI 10.1234/pmc-cloud Results HR 0.82')
+
+    def pmc_fetch(url):
+        return elink if "elink" in url else empty_jats
+
+    def cloud_fetch(url):
+        if "list-type=2" in url:
+            return listing
+        if "/metadata/" in url:
+            return json.dumps(metadata).encode()
+        return text
+
+    result = run_extract(
+        tmp_path, FakeExtractor([DRAFT]), fetch=pmc_fetch,
+        pmc_cloud_fetch=cloud_fetch, sleep=lambda _: None)
+    assert result["studies_extracted"] == 1
+    assert result["needs_fulltext"] == []
+    resolution = result["fulltext_resolutions"][0]
+    assert resolution["disposition"] == "pmc_cloud_verified"
+    index = json.loads((tmp_path / "fulltext" / "index.json").read_text())
+    assert index["s_pmccloud01"]["source"] == "pmc_cloud"
+    assert index["s_pmccloud01"]["license"] == "CC BY"
+
+
 def test_reacquired_correct_xml_does_not_overwrite_legacy_and_forces_rerun(tmp_path):
     from living_evidence.tools.schema.models import Provenance
     from living_evidence.tools.state.ledger import SCHEMA_VERSION

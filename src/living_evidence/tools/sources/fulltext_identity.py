@@ -107,7 +107,8 @@ def text_metadata(text: str, *, title: str | None = None) -> dict[str, Any]:
     first_page = (text or "").split("\f", 1)[0][:5000]
     return {"pmids": sorted(set(extract_pmids(first_page))),
             "dois": sorted(set(extract_dois(first_page))),
-            "pmcids": [], "title": title, "header_text": first_page}
+            "pmcids": [], "title": title, "header_text": first_page,
+            "identifier_scope": "unstructured_header"}
 
 
 def check_identity(study, metadata: dict[str, Any], *,
@@ -125,9 +126,16 @@ def check_identity(study, metadata: dict[str, Any], *,
     candidate_pmcids.discard(None)
 
     conflicts: list[str] = []
-    if expected_pmid and any(value != expected_pmid for value in candidate_pmids):
+    allow_header_extras = metadata.get("identifier_scope") == "unstructured_header"
+    if (expected_pmid and candidate_pmids and
+            (expected_pmid not in candidate_pmids or
+             (not allow_header_extras and any(
+                 value != expected_pmid for value in candidate_pmids)))):
         conflicts.append("pmid")
-    if expected_doi and any(value != expected_doi for value in candidate_dois):
+    if (expected_doi and candidate_dois and
+            (expected_doi not in candidate_dois or
+             (not allow_header_extras and any(
+                 value != expected_doi for value in candidate_dois)))):
         conflicts.append("doi")
     if expected_pmcid and any(value != expected_pmcid for value in candidate_pmcids):
         conflicts.append("pmcid")

@@ -108,6 +108,9 @@ def test_record_extract_unblocks_phase():
                                                "fulltext_identity_mismatch": 0,
                                                "fulltext_identity_ambiguous": 0,
                                                "fulltext_license_ambiguous": 0,
+                                               "fulltext_tdm_only": 0,
+                                               "fulltext_access_denied": 0,
+                                               "fulltext_oa_landing_only": 0,
                                                "fulltext_closed_access": 0,
                                                "fulltext_invalid": 0}
     assert any(e.kind == "extract" for e in s.lineage)
