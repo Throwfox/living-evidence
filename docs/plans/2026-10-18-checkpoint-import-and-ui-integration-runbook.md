@@ -2241,3 +2241,14 @@ and an available Dashboard. The same audit confirmed the real-checkpoint banner
 and zero-external-request disclosure on both Replay stores. First-pass server
 rendering ranged from 0.129 seconds for Dashboard to 1.189 seconds for the
 1.98 MB Extract page.
+
+### Right-rail readability follow-up
+
+The fixed three-column table introduced during overflow containment compressed
+ordinary right-rail text into narrow vertical strips. The version panel now uses
+two natural-width columns. Version restore controls sit below the corresponding
+active-version description, ordinary phrases wrap at normal boundaries, and
+only long checkpoint identifiers receive emergency character wrapping. Template
+rendering and webapp compilation passed locally. Commit `b07a95e1868a7ea7c801378dcc8d33d82eadf27d`
+was deployed as the active release, followed by a successful health check and
+read-only HTTP 200 audits of the main and Replay project pages.
