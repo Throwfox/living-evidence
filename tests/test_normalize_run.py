@@ -35,6 +35,27 @@ def test_prefilter_sets_code_without_llm(tmp_path):
     assert res["fields_coded"] >= 1
 
 
+def test_incremental_selection_processes_only_requested_claims_and_gates_full_set(tmp_path):
+    store, vroot = _store(tmp_path)
+    _seed_io_vocab(vroot)
+    first = _claim("c_selected", "major adverse cardiac events (MACE)")
+    second = _claim("c_other", "(unspecified)")
+    write_node(first, store / "claims" / "c_selected.json")
+    write_node(second, store / "claims" / "c_other.json")
+
+    res = run_normalize(
+        store, FakeNormalizer(), vocab_root=vroot, claim_ids={"c_selected"})
+
+    assert res["normalization_scope"] == "selected_claims"
+    assert res["claims_selected"] == 1
+    assert res["active_claims_total"] == 2
+    assert read_node(store / "claims" / "c_selected.json").outcome.code == "MACE"
+    assert read_node(store / "claims" / "c_other.json").outcome.code is None
+    assert res["completion_gate_passed"] is False
+    assert any("lack required PICO codes" in reason
+               for reason in res["completion_gate_reasons"])
+
+
 def test_llm_proposal_is_pooled_without_mutating_vocab(tmp_path):
     store, vroot = _store(tmp_path)
     write_node(_claim("c_2", "incident colorectal cancer"), store / "claims" / "c_2.json")

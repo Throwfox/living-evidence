@@ -195,6 +195,12 @@ def main(argv: list[str] | None = None) -> int:
     p_normalize.add_argument("--bioportal", action="store_true",
                              help="force BioPortal-first grounding for this run "
                                   "(overrides config normalize.bioportal_first)")
+    p_normalize.add_argument(
+        "--claim-id", action="append", default=[],
+        help="normalize one active claim id; repeat for an incremental batch")
+    p_normalize.add_argument(
+        "--claim-id-file", default=None,
+        help="newline-delimited or JSON-array claim ids for an incremental batch")
 
     p_remediate = sub.add_parser(
         "remediate-claims",
@@ -835,10 +841,31 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps({"error": f"{key_field} not set; normalization needs an LLM backend"}))
             return 1
         normalizer = _build_normalizer(cfg, api_key)
+        selected_claim_ids = {value.strip() for value in args.claim_id if value.strip()}
+        if args.claim_id_file:
+            claim_id_path = Path(args.claim_id_file)
+            try:
+                raw_claim_ids = claim_id_path.read_text(encoding="utf-8")
+            except OSError as exc:
+                print(json.dumps({"error": f"cannot read claim id file: {exc}"}))
+                return 1
+            try:
+                parsed_claim_ids = json.loads(raw_claim_ids)
+            except json.JSONDecodeError:
+                parsed_claim_ids = [line.strip() for line in raw_claim_ids.splitlines()
+                                    if line.strip()]
+            if not isinstance(parsed_claim_ids, list) or not all(
+                    isinstance(value, str) for value in parsed_claim_ids):
+                print(json.dumps({"error": "claim id file must contain a JSON array of strings "
+                                           "or one claim id per line"}))
+                return 1
+            selected_claim_ids.update(value.strip() for value in parsed_claim_ids
+                                      if value.strip())
         from living_evidence.tools.progress import make_emitter, finalize_progress
         on_progress = make_emitter(args.store, quiet=args.quiet)
         result = run_normalize(args.store, normalizer, on_progress=on_progress,
-                               run_config=cfg.get("normalize", {}))
+                               run_config=cfg.get("normalize", {}),
+                               claim_ids=selected_claim_ids or None)
         finalize_progress(args.store, "normalize")
         if state_path(args.store).exists():
             state = load_state(args.store)

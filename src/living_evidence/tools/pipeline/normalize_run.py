@@ -242,8 +242,55 @@ def _completion_report(store: Path, run_id: str, field_records: list[dict[str, A
     }
 
 
+def _pending_active_proposal_ids(store: Path, vocab_root: Path,
+                                 current_pool: ProposalPool) -> set[str]:
+    """Return unresolved proposal ids still referenced by the active claim set.
+
+    Incremental normalization creates a fresh proposal pool for changed claims.
+    The completion gate still has to retain semantic-review obligations created
+    by earlier runs.  Published codes disappear from this set as soon as they
+    are present in the shared vocabulary.
+    """
+    known: dict[str, dict[str, Any]] = {}
+    for path in sorted((store / "_audit" / "proposal-pools").glob("*.json"),
+                       key=lambda value: (value.stat().st_mtime_ns, value.name)):
+        try:
+            payload = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        known.update(payload.get("records") or {})
+    known.update(current_pool.records)
+    vocabs = {dimension: Vocab.load(dimension, root=vocab_root, read_only=True)
+              for dimension in DIMENSIONS}
+    facet_dimensions = {
+        "population": "populations", "intervention": "interventions",
+        "comparator": "comparators", "outcome": "outcomes",
+    }
+    pending: set[str] = set()
+    for path in active_claim_paths(store):
+        try:
+            claim = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        for field_path, proposal_id in (claim.get("proposal_refs") or {}).items():
+            if field_path in facet_dimensions:
+                dimension = facet_dimensions[field_path]
+                code = (claim.get(field_path) or {}).get("code")
+            else:
+                dimension = ("data_sources" if field_path == "rwe.data_source_name"
+                             else "confounders")
+                code = (claim.get("codes") or {}).get(field_path)
+            if code in vocabs[dimension].entries:
+                continue
+            row = known.get(proposal_id) or {}
+            if row.get("status") in {"review_pending", "quarantined"}:
+                pending.add(proposal_id)
+    return pending
+
+
 def run_normalize(store_dir, normalizer: FieldNormalizer, vocab_root: Path | None = None, *,
-                  on_progress: Callable = _noop, run_config: dict[str, Any] | None = None) -> dict:
+                  on_progress: Callable = _noop, run_config: dict[str, Any] | None = None,
+                  claim_ids: set[str] | None = None) -> dict:
     """Normalize all fields and persist enough state to safely resume."""
     store = Path(store_dir)
     run_id, run_dir = start_run(store, "normalize")
@@ -430,7 +477,18 @@ def run_normalize(store_dir, normalizer: FieldNormalizer, vocab_root: Path | Non
         work_journal.append(row["work_key"], entries[row["work_key"]])
         return code, kind, failure, proposal_id
 
-    claim_files = sorted(claims_dir.glob("c_*.json"))
+    all_claim_files = sorted(claims_dir.glob("c_*.json"))
+    selected_claim_ids = {value.strip() for value in (claim_ids or set()) if value.strip()}
+    if selected_claim_ids:
+        by_id = {path.stem: path for path in all_claim_files}
+        missing_claim_ids = sorted(selected_claim_ids - set(by_id))
+        if missing_claim_ids:
+            raise ValueError(
+                "normalization claim selection contains unknown active claim ids: "
+                + ", ".join(missing_claim_ids[:20]))
+        claim_files = [by_id[claim_id] for claim_id in sorted(selected_claim_ids)]
+    else:
+        claim_files = all_claim_files
 
     # Journal the complete work plan before the first backend call.  A process
     # interruption therefore leaves explicit `pending` rows instead of making
@@ -719,10 +777,8 @@ def run_normalize(store_dir, normalizer: FieldNormalizer, vocab_root: Path | Non
             "proposal_id": failure.get("proposal_id"), "failure": failure,
             "reused": False,
         })
-    quarantined_proposal_ids = {
-        proposal_id for proposal_id, row in proposal_pool.records.items()
-        if row.get("status") == "quarantined"
-    }
+    quarantined_proposal_ids = _pending_active_proposal_ids(
+        store, vocab_root_path, proposal_pool)
     completion = _completion_report(
         store, run_id, field_records, persistence_failures,
         quarantined_proposal_ids=quarantined_proposal_ids)
@@ -740,6 +796,9 @@ def run_normalize(store_dir, normalizer: FieldNormalizer, vocab_root: Path | Non
     pool_summary = proposal_pool.summary()
     retry_failures = sum(e.get("disposition") == "failure" for e in events)
     result = {
+        "normalization_scope": "selected_claims" if selected_claim_ids else "all_active_claims",
+        "claims_selected": len(claim_files),
+        "active_claims_total": len(all_claim_files),
         "claims_coded": claims_coded, "fields_coded": fields_coded,
         "proposed_new": proposed_new, "unmapped": unmapped, "explicit_unmapped": unmapped,
         "missing": sum(x["missing"] for x in by_dimension.values()), "invalid": invalid,

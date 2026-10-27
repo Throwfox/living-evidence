@@ -1394,3 +1394,53 @@ temporary side conversation and points future work to the maintained records.
   preserves all 1,261 proposals across seven operational queues.
 - The active vocabulary remains frozen. Expert decisions and internal action
   completion precede generation of a versioned vocabulary delta.
+
+## 2026-10-26 — Incremental normalization and grounded vocabulary release
+
+### Incremental normalization control
+
+Added a claim-selection boundary to `run_normalize` and the CLI. A caller can
+provide repeated `--claim-id` values or a newline-delimited/JSON-array
+`--claim-id-file`. The run processes only the selected active claims while the
+normalization completion gate evaluates the complete active claim set. The gate
+also carries unresolved proposal obligations forward from earlier proposal
+pools.
+
+This control supports the next production run for the newly extracted claims
+without repeating the full historic normalization workload. The implementation
+does not make external calls during deployment or vocabulary publication.
+
+### Grounded vocabulary publication
+
+Reviewed all 121 records in the prior `Auto-resolved` queue through a stricter
+publication preflight. The preflight checks source-delta identity, external-id
+ambiguity, within-dimension code and alias collisions, role-specific
+cross-dimension collisions, observed-source aliases, and publication
+provenance.
+
+| Result | Records |
+| --- | ---: |
+| Published | 111 |
+| Existing local reuse | 1 |
+| Grounded merge | 1 |
+| Deferred | 8 |
+
+Activated vocabulary release
+`vocab-2026-10-26-grounded-960923b53b1f` with fingerprint
+`960923b53b1f74453c6ab3e318fe623dd528af4338031bdc1ace9be5296d6cf9`.
+The active inventory increased from 294 to 405 entries. The 53 expert-priority
+records remain pending.
+
+Artifacts:
+
+- `outputs/normalization-vocabulary-review-20261026/grounded-vocabulary-publication-package.json`
+- `docs/reports/glp1-cancer-grounded-vocabulary-release-20261026.md`
+
+### Acceptance
+
+- Incremental normalization and CLI regression suite: 108 passed.
+- Grounded publication-package tests: passed.
+- Publication dry-run: 111 published, zero rejected, zero skipped.
+- Atomic release activation and vocabulary fingerprint verification: passed.
+- New within-dimension deterministic alias collisions: zero; the three
+  pre-existing GLP-1RA-type confounder alias collisions remain unchanged.
