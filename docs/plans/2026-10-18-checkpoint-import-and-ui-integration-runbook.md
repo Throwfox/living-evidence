@@ -2148,7 +2148,40 @@ Local acceptance results:
 
 The Starlette `TestClient` blocks under the current Windows dependency
 combination. Real Uvicorn HTTP requests provide the browser-route acceptance
-for this iteration. Production deployment remains pending. The deployment
-procedure starts with a checksummed backup of application code, configuration,
+for this iteration. At this checkpoint, production deployment remained
+pending. The deployment procedure starts with a checksummed backup of application code, configuration,
 the active store, review decisions, and the user database, followed by a
 documented rollback point.
+
+## 2026-10-27 — Consolidated interface production deployment
+
+Deployed the consolidated interface to the Lightsail production service after
+creating a stopped-service consistency backup of the application, active GLP-1
+cancer store, review records, configuration, and user database. The archive is
+`/srv/living-evidence/backups/living-evidence-pre-d2bbb31-20261027T211556Z.tar.gz`,
+is approximately 1.6 GB, and has SHA-256
+`598ccef55e41a1c96432f8dfde1da3bc60f63a31520f9f60bebcea8d7782246e`.
+
+The deployment used immutable release directories and an atomic application
+symlink. Two safety checks exercised the rollback path before the accepted
+release: the first identified root-owned virtual-environment entry points, and
+the second identified the need for a bounded service-readiness wait. Both
+attempts restored the prior application and returned the production health
+endpoint to HTTP 200.
+
+The first full production-data page audit then identified a legacy vocabulary
+draft schema in which some decisions had no structured `entry` object. Commit
+`d4109f9` adds safe legacy rendering and a focused regression case. The full
+non-browser suite again passed 1,019 tests with one environment-dependent skip
+and one locally deadlocked `TestClient` route deselected.
+
+The accepted production release is
+`/srv/living-evidence/releases/d4109f9456c2988a67d3344ee663678797513436`.
+Its uploaded source archive has SHA-256
+`dc85a4173a543e1c58ee64a46ed3d2c05f0e1797e87f59d199899b704db2838c`.
+The service readiness check passed, the public health endpoint returned 200,
+and an unauthenticated request to the public root returned the expected 303
+login redirect. A separate read-only Uvicorn audit against the production
+store returned HTTP 200 for home, overview, Find, Extract & Review, Normalize,
+Vocabulary Review, Synthesis, and Explore. Content assertions confirmed the
+new workflow labels on the integrated pages.
