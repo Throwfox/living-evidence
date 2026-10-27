@@ -1046,11 +1046,12 @@ def main(argv: list[str] | None = None) -> int:
                 return 1
         or_key = cfg.get("openrouter_api_key")
         judge_state = "on"
+        fidelity_model = None
         if or_key:
             from living_evidence.agent.openrouter_fidelity import OpenRouterFidelityJudge
             fc = cfg.get("fidelity_judge", {})
-            judge = OpenRouterFidelityJudge(
-                or_key, fc.get("model", "anthropic/claude-sonnet-4.6"))
+            fidelity_model = fc.get("model") or "anthropic/claude-sonnet-4.6"
+            judge = OpenRouterFidelityJudge(or_key, fidelity_model)
         else:
             judge = FakeFidelityJudge()      # all-unjudged; warn the judge is off
             judge_state = "off"
@@ -1064,7 +1065,7 @@ def main(argv: list[str] | None = None) -> int:
             save_state(state, args.store)
             checkpoint_after(state, args.store, "fidelity",
                              config={"judge": judge_state,
-                                     "model": fc.get("model") if or_key else None},
+                                     "model": fidelity_model},
                              counts=result, now=_now())
         result["judge"] = judge_state
         print(json.dumps(result))
@@ -1201,16 +1202,18 @@ def main(argv: list[str] | None = None) -> int:
             return res
 
         def _fidelity():
+            fidelity_model = None
             if or_key:
                 from living_evidence.agent.openrouter_fidelity import OpenRouterFidelityJudge
                 fc = cfg.get("fidelity_judge", {})
-                judge = OpenRouterFidelityJudge(or_key, fc.get("model", "anthropic/claude-sonnet-4.6"))
+                fidelity_model = fc.get("model") or "anthropic/claude-sonnet-4.6"
+                judge = OpenRouterFidelityJudge(or_key, fidelity_model)
             else:
                 judge = FakeFidelityJudge()
             res = run_fidelity(args.store, judge, now=_now(), on_progress=on_progress)
             st = _state(); record_fidelity(st, res, now=_now()); save_state(st, args.store)
             checkpoint_after(st, args.store, "fidelity",
-                             config={"model": fc.get("model") if or_key else None},
+                             config={"model": fidelity_model},
                              counts=res, now=_now())
             return res
 

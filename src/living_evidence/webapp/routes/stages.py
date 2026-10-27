@@ -1098,11 +1098,12 @@ def _run_fidelity(request: Request, store: Path):
     cfg = _config(request)
     or_key = cfg.get("openrouter_api_key")
     judge_state = "on"
-    fc = {}
+    fidelity_model = None
     if or_key:
         from living_evidence.agent.openrouter_fidelity import OpenRouterFidelityJudge
         fc = cfg.get("fidelity_judge", {})
-        judge = OpenRouterFidelityJudge(or_key, fc.get("model", "anthropic/claude-sonnet-4.6"))
+        fidelity_model = fc.get("model") or "anthropic/claude-sonnet-4.6"
+        judge = OpenRouterFidelityJudge(or_key, fidelity_model)
     else:
         judge = FakeFidelityJudge()
         judge_state = "off"
@@ -1112,7 +1113,7 @@ def _run_fidelity(request: Request, store: Path):
     record_fidelity(state, result, now=_now())
     save_state(state, store)
     checkpoint_after(state, store, "fidelity",
-                     config={"judge": judge_state, "model": fc.get("model") if or_key else None},
+                     config={"judge": judge_state, "model": fidelity_model},
                      counts=result, now=_now())
     result["judge"] = judge_state
     return state, result
