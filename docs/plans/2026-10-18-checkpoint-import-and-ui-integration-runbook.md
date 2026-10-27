@@ -1503,3 +1503,10 @@ discovery. The CLI exposes `--vocab-root`. Normalization work identity now
 includes its scope and the sorted selected claim IDs, preserving resume for the
 same batch while separating incremental and full-store ledgers. Regression
 tests cover both isolation and same-batch resume behavior.
+
+The first invocation after this correction stopped during module import because
+the service account could not stat a current-working-directory vocabulary
+candidate under `/home/ubuntu`. No claim processing or external model call had
+started. Discovery now skips inaccessible candidates, and the production CLI
+runner starts in `/srv/living-evidence/app` to make its deployment context
+explicit.

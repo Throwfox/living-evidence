@@ -35,10 +35,15 @@ def discover_vocab_root() -> Path:
     for candidate in candidates:
         if candidate is None:
             continue
-        if ((candidate / MANIFEST_FILE).is_file()
-                or any((candidate / f"{dimension}.json").is_file() for dimension in (
-                    "populations", "interventions", "comparators", "outcomes",
-                    "data_sources", "confounders"))):
+        try:
+            available = ((candidate / MANIFEST_FILE).is_file()
+                         or any((candidate / f"{dimension}.json").is_file()
+                                for dimension in (
+                                    "populations", "interventions", "comparators",
+                                    "outcomes", "data_sources", "confounders")))
+        except OSError:
+            available = False
+        if available:
             return candidate.resolve()
     # Preserve the source-checkout location in error/audit output when no
     # vocabulary has been installed yet.

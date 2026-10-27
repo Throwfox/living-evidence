@@ -40,3 +40,18 @@ def test_discover_vocab_root_uses_explicit_environment(tmp_path, monkeypatch):
     monkeypatch.setenv("LIVING_EVIDENCE_VOCAB_ROOT", str(root))
 
     assert discover_vocab_root() == root.resolve()
+
+
+def test_discover_vocab_root_skips_inaccessible_candidate(tmp_path, monkeypatch):
+    blocked = tmp_path / "blocked-vocab"
+    monkeypatch.setenv("LIVING_EVIDENCE_VOCAB_ROOT", str(blocked))
+    real_is_file = Path.is_file
+
+    def permission_checked(path):
+        if path.parent == blocked:
+            raise PermissionError("candidate is outside the service account boundary")
+        return real_is_file(path)
+
+    monkeypatch.setattr(Path, "is_file", permission_checked)
+
+    assert discover_vocab_root() != blocked
