@@ -101,6 +101,11 @@ class ProjectState(BaseModel):
     dashboard_protocol_version: int | None = None
     demo_mode: bool = False
     demo_description: str | None = None
+    demo_kind: str | None = None
+    demo_replay_source: str | None = None
+    demo_replay_source_project: str | None = None
+    demo_replay_source_checkpoint: str | None = None
+    demo_replay_stage: str | None = None
 
 
 def new_state(store_path: str, now: str, query: str | None = None,

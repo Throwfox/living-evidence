@@ -35,7 +35,8 @@
           <span class="project-icon">&#9670;</span>
           <span class="project-card-copy">
             <strong>{{ project.name }}</strong>
-            {% if project.demo_mode %}<span class="badge b-current">DEMO · SYNTHETIC</span>{% endif %}
+            {% if project.demo_kind == "checkpoint_replay" %}<span class="badge b-current">DEMO · REAL REPLAY</span>
+            {% elif project.demo_mode %}<span class="badge b-current">DEMO · SYNTHETIC</span>{% endif %}
             {% if project.name_conflict %}<span class="badge b-blocked">Name conflict · {{ project.slug }}</span>{% endif %}
             <span class="muted small project-status">{{ project.status }}</span>
           </span>
@@ -96,16 +97,18 @@
     </section>
 
     <section class="card demo-project">
-      <h2>Run full demo</h2>
-      <p class="muted small">Create an isolated synthetic project with every workflow stage completed, including the evidence dashboard.</p>
+      <h2>Replay the workflow</h2>
+      <p class="muted small">Start with the frozen protocol, then load recorded real-project results one stage at a time.</p>
       <ul class="small">
-        <li>Fixed local sample data</li>
+        <li>Real studies and claims from a frozen checkpoint</li>
         <li>No external requests or model charges</li>
-        <li>Separate store with stage checkpoints</li>
+        <li>Isolated project that advances only when you click</li>
       </ul>
+      {% if demo_source %}<p class="field-help">Source: {{ demo_source.project_name }} · {{ demo_source.checkpoint }}</p>{% endif %}
       <form method="post" action="/demo">
-        <div class="actions"><button type="submit">Create full demo project</button></div>
+        <div class="actions"><button type="submit" {% if not demo_source %}disabled{% endif %}>Create replay demo</button></div>
       </form>
+      {% if not demo_source %}<p class="find-warning">A completed project with a dashboard is required.</p>{% endif %}
     </section>
   </div>
 </div>

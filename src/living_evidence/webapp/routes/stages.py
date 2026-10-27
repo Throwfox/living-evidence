@@ -54,6 +54,21 @@ def _config(request: Request) -> dict:
     return {}
 
 
+def _load_demo_replay_stage(request: Request, store: Path, stage: str) -> dict | None:
+    try:
+        state = load_state(store)
+    except (OSError, ValueError):
+        return None
+    if state.demo_kind != "checkpoint_replay":
+        return None
+    from living_evidence.tools.demo import advance_replay_store
+    try:
+        return advance_replay_store(
+            store, stage, stores_root=request.app.state.stores_root, now=_now())
+    except ValueError as exc:
+        raise HTTPException(409, str(exc)) from exc
+
+
 def _render(request: Request, slug: str, active: str, template: str, ctx: dict):
     state = load_state(_store_dir(request, slug))
     base_ctx = {"slug": slug, "project_name": state.project_name,
@@ -531,6 +546,15 @@ def find_page(request: Request, slug: str, warning: str | None = None):
 def find_run(request: Request, slug: str, query: str = Form(...), retmax: int = Form(25),
              focus: str = Form(""), mode: str = Form("live")):
     store = _store_dir(request, slug)
+    replay = _load_demo_replay_stage(request, store, "find")
+    if replay is not None:
+        state = load_state(store)
+        ctx = _find_context(request, store, state, query, replay)
+        ctx["next_stage"] = {
+            "message": "Saved search and screening results are loaded. Continue to Extract.",
+            "links": [("Extract", f"/store/{slug}/extract")],
+        }
+        return _render(request, slug, "find", "stages/find.html", ctx)
     if mode == "offline_demo":
         state = load_state(store)
         ctx = _find_context(request, store, state, query, OFFLINE_DEMO_RESULT)
@@ -723,6 +747,19 @@ def _extract_next_stage(slug: str, result: dict) -> dict:
 @router.post("/store/{slug}/extract")
 def extract_run(request: Request, slug: str):
     store = _store_dir(request, slug)
+    replay = _load_demo_replay_stage(request, store, "extract")
+    if replay is not None:
+        state = load_state(store)
+        inventory = _extract_inventory(
+            store, q="", status="all", page=1, page_size=25, slug=slug)
+        return _render(request, slug, "extract", "stages/extract.html", {
+            "phase": state.phases.get("extract"), "result": replay,
+            "description": EXTRACT_DESCRIPTION, **inventory,
+            "version_rows": _versions(state, [("Extract (this stage)", "extract"),
+                                                ("Find (upstream)", "find")]),
+            "next_stage": {"message": "Saved extraction results are loaded. Continue to Normalize.",
+                           "links": [("Normalize", f"/store/{slug}/normalize")]},
+        })
     state, result = _run_extract(request, store)
     inventory = _extract_inventory(
         store, q="", status="all", page=1, page_size=25, slug=slug)
@@ -891,6 +928,19 @@ def _run_normalize(request: Request, store: Path, bioportal: bool = False):
 @router.post("/store/{slug}/normalize")
 def normalize_run(request: Request, slug: str, bioportal: bool = Form(False)):
     store = _store_dir(request, slug)
+    replay = _load_demo_replay_stage(request, store, "normalize")
+    if replay is not None:
+        state = load_state(store)
+        inventory = _normalize_inventory(
+            store, state, q="", status="all", page=1, page_size=25, slug=slug)
+        return _render(request, slug, "normalize", "stages/normalize.html", {
+            "phase": state.phases.get("normalize"), "result": replay,
+            "description": NORMALIZE_DESCRIPTION, **inventory,
+            "version_rows": _versions(state, [("Normalize (this stage)", "normalize"),
+                                                ("Extract (upstream)", "extract")]),
+            "next_stage": {"message": "Saved normalization results are loaded. Continue to Canonicalize.",
+                           "links": [("Canonicalize", f"/store/{slug}/canonicalize")]},
+        })
     state, result = _run_normalize(request, store, bioportal=bioportal)
     inventory = _normalize_inventory(
         store, state, q="", status="all", page=1, page_size=25, slug=slug)
@@ -959,6 +1009,17 @@ def canonicalize_run(request: Request, slug: str, hierarchical: bool = Form(Fals
                      roles: str = Form(""), allow_incomplete: bool = Form(False),
                      override_reason: str = Form("")):
     store = _store_dir(request, slug)
+    replay = _load_demo_replay_stage(request, store, "canonicalize")
+    if replay is not None:
+        state = load_state(store)
+        return _render(request, slug, "canonicalize", "stages/canonicalize.html", {
+            "phase": state.phases.get("aggregate"), "result": replay,
+            "description": CANONICALIZE_DESCRIPTION,
+            "version_rows": _versions(state, [("Canonicalize (this stage)", "canonicalize"),
+                                                ("Normalize (upstream)", "normalize")]),
+            "next_stage": {"message": "Saved canonical questions are loaded. Continue to Mismatch.",
+                           "links": [("Mismatch", f"/store/{slug}/mismatch")]},
+        })
     state, result = _run_canonicalize(
         request, store, hierarchical=hierarchical, roles=roles,
         allow_incomplete=allow_incomplete, override_reason=override_reason)
@@ -1051,6 +1112,18 @@ def mismatch_run(request: Request, slug: str, threshold: float = Form(0.25), mod
                  picos_comparator: list[str] = Form([]), picos_outcome: list[str] = Form([])):
     store = _store_dir(request, slug)
 
+    replay = _load_demo_replay_stage(request, store, "mismatch")
+    if replay is not None:
+        state = load_state(store)
+        return _render(request, slug, "mismatch", "stages/mismatch.html", {
+            "phase": state.phases.get("mismatch"), "result": replay, "filter_result": None,
+            "description": MISMATCH_DESCRIPTION, "picos_options": _picos_options(store),
+            "version_rows": _versions(state, [("Mismatch (this stage)", "mismatch"),
+                                                ("Canonicalize (upstream)", "canonicalize")]),
+            "next_stage": {"message": "Saved comparison results are loaded. Continue to Fidelity.",
+                           "links": [("Fidelity", f"/store/{slug}/fidelity")]},
+        })
+
     if mode == "filter":
         criteria = {"population": picos_population, "intervention": picos_intervention,
                    "comparator": picos_comparator, "outcome": picos_outcome}
@@ -1122,6 +1195,17 @@ def _run_fidelity(request: Request, store: Path):
 @router.post("/store/{slug}/fidelity")
 def fidelity_run(request: Request, slug: str):
     store = _store_dir(request, slug)
+    replay = _load_demo_replay_stage(request, store, "fidelity")
+    if replay is not None:
+        state = load_state(store)
+        return _render(request, slug, "fidelity", "stages/fidelity.html", {
+            "phase": state.phases.get("fidelity"), "result": replay,
+            "description": FIDELITY_DESCRIPTION,
+            "version_rows": _versions(state, [("Fidelity (this stage)", "fidelity"),
+                                                ("Extract (upstream)", "extract")]),
+            "next_stage": {"message": "Saved fidelity results are loaded. Continue to Dashboard.",
+                           "links": [("Dashboard", f"/store/{slug}/dashboard")]},
+        })
     state, result = _run_fidelity(request, store)
     return _render(request, slug, "fidelity", "stages/fidelity.html",
                    {"phase": state.phases.get("fidelity"), "result": result,
@@ -1151,6 +1235,14 @@ def _run_dashboard(request: Request, store: Path):
 @router.post("/store/{slug}/dashboard")
 def dashboard_run(request: Request, slug: str):
     store = _store_dir(request, slug)
+    replay = _load_demo_replay_stage(request, store, "dashboard")
+    if replay is not None:
+        return _render(request, slug, "dashboard", "stages/dashboard.html", {
+            "has_dashboard": (store / "dashboard.html").is_file(),
+            "result": replay, "description": DASHBOARD_DESCRIPTION,
+            "next_stage": {"message": "The saved evidence dashboard is loaded. The replay is complete.",
+                           "links": [("Overview", f"/store/{slug}")]},
+        })
     try:
         result = _run_dashboard(request, store)
     except (OSError, ValueError) as exc:

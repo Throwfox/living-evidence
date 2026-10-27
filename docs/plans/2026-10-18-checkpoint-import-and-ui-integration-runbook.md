@@ -1759,3 +1759,36 @@ checksum, the protocol identity, the extraction schema, and the embedded
 English instruction. The bundle is compatible for import and recommends
 resuming at normalization because 1,314 protocol-specific claims still require
 semantic proposal adjudication.
+
+## 2026-10-27 — Real-checkpoint guided demo redesign
+
+Reworked the browser demo into a guided replay of the frozen production
+checkpoint. A newly created replay project contains the saved protocol and
+query while every workflow stage begins pending. Each stage action copies the
+corresponding recorded artifacts into the isolated replay store and exposes the
+next stage. The sequence is Find and screen, Extract, Normalize, Canonicalize,
+Mismatch, Fidelity, and Dashboard.
+
+The replay source selector prefers the completed GLP-1 cancer project and its
+active immutable fidelity checkpoint. It requires real studies, claims, and a
+generated dashboard. Source paths remain constrained to the configured stores
+root. The replay performs zero external requests and zero model calls, records
+the source project and checkpoint in state and `demo-manifest.json`, and writes
+one lineage event for each loaded stage. The interface identifies these
+projects as `DEMO · REAL CHECKPOINT REPLAY` and reports the most recently loaded
+stage.
+
+The replay copies real structured study, screening, claim, normalization,
+canonical-question, comparison, fidelity, and dashboard artifacts. Full-text
+source files remain in the frozen source checkpoint, which keeps each replay
+project compact while preserving the real structured evidence shown by the
+interface. The earlier synthetic demo builder remains available for legacy
+offline tests and is labeled separately.
+
+Acceptance included an out-of-order stage rejection, protocol-only initial
+state, stage-by-stage artifact visibility, final dashboard availability, source
+lineage, and zero-call receipts. The complete offline suite passed 1,112 tests
+with one skip. One existing Windows directory-symlink security test was
+deselected because the host account lacks symlink creation privilege; its
+application code was unchanged. The home-page layout refinements remain in the
+deferred Interface polish backlog.

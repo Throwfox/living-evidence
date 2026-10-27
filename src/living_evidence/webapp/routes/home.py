@@ -70,6 +70,7 @@ def _projects(root: Path) -> list[dict]:
             "name": state.project_name if state and state.project_name else directory.name,
             "status": _project_status(state),
             "demo_mode": bool(state and state.demo_mode),
+            "demo_kind": state.demo_kind if state else None,
         })
     name_counts: dict[str, int] = {}
     for project in projects:
@@ -84,11 +85,14 @@ def _projects(root: Path) -> list[dict]:
 def home(request: Request, deleted: str | None = None):
     root = stores_root(request)
     from living_evidence.tools.state.bundle import list_bundle_paths
+    from living_evidence.tools.demo import find_replay_source
     bundles = list_bundle_paths(request.app.state.bundles_root)
+    replay_source = find_replay_source(root)
     return request.app.state.templates.TemplateResponse(
         request, "home.html", {
             "projects": _projects(root), "deleted_project": deleted,
             "bundle_count": len(bundles),
+            "demo_source": replay_source,
         })
 
 
@@ -135,17 +139,23 @@ def create_store(request: Request, slug: str | None = Form(None), query: str = F
 
 @router.post("/demo")
 def create_full_demo(request: Request):
-    """Create an isolated, complete, zero-network synthetic project."""
-    from living_evidence.tools.demo import build_demo_store
+    """Create a protocol-only guided replay of one frozen real project."""
+    from living_evidence.tools.demo import create_replay_store, find_replay_source
 
     root = stores_root(request)
+    source = find_replay_source(root)
+    if source is None:
+        raise HTTPException(409, "No completed real project is available for demo replay.")
     stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
-    slug = f"living-evidence-demo-{stamp}-{uuid.uuid4().hex[:4]}"
-    project_name = f"Living Evidence Full Demo · {stamp}"
-    build_demo_store(
+    slug = f"living-evidence-replay-{stamp}-{uuid.uuid4().hex[:4]}"
+    project_name = f"Living Evidence Replay Demo · {stamp}"
+    create_replay_store(
+        source["snapshot"],
         root / slug,
         project_name=project_name,
         now=datetime.now(timezone.utc).isoformat(),
+        source_project=source["project_name"],
+        source_checkpoint=source["checkpoint"],
     )
     return RedirectResponse(f"/store/{slug}?demo_created=1", status_code=303)
 

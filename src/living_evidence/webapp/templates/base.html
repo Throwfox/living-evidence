@@ -495,8 +495,9 @@ ul.plain li{padding:4px 0}
 </div>{% endif %}
 <main class="content{{ '' if slug else ' home' }}">
 {% if demo_mode %}<div class="card demo-mode-banner" role="status">
-  <strong>DEMO · SYNTHETIC DATA</strong>
-  <span>{{ demo_description or 'This isolated project contains local synthetic records for full-pipeline interface testing.' }}</span>
+  <strong>{% if demo_kind == "checkpoint_replay" %}DEMO · REAL CHECKPOINT REPLAY{% else %}DEMO · SYNTHETIC DATA{% endif %}</strong>
+  <span>{{ demo_description or 'This isolated project contains local records for full-pipeline interface testing.' }}</span>
+  {% if demo_kind == "checkpoint_replay" %}<span>Loaded through: {{ demo_replay_stage|title if demo_replay_stage else 'Protocol only' }}</span>{% endif %}
 </div>{% endif %}
 {% if results_need_refresh %}<div class="card warn" role="status">
   Research protocol changed (v{{ current_protocol_version }}). Existing results may use an earlier

@@ -5,7 +5,8 @@
   <p class="muted small">{{ description }}</p>
   {% if phase %}<span class="badge b-{{ phase.status }}">{{ phase.status }}</span>{% endif %}
   <form method="post" action="/store/{{ slug }}/extract">
-    <div class="actions"><button type="submit">Run extract</button></div>
+    {% if demo_kind == "checkpoint_replay" %}<p class="field-help">Loads the saved real extraction results locally.</p>{% endif %}
+    <div class="actions"><button type="submit">{% if demo_kind == "checkpoint_replay" %}Load saved extraction results{% else %}Run extract{% endif %}</button></div>
   </form>
 </div>
 {% include "_version_panel.html" %}
@@ -68,7 +69,7 @@
 {% include "_next_stage.html" %}
 {% endif %}
 
-<div class="card">
+{% if demo_kind != "checkpoint_replay" %}<div class="card">
   <h3>Manual PDF drop-in</h3>
   <p class="muted small">Upload full-text PDFs for studies flagged <code>needs_fulltext</code>.
     They'll be converted, matched to studies, and extract will run again automatically.</p>
@@ -77,4 +78,5 @@
     <div class="actions"><button type="submit">Ingest &amp; re-run extract</button></div>
   </form>
 </div>
+{% endif %}
 {% endblock %}

@@ -5,8 +5,10 @@
   <p class="muted small">{{ description }}</p>
   {% if phase %}<span class="badge b-{{ phase.status }}">{{ phase.status }}</span>{% endif %}
   <form method="post" action="/store/{{ slug }}/normalize">
-    <label><input type="checkbox" name="bioportal" value="true" style="width:auto;display:inline"> Ground with BioPortal first</label>
-    <div class="actions"><button type="submit">Run normalize</button></div>
+    {% if demo_kind == "checkpoint_replay" %}
+    <p class="field-help">Loads the saved real normalization results, including the recorded Completion Gate.</p>
+    {% else %}<label><input type="checkbox" name="bioportal" value="true" style="width:auto;display:inline"> Ground with BioPortal first</label>{% endif %}
+    <div class="actions"><button type="submit">{% if demo_kind == "checkpoint_replay" %}Load saved normalization results{% else %}Run normalize{% endif %}</button></div>
   </form>
 </div>
 {% include "_version_panel.html" %}

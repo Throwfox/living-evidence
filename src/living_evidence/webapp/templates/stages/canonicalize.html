@@ -4,11 +4,13 @@
   <h3>Canonicalize</h3>
   <p class="muted small">{{ description }}</p>
   {% if phase %}<span class="badge b-{{ phase.status }}">{{ phase.status }}</span>{% endif %}
-  <form method="post" action="/store/{{ slug }}/canonicalize" onsubmit="
+  <form method="post" action="/store/{{ slug }}/canonicalize" {% if demo_kind != "checkpoint_replay" %}onsubmit="
     var sel = this.querySelector('#roles_select');
     var vals = Array.from(sel.selectedOptions).map(function(o){ return o.value; });
-    this.querySelector('#roles_hidden').value = vals.join(',');">
-    <label><input type="checkbox" name="hierarchical" value="true" style="width:auto;display:inline"> Hierarchical rollup</label>
+    this.querySelector('#roles_hidden').value = vals.join(',');"{% endif %}>
+    {% if demo_kind == "checkpoint_replay" %}
+    <p class="field-help">Loads the saved real canonical-question results locally.</p>
+    {% else %}<label><input type="checkbox" name="hierarchical" value="true" style="width:auto;display:inline"> Hierarchical rollup</label>
     <label>Only include claims with this role (select none for all)</label>
     <select id="roles_select" multiple style="min-height:88px">
       <option value="primary">Primary</option>
@@ -21,7 +23,8 @@
       Allow incomplete normalization (audited override)</label>
     <label>Override reason</label>
     <input type="text" name="override_reason" placeholder="Required when override is checked">
-    <div class="actions"><button type="submit">Run canonicalize</button></div>
+    {% endif %}
+    <div class="actions"><button type="submit">{% if demo_kind == "checkpoint_replay" %}Load saved canonical questions{% else %}Run canonicalize{% endif %}</button></div>
   </form>
 </div>
 {% include "_version_panel.html" %}

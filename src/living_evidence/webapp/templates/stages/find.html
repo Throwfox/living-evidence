@@ -5,7 +5,7 @@
     <div>
       <div class="eyebrow">STEP 1 · LITERATURE SEARCH</div>
       <h1>Find studies</h1>
-      <p class="muted">Search PubMed and ClinicalTrials.gov, or preview this page with local sample data.</p>
+      <p class="muted">{% if demo_kind == "checkpoint_replay" %}Load the frozen real search and screening results for this guided replay.{% else %}Search PubMed and ClinicalTrials.gov, or preview this page with local sample data.{% endif %}</p>
     </div>
     {% if phase %}<span class="badge b-{{ phase.status }}">Search {{ phase.status }}</span>{% endif %}
   </header>
@@ -30,7 +30,14 @@
     </div>
     <form method="post" action="/store/{{ slug }}/find">
       <label for="find-query">Search query</label>
-      <textarea id="find-query" name="query" required>{{ default_query }}</textarea>
+      <textarea id="find-query" name="query" required {% if demo_kind == "checkpoint_replay" %}readonly{% endif %}>{{ default_query }}</textarea>
+      {% if demo_kind == "checkpoint_replay" %}
+      <p class="field-help">This query belongs to the frozen real project used by the replay.</p>
+      <div class="find-search-footer">
+        <span class="muted small">Loads recorded results locally with zero external requests and zero model calls.</span>
+        <div class="find-search-actions"><button type="submit">Load saved search &amp; screening results</button></div>
+      </div>
+      {% else %}
       <div class="find-options">
         <div>
           <label for="find-retmax">Maximum results per source</label>
@@ -52,6 +59,7 @@
           <button type="submit" name="mode" value="offline_demo" class="secondary">Run offline demo</button>
         </div>
       </div>
+      {% endif %}
     </form>
   </section>
 
@@ -106,7 +114,7 @@
           <p class="muted small">Input hash: {{ p.screening_input_sha256 }}</p>
         </details>{% endif %}
         <details class="find-evidence-detail"><summary>Show abstract</summary><p class="small">{{ p.body }}</p></details>
-        {% if offline_demo %}
+        {% if offline_demo or demo_kind == "checkpoint_replay" %}
         <p class="find-demo-action-note">Demo preview only — queue decisions are disabled.</p>
         {% else %}
         <div class="find-study-actions">

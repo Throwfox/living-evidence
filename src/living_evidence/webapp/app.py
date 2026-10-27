@@ -92,7 +92,9 @@ def create_app(stores_root: str = "stores", config_path: str = "config.json",
              state.dashboard_protocol_version != state.protocol.version))),
                 "current_protocol_version": state.protocol.version if state.protocol else None,
                 "demo_mode": state.demo_mode,
-                "demo_description": state.demo_description}
+                "demo_description": state.demo_description,
+                "demo_kind": state.demo_kind,
+                "demo_replay_stage": state.demo_replay_stage}
 
     def account_context(request):
         return {"current_user": getattr(request.state, "user", None),

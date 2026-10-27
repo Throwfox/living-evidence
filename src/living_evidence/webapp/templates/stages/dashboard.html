@@ -4,7 +4,8 @@
   <h3>Dashboard</h3>
   <p class="muted small">{{ description }}</p>
   <form method="post" action="/store/{{ slug }}/dashboard">
-    <div class="actions"><button type="submit">Build dashboard</button></div>
+    {% if demo_kind == "checkpoint_replay" %}<p class="field-help">Loads the saved real evidence dashboard locally.</p>{% endif %}
+    <div class="actions"><button type="submit">{% if demo_kind == "checkpoint_replay" %}Load saved dashboard{% else %}Build dashboard{% endif %}</button></div>
   </form>
   {% if has_dashboard %}
   <p class="small"><a href="/store/{{ slug }}/files/dashboard.html" target="_blank">Open in a new tab</a></p>

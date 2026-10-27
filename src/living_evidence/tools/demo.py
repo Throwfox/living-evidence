@@ -1,12 +1,14 @@
-"""Deterministic, offline, end-to-end demonstration project.
+"""Offline demonstration projects for the browser workflow.
 
-The demo creates an isolated scientific store and advances it through the same
-persisted artifacts consumed by every browser page.  All records are synthetic,
-all stage outputs are local, and no network or model client is constructed.
+The legacy builder creates deterministic synthetic artifacts. The guided replay
+creates a protocol-only project and reveals frozen real-project artifacts one
+stage at a time. Neither path constructs a network or model client.
 """
 from __future__ import annotations
 
 import json
+import shutil
+import uuid
 from collections import defaultdict
 from pathlib import Path
 
@@ -42,6 +44,9 @@ from living_evidence.tools.schema.models import (
 )
 from living_evidence.tools.state.io import load_state, save_state
 from living_evidence.tools.state.ledger import (
+    LineageEvent,
+    PhaseState,
+    PhaseStatus,
     Picos,
     Protocol,
     new_state,
@@ -59,6 +64,34 @@ DEMO_DESCRIPTION = (
     "Synthetic full-pipeline demonstration. All studies, claims, decisions, and "
     "results were generated locally for interface testing."
 )
+
+REPLAY_DEMO_VERSION = "real-checkpoint-replay-v1"
+REPLAY_DEMO_DESCRIPTION = (
+    "Guided replay of frozen real project data. Each workflow action loads the "
+    "recorded result for that stage without external requests or model calls."
+)
+REPLAY_STAGES = (
+    "find", "extract", "normalize", "canonicalize", "mismatch", "fidelity", "dashboard",
+)
+
+_REPLAY_STAGE_DIRECTORIES = {
+    "find": ("studies", "_queue", "_rejected"),
+    "extract": ("claims", "claim_families", "estimands"),
+    "normalize": ("claims",),
+    "canonicalize": ("canonical_question",),
+    "mismatch": ("mismatch",),
+    "fidelity": ("fidelity",),
+    "dashboard": (),
+}
+_REPLAY_STAGE_FILES = {
+    "find": (),
+    "extract": (),
+    "normalize": ("normalization-completion.json",),
+    "canonicalize": (),
+    "mismatch": (),
+    "fidelity": (),
+    "dashboard": ("dashboard.html",),
+}
 
 
 class _DemoFidelityJudge:
@@ -487,3 +520,240 @@ def build_demo_store(store_dir: str | Path, *, project_name: str, now: str) -> d
         "external_requests": 0,
         "model_calls": 0,
     }
+
+
+def find_replay_source(stores_root: str | Path) -> dict | None:
+    """Select one completed, real project and its immutable final snapshot."""
+    root = Path(stores_root).resolve()
+    if not root.is_dir():
+        return None
+    candidates = sorted(
+        (path for path in root.iterdir() if path.is_dir() and not path.is_symlink()),
+        key=lambda path: (path.name != "glp1-cancer-imported", path.name.casefold()),
+    )
+    for store in candidates:
+        try:
+            state = load_state(store)
+        except (OSError, ValueError):
+            continue
+        if state.demo_mode or state.protocol is None:
+            continue
+        version = state.active_checkpoints.get("fidelity")
+        checkpoint = f"fidelity/v{version}" if version else "live-store"
+        snapshot = store / "_checkpoints" / "fidelity" / f"v{version}" if version else store
+        if not (snapshot / "dashboard.html").is_file() and (store / "dashboard.html").is_file():
+            snapshot = store
+            checkpoint = "live-store"
+        if not snapshot.is_dir() or not (snapshot / "dashboard.html").is_file():
+            continue
+        if not (snapshot / "studies").is_dir() or not (snapshot / "claims").is_dir():
+            continue
+        return {
+            "store": store,
+            "snapshot": snapshot,
+            "project_name": state.project_name or store.name,
+            "checkpoint": checkpoint,
+        }
+    return None
+
+
+def create_replay_store(
+    source_dir: str | Path,
+    store_dir: str | Path,
+    *,
+    project_name: str,
+    now: str,
+    source_project: str | None = None,
+    source_checkpoint: str | None = None,
+) -> dict:
+    """Create a protocol-only demo that replays frozen real stage outputs."""
+    source = Path(source_dir).resolve()
+    store = Path(store_dir)
+    if store.exists():
+        raise FileExistsError(f"demo target already exists: {store}")
+    source_state = load_state(source)
+    if source_state.protocol is None:
+        raise ValueError("demo replay source has no protocol")
+    if not (source / "dashboard.html").is_file():
+        raise ValueError("demo replay source has no dashboard")
+
+    store.mkdir(parents=True)
+    state = new_state(
+        str(store), now=now, query=source_state.query, project_name=project_name,
+    )
+    state.protocol = source_state.protocol.model_copy(deep=True)
+    state.demo_mode = True
+    state.demo_kind = "checkpoint_replay"
+    state.demo_description = REPLAY_DEMO_DESCRIPTION
+    state.demo_replay_source = str(source)
+    state.demo_replay_source_project = source_project or source_state.project_name or source.name
+    state.demo_replay_source_checkpoint = source_checkpoint or "frozen-snapshot"
+    state.demo_replay_stage = None
+    state.lineage.append(LineageEvent(
+        date=now,
+        kind="demo-replay-created",
+        detail=json.dumps({
+            "source_project": state.demo_replay_source_project,
+            "source_checkpoint": state.demo_replay_source_checkpoint,
+            "demo_version": REPLAY_DEMO_VERSION,
+        }),
+    ))
+    save_state(state, store)
+    write_artifact(store / "demo-manifest.json", {
+        "demo": True,
+        "demo_kind": "checkpoint_replay",
+        "demo_version": REPLAY_DEMO_VERSION,
+        "created_at": now,
+        "description": REPLAY_DEMO_DESCRIPTION,
+        "source_project": state.demo_replay_source_project,
+        "source_checkpoint": state.demo_replay_source_checkpoint,
+        "real_project_data": True,
+        "external_requests": 0,
+        "model_calls": 0,
+        "completed_stages": [],
+    })
+    return {
+        "store": str(store),
+        "source_project": state.demo_replay_source_project,
+        "source_checkpoint": state.demo_replay_source_checkpoint,
+        "completed_stages": [],
+        "external_requests": 0,
+        "model_calls": 0,
+    }
+
+
+def _copy_replay_path(source: Path, store: Path, name: str) -> bool:
+    src = source / name
+    if not src.exists() or src.is_symlink():
+        return False
+    target = store / name
+    temporary = store / f".{Path(name).name}.replay-{uuid.uuid4().hex}"
+    temporary.parent.mkdir(parents=True, exist_ok=True)
+    if src.is_dir():
+        shutil.copytree(src, temporary)
+    elif src.is_file():
+        shutil.copy2(src, temporary)
+    else:
+        return False
+    if target.is_dir():
+        shutil.rmtree(target)
+    elif target.exists() or target.is_symlink():
+        target.unlink()
+    temporary.replace(target)
+    return True
+
+
+def _count_json(directory: Path) -> int:
+    return sum(1 for path in directory.glob("*.json") if path.is_file()) if directory.is_dir() else 0
+
+
+def _source_phase(source_state, name: str, fallback: dict, now: str) -> PhaseState:
+    source_phase = source_state.phases.get(name)
+    counts = dict(source_phase.counts) if source_phase and source_phase.counts else dict(fallback)
+    return PhaseState(status=PhaseStatus.done, counts=counts, last_run=now)
+
+
+def advance_replay_store(
+    store_dir: str | Path,
+    stage: str,
+    *,
+    stores_root: str | Path,
+    now: str,
+) -> dict:
+    """Load one next-stage result from the frozen source into an isolated demo."""
+    if stage not in REPLAY_STAGES:
+        raise ValueError(f"unsupported demo replay stage: {stage}")
+    store = Path(store_dir).resolve()
+    root = Path(stores_root).resolve()
+    state = load_state(store)
+    if state.demo_kind != "checkpoint_replay" or not state.demo_replay_source:
+        raise ValueError("project is not a checkpoint replay demo")
+    source = Path(state.demo_replay_source).resolve()
+    try:
+        source.relative_to(root)
+    except ValueError as exc:
+        raise ValueError("demo replay source is outside the configured project root") from exc
+    if source.is_symlink() or not source.is_dir():
+        raise ValueError("demo replay source is unavailable")
+
+    current_index = REPLAY_STAGES.index(state.demo_replay_stage) if state.demo_replay_stage else -1
+    target_index = REPLAY_STAGES.index(stage)
+    if target_index <= current_index:
+        return {
+            "stage": stage,
+            "already_loaded": True,
+            "external_requests": 0,
+            "model_calls": 0,
+        }
+    expected = REPLAY_STAGES[current_index + 1]
+    if stage != expected:
+        raise ValueError(f"load {expected} before {stage}")
+
+    source_state = load_state(source)
+    copied: list[str] = []
+    for name in (*_REPLAY_STAGE_DIRECTORIES[stage], *_REPLAY_STAGE_FILES[stage]):
+        if _copy_replay_path(source, store, name):
+            copied.append(name)
+
+    accepted = _count_json(store / "studies")
+    rejected = _count_json(store / "_rejected")
+    queued = _count_json(store / "_queue")
+    claims = _count_json(store / "claims")
+    if stage == "find":
+        total = accepted + rejected + queued
+        state.phases["find"] = _source_phase(source_state, "find", {"studies": total}, now)
+        state.phases["digest"] = _source_phase(source_state, "digest", {}, now)
+        state.phases["judge"] = _source_phase(source_state, "judge", {"screened": total}, now)
+        state.phases["gate"] = _source_phase(
+            source_state, "gate", {"accepted": accepted, "queued": queued, "rejected": rejected}, now)
+    elif stage == "extract":
+        state.phases["extract"] = _source_phase(
+            source_state, "extract", {"studies_extracted": accepted, "claims": claims}, now)
+    elif stage == "normalize":
+        state.phases["normalize"] = _source_phase(
+            source_state, "normalize", {"claims_coded": claims}, now)
+    elif stage == "canonicalize":
+        questions = _count_json(store / "canonical_question")
+        state.phases["aggregate"] = _source_phase(
+            source_state, "aggregate", {"questions": questions}, now)
+    elif stage == "mismatch":
+        state.phases["mismatch"] = _source_phase(source_state, "mismatch", {}, now)
+    elif stage == "fidelity":
+        state.phases["fidelity"] = _source_phase(
+            source_state, "fidelity", {"studies": accepted}, now)
+    elif stage == "dashboard":
+        state.dashboard_protocol_version = state.protocol.version if state.protocol else None
+
+    state.demo_replay_stage = stage
+    state.updated = now
+    state.lineage.append(LineageEvent(
+        date=now,
+        kind="demo-replay-stage-loaded",
+        detail=json.dumps({"stage": stage, "copied": copied}),
+    ))
+    save_state(state, store)
+
+    manifest_path = store / "demo-manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest["completed_stages"] = list(REPLAY_STAGES[:target_index + 1])
+    manifest["last_loaded_at"] = now
+    write_artifact(manifest_path, manifest)
+    result = {
+        "stage": stage,
+        "loaded": True,
+        "copied": copied,
+        "accepted_studies": accepted,
+        "claims": claims,
+        "external_requests": 0,
+        "model_calls": 0,
+    }
+    if stage == "find":
+        result.update({
+            "total": accepted + rejected + queued,
+            "accepted": accepted,
+            "queued": queued,
+            "rejected": rejected,
+            "flagged": 0,
+            "trials": 0,
+        })
+    return result
