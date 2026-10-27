@@ -5,6 +5,7 @@ from living_evidence.tools.normalize.vocab_review_enrichment import (
     _history_index,
     _tier,
 )
+from living_evidence.tools.normalize.vocab_review_enrichment import enrich
 
 
 def _proposal(**overrides):
@@ -111,3 +112,25 @@ def test_canonical_match_keeps_ambiguous_concepts_in_expert_review():
     tier, _ = _tier(proposal, {"historical_verified_ids": {"A": ["1"]}},
                     {"concepts": []}, concepts)
     assert tier == "bioportal_related_expert_review"
+
+
+def test_enrichment_does_not_query_quarantined_proposal(tmp_path, monkeypatch):
+    pool = tmp_path / "pool.json"
+    audit = tmp_path / "audit.json"
+    output = tmp_path / "output.json"
+    pool.write_text(__import__("json").dumps({"records": {"p1": _proposal(
+        status="quarantined")}}), encoding="utf-8")
+    audit.write_text(__import__("json").dumps([{
+        "dimension": "outcomes", "label": "Colorectal cancer",
+        "final_disposition": "found_no_overlap", "verified_ids": {},
+    }]), encoding="utf-8")
+
+    def fail_search(*args, **kwargs):
+        raise AssertionError("quarantined proposals must not trigger BioPortal")
+
+    monkeypatch.setattr(
+        "living_evidence.agent.bioportal.BioPortalCrosswalkClient.search", fail_search)
+    result = enrich(proposal_pool=pool, lookup_audit=audit, output=output,
+                    api_key="configured", workers=1)
+    assert result["new_exact_queries"] == 0
+    assert result["records"]["p1"]["exact_query_cache_key"] is None

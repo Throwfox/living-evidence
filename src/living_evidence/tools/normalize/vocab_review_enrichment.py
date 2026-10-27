@@ -215,7 +215,7 @@ def enrich(*, proposal_pool: Path, lookup_audit: Path, output: Path,
         label = _query_label(proposal)
         cache_key = f"{proposal.get('dimension', '')}|{_normalized(label)}"
         should_query = (
-            proposal.get("status") != "exact_reused"
+            proposal.get("status") not in {"exact_reused", "quarantined"}
             and "found_no_overlap" in historical["historical_dispositions"]
             and bool(label)
         )
