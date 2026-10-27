@@ -1510,3 +1510,42 @@ candidate under `/home/ubuntu`. No claim processing or external model call had
 started. Discovery now skips inaccessible candidates, and the production CLI
 runner starts in `/srv/living-evidence/app` to make its deployment context
 explicit.
+
+### Incremental production result
+
+The corrected production run `normalize-20261027T020247Z-6182955d` processed
+the 27 active claims from study `s_8814969efd` against vocabulary release
+`vocab-2026-10-26-grounded-960923b53b1f`. The store retained 1,415 active
+claims. Hash acceptance confirmed that all 27 selected claims changed and all
+1,388 unselected claims remained byte-identical. No claim was added or removed.
+
+| Measure | Result |
+| --- | ---: |
+| Fields attempted | 357 |
+| Frozen-vocabulary matches | 84 |
+| Normalizer matches | 190 |
+| Run-local overlay hits / avoided calls | 62 |
+| Semantic-cache hits / avoided calls | 155 |
+| New proposal occurrences | 19 |
+| Unreachable / circuit-open / retry failure | 0 / 0 / 0 |
+| Pending / persistence failure | 0 / 0 |
+| BioPortal attempted / reachable | 56 / 56 |
+| BioPortal grounded to local vocabulary | 17 |
+| BioPortal no-overlap routed to LLM fallback | 39 |
+
+The run took 2 minutes 12.61 seconds and reached 613,972 KiB maximum resident
+memory. OpenRouter key usage increased by US$0.487017 over the run window. The
+new run-local pool contains 21 records: 17 review-pending and four quarantined,
+with complete occurrence accounting.
+
+The all-store Completion Gate exposed a historical lineage defect carried by
+the imported bundle: 6,062 of 9,880 proposal references point to provisional
+codes absent from both the shared vocabulary and the available historical
+proposal pools. The missing lineage spans 1,660 distinct proposal IDs. The new
+27-claim run did not create or spread this defect; its own ledger has zero
+pending fields and the hash audit found zero changes outside the selected
+claims. Canonicalization remains paused until the imported provisional
+references are reconstructed or adjudicated through a separately audited data
+repair. The acceptance summary is stored at
+`_audit/incremental-normalization/2026-10-26-cf690ec-acceptance-summary.json`
+inside the production store and normalize checkpoint `v2`.
