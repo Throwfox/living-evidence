@@ -1246,3 +1246,151 @@ Artifact states:
   Users page so account management has a direct return path to the shared
   project library.
 - The full account and sign-in regression suite passed: **8 tests passed**.
+
+## 2026-10-25 — Vocabulary triage refinement and BioPortal evidence
+
+Status: **paused at a stable review-package boundary**. The active published
+vocabulary and frozen normalization checkpoint remain unchanged.
+
+### Motivation
+
+The first expert workbook placed more than one thousand proposals in a broad
+manual-review queue. Inspection showed that this queue combined scientific
+vocabulary decisions with pipeline collisions, duplicate proposals,
+structured expressions, data-source names, and low-frequency run-local terms.
+The refinement assigns each task to an operational queue and keeps the full
+proposal provenance available for audit.
+
+### BioPortal evidence work
+
+- Reused all **2,528** recorded BioPortal lookups from the paired normalization
+  run.
+- Dereferenced **1,025** unique historical ontology identifiers to retain
+  preferred labels, synonyms, definitions, ontology acronyms, and verified
+  external identifiers.
+- Added conservative formatting canonicalization for case, Unicode dash
+  variants, whitespace, and simple punctuation. Numbers and comparison symbols
+  remain part of the equality test.
+- Classified exact and formatting-equivalent BioPortal evidence separately
+  from broader related-search evidence.
+- Added resumable evidence enrichment in
+  `tools/normalize/vocab_review_enrichment.py` and retained the evidence cache
+  as `bioportal-vocabulary-review-evidence.json`.
+
+### Deterministic triage
+
+Added `tools/normalize/vocab_review_triage.py`. It assigns every proposal to
+one mutually exclusive queue without modifying the official vocabulary.
+Routing precedence covers grounded mappings, pipeline conflicts, deterministic
+duplicates, data-source registry entries, structured expressions, frequent
+expert candidates, and low-frequency run-local terms.
+
+| Operational queue | Records | Intended owner/action |
+| --- | ---: | --- |
+| Auto-resolved grounded mapping | 121 | Retain grounded local/BioPortal mapping receipt |
+| Expert priority review | 53 | Domain expert approval, rejection, or redirection |
+| Pipeline remediation | 236 | Engineering resolves quarantine and collision states |
+| Automatic duplicate merge | 1 | Deterministic provenance-preserving consolidation |
+| Structured-expression reprocessing | 595 | Decompose atomic concepts and structured qualifiers |
+| Data-source registry | 36 | Data-governance review against a source registry |
+| Run-local provisional term | 219 | Retain locally until evidence or frequency increases |
+| **Total** | **1,261** | Complete proposal pool |
+
+The expert-priority queue now contains **53 records**, or **4.2%** of the
+proposal pool. The publication-review frequency threshold is five recorded
+occurrences. The 1,261 proposal records contain 4,895 recorded occurrences.
+
+### Review workbook and artifacts
+
+Regenerated the English review workbook with six worksheets:
+
+1. `Summary` — queue counts, controls, and workflow;
+2. `Expert Priority` — the 53 candidates requiring scientific judgment;
+3. `Auto-resolved` — 121 grounded mapping receipts;
+4. `Internal Actions` — pipeline, duplicate, structured-expression, and
+   data-source work;
+5. `Provisional Terms` — 219 low-frequency run-local concepts;
+6. `Audit Details` — all 1,261 records with source and BioPortal provenance.
+
+Outputs:
+
+- `outputs/normalization-vocabulary-review-20261025/glp1-cancer-normalization-vocabulary-expert-review-20261025.xlsx`
+- `outputs/normalization-vocabulary-review-20261025/vocabulary-review-triage.json`
+- `outputs/normalization-vocabulary-review-20261025/bioportal-vocabulary-review-evidence.json`
+- `docs/reports/glp1-cancer-normalization-vocabulary-expert-review-20261025.md`
+
+### Acceptance
+
+- All 1,261 proposal records were assigned once; category counts reconcile to
+  the source total.
+- Saved-workbook verification confirmed six expected worksheets and exact row
+  counts: Summary 22, Expert Priority 56, Auto-resolved 124, Internal Actions
+  871, Provisional Terms 222, and Audit Details 1,262 including headers and
+  explanatory rows.
+- Workbook formula/error scan returned zero matches.
+- Visual review passed for all six worksheets.
+- Targeted BioPortal, enrichment, and triage tests: **26 passed**.
+- Normalization, vocabulary, BioPortal, crosswalk, semantic, and governance
+  regression suite: **170 passed**.
+- `git diff --check` passed.
+
+### Handoff boundary
+
+Vocabulary work stops at the reviewed triage-package stage. Future work can
+start with the 53-row `Expert Priority` sheet, process the internal action
+queues, then generate and validate a versioned vocabulary delta. The official
+vocabulary remains frozen until those decisions are complete and an explicit
+publication step is authorized.
+
+## 2026-10-25 — Side-conversation closure audit
+
+This audit records the additional operational facts discussed during the
+temporary side conversation and points future work to the maintained records.
+
+### Authentication state
+
+- Application authentication is active in production. Anonymous access routes
+  to the application login page.
+- The administrator can open the Users page to create reviewer or
+  administrator accounts, reset passwords, unlock accounts, change roles, and
+  disable accounts.
+- The account database is separate from scientific stores and checkpoint
+  bundles. Reviewer and administrator accounts share the same configured
+  scientific project library.
+- The detailed implementation and production acceptance record begins under
+  `Production activation of application authentication` in this Runbook.
+
+### Full-text recovery state
+
+- The alternate licensed-location resolver is implemented, tested, and active
+  in production.
+- The existing 109-study scientific store remains frozen with 56 verified
+  full-text studies and 53 studies requiring full-text recovery.
+- A fresh authorized recovery run remains pending. It will query Unpaywall
+  with the configured project contact address, try all distinct licensed
+  locations, identity-check recovered content, and propagate successful
+  studies through checkpointed extraction and normalization.
+- The maintained recovery plan is
+  `docs/reports/glp1-cancer-fulltext-recovery-plan-20261025.md`.
+
+### Configuration and secret boundary
+
+- Source control contains `config.example.json` as the configuration template.
+- Local development uses a Git-ignored repository-root `config.json`.
+- Production uses `/etc/living-evidence/config.json`, read by the systemd
+  service through the explicit `--config` argument. File permissions restrict
+  it to the service context.
+- OpenRouter, BioPortal, NCBI, and contact-address values remain runtime
+  configuration. Checkpoint bundles exclude `config.json`, credentials,
+  sessions, and other sensitive configuration paths.
+- The repository checkout serves as the code mirror and deployment source;
+  runtime secrets remain in their local or server configuration location.
+
+### Vocabulary state
+
+- The completed side-conversation vocabulary work is recorded immediately
+  above under `Vocabulary triage refinement and BioPortal evidence`.
+- The review workbook now assigns 53 proposals to expert priority review and
+  preserves all 1,261 proposals across seven operational queues.
+- The active vocabulary remains frozen. Expert decisions and internal action
+  completion precede generation of a versioned vocabulary delta.

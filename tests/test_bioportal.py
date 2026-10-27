@@ -1,4 +1,5 @@
 import json
+import urllib.error
 import pytest
 from living_evidence.agent.bioportal import BioPortalCrosswalkClient
 from living_evidence.tools.normalize.crosswalk import (
@@ -33,6 +34,68 @@ def test_is_client_and_parses_top_hit_per_ontology():
     # apikey in Authorization header, not the URL
     assert "KEY" not in seen["url"]
     assert seen["headers"]["Authorization"] == "apikey token=KEY"
+
+
+def test_exact_search_returns_review_evidence_and_sets_exact_parameter():
+    seen = {}
+    payload = {"collection": [{
+        "@id": "http://purl.bioontology.org/ontology/SNOMEDCT/73211009",
+        "prefLabel": "Diabetes mellitus",
+        "synonym": ["Diabetes"],
+        "definition": ["A metabolic disorder."],
+        "notation": ["73211009"],
+        "cui": ["C0011849"],
+        "semanticType": ["T047"],
+        "obsolete": False,
+        "links": {"ontology": "https://data.bioontology.org/ontologies/SNOMEDCT"},
+    }]}
+
+    def fetch(url, headers):
+        seen["url"] = url
+        return json.dumps(payload).encode()
+
+    c = BioPortalCrosswalkClient("KEY", fetch=fetch)
+    out = c.search("Diabetes mellitus", ("SNOMEDCT",), require_exact_match=True)
+    assert len(out) == 1
+    assert out[0]["ontology"] == "SNOMEDCT"
+    assert out[0]["code"] == "73211009"
+    assert out[0]["pref_label"] == "Diabetes mellitus"
+    assert out[0]["synonyms"] == ["Diabetes"]
+    assert "require_exact_match=true" in seen["url"]
+    assert "include=" in seen["url"]
+
+
+def test_get_concept_dereferences_verified_identifier():
+    seen = {}
+    payload = {
+        "@id": "http://purl.bioontology.org/ontology/SNOMEDCT/271075006",
+        "prefLabel": "Urine albumin/creatinine ratio measurement",
+        "synonym": ["Urine albumin/creatinine ratio"],
+        "cui": ["C0455271"],
+    }
+
+    def fetch(url, headers):
+        seen["url"] = url
+        seen["headers"] = headers
+        return json.dumps(payload).encode()
+
+    c = BioPortalCrosswalkClient("KEY", fetch=fetch)
+    out = c.get_concept("SNOMEDCT", "271075006")
+    assert out["code"] == "271075006"
+    assert out["pref_label"] == "Urine albumin/creatinine ratio measurement"
+    assert out["synonyms"] == ["Urine albumin/creatinine ratio"]
+    assert "/ontologies/SNOMEDCT/classes/" in seen["url"]
+    assert "271075006" in seen["url"]
+    assert "KEY" not in seen["url"]
+    assert seen["headers"]["Authorization"] == "apikey token=KEY"
+
+
+def test_get_concept_treats_missing_verified_identifier_as_not_found():
+    def fetch(url, headers):
+        raise urllib.error.HTTPError(url, 404, "not found", {}, None)
+
+    c = BioPortalCrosswalkClient("KEY", fetch=fetch)
+    assert c.get_concept("SNOMEDCT", "missing") is None
 
 
 def test_transport_error_raises_unreachable():
