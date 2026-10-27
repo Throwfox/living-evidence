@@ -1628,3 +1628,51 @@ and the vocabulary fingerprint remained unchanged. Proposal integrity passed
 for all 6,136 remaining references with zero orphans. The accepted result is
 checkpoint `normalize/v4`; the detailed report is
 `docs/reports/glp1-cancer-existing-vocabulary-reconciliation-20261026.md`.
+
+## 2026-10-27 — Active proposal triage and expert-review handoff
+
+Completed the remaining deterministic vocabulary-governance preparation after
+existing-vocabulary reuse, duplicate consolidation, and BioPortal crosswalk
+reconciliation. A production snapshot froze 1,703 active proposal IDs carrying
+6,050 active claim references. Triage now reads `active_reference_counts`
+directly; historical occurrences remain available for provenance and no longer
+inflate the current workload totals.
+
+The current queues contain 142 expert-priority records, 32 auto-resolved
+records, 12 deterministic duplicate merges, 59 data-source registry items, 752
+structured-reprocessing items, 426 run-local provisional terms, and 280
+pipeline-remediation items. The expert workbook was generated with controlled
+decision fields and full audit linkage at
+`outputs/normalization-vocabulary-review-20261027/glp1-cancer-normalization-vocabulary-expert-review-20261027.xlsx`.
+
+The shared 405-term vocabulary remains frozen while the 142 scientific
+decisions are pending. Formal synthesis remains held by the semantic Completion
+Gate. The production scientific claim payload and vocabulary fingerprint are
+unchanged.
+
+## 2026-10-27 — Canonicalization and clustering problem repair
+
+Implemented and deployed the software corrections for SYN-001, SYN-002, and
+SYN-003 before running the downstream data stages.
+
+- Canonical questions now separate code validation, required-field
+  completeness, and formal-synthesis eligibility. Exclusion reasons are stored
+  explicitly and legacy nodes receive safe derived values.
+- Pairwise distance treats an unknown required P/I/C/O facet as incomparable.
+  Formal clustering uses only formally eligible questions and reports excluded
+  questions with their reasons.
+- Effect direction uses a controlled measure/null/scale/orientation registry.
+  Confidence intervals containing the null are uncertain; unknown measures
+  remain indeterminate.
+
+Forty-five focused synthesis tests passed. The complete Windows suite produced
+1,109 passes and one skip; one filesystem-safety test stopped before application
+code because the host account lacks Windows directory-symlink privilege. The
+production service restarted successfully and passed local and public login
+health checks.
+
+The production store currently has no materialized canonical questions or
+cluster artifact. The code repair is complete. Actual canonicalization and
+clustering will run after expert vocabulary decisions are published and the
+normalization Completion Gate is recomputed. The detailed status is recorded in
+`docs/reports/glp1-cancer-vocabulary-governance-and-synthesis-readiness-20261027.md`.

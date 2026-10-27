@@ -24,7 +24,9 @@ For every unordered pair of canonical questions `(q_a, q_b)` in a store, compute
 - one is the other's direct `broader`/`narrower` (1 hop) → **0.25**
 - share a common ancestor, or are siblings (≤2 hops up-then-down in the hierarchy) → **0.5**
 - both coded, no hierarchy relation → **1.0**
-- either code is `None` (uncoded) → **unknown**: excluded from the total and added to `flags` (not scored as 1.0, so missing data never masquerades as max distance).
+- either required code is `None` (uncoded) → **unknown**: the pair is
+  **incomparable**, receives no total distance, and records an explicit
+  incomparability reason.
 
 Hierarchy traversal is bounded (max 2 hops) and acyclic (the vocab `broader`/`narrower` is curated acyclic). A small helper `_hops(code_a, code_b, vocab)` returns `0|1|2|None` (None = unrelated within 2 hops) → mapped to `{0.0, 0.25, 0.5}` / `1.0`.
 
@@ -41,14 +43,18 @@ Hierarchy traversal is bounded (max 2 hops) and acyclic (the vocab `broader`/`na
 
 (Stored as `_KHOURY = {...}` in `compute.py`; documented as a tuning knob.)
 
-**Total.** `total = mean(available axis distances)` over the 5 axes, skipping `unknown` facet axes (study-system always available). Equal weights v1. Keep the full per-axis vector AND the total.
+**Total.** For comparable pairs, `total = mean(axis distances)` over the four
+required P/I/C/O axes and the study-system axis. Equal weights v1. An unknown
+required facet produces `total = null` and `comparable = false`. Keep the full
+per-axis vector, comparability decision, reasons, and total.
 
 **Output (per pair):**
 ```json
 {"q_a": "q_...", "q_b": "q_...",
  "axes": {"population": 0.0, "intervention": 0.25, "comparator": 1.0,
           "outcome": 0.0, "study_system": 0.25},
- "total": 0.3, "flags": ["comparator: provisional code", "..."]}
+ "total": 0.3, "comparable": true, "incomparability_reasons": [],
+ "flags": ["comparator: provisional code", "..."]}
 ```
 
 `flags` (surfaced, never scored): an axis used a `provisional` (unvalidated) code; an axis was `unknown` (uncoded); the pair crosses study systems (`study_system > 0`).
@@ -56,7 +62,9 @@ Hierarchy traversal is bounded (max 2 hops) and acyclic (the vocab `broader`/`na
 ### 1.2 Same-question clustering (`tools/mismatch/cluster.py`)
 
 Group questions that answer essentially the same question.
-- Build an undirected graph: nodes = canonical questions; edge `(q_a, q_b)` iff `total ≤ threshold` (default `0.25`, configurable). Edge weight = total.
+- Build an undirected graph from formally synthesis-eligible questions. Add an
+  edge `(q_a, q_b)` iff the pair is comparable and `total ≤ threshold` (default
+  `0.25`, configurable). Edge weight = total.
 - **Connected components** = clusters (single-linkage; transitive — A~B, B~C ⇒ {A,B,C}). Simple, deterministic, no k to pick.
 - A singleton question (no near neighbor) is its own cluster of size 1.
 - Threshold is configurable (`config.json mismatch.cluster_threshold`, CLI `--threshold`); default 0.25 (= "differ by at most one 1-hop facet or one Khoury tier").
@@ -71,11 +79,14 @@ For each cluster, gather every contributing claim (via each member question's `a
  "code_status": "validated"}
 ```
 (`effect/value/ci/direction` come from `Claim.finding`; absent → nulls + a flag.)
+Each row also carries a controlled direction assessment containing the effect
+measure, scale, null value, orientation, derived direction, and reason.
 
 **Cluster-level agreement summary** (deterministic, from the directions present):
-- `concordant` — all non-null directions agree (all protective, or all harmful, or all null-effect).
+- `concordant` — all determinate directions agree.
 - `conflicting` — both protective AND harmful directions present.
-- `mixed` — some null-effect alongside a single non-null direction, or insufficient/!=. 
+- `mixed` — determinate directions occur alongside uncertain or indeterminate
+  results, or the available results are insufficient.
 - Plus counts: `n_studies`, `n_claims`, `directions: {protective: x, harmful: y, none: z, unknown: w}`.
 
 This is the headline: *"these N studies answer ~the same question; results are concordant/conflicting; here is each study's effect."*
@@ -107,7 +118,9 @@ Tier 2 is specified here but planned/built as a separate plan after Tier 1 lands
 
 1. `_hops` / per-axis distance: same→0.0; parent/child (tirzepatide↔glp1-ra)→0.25; siblings (tirzepatide↔semaglutide via glp1-ra)→0.5; unrelated→1.0; uncoded→unknown+flag.
 2. Khoury axis: rct(T2) vs primary(T3) → 0.25; same tier → 0.0.
-3. `build_distance_map`: total = mean of available axes; uncoded axis excluded; flags populated (provisional/unknown/cross-system).
+3. `build_distance_map`: total = mean of all required axes for comparable
+   pairs; an uncoded required axis makes the pair incomparable; flags and
+   reasons are populated.
 4. `build_clusters`: two questions within threshold → one cluster; above → two clusters; transitive linkage; singleton stays singleton; threshold configurable.
 5. Result comparison: cluster gathers all member claims' findings; agreement = concordant when directions agree, conflicting when protective+harmful both present.
 6. CLI `mismatch` writes `mismatch/map.json` + prints summary; ledger `mismatch` phase recorded; `"mismatch"` in PHASES.
@@ -118,10 +131,20 @@ Tier 2 is specified here but planned/built as a separate plan after Tier 1 lands
 The first live run exposed three issues the synthetic unit tests missed; all fixed in Tier 1:
 
 1. **Cluster gate on the outcome axis.** With mean-of-5 axes, two questions differing ONLY on outcome score `1.0/5 = 0.2 < 0.25` and wrongly merged. Outcome is the defining facet of a clinical question. An edge now requires `axes["outcome"] ≤ _OUTCOME_CAP (0.25)` AND `total ≤ threshold`; an uncoded outcome fails the gate (never cluster on an unknown outcome). (`cluster.py::_OUTCOME_CAP`.)
-2. **Agreement direction derived from numbers, not free text.** The extractor emits uncontrolled direction prose ("no difference", "reduced risk", "lower risk with liraglutide (increased risk with sleeve gastrectomy)", None) — none matched the original protective/harmful/none buckets, so every cluster read "mixed". `_direction_from_finding(effect, value, ci)` now derives `increase|decrease|none|None` from the CI/value vs the null point (null=1.0 for ratio measures HR/RR/OR/IRR/SHR; null=0.0 for difference/additive measures); CI wins over the point value; a CI spanning/touching null → "none". The comparison rows keep the original free-text `direction` (informative); `_agreement` buckets the derived signal. verdict: conflicting iff increase AND decrease both present; concordant iff ≤1 distinct signed direction and zero unknown; else mixed.
-3. **No effect type → indeterminate.** A finding with `effect=None` + a value (e.g. raw incidence 16.1%) was defaulting to ratio null=1.0 and read as "increase", yielding a FALSE "conflicting". Guard: if no effect type, `_direction_from_finding` returns None (we cannot know the null point or whether the value is even an effect estimate).
+2. **Agreement direction derived from a controlled effect-measure schema.** The
+   schema defines each supported measure's scale, null value, and orientation.
+   A confidence interval containing its null is `uncertain`. A point estimate at
+   the null without a usable interval is `none`. Comparison rows retain the
+   source direction text and the structured derived assessment.
+3. **Unknown effect type → indeterminate.** A finding with an unrecognized or
+   absent effect type keeps direction `unknown`; the system does not assign a
+   default null.
 
-Live result after fixes: 9 clusters; the thyroid-cancer-incidence cluster (OR 1.22/1.46/1.52, all CIs span 1) reads **concordant "no effect"**; the ARPI-cardiac cluster reads **mixed** (HR 0.26 → decrease; raw 16.1%/1.7% incidence counts → indeterminate); zero false conflicts.
+The historical live result produced nine provisional clusters. Under the
+current rule, odds ratios whose confidence intervals include 1.0 are
+`uncertain`, and raw incidences without a recognized effect measure remain
+indeterminate. A new live result will be generated after the normalization
+Completion Gate passes.
 
 ## Future roadmap (recorded, NOT built now)
 
