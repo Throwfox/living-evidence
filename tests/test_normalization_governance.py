@@ -9,6 +9,9 @@ from living_evidence.tools.normalize.governance import (
     DIMENSIONS, load_proposal_records, proposal_integrity, vocabulary_identity,
 )
 from living_evidence.tools.normalize.recover_lineage import recover_proposal_lineage
+from living_evidence.tools.normalize.reconcile_existing_vocab import (
+    reconcile_existing_vocabulary,
+)
 from living_evidence.tools.normalize.promote import apply_proposal_review
 from living_evidence.tools.normalize.vocab import Vocab, VocabEntry, normalize_alias
 from living_evidence.tools.pipeline.normalize_run import run_normalize
@@ -723,3 +726,73 @@ def _scientific_payload_for_test(value):
     value = dict(value)
     value.pop("proposal_refs", None)
     return value
+
+
+def test_existing_vocabulary_reconciliation_applies_only_unique_nonquarantined_match(
+        tmp_path):
+    store, root = _setup(tmp_path)
+    outcomes = json.loads((root / "outcomes.json").read_text(encoding="utf-8"))
+    outcomes[0]["synonyms"] = ["Current vocabulary alias"]
+    (root / "outcomes.json").write_text(json.dumps(outcomes), encoding="utf-8")
+
+    matched = _claim("c_matched", "Current vocabulary alias")
+    matched.outcome.code = "provisional-alias"
+    matched.proposal_refs = {"outcome": "p_matched"}
+    matched.review_reasons = ["normalize: outcome proposal requires semantic review"]
+    matched.needs_review = True
+    quarantined = _claim("c_quarantined", "Current vocabulary alias")
+    quarantined.outcome.code = "quarantined-alias"
+    quarantined.proposal_refs = {"outcome": "p_quarantined"}
+    quarantined.review_reasons = ["normalize: outcome proposal requires semantic review"]
+    quarantined.needs_review = True
+    write_node(matched, store / "claims" / "c_matched.json")
+    write_node(quarantined, store / "claims" / "c_quarantined.json")
+
+    matched_record = _journal_record(
+        "p_matched", "provisional-alias", "Current vocabulary alias")
+    quarantined_record = _journal_record(
+        "p_quarantined", "quarantined-alias", "Current vocabulary alias")
+    quarantined_record["status"] = "quarantined"
+    quarantined_record["resolved_code"] = "quarantined-alias--q-quarantine"
+    pool_dir = store / "_audit" / "proposal-pools"
+    pool_dir.mkdir(parents=True)
+    pool_id = "normalize-source-run"
+    (pool_dir / f"{pool_id}.json").write_text(json.dumps({
+        "schema_version": 1,
+        "pool_id": pool_id,
+        "base_vocabulary": vocabulary_identity(root),
+        "records": {
+            "p_matched": matched_record,
+            "p_quarantined": quarantined_record,
+        },
+    }), encoding="utf-8")
+    run_dir = store / "_audit" / "runs" / pool_id
+    run_dir.mkdir(parents=True)
+    (run_dir / "field-ledger.json").write_text(
+        json.dumps([{"disposition": "vocab_matched"}]), encoding="utf-8")
+    (store / "normalization-completion.json").write_text(json.dumps({
+        "run_id": pool_id,
+        "technical_completion": {"persistence_failures": 0},
+        "lineage_recovery": {
+            "source_field_ledger": f"_audit/runs/{pool_id}/field-ledger.json",
+        },
+    }), encoding="utf-8")
+
+    before = (store / "claims" / "c_matched.json").read_bytes()
+    preview = reconcile_existing_vocabulary(
+        store, root, timestamp="2026-10-26T12:00:00+00:00")
+    assert preview["counts"]["safe_proposals_resolved"] == 1
+    assert preview["counts"]["proposal_categories"] == {
+        "quarantined": 1, "safe_match": 1}
+    assert (store / "claims" / "c_matched.json").read_bytes() == before
+
+    result = reconcile_existing_vocabulary(
+        store, root, apply=True, timestamp="2026-10-26T12:00:00+00:00")
+    updated = read_node(store / "claims" / "c_matched.json")
+    retained = read_node(store / "claims" / "c_quarantined.json")
+    assert updated.outcome.code == "known"
+    assert updated.proposal_refs == {}
+    assert updated.needs_review is False
+    assert retained.proposal_refs == {"outcome": "p_quarantined"}
+    assert result["proposal_integrity_after"]["passed"] is True
+    assert result["completion_gate_refresh"]["pending_active_proposal_ids"] == 1

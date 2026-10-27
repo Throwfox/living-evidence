@@ -1606,3 +1606,25 @@ The pre-recovery archive is
 `/srv/living-evidence/backups/glp1-cancer-imported-pre-lineage-recovery-20261026.tar.gz`,
 486 MB compressed, with SHA-256
 `0250c0f980f13c6c9df2f3288f68435f3103638d33dbf887f9a73e1a2a254141`.
+
+## 2026-10-26 — Existing-vocabulary deterministic reconciliation
+
+Completed the first post-recovery semantic-governance stage against the active
+405-term vocabulary release. The operation assessed 2,467 proposal IDs and
+automatically resolved 491 proposals with one exact code/label/synonym target.
+This removed 3,744 proposal references from 863 active claims. Sixty-five
+ambiguous proposals, 280 quarantined proposals, and 1,631 unmatched proposals
+remain available for subsequent processing.
+
+Pending active proposal IDs decreased from 2,244 to 1,945. The number of
+protocol-specific claims requiring semantic adjudication remains 1,314 because
+each affected claim retains at least one unresolved core PICO proposal.
+
+Independent acceptance compared the live store with `normalize/v3`: all 1,415
+active claim names and source/scientific payload hashes matched, the aggregate
+source fingerprint remained
+`d87bdf49f6981aae2e472e82f20e31363225ccdf3f0c0f762979ac2591c31662`,
+and the vocabulary fingerprint remained unchanged. Proposal integrity passed
+for all 6,136 remaining references with zero orphans. The accepted result is
+checkpoint `normalize/v4`; the detailed report is
+`docs/reports/glp1-cancer-existing-vocabulary-reconciliation-20261026.md`.
