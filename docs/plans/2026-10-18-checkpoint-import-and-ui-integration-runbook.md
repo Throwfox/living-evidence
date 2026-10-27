@@ -1792,3 +1792,13 @@ with one skip. One existing Windows directory-symlink security test was
 deselected because the host account lacks symlink creation privilege; its
 application code was unchanged. The home-page layout refinements remain in the
 deferred Interface polish backlog.
+
+The redesign was deployed to AWS from commit `94875f9` after saving the prior
+application package as
+`/srv/living-evidence/backups/app-code-pre-demo-replay-94875f9.tar.gz`. The
+production replay source resolved to `GLP-1 Cancer Imported Checkpoint` at
+`fidelity/v3`. A complete isolated replay loaded 109 study records, 1,699 saved
+claim files, 1,262 canonical questions, and the recorded dashboard. It blocked
+an out-of-order Extract action and recorded zero external requests and zero
+model calls. The retained project `living-evidence-real-replay-demo` remains at
+the initial Protocol-only state for browser review.
