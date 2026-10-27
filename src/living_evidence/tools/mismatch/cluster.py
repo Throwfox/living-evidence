@@ -85,7 +85,7 @@ def build_clusters(store_dir, threshold: float = 0.25, vocab_root=None) -> dict:
         "code_validation_status": q.code_validation_status,
     } for qid, q in sorted(questions_by_id.items())
         if not q.formal_synthesis_eligible]
-    dmap = build_distance_map(store, vocab_root=vocab_root)
+    dmap = build_distance_map(store, vocab_root=vocab_root, formal_only=True)
     # Edge iff averaged total within threshold AND the outcome axis is within
     # _OUTCOME_CAP. An uncoded outcome (axes["outcome"] is None) FAILS the gate:
     # never cluster on an unknown outcome.

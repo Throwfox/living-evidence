@@ -1001,9 +1001,14 @@ def main(argv: list[str] | None = None) -> int:
         from living_evidence.tools.mismatch.cluster import build_clusters
         from living_evidence.tools.state.io import state_path, load_state, save_state
         from living_evidence.tools.state.ledger import record_mismatch
-        dmap = build_distance_map(args.store)
+        dmap = build_distance_map(args.store, formal_only=True)
         clus = build_clusters(args.store, threshold=args.threshold)
-        out = {"pairs": dmap["pairs"], "clusters": clus["clusters"], "threshold": clus["threshold"]}
+        out = {"pairs": dmap["pairs"], "clusters": clus["clusters"],
+               "threshold": clus["threshold"],
+               "eligible_questions": clus["eligible_questions"],
+               "excluded_questions": clus["excluded_questions"],
+               "comparable_pairs": dmap["comparable_pairs"],
+               "incomparable_pairs": dmap["incomparable_pairs"]}
         mm_dir = Path(args.store) / "mismatch"
         mm_dir.mkdir(parents=True, exist_ok=True)
         (mm_dir / "map.json").write_text(json.dumps(out, indent=2, ensure_ascii=False) + "\n",
@@ -1011,7 +1016,11 @@ def main(argv: list[str] | None = None) -> int:
         conflicting = sum(1 for c in clus["clusters"]
                           if c.get("agreement", {}).get("verdict") == "conflicting")
         result = {"pairs": len(dmap["pairs"]), "clusters": len(clus["clusters"]),
-                  "conflicting_clusters": conflicting}
+                  "conflicting_clusters": conflicting,
+                  "eligible_questions": clus["eligible_questions"],
+                  "excluded_questions": len(clus["excluded_questions"]),
+                  "comparable_pairs": dmap["comparable_pairs"],
+                  "incomparable_pairs": dmap["incomparable_pairs"]}
         if state_path(args.store).exists():
             state = load_state(args.store)
             record_mismatch(state, result, now=_now())
@@ -1237,17 +1246,25 @@ def main(argv: list[str] | None = None) -> int:
             return res
 
         def _mismatch():
-            dmap = build_distance_map(args.store)
+            dmap = build_distance_map(args.store, formal_only=True)
             clus = build_clusters(args.store)
             out = {"pairs": dmap["pairs"], "clusters": clus["clusters"],
-                   "threshold": clus["threshold"]}
+                   "threshold": clus["threshold"],
+                   "eligible_questions": clus["eligible_questions"],
+                   "excluded_questions": clus["excluded_questions"],
+                   "comparable_pairs": dmap["comparable_pairs"],
+                   "incomparable_pairs": dmap["incomparable_pairs"]}
             mm_dir = Path(args.store) / "mismatch"; mm_dir.mkdir(parents=True, exist_ok=True)
             (mm_dir / "map.json").write_text(json.dumps(out, indent=2, ensure_ascii=False) + "\n",
                                              encoding="utf-8")
             conflicting = sum(1 for c in clus["clusters"]
                               if c.get("agreement", {}).get("verdict") == "conflicting")
             res = {"pairs": len(dmap["pairs"]), "clusters": len(clus["clusters"]),
-                   "conflicting_clusters": conflicting}
+                   "conflicting_clusters": conflicting,
+                   "eligible_questions": clus["eligible_questions"],
+                   "excluded_questions": len(clus["excluded_questions"]),
+                   "comparable_pairs": dmap["comparable_pairs"],
+                   "incomparable_pairs": dmap["incomparable_pairs"]}
             st = _state(); record_mismatch(st, res, now=_now()); save_state(st, args.store)
             checkpoint_after(st, args.store, "mismatch",
                              config={"threshold": clus["threshold"]}, counts=res, now=_now())

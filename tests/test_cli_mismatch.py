@@ -44,10 +44,17 @@ def test_cli_mismatch_end_to_end(tmp_path, capsys):
     assert map_path.exists()
     data = json.loads(map_path.read_text(encoding="utf-8"))
     assert isinstance(data, dict)
-    assert set(("pairs", "clusters", "threshold")) <= set(data)
+    assert set(("pairs", "clusters", "threshold", "eligible_questions",
+                "excluded_questions", "comparable_pairs",
+                "incomparable_pairs")) <= set(data)
+    assert data["eligible_questions"] == 0
+    assert len(data["excluded_questions"]) == 2
 
     out = json.loads(capsys.readouterr().out.strip().splitlines()[-1])
-    assert set(("pairs", "clusters", "conflicting_clusters")) <= set(out)
+    assert set(("pairs", "clusters", "conflicting_clusters",
+                "eligible_questions", "excluded_questions",
+                "comparable_pairs", "incomparable_pairs")) <= set(out)
+    assert out["excluded_questions"] == 2
 
     state = json.loads((store / "state.json").read_text(encoding="utf-8"))
     assert "mismatch" in state["phases"]

@@ -97,9 +97,11 @@ def _question_khoury(q, claims_by_id, studies_by_id) -> int:
     return min(t for t, n in counts.items() if n == best)
 
 
-def build_distance_map(store_dir, vocab_root=None) -> dict:
+def build_distance_map(store_dir, vocab_root=None, *, formal_only: bool = False) -> dict:
     store = Path(store_dir)
     questions = [read_node(p) for p in sorted((store / "canonical_question").glob("q_*.json"))]
+    if formal_only:
+        questions = [q for q in questions if q.formal_synthesis_eligible]
     claims_by_id = {c.claim_id: c for c in
                     (read_node(p) for p in active_claim_paths(store))}
     studies_by_id = {s.study_id: s for s in
@@ -145,4 +147,7 @@ def build_distance_map(store_dir, vocab_root=None) -> dict:
                       "axes": axes, "total": total, "flags": flags,
                       "comparable": comparable,
                       "incomparability_reasons": incomparability_reasons})
-    return {"pairs": pairs}
+    return {"pairs": pairs, "formal_only": formal_only,
+            "questions": len(questions),
+            "comparable_pairs": sum(bool(p["comparable"]) for p in pairs),
+            "incomparable_pairs": sum(not p["comparable"] for p in pairs)}

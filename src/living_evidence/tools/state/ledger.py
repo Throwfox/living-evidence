@@ -265,7 +265,9 @@ def record_mismatch(state: ProjectState, result: dict, now: str) -> None:
     """Map a mismatch-map build result onto the mismatch phase."""
     state.phases["mismatch"] = PhaseState(
         status=PhaseStatus.done,
-        counts={k: int(result.get(k, 0)) for k in ("pairs", "clusters", "conflicting_clusters")},
+        counts={k: int(result.get(k, 0)) for k in (
+            "pairs", "clusters", "conflicting_clusters", "eligible_questions",
+            "excluded_questions", "comparable_pairs", "incomparable_pairs")},
         last_run=now)
     state.lineage.append(LineageEvent(date=now, kind="mismatch", detail=json.dumps(result)))
     state.updated = now
