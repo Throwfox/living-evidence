@@ -2185,3 +2185,33 @@ login redirect. A separate read-only Uvicorn audit against the production
 store returned HTTP 200 for home, overview, Find, Extract & Review, Normalize,
 Vocabulary Review, Synthesis, and Explore. Content assertions confirmed the
 new workflow labels on the integrated pages.
+
+## 2026-10-27 — Round-two project-state and navigation repair
+
+The production comparison between `GLP-1 Cancer Imported Checkpoint` and the
+real-checkpoint Replay Demo identified a ledger-to-artifact mismatch. The main
+store contained 109 studies, 1,415 curated Claims, 1,262 Canonical Questions,
+mismatch and fidelity outputs, and a generated dashboard. Its ledger retained
+`pending` Find phases and `blocked` Extract/Normalize states from small repair
+runs. The interface trusted those stale states and hid the materialized
+results. Replay appeared complete because each replay action records the
+loaded phase as `done`.
+
+This repair adds artifact-backed effective phase status and an auditable
+ledger-reconciliation service. Reconciliation updates phase metadata and
+normalization summary counts, records a lineage event, and leaves studies,
+Claims, vocabularies, questions, comparisons, fidelity results, and dashboard
+content unchanged. Protocol invalidation remains authoritative after a
+protocol revision.
+
+The interface now exposes imported extraction results when Claims exist,
+labels Replay controls as zero-call local artifact loads, combines Organize
+and Compare into one `Synthesize evidence` navigation item, aligns steps 4–7,
+and constrains version panels to the right rail. Parsed study and Claim
+inventories are cached by the store-state revision, and synthesis reuses one
+Claim load within each request.
+
+Local acceptance completed with 1,118 passed tests, one expected skip, and one
+Windows symlink-privilege test deselected. The focused materialized-state tests
+also confirm that reconciliation leaves Claim bytes unchanged. Production
+deployment and the one-time main-store reconciliation follow a fresh backup.

@@ -19,6 +19,7 @@ from living_evidence.tools.review.workload import (
 from living_evidence.tools.schema.mdio import read_node
 from living_evidence.tools.state.io import load_state, state_path
 from living_evidence.tools.state.ledger import PHASES, PhaseState, PhaseStatus
+from living_evidence.tools.state.materialized import effective_phase, materialized_facts
 from living_evidence.tools.state.resume import imported_checkpoint_context, imported_resume_stage
 
 router = APIRouter()
@@ -31,24 +32,28 @@ def store_dir(request: Request, slug: str) -> Path:
     return store
 
 
-def _phase_status(state, name: str) -> str:
-    phase = state.phases.get(name)
+def _phase_status(state, name: str, store: Path | None = None,
+                  facts: dict | None = None) -> str:
+    phase = (effective_phase(state, store, name, facts)
+             if store is not None else state.phases.get(name))
     return phase.status.value if phase else "pending"
 
 
 def _workflow(state, has_dashboard: bool, resume_stage: str | None = None,
               human_review_required: int = 0,
-              normalization_governance: int = 0) -> list[dict[str, str]]:
+              normalization_governance: int = 0, *, store: Path | None = None,
+              facts: dict | None = None) -> list[dict[str, str]]:
     protocol_ready = state.protocol is not None
     resume_order = {
         "find": 1, "extract": 2, "normalize": 3, "normalize_review": 3, "canonicalize": 4,
         "aggregate": 4, "mismatch": 5, "fidelity": 6, "dashboard": 7,
     }.get(resume_stage or "", 0)
-    find_done = _phase_status(state, "find") == "done" or resume_order >= 2
-    extract_done = _phase_status(state, "extract") == "done" or resume_order >= 3
-    normalize_phase = state.phases.get("normalize")
+    find_done = _phase_status(state, "find", store, facts) == "done" or resume_order >= 2
+    extract_done = _phase_status(state, "extract", store, facts) == "done" or resume_order >= 3
+    normalize_phase = (effective_phase(state, store, "normalize", facts)
+                       if store is not None else state.phases.get("normalize"))
     normalize_complete = bool(
-        _phase_status(state, "normalize") == "done"
+        _phase_status(state, "normalize", store, facts) == "done"
         or (normalize_phase and normalize_phase.counts.get("technical_complete"))
     )
 
@@ -71,7 +76,7 @@ def _workflow(state, has_dashboard: bool, resume_stage: str | None = None,
     else:
         extract_status, extract_detail = "upcoming", "Requires screened studies and full text"
 
-    review_done = _phase_status(state, "review") == "done" or not human_review_required
+    review_done = _phase_status(state, "review", store, facts) == "done" or not human_review_required
     if extract_done and human_review_required:
         extract_status, extract_detail = "current", f"Extraction complete; {human_review_required} claims await scientific review"
     elif extract_done and review_done:
@@ -91,7 +96,7 @@ def _workflow(state, has_dashboard: bool, resume_stage: str | None = None,
     else:
         vocabulary_status, vocabulary_detail = "upcoming", "Available after normalization"
 
-    aggregate_done = _phase_status(state, "aggregate") == "done"
+    aggregate_done = _phase_status(state, "aggregate", store, facts) == "done"
     if aggregate_done:
         organize_status, organize_detail = "complete", "Canonical Questions organized"
     elif normalize_complete and not normalization_governance:
@@ -99,7 +104,7 @@ def _workflow(state, has_dashboard: bool, resume_stage: str | None = None,
     else:
         organize_status, organize_detail = "upcoming", "Available after vocabulary review"
 
-    mismatch_done = _phase_status(state, "mismatch") == "done"
+    mismatch_done = _phase_status(state, "mismatch", store, facts) == "done"
     if mismatch_done:
         compare_status, compare_detail = "complete", "Evidence comparisons recorded"
     elif aggregate_done:
@@ -114,6 +119,15 @@ def _workflow(state, has_dashboard: bool, resume_stage: str | None = None,
     else:
         explore_status, explore_detail = "upcoming", "Available as synthesis results are prepared"
 
+    if mismatch_done:
+        synthesis_status, synthesis_detail = "complete", "Canonical Questions and evidence comparisons are available"
+    elif aggregate_done:
+        synthesis_status, synthesis_detail = "current", "Compare evidence across the organized Canonical Questions"
+    elif organize_status == "current":
+        synthesis_status, synthesis_detail = "current", organize_detail
+    else:
+        synthesis_status, synthesis_detail = "upcoming", organize_detail
+
     return [
         {"label": "Define the question", "status": protocol_status, "detail": protocol_detail,
          "href": "protocol"},
@@ -125,10 +139,8 @@ def _workflow(state, has_dashboard: bool, resume_stage: str | None = None,
          "href": "normalize"},
         {"label": "Review vocabulary", "status": vocabulary_status, "detail": vocabulary_detail,
          "href": "vocabulary"},
-        {"label": "Organize questions", "status": organize_status, "detail": organize_detail,
-         "href": "canonicalize#organize"},
-        {"label": "Compare evidence", "status": compare_status, "detail": compare_detail,
-         "href": "canonicalize#compare"},
+        {"label": "Synthesize evidence", "status": synthesis_status, "detail": synthesis_detail,
+         "href": "canonicalize"},
         {"label": "Explore evidence", "status": explore_status, "detail": explore_detail,
          "href": "dashboard"},
     ]
@@ -136,7 +148,8 @@ def _workflow(state, has_dashboard: bool, resume_stage: str | None = None,
 
 def _next_step(state, slug: str, has_dashboard: bool,
                resume_stage: str | None = None,
-               normalization_governance: int = 0) -> dict[str, str | None]:
+               normalization_governance: int = 0, *, store: Path | None = None,
+               facts: dict | None = None) -> dict[str, str | None]:
     if state.protocol is None:
         return {
             "title": "Set up your research protocol",
@@ -172,23 +185,24 @@ def _next_step(state, slug: str, has_dashboard: bool,
         title, description, button, page = imported_steps[resume_stage]
         return {"title": title, "description": description, "button": button,
                 "href": f"/store/{slug}/{page}"}
-    if _phase_status(state, "find") != "done":
+    if _phase_status(state, "find", store, facts) != "done":
         return {
             "title": "Find and screen studies",
             "description": "Run the search from your protocol. Relevance screening and citation verification are handled as separate checks.",
             "button": "Find studies",
             "href": f"/store/{slug}/find",
         }
-    if _phase_status(state, "extract") != "done":
+    if _phase_status(state, "extract", store, facts) != "done":
         return {
             "title": "Extract claims from full text",
             "description": "Claims are extracted from usable full-text sources; studies without full text remain visible for follow-up.",
             "button": "Review studies & extract",
             "href": f"/store/{slug}/extract",
         }
-    normalize_phase = state.phases.get("normalize")
+    normalize_phase = (effective_phase(state, store, "normalize", facts)
+                       if store is not None else state.phases.get("normalize"))
     normalize_complete = bool(
-        _phase_status(state, "normalize") == "done"
+        _phase_status(state, "normalize", store, facts) == "done"
         or (normalize_phase and normalize_phase.counts.get("technical_complete"))
     )
     if not normalize_complete:
@@ -213,7 +227,7 @@ def _next_step(state, slug: str, has_dashboard: bool,
          "Explore how closely the studies address comparable research questions.",
          "Compare evidence", "mismatch"),
     ):
-        if _phase_status(state, phase) != "done":
+        if _phase_status(state, phase, store, facts) != "done":
             return {
                 "title": title,
                 "description": description,
@@ -319,7 +333,8 @@ def _evidence_snapshot(store: Path, state, *, imported: bool = False) -> tuple[d
 
 
 def _phase_groups(state, slug: str, dashboard_exists: bool,
-                  imported: dict | None = None, evidence: dict | None = None) -> list[dict]:
+                  imported: dict | None = None, evidence: dict | None = None,
+                  *, store: Path | None = None, facts: dict | None = None) -> list[dict]:
     phase_labels = {
         "find": ("Search sources", "find"),
         "digest": ("Prepare search records", "find"),
@@ -381,7 +396,8 @@ def _phase_groups(state, slug: str, dashboard_exists: bool,
                 "href": f"/store/{slug}/vocabulary",
             }
 
-        phase = state.phases.get(name)
+        phase = (effective_phase(state, store, name, facts)
+                 if store is not None else state.phases.get(name))
         if phase is None:
             default_status = PhaseStatus.blocked if name == "extract" else PhaseStatus.pending
             phase = PhaseState(status=default_status)
@@ -458,21 +474,38 @@ def overview(request: Request, slug: str, checkpoint_imported: bool = False):
     resume_stage = imported_resume_stage(state)
     dashboard_path = store / "dashboard.html"
     review_paths = sorted(store.glob("review-*.html"))
+    facts = materialized_facts(store)
+    recorded_downstream_done = any(
+        state.phases.get(name) and state.phases[name].status == PhaseStatus.done
+        for name in ("aggregate", "mismatch", "fidelity")) or bool(facts.get("dashboard"))
+    if resume_stage in {"normalize", "normalize_review"} and recorded_downstream_done:
+        resume_stage = None
+    resume_phase = {
+        "find": "find", "extract": "extract", "normalize": "normalize",
+        "normalize_review": "normalize", "canonicalize": "aggregate",
+        "aggregate": "aggregate", "mismatch": "mismatch", "fidelity": "fidelity",
+    }.get(resume_stage or "")
+    if (resume_stage not in {"normalize", "normalize_review"} and resume_phase
+            and _phase_status(state, resume_phase, store, facts) == "done"):
+        resume_stage = None
     evidence, attention, has_evidence = _evidence_snapshot(store, state, imported=bool(imported))
     dashboard_current = dashboard_path.exists() and (not state.protocol_changed_at or
                         state.dashboard_protocol_version == state.protocol.version)
     workflow = _workflow(
         state, dashboard_current, resume_stage,
         human_review_required=evidence.get("human_review_required", 0),
-        normalization_governance=evidence.get("normalization_governance", 0))
+        normalization_governance=evidence.get("normalization_governance", 0),
+        store=store, facts=facts)
     return request.app.state.templates.TemplateResponse(request, "store_overview.html", {
         "slug": slug, "project_name": state.project_name, "active": "overview",
         "next_step": _next_step(
             state, slug, dashboard_current, resume_stage,
-            normalization_governance=evidence.get("normalization_governance", 0)),
+            normalization_governance=evidence.get("normalization_governance", 0),
+            store=store, facts=facts),
         "protocol": state.protocol,
         "workflow": workflow,
-        "phase_groups": _phase_groups(state, slug, dashboard_current, imported, evidence),
+        "phase_groups": _phase_groups(
+            state, slug, dashboard_current, imported, evidence, store=store, facts=facts),
         "imported_context": imported,
         "evidence": evidence,
         "attention": attention,

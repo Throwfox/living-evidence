@@ -4,7 +4,7 @@ from fastapi.testclient import TestClient
 from starlette.requests import Request
 
 from living_evidence.tools.demo import build_demo_store, create_replay_store
-from living_evidence.tools.schema.mdio import write_node
+from living_evidence.tools.schema.mdio import read_node, write_node
 from living_evidence.tools.schema.models import (
     CanonicalQuestion, Claim, ClaimRelevance, Facet, Finding, QuestionKey,
     Study, StudySystem, VenueType, Verification,
@@ -178,8 +178,8 @@ def test_replay_configuration_guards_and_direct_route_sequence(tmp_path):
     for number, label in (
         ("1", "Define the question"), ("2", "Find &amp; screen"),
         ("3", "Extract &amp; review evidence"), ("4", "Normalize terms"),
-        ("5", "Review vocabulary"), ("6", "Organize questions"),
-        ("7", "Compare evidence"), ("8", "Explore evidence"),
+            ("5", "Review vocabulary"), ("6", "Synthesize evidence"),
+            ("7", "Explore evidence"),
     ):
         assert f'<span class="ic">{number}</span>{label}' in overview_html
 
@@ -308,7 +308,7 @@ def test_full_demo_route_replays_real_data_one_stage_at_a_time(tmp_path):
 
     dashboard = client.get(f"/store/{slug}/dashboard")
     assert dashboard.status_code == 200
-    assert "Open in a new tab" in dashboard.text
+    assert "Open evidence view in a new tab" in dashboard.text
 
     home = client.get("/")
     assert "DEMO · REAL REPLAY" in home.text

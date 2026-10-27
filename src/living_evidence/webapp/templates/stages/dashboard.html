@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block content %}
 {% if warning %}<div class="find-warning">{{ warning }}</div>{% endif %}
-<header class="stage-header"><div><div class="eyebrow">STEP 8 · EVIDENCE QUALITY AND RESULTS</div><h1>Explore evidence</h1><p class="muted">Evidence dashboard · {{ description }}</p></div>
+<header class="stage-header"><div><div class="eyebrow">STEP 7 · EVIDENCE QUALITY AND RESULTS</div><h1>Explore evidence</h1><p class="muted">Evidence dashboard · {{ description }}</p></div>
   <span class="badge b-{{ 'done' if has_dashboard else 'pending' }} stage-status">{{ 'Complete' if has_dashboard else 'Not started' }}</span></header>
 <div class="stage-layout"><div class="stage-main">
   <section class="card"><h2>{{ 'Refresh evidence view' if has_dashboard else 'Build evidence view' }}</h2>

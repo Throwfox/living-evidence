@@ -36,11 +36,12 @@ def test_overview_guides_new_project_to_protocol(app_client):
     assert "Organize questions" in response.text
     assert "Compare evidence" in response.text
     assert "Checkpoints" in response.text
+    assert 'class="subnav' not in response.text
     for number, label in (
         ("1", "Define the question"), ("2", "Find &amp; screen"),
         ("3", "Extract &amp; review evidence"), ("4", "Normalize terms"),
-        ("5", "Review vocabulary"), ("6", "Organize questions"),
-        ("7", "Compare evidence"), ("8", "Explore evidence"),
+        ("5", "Review vocabulary"), ("6", "Synthesize evidence"),
+        ("7", "Explore evidence"),
     ):
         assert f'<span class="ic">{number}</span>{label}' in response.text
     for phase in ("find", "digest", "gate", "judge", "extract", "fidelity",

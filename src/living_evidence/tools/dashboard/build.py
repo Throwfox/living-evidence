@@ -34,14 +34,18 @@ def _study_labels(store: Path) -> dict:
     return labels
 
 
-def _questions(store: Path) -> list:
+def _questions(store: Path, claim_nodes=None) -> list:
     qdir = store / "canonical_question"
     claim_study = {}
-    for cf in active_claim_paths(store):
-        try:
-            c = read_node(cf)
-        except Exception:
-            continue
+    claims = claim_nodes
+    if claims is None:
+        claims = []
+        for cf in active_claim_paths(store):
+            try:
+                claims.append(read_node(cf))
+            except Exception:
+                continue
+    for c in claims:
         claim_study[c.claim_id] = c.study_id
     out = []
     for qf in sorted(qdir.glob("q_*.json")):
@@ -93,17 +97,21 @@ def _finding_summary(finding) -> str | None:
     return finding.direction
 
 
-def _claims(store: Path) -> list:
+def _claims(store: Path, claim_nodes=None) -> list:
     """Per-claim data the dashboard needs for the role filter -- one entry
     per claim, tagged with its (derived, not persisted) analysis role."""
     from living_evidence.tools.claims.role import claim_role
     question_of = _claim_question_map(store)
     out = []
-    for cf in active_claim_paths(store):
-        try:
-            c = read_node(cf)
-        except Exception:
-            continue
+    claims = claim_nodes
+    if claims is None:
+        claims = []
+        for cf in active_claim_paths(store):
+            try:
+                claims.append(read_node(cf))
+            except Exception:
+                continue
+    for c in claims:
         out.append({
             "claim_id": c.claim_id, "study_id": c.study_id,
             "claim_family_id": c.claim_family_id,
@@ -114,13 +122,13 @@ def _claims(store: Path) -> list:
     return out
 
 
-def assemble_payload(store_dir) -> dict:
+def assemble_payload(store_dir, *, claim_nodes=None) -> dict:
     store = Path(store_dir)
     mismatch = _load_json(store / "mismatch" / "map.json")
     fidelity = _load_json(store / "fidelity" / "map.json")
     synthesis_status = _load_json(store / "formal-synthesis-status.json") or {}
-    questions = _questions(store)
-    claims = _claims(store)
+    questions = _questions(store, claim_nodes=claim_nodes)
+    claims = _claims(store, claim_nodes=claim_nodes)
     labels = _study_labels(store)
     if mismatch is not None and fidelity is not None:
         _join_headlines(mismatch, fidelity)        # cross-study headline join

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 from datetime import datetime, timezone
+from functools import lru_cache
 from pathlib import Path
 from urllib.parse import quote, urlencode
 
@@ -30,6 +31,7 @@ from living_evidence.tools.schema.cli import _build_normalizer, checkpoint_after
 from living_evidence.tools.schema.mdio import read_node
 from living_evidence.tools.sources.fulltext_identity import normalize_doi, normalize_pmid
 from living_evidence.tools.state.io import load_state, save_state, state_path
+from living_evidence.tools.state.materialized import effective_phase, materialized_facts
 from living_evidence.tools.state.resume import imported_checkpoint_context
 from living_evidence.webapp.versioning import version_rows as _version_rows
 
@@ -101,14 +103,34 @@ def _save_unique_upload(directory: Path, filename: str, raw: bytes) -> Path:
             counter += 1
 
 
-def _papers(store: Path, dirname: str) -> list[dict]:
+def _store_revision(store: Path) -> tuple[int, ...]:
+    """Cheap cache key for ledger and artifact changes made inside or outside the UI."""
+    paths = (
+        state_path(store), store / "claim-curation.json", store / "claims",
+        store / "curated_claims", store / "studies", store / "_queue",
+        store / "_rejected", store / "canonical_question",
+        store / "mismatch" / "map.json", store / "fidelity" / "map.json",
+    )
+    values = []
+    for path in paths:
+        try:
+            values.append(path.stat().st_mtime_ns)
+        except OSError:
+            values.append(0)
+    return tuple(values)
+
+
+@lru_cache(maxsize=48)
+def _papers_cached(store_name: str, dirname: str,
+                   revision: tuple[int, ...]) -> tuple[dict, ...]:
     """List every study under `<store>/<dirname>/` for display: id, title,
     abstract text (`body`), and verification note -- lets a human see with
     their own eyes whether what was found is an abstract or a full paper."""
+    store = Path(store_name)
     out = []
     d = store / dirname
     if not d.is_dir():
-        return out
+        return tuple(out)
     for f in sorted(d.glob("*.json")):
         try:
             study = read_node(f)
@@ -139,10 +161,17 @@ def _papers(store: Path, dirname: str) -> list[dict]:
             "screening_input": study.screening_input,
             "screening_input_sha256": study.screening_input_sha256,
         })
-    return out
+    return tuple(out)
 
 
-def _claim_inventory(store: Path) -> tuple[list, int]:
+def _papers(store: Path, dirname: str) -> list[dict]:
+    return list(_papers_cached(str(store.resolve()), dirname, _store_revision(store)))
+
+
+@lru_cache(maxsize=24)
+def _claim_inventory_cached(store_name: str,
+                            revision: tuple[int, ...]) -> tuple[tuple, int]:
+    store = Path(store_name)
     claims = []
     read_errors = 0
     for path in active_claim_paths(store):
@@ -150,7 +179,13 @@ def _claim_inventory(store: Path) -> tuple[list, int]:
             claims.append(read_node(path))
         except (OSError, ValueError):
             read_errors += 1
-    return claims, read_errors
+    return tuple(claims), read_errors
+
+
+def _claim_inventory(store: Path) -> tuple[list, int]:
+    claims, read_errors = _claim_inventory_cached(
+        str(store.resolve()), _store_revision(store))
+    return list(claims), read_errors
 
 
 def _study_metadata(store: Path) -> dict[str, dict]:
@@ -639,7 +674,9 @@ def _find_context(request: Request, store: Path, state, default_query: str, resu
     accepted = _papers(store, "studies")
     expected = (_replay_find_inputs(store, state)
                 if state.demo_kind == "checkpoint_replay" else {})
-    return {"phase": state.phases.get("find"), "default_query": default_query, "result": result,
+    facts = materialized_facts(store)
+    return {"phase": effective_phase(state, store, "find", facts),
+            "default_query": default_query, "result": result,
             "description": FIND_DESCRIPTION, "warning": warning,
             "find_retmax": retmax if retmax is not None else expected.get("retmax", 25),
             "find_focus": focus if focus is not None else expected.get("focus", ""),
@@ -810,8 +847,10 @@ EXTRACT_DESCRIPTION = ("Reads every accepted study and pulls out its individual 
 def _extract_context(store: Path, state, slug: str, *, q: str = "", status: str = "all",
                      page: int = 1, page_size: int = 25, **extra) -> dict:
     review_files = sorted(store.glob("review-*.html"))
+    facts = materialized_facts(store)
     return {
-        "phase": state.phases.get("extract"),
+        "phase": effective_phase(state, store, "extract", facts),
+        "imported_results": bool(imported_checkpoint_context(state)),
         "review_phase": state.phases.get("review"),
         "fidelity_phase": state.phases.get("fidelity"),
         "review_html": review_files[0].name if review_files else None,
@@ -1337,7 +1376,8 @@ CANONICALIZE_DESCRIPTION = (
 def _synthesis_inventory(store: Path) -> dict:
     from living_evidence.tools.dashboard.build import assemble_payload
     from living_evidence.tools.claims.role import ROLES, claim_role
-    payload = assemble_payload(store)
+    claims, _ = _claim_inventory(store)
+    payload = assemble_payload(store, claim_nodes=claims)
     questions = payload["questions"]
     mismatch = payload["mismatch"]
     status_counts: dict[str, int] = {}
@@ -1350,11 +1390,7 @@ def _synthesis_inventory(store: Path) -> dict:
         agreement_counts[verdict] = agreement_counts.get(verdict, 0) + 1
     role_counts = {role: 0 for role in ROLES}
     active_claim_count = 0
-    for path in active_claim_paths(store):
-        try:
-            claim = read_node(path)
-        except (OSError, ValueError):
-            continue
+    for claim in claims:
         active_claim_count += 1
         role = claim_role(claim)
         role_counts[role] = role_counts.get(role, 0) + 1
@@ -1499,7 +1535,8 @@ MISMATCH_DESCRIPTION = ("Computes a facet-by-facet distance between every pair o
 
 def _picos_options(store: Path) -> dict:
     from living_evidence.tools.mismatch.picos_filter import available_picos_values
-    return available_picos_values(store)
+    claims, _ = _claim_inventory(store)
+    return available_picos_values(store, claim_nodes=claims)
 
 
 @router.get("/store/{slug}/mismatch")

@@ -14,6 +14,7 @@ from fastapi.responses import RedirectResponse
 
 from living_evidence.tools.state.io import load_state, save_state, state_path
 from living_evidence.tools.state.ledger import new_state
+from living_evidence.tools.state.materialized import effective_phase, materialized_facts
 from living_evidence.tools.state.resume import imported_resume_stage
 
 router = APIRouter()
@@ -31,10 +32,23 @@ def _slug_base(project_name: str) -> str:
     return slug or "research-project"
 
 
-def _project_status(state) -> str:
+def _project_status(state, store: Path | None = None) -> str:
     if state is None or state.protocol is None:
         return "Protocol not set up"
     resume = imported_resume_stage(state)
+    facts = materialized_facts(store) if store is not None else None
+    recorded_downstream_done = bool(facts and (
+        facts.get("mismatch") or facts.get("fidelity") or facts.get("dashboard")))
+    if resume in {"normalize", "normalize_review"} and recorded_downstream_done:
+        resume = None
+    resume_phase = {
+        "find": "find", "extract": "extract", "normalize": "normalize",
+        "normalize_review": "normalize", "canonicalize": "aggregate",
+        "aggregate": "aggregate", "mismatch": "mismatch", "fidelity": "fidelity",
+    }.get(resume or "")
+    if resume not in {"normalize", "normalize_review"} and resume_phase and store is not None and effective_phase(
+            state, store, resume_phase, facts).status.value == "done":
+        resume = None
     if resume:
         labels = {
             "find": "Find studies", "extract": "Extract claims",
@@ -45,12 +59,17 @@ def _project_status(state) -> str:
             "dashboard": "Explore evidence",
         }
         return f"Next: {labels[resume]}"
-    phase_status = {name: phase.status.value for name, phase in state.phases.items()}
+    phase_status = {
+        name: effective_phase(state, store, name, facts).status.value
+        if store is not None else phase.status.value
+        for name, phase in state.phases.items()
+    }
     if phase_status.get("find") != "done":
         return "Next: Find studies"
     if phase_status.get("extract") != "done":
         return "Next: Extract claims"
-    normalize_phase = state.phases.get("normalize")
+    normalize_phase = (effective_phase(state, store, "normalize", facts)
+                       if store is not None else state.phases.get("normalize"))
     normalize_complete = bool(
         normalize_phase
         and (
@@ -66,7 +85,7 @@ def _project_status(state) -> str:
         return "Next: Compare evidence"
     if phase_status.get("fidelity") != "done":
         return "Next: Complete the fidelity quality check"
-    if state.dashboard_protocol_version != state.protocol.version:
+    if (not facts or not facts.get("dashboard")) and state.dashboard_protocol_version != state.protocol.version:
         return "Next: Explore evidence"
     return "Synthesis complete"
 
@@ -79,7 +98,7 @@ def _projects(root: Path) -> list[dict]:
         projects.append({
             "slug": directory.name,
             "name": state.project_name if state and state.project_name else directory.name,
-            "status": _project_status(state),
+            "status": _project_status(state, directory),
             "demo_mode": bool(state and state.demo_mode),
             "demo_kind": state.demo_kind if state else None,
         })

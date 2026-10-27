@@ -30,7 +30,7 @@
     <a href="?status=remediation"><strong>{{ summary.remediation_required }}</strong><span>Pipeline remediation</span></a>
     <a href="?status=governance"><strong>{{ summary.normalization_governance }}</strong><span>Normalization governance</span></a>
   </div>
-  {% if summary.technical_complete %}<p><span class="badge b-done">Technical run complete</span></p>{% endif %}
+  {% if summary.technical_complete %}<p><span class="badge b-done">technical run complete</span></p>{% endif %}
   {% if summary.completion_gate_passed %}<p><span class="badge b-done">Completion gate passed</span></p>
   {% elif summary.completion_gate_reasons %}<div class="find-warning"><strong>Completion gate needs review</strong><ul>{% for reason in summary.completion_gate_reasons %}<li>{{ reason }}</li>{% endfor %}</ul></div>{% endif %}
   {% if summary.read_errors %}<p class="find-warning">{{ summary.read_errors }} claim files could not be read.</p>{% endif %}

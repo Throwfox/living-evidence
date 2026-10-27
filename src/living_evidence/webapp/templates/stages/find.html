@@ -141,7 +141,7 @@
         {% if p.verification_note %}<p class="find-verification-note">{{ p.verification_note }}</p>{% endif %}
         <details class="find-evidence-detail"><summary>Show abstract</summary><p class="small">{{ p.body }}</p></details>
         {% if offline_demo or demo_kind == "checkpoint_replay" %}
-        <p class="find-demo-action-note">Queue decisions are unavailable in this demo.</p>
+        <p class="find-demo-action-note">In this demo, queue decisions are disabled.</p>
         {% else %}
         <div class="find-study-actions">
           <form method="post" action="/store/{{ slug }}/find/queue/accept"><input type="hidden" name="study_id" value="{{ p.study_id }}"><button type="submit">Accept</button></form>
@@ -151,7 +151,7 @@
       </article>
       {% endfor %}
     </div></details>
-    {% else %}<div class="find-empty">No records await a citation decision.</div>{% endif %}
+    {% else %}<div class="find-empty">Nothing queued right now. No records await a citation decision.</div>{% endif %}
   </section>
   <section id="rejected-studies" class="find-study-section state-rejected">
     <div class="find-section-heading">

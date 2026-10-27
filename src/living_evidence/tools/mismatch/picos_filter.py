@@ -16,16 +16,20 @@ from living_evidence.tools.schema.models import CanonicalQuestion, Claim
 PICO_FACETS = ("population", "intervention", "comparator", "outcome")
 
 
-def _claim_label_lookup(store_dir: str | Path) -> dict[str, dict[str, str]]:
+def _claim_label_lookup(store_dir: str | Path, claim_nodes=None) -> dict[str, dict[str, str]]:
     """{facet: {code: label}} built from every claim's own Facet objects --
     the only place a human-readable label lives for a given code, since
     QuestionKey only carries the bare code."""
     lookup: dict[str, dict[str, str]] = {f: {} for f in PICO_FACETS}
-    for f in active_claim_paths(store_dir):
-        try:
-            claim = read_node(f)
-        except (ValueError, OSError):
-            continue
+    claims = claim_nodes
+    if claims is None:
+        claims = []
+        for f in active_claim_paths(store_dir):
+            try:
+                claims.append(read_node(f))
+            except (ValueError, OSError):
+                continue
+    for claim in claims:
         if not isinstance(claim, Claim):
             continue
         for facet_name in PICO_FACETS:
@@ -50,11 +54,11 @@ def _questions(store_dir: str | Path) -> list[CanonicalQuestion]:
     return out
 
 
-def available_picos_values(store_dir: str | Path) -> dict[str, list[dict[str, str]]]:
+def available_picos_values(store_dir: str | Path, *, claim_nodes=None) -> dict[str, list[dict[str, str]]]:
     """Distinct {code, label} options per PICO facet, from every
     CanonicalQuestion currently in the store -- the checklist source for the
     filter UI. A facet with no coded questions yet returns an empty list."""
-    labels = _claim_label_lookup(store_dir)
+    labels = _claim_label_lookup(store_dir, claim_nodes=claim_nodes)
     seen: dict[str, set[str]] = {f: set() for f in PICO_FACETS}
     for question in _questions(store_dir):
         for facet_name in PICO_FACETS:

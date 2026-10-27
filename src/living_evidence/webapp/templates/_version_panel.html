@@ -22,10 +22,10 @@
       </td>
       <td>
         {% if row.options|length > 1 %}
-        <form method="post" action="/store/{{ slug }}/checkpoints/restore" style="display:flex;gap:6px;margin:0">
+        <form class="version-restore-form" method="post" action="/store/{{ slug }}/checkpoints/restore">
           <input type="hidden" name="next" value="{{ current_path }}">
           <input type="hidden" name="phase" value="{{ row.phase }}">
-          <select name="version" style="width:auto">
+          <select name="version">
             {% for v in row.options %}
             <option value="{{ v }}" {{ "selected" if v == row.active else "" }}>v{{ v }}</option>
             {% endfor %}

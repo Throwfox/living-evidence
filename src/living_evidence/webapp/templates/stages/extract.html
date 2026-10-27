@@ -21,7 +21,7 @@
 
   {% if extract_status == "done" %}
   <section class="card">
-    <div class="find-section-heading"><div><h2>Extraction results</h2><p class="muted small">Browse studies and expand their active claims.</p></div></div>
+    <div class="find-section-heading"><div><h2>{% if imported_results %}Imported extraction results{% else %}Extraction results{% endif %}</h2><p class="muted small">Browse studies and expand their active claims.</p></div></div>
     <div class="find-result-stats">
       <a><strong>{{ summary.studies_with_claims }} / {{ summary.studies }}</strong><span>Studies have claims</span></a>
       <a><strong>{{ summary.claims }}</strong><span>Active claims extracted</span></a>
