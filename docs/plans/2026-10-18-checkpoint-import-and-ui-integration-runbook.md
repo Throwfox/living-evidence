@@ -2215,3 +2215,29 @@ Local acceptance completed with 1,118 passed tests, one expected skip, and one
 Windows symlink-privilege test deselected. The focused materialized-state tests
 also confirm that reconciliation leaves Claim bytes unchanged. Production
 deployment and the one-time main-store reconciliation follow a fresh backup.
+
+Production was backed up to
+`/srv/living-evidence/backups/living-evidence-pre-e0063f8-20261027T-round2.tar.gz`
+(1,670,699,291 bytes; SHA-256
+`e3ceaf49d5b97d30b73acd5f85ffce7ac99aa5e7fed492511afd997ba7198d85`).
+Commit `e0063f87561059ab16d81292e42552de021d4b33` was deployed as release
+`/srv/living-evidence/releases/e0063f87561059ab16d81292e42552de021d4b33`.
+The service health check passed after the atomic release switch.
+
+The dry reconciliation identified the expected ledger repairs for Find,
+Digest, Judge, Gate, Extract, Normalize, Aggregate, and Dashboard. The audited
+receipt was then saved once. The resulting ledger records 56 extracted studies,
+56 studies with Claims, 1,415 active Claims, and 53 studies needing full text.
+Normalization records 5,624 coded field instances, 424 proposed concepts, no
+missing field instances, and 1,314 Claims still requiring semantic review. The
+normalization technical run is complete; its scientific completion gate remains
+open for that semantic-review workload.
+
+A read-only ASGI audit of the deployed stores returned HTTP 200 for the main
+Overview, Find, Extract, Normalize, Synthesize, and Dashboard pages. Assertions
+confirmed 109 accepted studies, 1,415 active Claims, 1,262 Canonical Questions,
+the imported-extraction heading, the absence of a stale Normalize recommendation,
+and an available Dashboard. The same audit confirmed the real-checkpoint banner
+and zero-external-request disclosure on both Replay stores. First-pass server
+rendering ranged from 0.129 seconds for Dashboard to 1.189 seconds for the
+1.98 MB Extract page.
