@@ -12,6 +12,9 @@ from living_evidence.tools.normalize.recover_lineage import recover_proposal_lin
 from living_evidence.tools.normalize.reconcile_existing_vocab import (
     reconcile_existing_vocabulary,
 )
+from living_evidence.tools.normalize.merge_duplicate_proposals import (
+    merge_duplicate_proposals,
+)
 from living_evidence.tools.normalize.promote import apply_proposal_review
 from living_evidence.tools.normalize.vocab import Vocab, VocabEntry, normalize_alias
 from living_evidence.tools.pipeline.normalize_run import run_normalize
@@ -796,3 +799,104 @@ def test_existing_vocabulary_reconciliation_applies_only_unique_nonquarantined_m
     assert retained.proposal_refs == {"outcome": "p_quarantined"}
     assert result["proposal_integrity_after"]["passed"] is True
     assert result["completion_gate_refresh"]["pending_active_proposal_ids"] == 1
+
+
+def test_duplicate_proposal_merge_relinks_exact_same_dimension_records(tmp_path):
+    store, root = _setup(tmp_path)
+    first = _claim("c_first", "Cancer incidence")
+    first.outcome.code = "cancer-incidence-a"
+    first.proposal_refs = {"outcome": "p_first"}
+    first.needs_review = True
+    first.review_reasons = ["normalize: outcome proposal requires semantic review"]
+    second = _claim("c_second", "Cancer-incidence")
+    second.outcome.code = "cancer-incidence-b"
+    second.proposal_refs = {"outcome": "p_second"}
+    second.needs_review = True
+    second.review_reasons = ["normalize: outcome proposal requires semantic review"]
+    write_node(first, store / "claims" / "c_first.json")
+    write_node(second, store / "claims" / "c_second.json")
+
+    first_record = _journal_record("p_first", "cancer-incidence-a", "Cancer incidence")
+    first_record["occurrence_count"] = 2
+    second_record = _journal_record("p_second", "cancer-incidence-b", "Cancer-incidence")
+    pool_dir = store / "_audit" / "proposal-pools"
+    pool_dir.mkdir(parents=True)
+    pool_id = "normalize-source-run"
+    (pool_dir / f"{pool_id}.json").write_text(json.dumps({
+        "schema_version": 1, "pool_id": pool_id,
+        "base_vocabulary": vocabulary_identity(root),
+        "records": {"p_first": first_record, "p_second": second_record},
+    }), encoding="utf-8")
+    run_dir = store / "_audit" / "runs" / pool_id
+    run_dir.mkdir(parents=True)
+    (run_dir / "field-ledger.json").write_text(
+        json.dumps([{"disposition": "proposed"}]), encoding="utf-8")
+    (store / "normalization-completion.json").write_text(json.dumps({
+        "run_id": pool_id,
+        "technical_completion": {"persistence_failures": 0},
+        "lineage_recovery": {
+            "source_field_ledger": f"_audit/runs/{pool_id}/field-ledger.json",
+        },
+    }), encoding="utf-8")
+
+    preview = merge_duplicate_proposals(
+        store, root, timestamp="2026-10-26T12:00:00+00:00")
+    assert preview["counts"]["eligible_duplicate_groups"] == 1
+    assert preview["counts"]["duplicate_proposal_ids_merged"] == 1
+    assert read_node(store / "claims" / "c_second.json").proposal_refs == {
+        "outcome": "p_second"}
+
+    result = merge_duplicate_proposals(
+        store, root, apply=True, timestamp="2026-10-26T12:00:00+00:00")
+    updated = read_node(store / "claims" / "c_second.json")
+    assert updated.proposal_refs == {"outcome": "p_first"}
+    assert updated.outcome.code == "cancer-incidence-a"
+    assert result["proposal_integrity_after"]["passed"] is True
+    assert result["completion_gate_refresh"]["pending_active_proposal_ids"] == 1
+    merge_pool = json.loads((store / result["pool_path"]).read_text(encoding="utf-8"))
+    assert merge_pool["records"]["p_first"]["merged_proposal_ids"] == ["p_second"]
+
+
+def test_duplicate_proposal_merge_retains_quarantine_and_cross_dimension(tmp_path):
+    store, root = _setup(tmp_path)
+    outcome = _claim("c_outcome", "Shared label")
+    outcome.outcome.code = "outcome-code"
+    outcome.proposal_refs = {"outcome": "p_outcome"}
+    intervention = _claim("c_intervention", "Known outcome")
+    intervention.intervention = Facet(label="Shared label", code="intervention-code")
+    intervention.proposal_refs = {"intervention": "p_intervention"}
+    quarantined = _claim("c_quarantine", "Shared label")
+    quarantined.outcome.code = "quarantine-code"
+    quarantined.proposal_refs = {"outcome": "p_quarantine"}
+    for claim in (outcome, intervention, quarantined):
+        write_node(claim, store / "claims" / f"{claim.claim_id}.json")
+
+    records = {
+        "p_outcome": _journal_record("p_outcome", "outcome-code", "Shared label"),
+        "p_intervention": {
+            **_journal_record("p_intervention", "intervention-code", "Shared label"),
+            "dimension": "interventions",
+        },
+        "p_quarantine": {
+            **_journal_record("p_quarantine", "quarantine-code", "Shared label"),
+            "status": "quarantined", "resolved_code": "quarantine-code",
+        },
+    }
+    pool_dir = store / "_audit" / "proposal-pools"
+    pool_dir.mkdir(parents=True)
+    (pool_dir / "source.json").write_text(json.dumps({
+        "schema_version": 1, "pool_id": "source",
+        "base_vocabulary": vocabulary_identity(root), "records": records,
+    }), encoding="utf-8")
+    run_dir = store / "_audit" / "runs" / "source"
+    run_dir.mkdir(parents=True)
+    (run_dir / "field-ledger.json").write_text("[]", encoding="utf-8")
+    (store / "normalization-completion.json").write_text(json.dumps({
+        "technical_completion": {"persistence_failures": 0},
+        "lineage_recovery": {"source_field_ledger":
+                             "_audit/runs/source/field-ledger.json"},
+    }), encoding="utf-8")
+
+    result = merge_duplicate_proposals(store, root)
+    assert result["counts"]["eligible_duplicate_groups"] == 0
+    assert result["counts"]["duplicate_proposal_ids_merged"] == 0
