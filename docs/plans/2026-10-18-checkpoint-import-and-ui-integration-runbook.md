@@ -1538,14 +1538,37 @@ memory. OpenRouter key usage increased by US$0.487017 over the run window. The
 new run-local pool contains 21 records: 17 review-pending and four quarantined,
 with complete occurrence accounting.
 
-The all-store Completion Gate exposed a historical lineage defect carried by
-the imported bundle: 6,062 of 9,880 proposal references point to provisional
-codes absent from both the shared vocabulary and the available historical
-proposal pools. The missing lineage spans 1,660 distinct proposal IDs. The new
-27-claim run did not create or spread this defect; its own ledger has zero
+The all-store Completion Gate initially reported 6,062 of 9,880 proposal
+references as unresolved, spanning 1,660 distinct proposal IDs. The new
+27-claim run did not create or spread this condition; its own ledger has zero
 pending fields and the hash audit found zero changes outside the selected
-claims. Canonicalization remains paused until the imported provisional
-references are reconstructed or adjudicated through a separately audited data
-repair. The acceptance summary is stored at
+claims. A subsequent read-only recovery audit identified the principal cause
+as journal discovery and is recorded below. Canonicalization remains paused
+until the audited recovery is applied and revalidated. The acceptance summary is stored at
 `_audit/incremental-normalization/2026-10-26-cf690ec-acceptance-summary.json`
 inside the production store and normalize checkpoint `v2`.
+
+## 2026-10-26 — Proposal-lineage recovery audit
+
+The read-only audit traced all 6,062 Completion Gate failures across compacted
+proposal pools, append-only proposal journals, raw and curated claim layers,
+checkpoints, the original import bundle, and 154 historical workspace pool
+artifacts.
+
+Two valid production JSONL journals contain the original records for 1,655 of
+the 1,660 reported proposal IDs. These exact records cover 6,057 references;
+all journal lines parsed successfully and repeated versions have consistent
+semantic content. The integrity and pending-proposal readers currently scan
+compacted `*.json` pools and omit journal-only `*.jsonl` pools, which explains
+the large false-orphan count.
+
+Five curated references remain outside those journals. Four can be relinked to
+dimension-and-code-identical records already present under their raw claim's
+earlier proposal ID. One updated population code requires an explicitly marked
+`review_pending` recovery record. The audited plan projects zero orphan
+references after journal replay, four targeted relinks, and one documented
+reconstruction. The process will preserve 1,568 recovered `review_pending` and
+87 recovered `quarantined` proposal states for subsequent semantic review.
+
+Production data remained unchanged during this audit. The full report is
+`docs/reports/glp1-cancer-proposal-lineage-recovery-audit-20261026.md`.

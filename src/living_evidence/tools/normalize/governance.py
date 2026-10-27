@@ -33,6 +33,70 @@ def _atomic_json(path: Path, value: Any) -> None:
     tmp.replace(path)
 
 
+def load_proposal_records(store: str | Path, *,
+                          exclude_pool: str | Path | None = None
+                          ) -> dict[str, dict[str, Any]]:
+    """Replay every compacted pool and crash-safe journal in run order.
+
+    ProposalPool writes changed records to ``.jsonl`` before claim files are
+    updated and compacts them into ``.json`` at successful run completion.
+    Interrupted historical runs can therefore leave authoritative journal-only
+    records that remain necessary to resolve persisted claim references.
+    """
+    root = Path(store) / "_audit" / "proposal-pools"
+    excluded = (Path(exclude_pool).with_suffix("").resolve(strict=False)
+                if exclude_pool is not None else None)
+    logical: dict[Path, dict[str, Path]] = {}
+    for path in (*root.glob("*.json"), *root.glob("*.jsonl")):
+        base = path.with_suffix("").resolve(strict=False)
+        if excluded is not None and base == excluded:
+            continue
+        logical.setdefault(base, {})[path.suffix] = path
+
+    def order(item: tuple[Path, dict[str, Path]]) -> tuple[int, str]:
+        base, members = item
+        mtimes = []
+        for path in members.values():
+            try:
+                mtimes.append(path.stat().st_mtime_ns)
+            except OSError:
+                pass
+        return (max(mtimes, default=0), base.name)
+
+    known: dict[str, dict[str, Any]] = {}
+    for base, members in sorted(logical.items(), key=order):
+        records: dict[str, dict[str, Any]] = {}
+        snapshot = members.get(".json")
+        if snapshot is not None:
+            try:
+                value = json.loads(snapshot.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                value = {}
+            if isinstance(value, dict):
+                records.update(value.get("records") or {})
+
+        journal = members.get(".jsonl")
+        if journal is not None:
+            try:
+                lines = journal.read_text(encoding="utf-8").splitlines()
+            except OSError:
+                lines = []
+            for line in lines:
+                try:
+                    update = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                proposal_id = update.get("proposal_id")
+                record = update.get("record")
+                if (update.get("schema_version") == 1
+                        and update.get("pool_id") == base.name
+                        and isinstance(proposal_id, str)
+                        and isinstance(record, dict)):
+                    records[proposal_id] = record
+        known.update(records)
+    return known
+
+
 def vocabulary_identity(vocab_root: str | Path, dimensions=DIMENSIONS) -> dict[str, Any]:
     """Return the named release and canonical content fingerprint."""
     root = Path(vocab_root)
@@ -536,16 +600,8 @@ def proposal_integrity(store: str | Path, vocab_root: str | Path,
     store = Path(store)
     vocabs = {dim: Vocab.load(dim, root=Path(vocab_root), read_only=True)
               for dim in DIMENSIONS}
-    known: dict[str, dict[str, Any]] = {}
-    paths = [path for path in (store / "_audit" / "proposal-pools").glob("*.json")
-             if pool is None or path != pool.path]
-    for path in paths:
-        try:
-            value = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError):
-            continue
-        for proposal_id, row in (value.get("records") or {}).items():
-            known[proposal_id] = row
+    known = load_proposal_records(
+        store, exclude_pool=pool.path if pool is not None else None)
     if pool is not None:
         # The active/resumed run is authoritative when stable proposal ids also
         # occur in older run pools with a different review state.

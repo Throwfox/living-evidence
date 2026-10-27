@@ -11,7 +11,7 @@ from living_evidence.tools.claim_policy import assess_claim_content, disposition
 from living_evidence.tools.claims.curation import active_claim_paths, active_claims_dir
 from living_evidence.tools.normalize.normalizer import FieldNormalizer, NormalizerUnreachable
 from living_evidence.tools.normalize.governance import (
-    DIMENSIONS, ProposalPool, proposal_integrity,
+    DIMENSIONS, ProposalPool, load_proposal_records, proposal_integrity,
     remove_quarantined_claim_references, vocabulary_identity,
 )
 from living_evidence.tools.normalize.resilience import (
@@ -251,14 +251,7 @@ def _pending_active_proposal_ids(store: Path, vocab_root: Path,
     by earlier runs.  Published codes disappear from this set as soon as they
     are present in the shared vocabulary.
     """
-    known: dict[str, dict[str, Any]] = {}
-    for path in sorted((store / "_audit" / "proposal-pools").glob("*.json"),
-                       key=lambda value: (value.stat().st_mtime_ns, value.name)):
-        try:
-            payload = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError):
-            continue
-        known.update(payload.get("records") or {})
+    known = load_proposal_records(store, exclude_pool=current_pool.path)
     known.update(current_pool.records)
     vocabs = {dimension: Vocab.load(dimension, root=vocab_root, read_only=True)
               for dimension in DIMENSIONS}

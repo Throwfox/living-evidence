@@ -6,8 +6,9 @@ from living_evidence.agent.dual_normalizer import DualFieldNormalizer
 from living_evidence.agent.bioportal_normalizer import BioPortalFirstNormalizer
 from living_evidence.tools.normalize.crosswalk import FakeCrosswalkClient
 from living_evidence.tools.normalize.governance import (
-    DIMENSIONS, proposal_integrity, vocabulary_identity,
+    DIMENSIONS, load_proposal_records, proposal_integrity, vocabulary_identity,
 )
+from living_evidence.tools.normalize.recover_lineage import recover_proposal_lineage
 from living_evidence.tools.normalize.promote import apply_proposal_review
 from living_evidence.tools.normalize.vocab import Vocab, VocabEntry, normalize_alias
 from living_evidence.tools.pipeline.normalize_run import run_normalize
@@ -571,3 +572,128 @@ def test_cache_metrics_record_prompt_size_latency_and_avoided_calls(tmp_path):
     assert all(row["prompt_tokens_estimated"] > 0 for row in rows)
     assert all(row["latency_ms"] >= 0 for row in rows)
     assert result["semantic_cache"]["avoided_calls"] >= 1
+
+
+def _journal_record(proposal_id, code, label):
+    entry = VocabEntry(code=code, label=label, status="provisional").model_dump()
+    return {
+        "proposal_id": proposal_id,
+        "status": "review_pending",
+        "dimension": "outcomes",
+        "source_labels": [label],
+        "normalized_source_labels": [normalize_alias(label)],
+        "entry": entry,
+        "entry_hash": "test-entry-hash",
+        "decision_identity": {},
+        "reason": None,
+        "resolved_code": None,
+        "conflicts": [],
+        "created_at": "T0",
+        "updated_at": "T0",
+        "occurrences": [],
+        "occurrence_count": 0,
+    }
+
+
+def test_integrity_replays_journal_only_proposal_pool(tmp_path):
+    store, root = _setup(tmp_path)
+    claim = _claim("c_1", "Journal outcome")
+    claim.outcome.code = "journal-outcome"
+    claim.proposal_refs = {"outcome": "p_journal"}
+    write_node(claim, store / "claims" / "c_1.json")
+    pool_dir = store / "_audit" / "proposal-pools"
+    pool_dir.mkdir(parents=True)
+    record = _journal_record("p_journal", "journal-outcome", "Journal outcome")
+    update = {
+        "schema_version": 1,
+        "pool_id": "interrupted-run",
+        "proposal_id": "p_journal",
+        "record": record,
+    }
+    (pool_dir / "interrupted-run.jsonl").write_text(
+        "{malformed\n" + json.dumps(update) + "\n",
+        encoding="utf-8",
+    )
+
+    assert load_proposal_records(store)["p_journal"] == record
+    result = proposal_integrity(store, root)
+    assert result["passed"] is True
+    assert result["checked_references"] == 1
+
+
+def test_lineage_recovery_materializes_journal_relinks_and_reconstruction(tmp_path):
+    store, root = _setup(tmp_path)
+    relink = _claim("c_relink", "Relinked outcome")
+    relink.outcome.code = "relinked-outcome"
+    relink.proposal_refs = {"outcome": "p_missing"}
+    reconstruct = _claim("c_reconstruct", "Reconstructed outcome")
+    reconstruct.outcome.code = "reconstructed-outcome"
+    reconstruct.proposal_refs = {"outcome": "p_reconstructed"}
+    write_node(relink, store / "claims" / "c_relink.json")
+    write_node(reconstruct, store / "claims" / "c_reconstruct.json")
+    pool_dir = store / "_audit" / "proposal-pools"
+    pool_dir.mkdir(parents=True)
+    record = _journal_record("p_original", "relinked-outcome", "Relinked outcome")
+    update = {
+        "schema_version": 1,
+        "pool_id": "interrupted-run",
+        "proposal_id": "p_original",
+        "record": record,
+    }
+    (pool_dir / "interrupted-run.jsonl").write_text(
+        json.dumps(update) + "\n", encoding="utf-8")
+    source_run = "normalize-source-run"
+    source_run_dir = store / "_audit" / "runs" / source_run
+    source_run_dir.mkdir(parents=True)
+    (source_run_dir / "field-ledger.json").write_text(json.dumps([
+        {"disposition": "vocab_matched"},
+        {"disposition": "proposal_integrity_failure"},
+    ]), encoding="utf-8")
+    (store / "normalization-completion.json").write_text(json.dumps({
+        "run_id": source_run,
+        "technical_completion": {"persistence_failures": 0},
+    }), encoding="utf-8")
+
+    preview = recover_proposal_lineage(
+        store, root, allow_reconstruct=True, timestamp="2026-10-26T12:00:00+00:00")
+    assert preview["applied"] is False
+    assert preview["counts"] == {
+        "materialized_records": 2,
+        "claim_files_changed": 1,
+        "references_relinked": 1,
+        "records_reconstructed": 1,
+        "unresolved": 0,
+    }
+    before_science = {
+        path.name: _scientific_payload_for_test(json.loads(path.read_text(encoding="utf-8")))
+        for path in sorted((store / "claims").glob("c_*.json"))
+    }
+    result = recover_proposal_lineage(
+        store, root, apply=True, allow_reconstruct=True,
+        timestamp="2026-10-26T12:00:00+00:00")
+
+    after_science = {
+        path.name: _scientific_payload_for_test(json.loads(path.read_text(encoding="utf-8")))
+        for path in sorted((store / "claims").glob("c_*.json"))
+    }
+    assert before_science == after_science
+    assert read_node(store / "claims" / "c_relink.json").proposal_refs["outcome"] == "p_original"
+    assert read_node(store / "claims" / "c_reconstruct.json").proposal_refs["outcome"] == "p_reconstructed"
+    recovered_pool = json.loads(
+        (store / result["pool_path"]).read_text(encoding="utf-8"))
+    assert set(recovered_pool["records"]) == {"p_original", "p_reconstructed"}
+    reconstructed = recovered_pool["records"]["p_reconstructed"]
+    assert reconstructed["status"] == "review_pending"
+    assert reconstructed["recovery_provenance"]["original_model_decision_available"] is False
+    assert result["proposal_integrity_after"]["passed"] is True
+    refresh = result["completion_gate_refresh"]
+    assert refresh["status"] == "refreshed"
+    assert refresh["field_records"] == 1
+    assert refresh["excluded_resolved_integrity_failures"] == 1
+    assert refresh["pending_active_proposal_ids"] == 2
+
+
+def _scientific_payload_for_test(value):
+    value = dict(value)
+    value.pop("proposal_refs", None)
+    return value
