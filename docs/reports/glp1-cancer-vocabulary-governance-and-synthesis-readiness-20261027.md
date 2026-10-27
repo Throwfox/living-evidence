@@ -101,17 +101,37 @@ direction and the full assessment reason.
   incomplete and ineligible, and that an odds ratio whose interval includes
   1.0 receives the `uncertain` direction.
 
-## Current production state and next execution boundary
+## Current production state after downstream execution
 
-The repaired software is deployed. The current production store contains zero
-materialized canonical-question records and no mismatch or cluster artifact, so
-the downstream scientific stages have not yet been run on this store. After
-expert vocabulary review, the next sequence is:
+The repaired software is deployed and the downstream integration run is
+complete. Execution used the recorded incomplete-normalization override. Every
+artifact retains the semantic-governance exclusions and the dashboard displays
+`INCOMPLETE NORMALIZATION — EXCLUSIONS APPLY`.
 
-1. publish the approved versioned vocabulary delta;
-2. rerun normalization and recompute the Completion Gate;
-3. run canonicalization with the new completeness and formal-eligibility fields;
-4. run distance mapping and formal clustering;
-5. inspect excluded-question counts, incomparable pairs, effect-direction
-   assessments, and the resulting dashboard inputs.
+| Stage | Production result |
+| --- | --- |
+| Canonicalization | `canonicalize/v1`; 1,262 questions; 5 formally eligible; 1,257 formally excluded; 36 incomplete |
+| Mismatch and clustering | `mismatch/v1`; 10 comparable pairs; 5 clusters; 1,257 exclusions retained |
+| Fidelity | `fidelity/v1`; 109 studies; 7 supported; 6 overclaim; 17 unsupported; 26 caveat omitted; 53 unjudged |
+| Dashboard | 1,262 questions; 5 clusters; 10 pairs; 109 fidelity records |
+
+The 53 unjudged fidelity records correspond to studies with no full-text claims
+available for comparison. The fidelity source distribution is 50 full text,
+four mixed, two abstract, and 53 without usable full-text claims.
+
+The next semantic-governance sequence is:
+
+1. obtain expert decisions for the 142 priority vocabulary records;
+2. publish the approved versioned vocabulary delta;
+3. rerun normalization and recompute the Completion Gate;
+4. rerun the downstream stages and compare the eligible-question, exclusion,
+   cluster, fidelity, and dashboard results with this integration baseline.
+
+## Recoverable handoff artifact
+
+The post-dashboard production state is frozen as `fidelity/v3` and exported as
+`glp1-cancer-fidelity-v3-haoran-20261027-bundle.lecp.zip`. The bundle includes
+the generated downstream artifacts and its embedded English instruction records
+the blocked Completion Gate. Archive SHA-256:
+`4fb8db92f112d4b7a1cfd21818e58bd3b1d17491237190916c97012ef6fe1ac0`.
 

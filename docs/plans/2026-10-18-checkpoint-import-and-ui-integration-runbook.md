@@ -1676,3 +1676,80 @@ cluster artifact. The code repair is complete. Actual canonicalization and
 clustering will run after expert vocabulary decisions are published and the
 normalization Completion Gate is recomputed. The detailed status is recorded in
 `docs/reports/glp1-cancer-vocabulary-governance-and-synthesis-readiness-20261027.md`.
+
+## 2026-10-27 — Downstream integration run
+
+Completed the repaired downstream stages on the production GLP-1 cancer store.
+The run used an explicit incomplete-normalization override and retained the
+Completion Gate exclusions in every downstream artifact. A checksummed
+full-store backup was created before execution at
+`/srv/living-evidence/backups/glp1-cancer-imported-pre-downstream-20261027.tar.gz`.
+The compressed archive is 968 MB and has SHA-256
+`4629c6580f5c91c5a58340e70cf87c75e944673501af11462ded62c4365296ac`.
+
+Canonicalization created `canonicalize/v1` with 1,262 canonical questions:
+five are formally eligible, 1,257 contain provisional codes, and 36 are
+incomplete. The artifact covers 1,059 quantitative and 356 narrative claims and
+carries the visible watermark `INCOMPLETE NORMALIZATION — EXCLUSIONS APPLY`.
+
+Mismatch analysis created `mismatch/v1` with ten comparable pairs and five
+formal clusters. It retained all 1,257 formal-synthesis exclusions. The
+mismatch-map SHA-256 is
+`2085edffed1b12899d16521b4872aedbe25dd83f3924304176dd99544f6fe079`.
+
+Fidelity analysis created `fidelity/v1` for all 109 studies using
+`anthropic/claude-sonnet-4.6`. Results were seven supported, six overclaim,
+17 unsupported, 26 caveat omitted, and 53 unjudged because those studies had no
+full-text claims to compare. The run took 1,116.81 seconds. The fidelity-map
+SHA-256 is
+`75cc600ce95f337a24521dbb977668ac2683c74b3f47c08d61051231bcb8ae6a`.
+
+The production dashboard contains 1,262 questions, five clusters, ten pairs,
+and 109 study-level fidelity results. Its SHA-256 is
+`961def3f9542131ead5c84a3ab3504606eb9b875ddcf43c2d2e0558fe70bc006`.
+The sidebar `Explore evidence` entry now opens the generated dashboard.
+
+Two implementation defects were found and repaired during this run. Commit
+`34228ee` preserves formal clustering exclusions in the mismatch artifact.
+Commit `113ee9e` records the effective default fidelity model in provenance.
+
+## 2026-10-27 — Offline full-pipeline demo and deployment
+
+Added a deterministic full-pipeline demo in commit `26bb1c4`. Each invocation
+creates an isolated synthetic project and advances it through retrieval,
+screening, extraction, normalization, canonicalization, mismatch analysis,
+fidelity assessment, and dashboard generation. The demo performs zero external
+requests and zero model calls. Project pages display the banner
+`DEMO · SYNTHETIC DATA`.
+
+The reference demo contains five retrieval records, four accepted studies, six
+claims, three canonical questions, ten pairwise comparison records, two
+clusters, four fidelity results, seven checkpoints, and one self-contained
+dashboard. A `demo-manifest.json` receipt records its deterministic inputs and
+outputs.
+
+The feature is deployed to the AWS production service. A fixed project named
+`Living Evidence Full Demo` is available alongside the existing project. A
+server-side page audit returned HTTP 200 for the home, overview, find, extract,
+normalize, canonicalize, mismatch, fidelity, and dashboard routes. The audit
+also confirmed the demo banner, six displayed claims, three dashboard
+questions, and a complete workflow state.
+
+## 2026-10-27 — Final post-dashboard checkpoint bundle
+
+Created `fidelity/v3` after dashboard generation so the immutable snapshot
+contains the complete current store, including normalized claims, canonical
+questions, mismatch and clustering outputs, fidelity results, and the generated
+dashboard. Its checkpoint receipt records the incomplete semantic Completion
+Gate and the provisional downstream watermark.
+
+The validated handoff artifact is
+`checkpoint-bundles/glp1-cancer-fidelity-v3-haoran-20261027-bundle.lecp.zip`.
+It contains 11,915 payload files and 868,221,829 uncompressed payload bytes.
+The compressed archive is 146,847,871 bytes. Its archive SHA-256 is
+`4fb8db92f112d4b7a1cfd21818e58bd3b1d17491237190916c97012ef6fe1ac0`.
+Independent inspection verified every per-file checksum, the aggregate payload
+checksum, the protocol identity, the extraction schema, and the embedded
+English instruction. The bundle is compatible for import and recommends
+resuming at normalization because 1,314 protocol-specific claims still require
+semantic proposal adjudication.
