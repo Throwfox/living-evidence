@@ -726,6 +726,12 @@ Online deployment and live-store acceptance:
 
 Deferred Interface polish backlog:
 
+- **Home — action hierarchy and column balance.** Move `Project Library` to
+  the left side of the page and place `Import a checkpoint` directly beneath
+  it. Give `Create a project` a larger, more prominent treatment and place the
+  demo entry directly below it. Preserve the existing actions and responsive
+  behavior while improving the initial-page proportions and reading order.
+  Bundle this change with a later group of low-priority Interface refinements.
 - **Review Claims — Vocab panel dismissal.** The `Vocab` button opens the PICO
   vocabulary helper panel and currently acts as the only way to close it. Add
   click-outside dismissal and `Escape`-key dismissal while retaining the
