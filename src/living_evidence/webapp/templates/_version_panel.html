@@ -1,8 +1,8 @@
 {% if version_rows %}
-<div class="card">
+<div class="card version-panel-card">
   <h3>Data versions in use</h3>
-  <table>
-    <tr><th>Phase</th><th>Active</th><th></th></tr>
+  <table class="version-panel-table">
+    <tr><th>Phase</th><th>Active</th></tr>
     {% for row in version_rows %}
     <tr>
       <td>{{ row.label }}</td>
@@ -19,8 +19,6 @@
         {% else %}
           not yet run
         {% endif %}
-      </td>
-      <td>
         {% if row.options|length > 1 %}
         <form class="version-restore-form" method="post" action="/store/{{ slug }}/checkpoints/restore">
           <input type="hidden" name="next" value="{{ current_path }}">
