@@ -745,6 +745,301 @@ Deferred Interface polish backlog:
   operational navigation aid without presenting the issue counts as headline
   results. Preserve the current categories, counts, and responsive layout.
   Bundle this change with a later group of low-priority Interface refinements.
+- **Demo replay — authentic workflow wording with action-level notes.** Keep
+  every stage user-triggered and require the user to click each action in
+  sequence. Use the same button labels and section descriptions shown during a
+  real pipeline run. Place one short Demo-specific note beside the action it
+  describes. For Find and screen, use: `In demo mode, this button loads the
+  saved search and screening results.` Apply the corresponding saved-result
+  wording beside the Extract, Normalize, Canonicalize, Mismatch, Fidelity, and
+  Dashboard actions. Remove replay-oriented wording such as `load the frozen
+  real search` from headings, section descriptions, buttons, and general page
+  copy. Bundle these wording changes with the final Demo Interface review.
+- **Find — restore the executable PubMed query and separate the cohort ID.**
+  The current formal and replay projects display `paired-regression-fixed-109`
+  because the 2026-10-01 paired downstream regression stored that fixed-cohort
+  identifier in `state.query`. The bundle preserved it and the replay copied it
+  from `fidelity/v3`. The executed PubMed/MeSH query remains available in the
+  frozen input as `executed-query-reference-only.txt` and in the original
+  2026-08-31 run state. During the consolidated repair, restore that executable
+  query to the search-query field and give the paired-regression cohort its own
+  provenance field, such as `input_cohort_id` or `run_context`. Preserve the
+  frozen 109-study denominator and avoid triggering a search or downstream
+  invalidation during the metadata migration.
+- **Demo replay — editable inputs constrained to the recorded configuration.**
+  Present the same editable text, numeric, selection, and option controls used
+  by a real run. On each stage action, compare the submitted values with the
+  frozen configuration that produced the recorded result. When a value differs,
+  open an accessible explanation that identifies the supported Demo value and
+  offers to restore it; advance the replay after the values match. Apply the
+  same validation on the server so a crafted request cannot associate saved
+  results with a different configuration. Record the accepted configuration in
+  the Demo lineage event. Begin with the restored PubMed query and its recorded
+  retrieval settings, then apply the pattern to later-stage controls.
+- **Stage pages — move checkpoint provenance into a right-side rail.** `Data
+  versions in use` identifies the active immutable checkpoint for the current
+  stage and its relevant upstream stage, reports an imported source version,
+  and permits switching when multiple local versions exist. Treat this as
+  secondary operational provenance: retain stage inputs, actions, and results
+  in the central column and place the version panel in a desktop right rail.
+  Move the panel below the main content at narrower responsive breakpoints.
+  Use a compact or sticky presentation when vertical space allows. Apply this
+  layout explicitly to both Find and screen and Extract Evidence: their central
+  columns retain stage actions, summary metrics, and study/claim results while
+  checkpoint provenance occupies the right rail.
+- **Demo replay — report the loaded source version accurately.** Advancing a
+  replay currently updates phase status without creating a local active
+  checkpoint, so the version panel can continue to say `not yet run` after
+  saved artifacts have been loaded. Show the frozen source project/checkpoint
+  and the latest loaded replay stage in the right-side provenance panel. Keep
+  local checkpoint numbering separate from source lineage.
+- **Find and screen — present accepted studies before the citation queue.**
+  Place the accepted-study inventory immediately after the search-result
+  summary so the usable evidence appears first. Move the citation-decision
+  queue below the accepted studies. When its count is zero, omit the empty
+  queue panel and retain the zero count in the compact result summary. When
+  decisions are pending, render the complete queue after the accepted studies
+  with its existing actions and provenance. Preserve direct anchors and result
+  counts after reordering.
+- **Find and screen — replace internal study IDs with PMID links.** The upper
+  right corner of each study card currently shows an internal identifier such
+  as `s_01d79624ef`. All 109 accepted records in the current checkpoint have a
+  PMID. Display a compact, clickable `PMID 12345678` in that position, with DOI
+  and then internal study ID as deterministic fallbacks when PMID is absent.
+- **Find and screen — collapse accepted-study review details.** The current
+  checkpoint marks 60 of 109 accepted studies with `needs_review=true`. The
+  reasons include screening disagreement/tiebreak and low-confidence flags as
+  well as later Extraction metadata conflicts involving funding, data sharing,
+  code availability, protocol identifiers, and conflicts of interest. Add the
+  number of accepted studies carrying review notes beneath the `109 accepted`
+  summary and place a checkbox beside it. Keep per-study review reasons hidden
+  by default; reveal them only when the checkbox is selected. Preserve the
+  accepted status and keep each reason attached to its study.
+- **Find and screen — retain stage identity for review reasons.** Study-level
+  `needs_review` currently accumulates reasons across pipeline stages, which
+  makes downstream Extraction metadata issues appear as Find-stage screening
+  concerns. Classify or prefix review reasons by originating stage. In the Find
+  view, summarize screening-related flags separately from downstream review
+  notes while allowing the optional detail view to expose the full provenance.
+- **Find and screen — three-module right rail.** Keep the long accepted-study
+  inventory in the central content column. Place `Data versions in use`,
+  `Citation queue`, and `Rejected studies` in a desktop right rail so queue and
+  rejection status remain visible without scrolling past all accepted studies.
+  Show a compact count and empty state when a module contains zero records. If
+  records exist, allow the module to expand and use an independently scrollable
+  detail region while preserving citation-decision actions and rejected-study
+  provenance. On narrow screens, place the three compact summaries before the
+  accepted inventory and expose their details through expansion controls.
+- **Extract — separate the pre-run input state from extraction results.** The
+  shared formal and replay route currently builds its inventory directly from
+  every upstream file in `studies/`, so opening Extract after Find displays all
+  accepted titles with zero claims before extraction has run. In the pre-run
+  state, show a compact readiness summary such as `109 accepted studies ready
+  for extraction` and keep the per-study extraction inventory hidden. After an
+  extraction attempt or replay-stage load, show titles, claim counts, review
+  counts, and outcome status. Preserve per-study visibility after partial or
+  failed runs so retry and recovery remain actionable. Rename the current
+  `Imported extraction results` heading to wording appropriate for the actual
+  state.
+- **Demo replay — load the curated 1,415-claim active set.** The selected
+  `fidelity/v3` source is current and contains 1,699 immutable raw claim files,
+  1,415 active files under `curated_claims/`, `claim-curation.json`, and the
+  curation audit. The replay Extract asset map currently copies only `claims/`,
+  so `active_claim_paths()` cannot resolve the curated layer and falls back to
+  all 1,699 raw files. Copy `curated_claims/`, `claim-curation.json`, and the
+  referenced curation receipt as part of the saved Extract result. Use 1,415 as
+  the primary active-claim count throughout replay, review, normalization, and
+  downstream pages. Retain 1,699 as a clearly labeled raw audit count. Add
+  acceptance checks for 1,699 raw, 1,415 active, and 284 excluded claims. The
+  increase from the earlier 1,663 raw claims reflects 36 claims added during
+  subsequent full-text recovery.
+- **Extract — simplify the primary result metrics.** Replace the separate
+  `Accepted studies`, `Studies with claims`, `Studies without stored claims`,
+  and `Claims extracted` cards with two primary measures. Display `56 / 109
+  studies have claims` first and `1,415 active claims extracted` second for the
+  current project. Derive the 53 studies without claims from the fraction and
+  omit their separate card. Keep raw/audit counts available as secondary
+  provenance. Calculate every value from the active store so the same component
+  works for formal runs and replay projects.
+- **Extract — search studies by public identifiers.** Extend the study search
+  index from title and internal study ID to title, PMID, and normalized DOI.
+  Update the field label and placeholder to advertise `Title, PMID, or DOI`.
+  Retain internal-ID matching as a technical fallback without presenting it as
+  the expected user search method. Apply the shared behavior to formal and
+  replay modes and add identifier-search tests.
+- **Safety gate before the Extract/Review workspace refactor.** Complete this
+  gate immediately before implementation so the snapshot represents the exact
+  pre-change baseline. Commit the accumulated Runbook updates, tag the stable
+  revision as `pre-extract-review-merge-20261027`, and create the development
+  branch `extract-review-unified-workspace-20261027`. Before deployment, record
+  the live commit and preserve the service configuration, active project store,
+  review decisions, and user database in a timestamped server backup. Document
+  the backup path, checksums, and tested rollback procedure. Exclude
+  `.codex-test-tmp/` from the snapshot. Begin the refactor only after the local
+  repository is clean and the recovery artifacts have been verified.
+- **Extract and Review Claims — create one unified evidence workspace.** Merge
+  the two user-facing pages into a single `Extract & review evidence` workflow
+  item while retaining the separate `extract` and `review` phase records,
+  checkpoints, lineage, and Completion Gate semantics in the backend. The
+  central column should contain the Extract action, extraction status, manual
+  PDF recovery, the simplified study/claim summary, a unified filter bar, and
+  the study inventory. Each study row should show its public identifiers,
+  active-claim count, and pending-human-review count. Expanding a study should
+  load its claims on demand; expanding a claim should show the structured PICO,
+  effect result, source anchor, evidence, review reason, and recorded decision.
+  Add filters for all claims, claims requiring a human decision, decisions
+  already recorded, claims requiring no human decision, and studies with or
+  without claims. When the human-review filter is active, expose the existing
+  approve/reject/flag controls, correction field, reviewer note, and review
+  status. Place `Data versions in use`, `Import human-review decisions`, the
+  decision summary, and any retained export action in the desktop right rail;
+  move these modules below the main workspace on narrow screens. Refactor the
+  standalone generated Review payload into shared claim-detail and review
+  components, and use lazy study/claim loading so the 56 studies and 1,415
+  active claims remain responsive. Update the sidebar, Overview workflow,
+  next-stage links, formal run, Replay Demo, tests, and documentation. Preserve
+  the old `/review` route as a compatibility redirect to the unified workspace
+  with the human-review filter selected.
+- **Sidebar — use one continuous workflow sequence across topic groups.** Keep
+  the `Research workflow`, `Synthesize evidence`, and `Evidence quality &
+  results` headings as semantic group labels, and replace the isolated `a`,
+  `b`, and `c` synthesis markers with the next numeric steps in the same
+  workflow. After the confirmed Extract/Review merge, number the visible tasks
+  continuously as: `1 Define the question`, `2 Find & screen`, `3 Extract &
+  review evidence`, `4 Normalize terms`, `5 Review vocabulary`, `6 Organize
+  questions`, `7 Compare evidence`, and `8 Explore evidence`. Fidelity remains
+  an independently recorded backend phase and is presented as an integrated
+  quality-check function within Extract & review evidence, with its aggregate
+  results also available in Explore evidence. Apply the same
+  sequence to the Overview workflow and any step references in Demo guidance,
+  documentation, and accessibility labels. Add a navigation test that prevents
+  future gaps, duplicate numbers, or alphabetic synthesis markers.
+- **Stage pages — present pipeline status consistently in the page header.**
+  The current templates expose the internal `PhaseStatus` enum as a loose badge
+  beneath the description, which can render developer-facing text such as
+  `PhaseStatus.done`, `pending`, or `blocked` without explaining its meaning.
+  Treat phase status as useful workflow context and place one consistent status
+  control on the same horizontal level as the page or section title, aligned to
+  the right on desktop and below the title on narrow screens. Map internal
+  states to user-facing labels: `Not started`, `In progress`, `Complete`, and
+  `Blocked`. Pair `Blocked` with its recorded reason, upstream dependency, and
+  next available action. Add accessible text and consistent colors while
+  retaining the raw enum in provenance and diagnostic data. In the unified
+  Extract/Review and Synthesis workspaces, show a separate header status for
+  each retained backend phase.
+- **Vocabulary Review — add a governed Web workflow between Normalize and
+  Organize.** Create a dedicated `5 Review vocabulary` navigation page that
+  turns the existing proposal-pool, deterministic triage, BioPortal enrichment,
+  expert-review, publication-preflight, atomic-release, and reconciliation
+  tools into one auditable interface. The page should show the active
+  vocabulary version and fingerprint, vocabulary size, active proposal and
+  affected-claim counts, quick-review and expert-review queues, pipeline-
+  remediation items, and the current Normalization Completion Gate.
+
+  Provide searchable filters for dimension, review tier, active-reference
+  frequency, BioPortal evidence, duplicate/composite state, and decision
+  status. Each proposal should expose its proposed label and code, dimension,
+  active occurrences, example claims and source labels, nearby local concepts,
+  BioPortal concepts/crosswalks, system recommendation, provenance, and current
+  decision. Support governed decisions to map to an existing concept, add an
+  alias or synonym, approve a new concept, merge duplicate proposals, correct
+  a dimension, split a composite expression, reject, quarantine, or defer.
+  Record reviewer identity, timestamp, rationale, evidence, affected claims,
+  and source vocabulary release. Allow controlled bulk confirmation for the
+  deterministic high-confidence review tier.
+
+  Keep individual actions as draft decisions until publication. The publication
+  area should preview the versioned vocabulary diff and impacted claims, run
+  dimension/code/alias/external-identifier collision checks, create a backup,
+  atomically publish a new release and receipt, reconcile only affected claim
+  fields without a paid LLM call when the decision is deterministic, and
+  recompute the Normalization Completion Gate. Published mappings and aliases
+  become deterministic local matches for later runs and therefore reduce LLM
+  fallback. Restrict publication to an authorized role while allowing assigned
+  reviewers to prepare decisions. Keep Organize unavailable until the effective
+  review state and Completion Gate satisfy the configured downstream policy.
+  Formal runs and Replay share the page structure; Replay applies the recorded
+  decisions and release inside its isolated project with zero external/model
+  calls.
+- **Canonicalization and Mismatch — create one Synthesis workspace.** Replace
+  the two sparse action-only pages with one results-oriented workspace while
+  retaining the separate `canonicalize` and `mismatch` computations, phase
+  records, checkpoints, lineage, and Replay ordering. Preserve the manuscript
+  terminology in the section titles: `Organize questions (Canonicalization)`
+  and `Compare evidence (Mismatch analysis)`. Keep the continuously numbered
+  sidebar entries `6 Organize questions` and `7 Compare evidence`; point them
+  to the corresponding `#organize` and `#compare` anchors in the shared
+  workspace. Preserve the old route URLs as compatibility redirects.
+
+  In the Organize section, present the canonicalization action and recorded
+  settings together with counts for input active claims, total Canonical
+  Questions, formally eligible, provisional, incomplete, and excluded
+  questions. Add a searchable question browser showing PICO, study count,
+  claim count, eligibility, code status, and exclusion reasons, with expandable
+  contributing claims. Replace the current plain multi-select list for
+  `Primary`, `Secondary`, `Subgroup`, and `Sensitivity` with explicit
+  checkboxes, visible selected/unselected states, per-role counts, and an
+  `All roles` control. Retain hierarchical rollup and the audited incomplete-
+  normalization override in a clearly labeled advanced settings area.
+
+  In the Compare section, keep comparison unavailable until Canonicalization
+  has been loaded or run. Present the threshold and run action with summary
+  counts for comparable and incomparable pairs, clusters, and concordant,
+  conflicting, and mixed results. Add a cluster browser that exposes each
+  cluster's Canonical Questions, contributing studies and claims, effect
+  estimates, confidence intervals, directions, agreement result, and
+  exclusions. Move the current PICO filter into the results browser so it
+  filters questions and clusters without changing the computational mode.
+  Place version/checkpoint provenance, effective settings, and Completion Gate
+  status in the responsive right rail. Formal runs and real-checkpoint Replay
+  must share the page structure; Replay keeps two user-triggered, sequential
+  actions and loads the corresponding saved results at each section.
+- **Post-Interface milestone — investigate Canonical Question compression and
+  provisional status.** After the consolidated Interface milestone is accepted,
+  audit why 1,415 active claims produced 1,262 Canonical Questions and why only
+  five questions are currently formally eligible while 1,257 carry provisional
+  codes. Quantify singleton versus multi-claim questions, the distribution of
+  claims per question, grouping keys that prevent otherwise similar claims from
+  combining, the contribution of contrast/time/subgroup/analysis distinctions,
+  incomplete fields, and unresolved vocabulary proposals. Separate expected
+  design behavior from vocabulary-coverage limitations, source-data quality,
+  and implementation defects. Preserve the current artifacts during the audit
+  and propose data or pipeline changes only after the findings are reviewed.
+- **Fidelity quality check — integrate study-level feedback into Extract &
+  review evidence and retain the full analysis in Explore evidence.** Keep
+  `fidelity` as an independent backend phase with its own checkpoint, model
+  provenance, lineage, and persisted `fidelity/map.json`. Remove the standalone
+  `Check fidelity` navigation page. Present `Headline-to-full-text fidelity` as
+  an optional study-level quality check in the unified Extract & review
+  workspace after extraction results are available. A formal run should use an
+  explicit `Run fidelity check` action because it can invoke the configured
+  model and incur cost; Replay should load the frozen real artifact at the
+  corresponding ordered stage and perform zero external or model calls.
+
+  Add fidelity verdict badges and filters to the study inventory. Each expanded
+  study should show the title/abstract headline, mapped full-text claims,
+  structured effect/value/CI/direction, verdict, rationale, fetched/source
+  status, technical notes, and links to the supporting study and claims. Use the
+  persisted verdicts `supported`, `overclaim`, `unsupported`, `caveat omitted`,
+  and `unjudged`, retain the study-level worst-verdict rollup, and explain the
+  evaluated denominator. The quality check supplies review evidence and remains
+  non-blocking for Normalization.
+
+  In Explore evidence, provide the complete aggregate Fidelity view: evaluated
+  denominator and verdict counts, study/PMID/DOI/title filters, study rows and
+  expandable details, links to mapped claims and comparison clusters, effective
+  judge/model, run time, cost, checkpoint, and provenance. Load the saved
+  `fidelity/map.json` on every relevant page visit so results remain durable
+  across requests. Add persistence, filtering, verdict-detail, empty-state,
+  source-link, model-cost warning, Replay ordering and zero-call, dashboard
+  integration, and responsive-layout tests.
+- **Explore evidence — align the navigation and page terminology.** Use
+  `Explore evidence` consistently in the sidebar, page title, Overview,
+  next-step guidance, Replay, documentation, and accessibility labels. Retain
+  `Evidence dashboard` as an explanatory subtitle and retain `dashboard.html`
+  as the internal portable artifact name. Use `Build evidence view` before the
+  artifact exists and `Refresh evidence view` when a saved artifact is already
+  available.
 ## 2026-10-24 — Pipeline-remediation investigation and repair
 
 Objective: reduce the machine-owned `Pipeline remediation` queue from 187 to
