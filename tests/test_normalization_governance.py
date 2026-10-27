@@ -103,7 +103,9 @@ def test_repeated_proposal_uses_one_pool_record_and_never_mutates_vocab(tmp_path
     assert pending[0]["decision_identity"]["verdict_hash"]
     assert pending[0]["decision_identity"]["semantic_cache_key"]
     assert all(item["work_key"] for item in pending[0]["occurrences"])
-    assert result["semantic_cache"]["run_hits"] == 1
+    assert result["semantic_cache"]["run_hits"] == 0
+    assert result["run_local_overlay_hits"] == 1
+    assert result["run_local_overlay_avoided_calls"] == 1
     assert result["proposal_pool"]["occurrences_by_status"]["review_pending"] == 2
     assert result["proposal_pool"]["accounting_passed"] is True
     assert result["proposal_integrity"]["passed"] is True
@@ -243,6 +245,63 @@ def test_same_code_with_explicit_alias_reuses_one_run_local_proposal(tmp_path):
     assert rows[0]["status"] == "review_pending"
     assert rows[0]["occurrence_count"] == 2
     assert result["proposal_quarantined"] == 0
+
+
+def test_run_local_provisional_synonym_overlay_avoids_second_model_call(tmp_path):
+    store, root = _setup(tmp_path)
+    write_node(_claim("c_1", "Overall survival"), store / "claims" / "c_1.json")
+    write_node(
+        _claim("c_2", "Overall survival (OS)"),
+        store / "claims" / "c_2.json",
+    )
+    normalizer = CountingNormalizer({
+        "Overall survival": _proposal(
+            "overall-survival", "Overall survival", ["Overall survival (OS)"])
+    })
+    before = {path.name: path.read_bytes() for path in root.glob("*.json")}
+
+    result = run_normalize(store, normalizer, vocab_root=root)
+
+    after = {path.name: path.read_bytes() for path in root.glob("*.json")}
+    first = read_node(store / "claims" / "c_1.json")
+    second = read_node(store / "claims" / "c_2.json")
+    pool = _pool(store, result["run_id"])
+    row = next(iter(pool["records"].values()))
+    assert normalizer.calls == 1
+    assert result["run_local_overlay_hits"] == 1
+    assert result["run_local_overlay_avoided_calls"] == 1
+    assert result["run_local_overlay_ambiguous"] == 0
+    assert result["run_local_overlay_proposal_ids"] == [
+        first.proposal_refs["outcome"]]
+    assert result["by_dimension"]["outcomes"]["run_local_provisional_match"] == 1
+    assert first.outcome.code == second.outcome.code == "overall-survival"
+    assert first.proposal_refs["outcome"] == second.proposal_refs["outcome"]
+    assert row["occurrence_count"] == 2
+    assert result["completion_gate_passed"] is False
+    assert before == after
+
+
+def test_ambiguous_run_local_alias_falls_through_to_normalizer(tmp_path):
+    store, root = _setup(tmp_path)
+    write_node(_claim("c_1", "Alpha result"), store / "claims" / "c_1.json")
+    write_node(_claim("c_2", "Beta result"), store / "claims" / "c_2.json")
+    write_node(_claim("c_3", "Shared result"), store / "claims" / "c_3.json")
+    normalizer = CountingNormalizer({
+        "Alpha result": _proposal("alpha", "Alpha result", ["Shared result"]),
+        "Beta result": _proposal("beta", "Beta result", ["Shared result"]),
+        "Shared result": {
+            "code": None, "confidence": 0.0, "proposed_new": None,
+        },
+    })
+
+    result = run_normalize(store, normalizer, vocab_root=root)
+
+    third = read_node(store / "claims" / "c_3.json")
+    assert normalizer.calls == 3
+    assert result["run_local_overlay_hits"] == 0
+    assert result["run_local_overlay_ambiguous"] == 1
+    assert third.outcome.code is None
+    assert "outcome" not in third.proposal_refs
 
 
 def test_unknown_returned_code_is_recovered_as_review_gated_proposal(tmp_path):

@@ -204,6 +204,55 @@ class ProposalPool:
             return False
         return bool(resolved and (code is None or resolved == code))
 
+    def match_run_local(self, label: str, *, dimension: str,
+                        occurrence: dict[str, Any]) -> dict[str, Any] | None:
+        """Match an unambiguous provisional alias within this logical run.
+
+        The shared vocabulary remains frozen.  A hit reuses the proposal ID and
+        records another occurrence so review and publication retain complete
+        provenance.  Ambiguous aliases fall through to the configured
+        normalizer for an independent decision.
+        """
+        normalized = normalize_alias(label)
+        if not normalized:
+            return None
+        matches: list[dict[str, Any]] = []
+        for row in self.records.values():
+            if (row.get("dimension") != dimension
+                    or row.get("status") != "review_pending"):
+                continue
+            entry = row.get("entry") or {}
+            aliases = {
+                normalize_alias(entry.get("label")),
+                *(normalize_alias(value) for value in (entry.get("synonyms") or [])),
+                *(normalize_alias(value) for value in (row.get("source_labels") or [])),
+            }
+            aliases.discard("")
+            if normalized in aliases:
+                matches.append(row)
+        if len(matches) > 1:
+            return {
+                "status": "ambiguous",
+                "proposal_ids": sorted(row["proposal_id"] for row in matches),
+            }
+        if not matches:
+            return None
+        row = matches[0]
+        self._append_occurrence(row, occurrence)
+        if label not in row["source_labels"]:
+            row["source_labels"].append(label)
+            row["normalized_source_labels"].append(normalized)
+            row["updated_at"] = utc_now()
+            self._dirty.add(row["proposal_id"])
+        self.save()
+        return {
+            "status": "hit",
+            "code": row.get("entry", {}).get("code"),
+            "disposition": "run_local_provisional_match",
+            "proposal_id": row["proposal_id"],
+            "failure": None,
+        }
+
     @staticmethod
     def _occurrence_key(occurrence: dict[str, Any]) -> str:
         return _hash({k: occurrence.get(k) for k in (

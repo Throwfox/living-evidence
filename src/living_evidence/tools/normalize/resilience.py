@@ -30,6 +30,7 @@ INCOMPLETE_DISPOSITIONS = {
 SUCCESS_DISPOSITIONS = {
     "vocab_matched", "normalizer_matched", "proposed", "explicit_unmapped",
     "missing", "not_applicable", "proposal_quarantined",
+    "run_local_provisional_match",
 }
 
 

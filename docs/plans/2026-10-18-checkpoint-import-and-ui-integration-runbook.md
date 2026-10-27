@@ -1444,3 +1444,40 @@ Artifacts:
 - Atomic release activation and vocabulary fingerprint verification: passed.
 - New within-dimension deterministic alias collisions: zero; the three
   pre-existing GLP-1RA-type confounder alias collisions remain unchanged.
+
+## 2026-10-26 — Run-local provisional vocabulary overlay
+
+Implemented a normalization refinement that combines call reuse with vocabulary
+governance. During one logical normalization run, an admitted provisional
+proposal may supply a temporary, dimension-specific exact-match overlay. Later
+field values can reuse that proposal when their normalized source label,
+preferred label, or an unambiguous proposed synonym matches the overlay. Every
+reuse retains the same proposal ID, occurrence provenance, and semantic-review
+obligation.
+
+The overlay exists for the current logical run and its repair/resume attempts.
+At technical completion, its records remain in the proposal-review pool and do
+not enter the shared vocabulary. A later independent run can use those terms
+only after review and publication in a versioned vocabulary release.
+
+The completed design combines three controls:
+
+- the semantic cache avoids repeated model calls for the same normalized label
+  and dimension during one run;
+- the run-scoped proposal pool consolidates identical or safely equivalent
+  model proposals and preserves every occurrence for review.
+- the run-local overlay performs a pre-model lookup against unambiguous aliases
+  from already admitted provisional proposals.
+
+The overlay uses exact normalized matching, remains dimension-specific, and
+falls through to the configured resolver when an alias is ambiguous. Reused
+fields carry the same proposal ID and the explicit disposition
+`run_local_provisional_match`. The normalization completion gate retains the
+semantic-review obligation until publication or explicit adjudication. Run
+results report overlay hits, avoided calls, ambiguous misses, and the normal
+proposal-pool provenance.
+
+Acceptance: 56 focused governance/resilience tests and 226 normalization,
+vocabulary, and CLI tests passed. The next production incremental run will
+measure observed overlay reuse and external-call savings on the 27 active new
+claims.

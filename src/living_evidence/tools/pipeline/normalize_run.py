@@ -369,12 +369,15 @@ def run_normalize(store_dir, normalizer: FieldNormalizer, vocab_root: Path | Non
     claims_coded = fields_coded = proposed_new = unmapped = needs_review = 0
     fields_attempted = vocab_matched = normalizer_matched = normalizer_unreachable = 0
     codes_assigned = controlled_flagged = circuit_open = invalid = 0
+    run_local_overlay_hits = run_local_overlay_ambiguous = 0
+    run_local_overlay_proposal_ids: set[str] = set()
     claims_excluded_by_relevance = 0
     relevance_disposition_counts: dict[str, int] = {}
     processed_claims = []
     by_dimension = {dim: {
         "attempted": 0, "vocab_matched": 0, "normalizer_matched": 0,
-        "proposed": 0, "explicit_unmapped": 0, "unreachable": 0,
+        "proposed": 0, "run_local_provisional_match": 0,
+        "explicit_unmapped": 0, "unreachable": 0,
         "circuit_open": 0, "prior_code_retained_during_outage": 0,
         "proposal_quarantined": 0,
         "missing": 0, "invalid": 0, "not_applicable": 0,
@@ -416,6 +419,7 @@ def run_normalize(store_dir, normalizer: FieldNormalizer, vocab_root: Path | Non
         return row
 
     def resolve_field(claim, field_path: str, dim: str, label: str, vocab: Vocab):
+        nonlocal run_local_overlay_hits, run_local_overlay_ambiguous
         key = field_work_key(
             claim_identity=claim.content_key or claim.claim_id, field_path=field_path,
             dimension=dim, label=label, config_fingerprint=config_fp,
@@ -467,6 +471,26 @@ def run_normalize(store_dir, normalizer: FieldNormalizer, vocab_root: Path | Non
             entries[row["work_key"]]["proposal_id"] = proposal_id
             work_journal.append(row["work_key"], entries[row["work_key"]])
             return code, kind, failure, proposal_id
+        # Reuse an unambiguous preferred label or synonym proposed earlier in
+        # this logical run. Published-vocabulary ambiguity keeps the field on
+        # the normal resolver path. The overlay never mutates the shared vocab.
+        if not vocab.alias_matches(label):
+            overlay = proposal_pool.match_run_local(
+                label, dimension=dim, occurrence=occurrence)
+            if overlay and overlay.get("status") == "hit":
+                run_local_overlay_hits += 1
+                run_local_overlay_proposal_ids.add(overlay["proposal_id"])
+                row = record_field(
+                    claim=claim, field_path=field_path, dim=dim, label=label,
+                    disposition=overlay["disposition"], code=overlay["code"],
+                    failure=None, persist=False)
+                row["proposal_id"] = overlay["proposal_id"]
+                entries[row["work_key"]]["proposal_id"] = overlay["proposal_id"]
+                work_journal.append(row["work_key"], entries[row["work_key"]])
+                return (overlay["code"], overlay["disposition"], None,
+                        overlay["proposal_id"])
+            if overlay and overlay.get("status") == "ambiguous":
+                run_local_overlay_ambiguous += 1
         code, kind, failure, proposal_id = _resolve_code(
             label, dim, vocab, normalizer, proposal_pool=proposal_pool,
             occurrence=occurrence, decision_identity=proposal_decision_identity)
@@ -739,7 +763,9 @@ def run_normalize(store_dir, normalizer: FieldNormalizer, vocab_root: Path | Non
                                   "error": f"{type(exc).__name__}: {exc}"})
 
     for metrics in by_dimension.values():
-        metrics["resolved"] = metrics["vocab_matched"] + metrics["normalizer_matched"] + metrics["proposed"]
+        metrics["resolved"] = (
+            metrics["vocab_matched"] + metrics["normalizer_matched"]
+            + metrics["proposed"] + metrics["run_local_provisional_match"])
         metrics["denominator"] = metrics["attempted"]
         metrics["resolution_denominator"] = metrics["attempted"]
         metrics["source_denominator"] = metrics["attempted"] + metrics["missing"]
@@ -804,6 +830,10 @@ def run_normalize(store_dir, normalizer: FieldNormalizer, vocab_root: Path | Non
         "missing": sum(x["missing"] for x in by_dimension.values()), "invalid": invalid,
         "matched": vocab_matched + normalizer_matched, "fields_attempted": fields_attempted,
         "vocab_matched": vocab_matched, "normalizer_matched": normalizer_matched,
+        "run_local_overlay_hits": run_local_overlay_hits,
+        "run_local_overlay_avoided_calls": run_local_overlay_hits,
+        "run_local_overlay_ambiguous": run_local_overlay_ambiguous,
+        "run_local_overlay_proposal_ids": sorted(run_local_overlay_proposal_ids),
         "normalizer_unreachable": normalizer_unreachable, "circuit_open": circuit_open,
         "retry_failures": retry_failures, "resumed_fields": reused_fields,
         "pending_fields": len(pending_rows),
