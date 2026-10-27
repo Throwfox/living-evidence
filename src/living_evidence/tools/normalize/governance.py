@@ -168,6 +168,23 @@ def _isolated_code(proposal_id: str, original_code: str) -> str:
     return f"{original_code}--q-{proposal_id.removeprefix('p_')[:10]}"
 
 
+def proposal_codes(record: dict[str, Any] | None) -> set[str]:
+    """Codes that retain valid lineage to one proposal record.
+
+    Current runs persist the isolated code for a quarantined proposal.  Older
+    interrupted runs can retain the proposal's original entry code in a claim
+    while the append-only journal already records the later quarantine state.
+    Both representations point to the same proposal and remain review-gated.
+    """
+    if not record:
+        return set()
+    codes = {
+        (record.get("entry") or {}).get("code"),
+        record.get("resolved_code"),
+    }
+    return {str(code) for code in codes if isinstance(code, str) and code}
+
+
 class ProposalPool:
     """Append-only run-scoped proposal inventory with deterministic identities."""
 
@@ -260,13 +277,10 @@ class ProposalPool:
         row = self.records.get(proposal_id or "")
         if not row:
             return False
-        if row.get("status") in {"review_pending", "published"}:
-            resolved = row.get("entry", {}).get("code")
-        elif row.get("status") == "quarantined":
-            resolved = row.get("resolved_code")
-        else:
+        if row.get("status") not in {"review_pending", "published", "quarantined"}:
             return False
-        return bool(resolved and (code is None or resolved == code))
+        codes = proposal_codes(row)
+        return bool(codes and (code is None or code in codes))
 
     def match_run_local(self, label: str, *, dimension: str,
                         occurrence: dict[str, Any]) -> dict[str, Any] | None:
@@ -629,8 +643,7 @@ def proposal_integrity(store: str | Path, vocab_root: str | Path,
             if (not row or row.get("status") not in {
                     "review_pending", "published", "quarantined"}
                     or row.get("dimension") != dim
-                    or (row.get("resolved_code") if row.get("status") == "quarantined"
-                        else row.get("entry", {}).get("code")) != code):
+                    or code not in proposal_codes(row)):
                 failures.append({"claim_id": claim.get("claim_id"),
                                  "field_path": field_path,
                                  "proposal_id": proposal_id, "code": code,

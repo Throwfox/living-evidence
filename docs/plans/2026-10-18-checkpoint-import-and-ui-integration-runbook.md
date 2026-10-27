@@ -1572,3 +1572,37 @@ reconstruction. The process will preserve 1,568 recovered `review_pending` and
 
 Production data remained unchanged during this audit. The full report is
 `docs/reports/glp1-cancer-proposal-lineage-recovery-audit-20261026.md`.
+
+## 2026-10-26 — Proposal-lineage recovery and acceptance
+
+Applied `proposal-lineage-recovery-v1` after creating a checksummed full-store
+backup. The recovery replays crash-safe proposal journals, materializes the
+records needed by active claims, performs four exact proposal-ID relinks, and
+adds one explicitly marked `review_pending` reconstruction. Three claim files
+changed only in `proposal_refs`.
+
+The first strict dry-run exposed a historical compatibility detail: 194 active
+references retained a quarantined proposal's original entry code while the
+journal also retained its isolated quarantine code. The lineage reader now
+recognizes both codes as references to the same quarantined proposal. Their
+semantic-review status remains active. The final dry-run reported zero
+ambiguities and was applied.
+
+Acceptance:
+
+- 9,880 proposal references checked; zero orphans;
+- 1,415 active claims before and after;
+- active scientific-field fingerprint unchanged at
+  `8eb94d86579ed480974dafe2eaeb834801a24efbbe7f38f4c4aff5de79a13c7b`;
+- vocabulary fingerprint and original proposal-journal hashes unchanged;
+- normalization technical completion passed;
+- 2,244 active proposal IDs remain review-pending or quarantined;
+- 1,314 protocol-specific claims remain synthesis-blocked pending semantic
+  adjudication;
+- immutable recovery checkpoint created as `normalize/v3`;
+- 114 focused regression tests passed.
+
+The pre-recovery archive is
+`/srv/living-evidence/backups/glp1-cancer-imported-pre-lineage-recovery-20261026.tar.gz`,
+486 MB compressed, with SHA-256
+`0250c0f980f13c6c9df2f3288f68435f3103638d33dbf887f9a73e1a2a254141`.

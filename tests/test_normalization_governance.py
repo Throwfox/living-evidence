@@ -621,6 +621,32 @@ def test_integrity_replays_journal_only_proposal_pool(tmp_path):
     assert result["checked_references"] == 1
 
 
+def test_integrity_accepts_historical_original_code_for_quarantined_proposal(tmp_path):
+    store, root = _setup(tmp_path)
+    claim = _claim("c_1", "Historical quarantined outcome")
+    claim.outcome.code = "historical-outcome"
+    claim.proposal_refs = {"outcome": "p_quarantined"}
+    write_node(claim, store / "claims" / "c_1.json")
+    pool_dir = store / "_audit" / "proposal-pools"
+    pool_dir.mkdir(parents=True)
+    record = _journal_record(
+        "p_quarantined", "historical-outcome", "Historical quarantined outcome")
+    record["status"] = "quarantined"
+    record["resolved_code"] = "historical-outcome--q-quarantine"
+    update = {
+        "schema_version": 1,
+        "pool_id": "interrupted-run",
+        "proposal_id": "p_quarantined",
+        "record": record,
+    }
+    (pool_dir / "interrupted-run.jsonl").write_text(
+        json.dumps(update) + "\n", encoding="utf-8")
+
+    result = proposal_integrity(store, root)
+    assert result["passed"] is True
+    assert result["checked_references"] == 1
+
+
 def test_lineage_recovery_materializes_journal_relinks_and_reconstruction(tmp_path):
     store, root = _setup(tmp_path)
     relink = _claim("c_relink", "Relinked outcome")

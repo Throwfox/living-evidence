@@ -13,7 +13,7 @@ from typing import Any
 from living_evidence.tools.claims.curation import active_claim_paths
 from living_evidence.tools.normalize.governance import (
     DIMENSIONS, ProposalPool, load_proposal_records, proposal_integrity,
-    vocabulary_identity,
+    proposal_codes, vocabulary_identity,
 )
 from living_evidence.tools.normalize.vocab import Vocab, VocabEntry, normalize_alias
 
@@ -73,18 +73,12 @@ def _field_value(claim: dict[str, Any], field_path: str) -> tuple[str | None, st
     return code, label.strip()
 
 
-def _effective_code(record: dict[str, Any]) -> str | None:
-    if record.get("status") == "quarantined":
-        return record.get("resolved_code")
-    return (record.get("entry") or {}).get("code")
-
-
 def _valid(record: dict[str, Any] | None, dimension: str, code: str | None) -> bool:
     return bool(
         record
         and record.get("status") in {"review_pending", "published", "quarantined"}
         and record.get("dimension") == dimension
-        and _effective_code(record) == code
+        and code in proposal_codes(record)
     )
 
 
@@ -273,8 +267,9 @@ def recover_proposal_lineage(store_dir: str | Path, vocab_root: str | Path, *,
     for proposal_id, record in known.items():
         if record.get("status") not in {"review_pending", "published", "quarantined"}:
             continue
-        key = (str(record.get("dimension")), _effective_code(record))
-        by_dimension_code.setdefault(key, {})[proposal_id] = record
+        for code in proposal_codes(record):
+            key = (str(record.get("dimension")), code)
+            by_dimension_code.setdefault(key, {})[proposal_id] = record
 
     claim_payloads: dict[Path, dict[str, Any]] = {}
     relinks: list[dict[str, Any]] = []
@@ -349,10 +344,6 @@ def recover_proposal_lineage(store_dir: str | Path, vocab_root: str | Path, *,
                 raise RuntimeError(f"scientific payload changed for {path.name}")
             claim_payloads[path] = updated
 
-    if unresolved:
-        raise ValueError(
-            f"{len(unresolved)} proposal references remain ambiguous or unreconstructable")
-
     pool_path = store / "_audit" / "proposal-pools" / f"{run_id}.json"
     receipt_path = store / "_audit" / "lineage-recovery" / f"{run_id}.json"
     pool_payload = {
@@ -383,10 +374,15 @@ def recover_proposal_lineage(store_dir: str | Path, vocab_root: str | Path, *,
         },
         "relinks": relinks,
         "reconstructions": reconstructions,
+        "unresolved": unresolved,
+        "safe_to_apply": not unresolved,
         "scientific_payload_unchanged": True,
     }
     if not apply:
         return receipt
+    if unresolved:
+        raise ValueError(
+            f"{len(unresolved)} proposal references remain ambiguous or unreconstructable")
 
     _atomic_json(pool_path, pool_payload)
     for path, payload in claim_payloads.items():

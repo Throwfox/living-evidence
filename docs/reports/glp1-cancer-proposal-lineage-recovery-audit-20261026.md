@@ -126,6 +126,35 @@ The Completion Gate will recompute their current counts after lineage recovery.
 
 ## Current status
 
-The read-only audit is complete. Production claim files, proposal pools,
-checkpoints, vocabulary releases, and service configuration remain unchanged.
+Recovery was applied and accepted on 2026-10-26 (America/Indianapolis). Before
+the write, the complete 3.3 GB store was archived as
+`glp1-cancer-imported-pre-lineage-recovery-20261026.tar.gz` (486 MB compressed,
+SHA-256 `0250c0f980f13c6c9df2f3288f68435f3103638d33dbf887f9a73e1a2a254141`).
+
+The recovery materialized 1,659 records in one versioned pool. It changed the
+`proposal_refs` maps in three claim files, comprising four exact relinks and one
+explicitly documented reconstruction. The shared reader now replays compacted
+JSON pools and valid JSONL journals. Historical quarantined records accept both
+their original entry code and their isolated quarantine code as lineage-valid;
+both representations retain the same semantic-review obligation.
+
+Acceptance results:
+
+| Check | Result |
+| --- | --- |
+| Proposal references checked | 9,880 |
+| Orphan references | 0 |
+| Active claims before / after | 1,415 / 1,415 |
+| Scientific-field fingerprint before / after | `8eb94d86579ed480974dafe2eaeb834801a24efbbe7f38f4c4aff5de79a13c7b` / same |
+| Vocabulary fingerprint before / after | `960923b53b1f74453c6ab3e318fe623dd528af4338031bdc1ace9be5296d6cf9` / same |
+| Original journal hashes | unchanged |
+| Normalization technical completion | passed |
+| Pending active proposal IDs | 2,244 |
+| Protocol-specific claims requiring semantic adjudication | 1,314 |
+| Synthesis readiness | blocked pending semantic adjudication |
+| Recovery checkpoint | `normalize/v3` |
+
+The Completion Gate now reports the remaining semantic-governance work without
+the 6,062 resolved lineage failures. The recovery receipt and refreshed gate
+are stored under `_audit/lineage-recovery/` in the production store.
 
