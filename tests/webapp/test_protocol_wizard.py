@@ -116,8 +116,8 @@ def test_wizard_prefills_from_existing_protocol_on_edit(app_client):
     client.post("/store/demo/protocol/confirm", data=accumulated)
 
     r = client.get("/store/demo/protocol")
-    assert "Review protocol" in r.text
-    assert "SAVED PROTOCOL · VERSION 1" in r.text
+    assert "Define the question" in r.text
+    assert "STEP 1 · SAVED PROTOCOL · VERSION 1" in r.text
     assert "Edit protocol" in r.text
     assert ANSWERS["research_question"] in r.text
 

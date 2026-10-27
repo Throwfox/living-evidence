@@ -401,7 +401,12 @@ function renderVocabPanel(){
        }).join('')+`</div>`).join('');
   const f=document.getElementById('vocabFilter'); if(f) f.oninput=renderVocabPanel;
 }
-document.getElementById('vocabBtn').onclick=()=>{const p=document.getElementById('vocabPanel');p.hidden=!p.hidden;if(!p.hidden)renderVocabPanel();};
+const vocabButton=document.getElementById('vocabBtn');
+const vocabPanel=document.getElementById('vocabPanel');
+vocabButton.onclick=(event)=>{event.stopPropagation();vocabPanel.hidden=!vocabPanel.hidden;if(!vocabPanel.hidden)renderVocabPanel();};
+vocabPanel.addEventListener('click',event=>event.stopPropagation());
+document.addEventListener('click',()=>{if(!vocabPanel.hidden)vocabPanel.hidden=true;});
+document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!vocabPanel.hidden){vocabPanel.hidden=true;vocabButton.focus();}});
 // Vocab edits export
 function buildVocabEdits(){
   const out={};

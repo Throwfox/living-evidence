@@ -7,7 +7,7 @@ from living_evidence.tools.state.resume import imported_checkpoint_context
 
 _PHASE_ORDER = {
     "find": 1, "digest": 1, "judge": 1, "gate": 1,
-    "extract": 2, "normalize": 3, "aggregate": 4, "mismatch": 5,
+    "extract": 2, "review": 2, "normalize": 3, "canonicalize": 4, "aggregate": 4, "mismatch": 5,
     "fidelity": 6, "dashboard": 7,
 }
 
@@ -30,16 +30,25 @@ def version_rows(state: ProjectState, rows: list[tuple[str, str]]) -> list[dict]
     imported = imported_checkpoint_context(state)
     source_phase = imported.get("source_phase") if imported else None
     source_rank = _PHASE_ORDER.get(source_phase or "", 0)
+    replay_rank = _PHASE_ORDER.get(state.demo_replay_stage or "", 0)
     for label, phase in rows:
         active = active_version(state, phase)
         included = bool(imported and source_rank and _PHASE_ORDER.get(phase, 99) <= source_rank)
         active_from_import = bool(
             imported and phase == source_phase and imported.get("imported_active")
             and active == imported.get("local_version"))
+        replay_loaded = bool(
+            state.demo_kind == "checkpoint_replay"
+            and replay_rank
+            and _PHASE_ORDER.get(phase, 99) <= replay_rank
+        )
         out.append({"label": label, "phase": phase,
                     "active": active, "options": phase_versions(state, phase),
                     "included_in_import": included,
                     "active_from_import": active_from_import,
                     "source_phase": source_phase if included else None,
-                    "source_version": imported.get("source_version") if imported else None})
+                    "source_version": imported.get("source_version") if imported else None,
+                    "replay_loaded": replay_loaded,
+                    "replay_source_project": state.demo_replay_source_project,
+                    "replay_source_checkpoint": state.demo_replay_source_checkpoint})
     return out

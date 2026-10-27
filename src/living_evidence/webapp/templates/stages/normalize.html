@@ -1,22 +1,27 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="card">
-  <h3>Normalize</h3>
-  <p class="muted small">{{ description }}</p>
-  {% if phase %}<span class="badge b-{{ phase.status }}">{{ phase.status }}</span>{% endif %}
-  <form method="post" action="/store/{{ slug }}/normalize">
-    {% if demo_kind == "checkpoint_replay" %}
-    <p class="field-help">Loads the saved real normalization results, including the recorded Completion Gate.</p>
-    {% else %}<label><input type="checkbox" name="bioportal" value="true" style="width:auto;display:inline"> Ground with BioPortal first</label>{% endif %}
-    <div class="actions"><button type="submit">{% if demo_kind == "checkpoint_replay" %}Load saved normalization results{% else %}Run normalize{% endif %}</button></div>
-  </form>
-</div>
-{% include "_version_panel.html" %}
+{% set phase_value = phase.status.value if phase and phase.status.value is defined else (phase.status if phase else "pending") %}
+{% if warning %}<div class="find-warning">{{ warning }}{% if demo_expected_inputs and 'bioportal_first' in demo_expected_inputs %}<p class="small">Recorded BioPortal setting: <strong>{{ 'enabled' if demo_expected_inputs.bioportal_first else 'disabled' }}</strong>.</p>{% endif %}</div>{% endif %}
+<header class="stage-header">
+  <div><div class="eyebrow">STEP 4 · TERMINOLOGY NORMALIZATION</div><h1>Normalize terms</h1><p class="muted">Map extracted terms to the project vocabulary while preserving original labels and provenance.</p></div>
+  <span class="badge b-{{ phase_value }} stage-status">{% if phase_value == "done" %}Complete{% elif phase_value == "running" %}In progress{% elif phase_value == "blocked" %}Blocked{% else %}Not started{% endif %}</span>
+</header>
+<div class="stage-layout">
+<div class="stage-main">
+  <section class="card">
+    <h2>Run normalization</h2><p class="muted small">{{ description }}</p>
+    <form method="post" action="/store/{{ slug }}/normalize">
+      <label><input type="checkbox" name="bioportal" value="true" style="width:auto;display:inline" {% if normalize_bioportal %}checked{% endif %}> Ground with BioPortal first</label>
+      <div class="actions"><button type="submit">Run normalization</button></div>
+      {% if demo_kind == "checkpoint_replay" %}<p class="find-demo-action-note">In demo mode, this button loads the saved normalization results and Completion Gate.</p>{% endif %}
+    </form>
+  </section>
+
 {% if summary %}
-<div class="card">
-  <h3>Normalization results</h3>
-  <p class="muted small">Normalized values are stored on each claim. Review the current checkpoint summary and browse individual PICO labels and codes below.</p>
-  <div class="find-result-stats">
+<section class="card">
+  <h2>Normalization results</h2>
+  <p class="muted small">Review the checkpoint summary and browse field labels, normalized codes, and governance status.</p>
+  <div class="find-result-stats compact-stats">
     <a><strong>{{ summary.claims }}</strong><span>Stored claims</span></a>
     <a><strong>{{ summary.claims_coded if summary.claims_coded is not none else "—" }}</strong><span>Claims with codes</span></a>
     <a><strong>{{ summary.fields_coded if summary.fields_coded is not none else "—" }}</strong><span>Fields coded</span></a>
@@ -25,63 +30,40 @@
     <a href="?status=remediation"><strong>{{ summary.remediation_required }}</strong><span>Pipeline remediation</span></a>
     <a href="?status=governance"><strong>{{ summary.normalization_governance }}</strong><span>Normalization governance</span></a>
   </div>
-  {% if summary.technical_complete %}
-  <p><span class="badge b-done">technical run complete</span></p>
-  {% endif %}
-  {% if summary.completion_gate_passed %}
-  <p><span class="badge b-done">completion gate passed</span></p>
-  {% elif summary.completion_gate_reasons %}
-  <div class="find-warning"><strong>Completion gate needs review</strong><ul>{% for reason in summary.completion_gate_reasons %}<li>{{ reason }}</li>{% endfor %}</ul></div>
-  {% endif %}
+  {% if summary.technical_complete %}<p><span class="badge b-done">Technical run complete</span></p>{% endif %}
+  {% if summary.completion_gate_passed %}<p><span class="badge b-done">Completion gate passed</span></p>
+  {% elif summary.completion_gate_reasons %}<div class="find-warning"><strong>Completion gate needs review</strong><ul>{% for reason in summary.completion_gate_reasons %}<li>{{ reason }}</li>{% endfor %}</ul></div>{% endif %}
   {% if summary.read_errors %}<p class="find-warning">{{ summary.read_errors }} claim files could not be read.</p>{% endif %}
+
   <form method="get" action="/store/{{ slug }}/normalize" class="claim-filter-panel">
     <input type="hidden" name="role_filter" value="1">
-    <div class="claim-filter-heading">
-      <div><h4>Filter claims</h4><p class="muted small">Combine text, normalization status, and outcome roles.</p></div>
-      <button type="submit" class="claim-filter-submit">Search</button>
-    </div>
+    <div class="claim-filter-heading"><div><h3>Filter claims</h3><p class="muted small">Combine text, normalization status, and outcome roles.</p></div><button type="submit" class="claim-filter-submit">Search</button></div>
     <div class="find-options">
-      <label>Search claims
-        <input name="q" value="{{ q }}" placeholder="Title, PMID, DOI, claim ID, or PICO">
-        <span class="field-help">Searches article titles, PMID, DOI, internal study and claim IDs, and extracted PICO labels or normalized codes.</span>
-      </label>
-      <label>Normalization status
-        <select name="status">
-          <option value="all" {{ "selected" if status_filter == "all" else "" }}>All claims</option>
-          <option value="coded" {{ "selected" if status_filter == "coded" else "" }}>Fully coded</option>
-          <option value="missing" {{ "selected" if status_filter == "missing" else "" }}>Missing PICO codes</option>
-          <option value="proposed" {{ "selected" if status_filter == "proposed" else "" }}>Has proposed mappings</option>
-          <option value="review" {{ "selected" if status_filter == "review" else "" }}>Requires human review</option>
-          <option value="remediation" {{ "selected" if status_filter == "remediation" else "" }}>Requires pipeline remediation</option>
-          <option value="governance" {{ "selected" if status_filter == "governance" else "" }}>Normalization governance</option>
-          <option value="resolved" {{ "selected" if status_filter == "resolved" else "" }}>Resolved or informational</option>
-        </select>
-      </label>
+      <label>Search claims<input name="q" value="{{ q }}" placeholder="Title, PMID, DOI, claim ID, or PICO"><span class="field-help">Searches public identifiers, titles, internal IDs, PICO labels, and normalized codes.</span></label>
+      <label>Normalization status<select name="status">
+        <option value="all" {{ "selected" if status_filter == "all" else "" }}>All claims</option>
+        <option value="coded" {{ "selected" if status_filter == "coded" else "" }}>Fully coded</option>
+        <option value="missing" {{ "selected" if status_filter == "missing" else "" }}>Missing PICO codes</option>
+        <option value="proposed" {{ "selected" if status_filter == "proposed" else "" }}>Has proposed mappings</option>
+        <option value="review" {{ "selected" if status_filter == "review" else "" }}>Requires human review</option>
+        <option value="remediation" {{ "selected" if status_filter == "remediation" else "" }}>Requires pipeline remediation</option>
+        <option value="governance" {{ "selected" if status_filter == "governance" else "" }}>Normalization governance</option>
+        <option value="resolved" {{ "selected" if status_filter == "resolved" else "" }}>Resolved or informational</option>
+      </select></label>
     </div>
     <fieldset class="role-facets integrated" aria-label="Outcome role filters">
       <p class="muted small">Select one or more outcome roles. Counts reflect the current search and normalization-status filters.</p>
-      <div class="role-facet-options">
-        {% for option in role_options %}
-        <label>
-          <input type="checkbox" name="roles" value="{{ option.value }}" {{ "checked" if option.value in selected_roles else "" }}>
-          <span>{{ option.label }}</span><strong>{{ option.count }}</strong>
-        </label>
-        {% endfor %}
-      </div>
+      <div class="role-facet-options">{% for option in role_options %}<label><input type="checkbox" name="roles" value="{{ option.value }}" {{ "checked" if option.value in selected_roles else "" }}><span>{{ option.label }}</span><strong>{{ option.count }}</strong></label>{% endfor %}</div>
     </fieldset>
   </form>
+
   <div class="find-study-list">
     {% for claim in page_data["items"] %}
     <article class="find-study-card">
       <div class="find-study-title"><h3>{{ claim.study_title }}</h3><span class="small muted">{{ claim.claim_id }}</span></div>
       <table class="claim-detail-table">
         <tr><th>Field</th><th>Extracted value</th><th>Normalized code</th></tr>
-        <tr><td>PMID / DOI</td><td>
-          {% if claim.pubmed_url %}<a href="{{ claim.pubmed_url }}" target="_blank" rel="noopener noreferrer">PMID {{ claim.pmid }}</a>{% endif %}
-          {% if claim.pubmed_url and claim.doi_url %}<span aria-hidden="true">·</span>{% endif %}
-          {% if claim.doi_url %}<a href="{{ claim.doi_url }}" target="_blank" rel="noopener noreferrer">DOI {{ claim.doi }}</a>{% endif %}
-          {% if not claim.pubmed_url and not claim.doi_url %}—{% endif %}
-        </td><td>—</td></tr>
+        <tr><td>PMID / DOI</td><td>{% if claim.pubmed_url %}<a href="{{ claim.pubmed_url }}" target="_blank" rel="noopener noreferrer">PMID {{ claim.pmid }}</a>{% endif %}{% if claim.pubmed_url and claim.doi_url %} · {% endif %}{% if claim.doi_url %}<a href="{{ claim.doi_url }}" target="_blank" rel="noopener noreferrer">DOI {{ claim.doi }}</a>{% endif %}{% if not claim.pubmed_url and not claim.doi_url %}—{% endif %}</td><td>—</td></tr>
         <tr><td>Population</td><td>{{ claim.facets.population.label }}</td><td>{{ claim.facets.population.code or "—" }}</td></tr>
         <tr><td>Cohort size</td><td>{{ claim.details.cohort_size }}</td><td>—</td></tr>
         <tr><td>Case group</td><td>{{ claim.details.case_group }}</td><td>—</td></tr>
@@ -102,25 +84,17 @@
       </table>
       <p class="small">Code status: <strong>{{ claim.code_status }}</strong> · {{ claim.coded_facets }}/4 PICO facets coded{% if claim.proposal_count %} · {{ claim.proposal_count }} proposed mappings{% endif %}</p>
       <span class="badge">{{ claim.claim_role|title }}</span>
-      {% if claim.review_disposition == "human_required" %}<span class="find-flag">Requires human review</span>
-      {% elif claim.review_disposition == "remediation_required" %}<span class="find-flag">Pipeline remediation</span>
-      {% elif claim.review_disposition == "normalization_governance" %}<span class="badge b-blocked">Normalization governance</span>
-      {% elif claim.review_disposition == "excluded_resolved" %}<span class="badge">Excluded by protocol scope</span>
-      {% elif claim.review_disposition == "informational_resolved" %}<span class="badge b-done">Resolved audit flag</span>{% endif %}
+      {% if claim.review_disposition == "human_required" %}<span class="find-flag">Requires human review</span>{% elif claim.review_disposition == "remediation_required" %}<span class="find-flag">Pipeline remediation</span>{% elif claim.review_disposition == "normalization_governance" %}<span class="badge b-blocked">Normalization governance</span>{% elif claim.review_disposition == "excluded_resolved" %}<span class="badge">Excluded by protocol scope</span>{% elif claim.review_disposition == "informational_resolved" %}<span class="badge b-done">Resolved audit flag</span>{% endif %}
       {% if claim.review_categories %}<p class="small muted">Classification: {{ claim.review_categories | join(", ") }}</p>{% endif %}
       {% if claim.review_reasons %}<details><summary class="small">Raw audit reasons ({{ claim.review_reasons | length }})</summary><p class="small muted">{{ claim.review_reasons | join("; ") }}</p></details>{% endif %}
     </article>
     {% else %}<p class="find-empty">No claims match these filters.</p>{% endfor %}
   </div>
-  <div class="actions">
-    {% if page_data.previous_url %}<a class="btn secondary" href="{{ page_data.previous_url }}">Previous</a>{% endif %}
-    <span class="muted small">Page {{ page_data.page }} of {{ page_data.pages }} · {{ page_data.total }} claims</span>
-    {% if page_data.next_url %}<a class="btn secondary" href="{{ page_data.next_url }}">Next</a>{% endif %}
-  </div>
+  <div class="actions">{% if page_data.previous_url %}<a class="btn secondary" href="{{ page_data.previous_url }}">Previous</a>{% endif %}<span class="muted small">Page {{ page_data.page }} of {{ page_data.pages }} · {{ page_data.total }} claims</span>{% if page_data.next_url %}<a class="btn secondary" href="{{ page_data.next_url }}">Next</a>{% endif %}</div>
+</section>
+{% endif %}
+{% if result %}<section class="card"><h2>Run receipt</h2><pre>{{ result | tojson(indent=2) }}</pre></section>{% include "_next_stage.html" %}{% endif %}
 </div>
-{% endif %}
-{% if result %}
-<div class="card"><h3>Result</h3><pre>{{ result | tojson(indent=2) }}</pre></div>
-{% include "_next_stage.html" %}
-{% endif %}
+<aside class="stage-rail" aria-label="Normalization provenance">{% include "_version_panel.html" %}</aside>
+</div>
 {% endblock %}

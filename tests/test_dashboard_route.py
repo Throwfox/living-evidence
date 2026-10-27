@@ -1,8 +1,11 @@
 from living_evidence.webapp.routes import stages
+from living_evidence.tools.state.io import save_state
+from living_evidence.tools.state.ledger import new_state
 
 
 def test_dashboard_generation_failure_is_actionable(tmp_path, monkeypatch):
     captured = {}
+    save_state(new_state(str(tmp_path), now="2026-10-27T00:00:00+00:00"), tmp_path)
 
     monkeypatch.setattr(stages, "_store_dir", lambda *_args: tmp_path)
     monkeypatch.setattr(

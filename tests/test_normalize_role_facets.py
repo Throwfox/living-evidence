@@ -1,6 +1,7 @@
 from living_evidence.tools.schema.mdio import read_node, write_node
 from living_evidence.tools.schema.models import CountSet, Estimand, EvidenceSpan, RWEMethods
 from living_evidence.tools.state.io import load_state
+from living_evidence.tools.state.ledger import PhaseState, PhaseStatus
 from living_evidence.webapp.routes.stages import _normalize_inventory, _page
 from tests.webapp.conftest import seed_store
 
@@ -44,6 +45,31 @@ def test_normalize_inventory_allows_zero_selected_roles(tmp_path):
         slug="demo", roles=[], role_filter=True)
     assert inventory["selected_roles"] == []
     assert inventory["page_data"]["total"] == 0
+
+
+def test_normalize_inventory_prefers_normalize_metrics_over_imported_phase(
+        tmp_path, monkeypatch):
+    store = tmp_path / "demo"
+    seed_store(store)
+    state = load_state(store)
+    state.phases["normalize"] = PhaseState(
+        status=PhaseStatus.done,
+        counts={"claims_coded": 1, "fields_coded": 4, "proposed_new": 2},
+    )
+    # A final imported Fidelity checkpoint exposes unrelated top-level counts.
+    # The normalization summary must still resolve each metric from its phase.
+    monkeypatch.setattr(
+        "living_evidence.webapp.routes.stages.imported_checkpoint_context",
+        lambda _state: {"source_phase": "fidelity", "source_version": 3,
+                        "counts": {"studies": 109}},
+    )
+
+    inventory = _normalize_inventory(
+        store, state, q="", status="all", page=1, page_size=25, slug="demo")
+
+    assert inventory["summary"]["claims_coded"] == 1
+    assert inventory["summary"]["fields_coded"] == 4
+    assert inventory["summary"]["proposed_new"] == 2
 
 
 def test_normalize_inventory_searches_source_identifiers_and_codes(tmp_path):

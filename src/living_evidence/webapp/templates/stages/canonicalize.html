@@ -1,35 +1,68 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="card">
-  <h3>Canonicalize</h3>
-  <p class="muted small">{{ description }}</p>
-  {% if phase %}<span class="badge b-{{ phase.status }}">{{ phase.status }}</span>{% endif %}
-  <form method="post" action="/store/{{ slug }}/canonicalize" {% if demo_kind != "checkpoint_replay" %}onsubmit="
-    var sel = this.querySelector('#roles_select');
-    var vals = Array.from(sel.selectedOptions).map(function(o){ return o.value; });
-    this.querySelector('#roles_hidden').value = vals.join(',');"{% endif %}>
-    {% if demo_kind == "checkpoint_replay" %}
-    <p class="field-help">Loads the saved real canonical-question results locally.</p>
-    {% else %}<label><input type="checkbox" name="hierarchical" value="true" style="width:auto;display:inline"> Hierarchical rollup</label>
-    <label>Only include claims with this role (select none for all)</label>
-    <select id="roles_select" multiple style="min-height:88px">
-      <option value="primary">Primary</option>
-      <option value="secondary">Secondary</option>
-      <option value="subgroup">Subgroup</option>
-      <option value="sensitivity">Sensitivity</option>
-    </select>
-    <input type="hidden" name="roles" id="roles_hidden">
-    <label><input type="checkbox" name="allow_incomplete" value="true" style="width:auto;display:inline">
-      Allow incomplete normalization (audited override)</label>
-    <label>Override reason</label>
-    <input type="text" name="override_reason" placeholder="Required when override is checked">
-    {% endif %}
-    <div class="actions"><button type="submit">{% if demo_kind == "checkpoint_replay" %}Load saved canonical questions{% else %}Run canonicalize{% endif %}</button></div>
+{% set organize_status = aggregate_phase.status.value if aggregate_phase and aggregate_phase.status.value is defined else (aggregate_phase.status if aggregate_phase else 'pending') %}
+{% set compare_status = mismatch_phase.status.value if mismatch_phase and mismatch_phase.status.value is defined else (mismatch_phase.status if mismatch_phase else 'pending') %}
+{% if warning %}<div class="find-warning">{{ warning }}</div>{% endif %}
+<header class="stage-header"><div><span class="muted small">STEPS 6–7 · EVIDENCE SYNTHESIS</span><h1>Synthesize evidence</h1>
+  <p class="muted">Organize normalized claims into Canonical Questions, then compare studies that answer compatible questions.</p></div></header>
+<div class="stage-layout"><div class="stage-main">
+<section class="card" id="organize"><div class="find-section-heading"><div><h2>Organize questions <span class="muted">(Canonicalization)</span></h2><p class="muted small">{{ description }}</p></div>
+  <span class="badge b-{{ organize_status }}">{% if organize_status == 'done' %}Complete{% elif organize_status == 'running' %}In progress{% elif organize_status == 'blocked' %}Blocked{% else %}Not started{% endif %}</span></div>
+  <div class="find-result-stats"><a><strong>{{ active_claim_count }}</strong><span>Active input claims</span></a>{% if questions %}<a><strong>{{ questions|length }}</strong><span>Canonical Questions</span></a>{% endif %}</div>
+  <form method="post" action="/store/{{ slug }}/canonicalize" onsubmit="this.querySelector('#roles_hidden').value=Array.from(this.querySelectorAll('input[name=role_choice]:checked')).map(x=>x.value).join(',')">
+    <fieldset class="role-facets integrated"><legend>Outcome roles</legend><p class="muted small">Select the claim roles included in Canonical Question construction.</p>
+      <div class="role-facet-options"><label><input type="checkbox" id="all-question-roles" {{ 'checked' if canonical_selected_roles|length == 4 else '' }}><span>All roles</span><strong>{{ active_claim_count }}</strong></label>{% for role in ['primary','secondary','subgroup','sensitivity'] %}<label><input type="checkbox" name="role_choice" value="{{ role }}" {{ 'checked' if role in canonical_selected_roles else '' }}><span>{{ role|title }}</span><strong>{{ role_counts.get(role, 0) }}</strong></label>{% endfor %}</div></fieldset>
+    <input type="hidden" id="roles_hidden" name="roles">
+    <details><summary class="small">Advanced settings</summary><label><input type="checkbox" name="hierarchical" value="true" style="width:auto" {{ 'checked' if form_config.hierarchical else '' }}> Hierarchical rollup</label>
+      <label><input type="checkbox" name="allow_incomplete" value="true" style="width:auto" {{ 'checked' if form_config.allow_incomplete else '' }}> Allow incomplete normalization with an audit reason</label>
+      <input name="override_reason" value="{{ form_config.override_reason }}" placeholder="Required for an incomplete-normalization override"></details>
+    <div class="actions"><button type="submit">Organize questions</button></div>
+    {% if demo_kind == "checkpoint_replay" %}<p class="find-demo-action-note">In demo mode, this button loads the saved Canonical Questions.</p>{% endif %}
   </form>
-</div>
-{% include "_version_panel.html" %}
-{% if result %}
-<div class="card"><h3>Result</h3><pre>{{ result | tojson(indent=2) }}</pre></div>
-{% include "_next_stage.html" %}
-{% endif %}
+  {% if questions %}<div class="find-result-stats">
+    {% for status, count in question_status_counts.items() %}<a><strong>{{ count }}</strong><span>{{ status|replace('_',' ')|title }}</span></a>{% endfor %}</div>
+  <details><summary class="small">Browse Canonical Questions</summary><table><tr><th>Question</th><th>P</th><th>I</th><th>C</th><th>O</th><th>Studies</th><th>Claims</th></tr>
+    {% for q in questions %}<tr><td>{{ q.label }}</td><td>{{ q.key.population or '—' }}</td><td>{{ q.key.intervention or '—' }}</td><td>{{ q.key.comparator or '—' }}</td><td>{{ q.key.outcome or '—' }}</td><td>{{ q.n_studies }}</td><td>{{ q.n_claims }}</td></tr>{% endfor %}</table></details>{% endif %}
+  {% if result %}<details><summary class="small">Latest organization receipt</summary><pre>{{ result|tojson(indent=2) }}</pre></details>{% endif %}
+</section>
+
+<section class="card" id="compare"><div class="find-section-heading"><div><h2>Compare evidence <span class="muted">(Mismatch analysis)</span></h2><p class="muted small">{{ mismatch_description }}</p></div>
+  <span class="badge b-{{ compare_status }}">{% if compare_status == 'done' %}Complete{% elif compare_status == 'running' %}In progress{% elif compare_status == 'blocked' %}Blocked{% else %}Not started{% endif %}</span></div>
+  {% if questions %}<form method="post" action="/store/{{ slug }}/mismatch">
+    <input type="hidden" name="mode" value="{{ form_config.mode or 'cluster' }}"><label>Cluster threshold<input type="number" step="0.05" min="0" max="1" name="threshold" value="{{ form_config.threshold if form_config.threshold is not none else (mismatch_threshold or 0.25) }}"></label>
+    <div class="actions"><button type="submit">Compare evidence</button></div>
+    {% if demo_kind == "checkpoint_replay" %}<p class="find-demo-action-note">In demo mode, this button loads the saved comparison and clustering results.</p>{% endif %}
+  </form>
+  {% if demo_kind != "checkpoint_replay" %}<details class="claim-preview"><summary>Filter Canonical Questions by PICOS</summary>
+    <p class="muted small">Select accepted codes on any axis. An axis with no selection includes every value.</p>
+    <form method="post" action="/store/{{ slug }}/mismatch"><input type="hidden" name="mode" value="filter">
+      {% for facet, label in [('population','Population'),('intervention','Intervention'),('comparator','Comparator'),('outcome','Outcome')] %}
+      <fieldset class="role-facets integrated"><legend>{{ label }}</legend>{% set options = picos_options.get(facet, []) %}
+        {% if options %}<div class="role-facet-options">{% for option in options %}<label><input type="checkbox" name="picos_{{ facet }}" value="{{ option.code }}"><span>{{ option.label }}</span></label>{% endfor %}</div>
+        {% else %}<p class="muted small">No coded {{ label|lower }} values are available.</p>{% endif %}</fieldset>{% endfor %}
+      <div class="actions"><button type="submit" class="secondary">Filter questions</button></div>
+    </form>
+  </details>{% endif %}
+  {% else %}<div class="notice">Organize questions before running evidence comparison.</div>{% endif %}
+  {% if filter_result %}<section class="claim-preview"><h3>Filtered questions <span class="muted small">{{ filter_result.total_questions }} match{% if filter_result.total_questions != 1 %}es{% endif %}</span></h3>
+    {% if filter_result.questions %}<table><tr><th>Question</th><th>P</th><th>I</th><th>C</th><th>O</th><th>Claims</th></tr>{% for question in filter_result.questions %}<tr><td>{{ question.label }}</td><td>{{ question.key.population or '—' }}</td><td>{{ question.key.intervention or '—' }}</td><td>{{ question.key.comparator or '—' }}</td><td>{{ question.key.outcome or '—' }}</td><td>{{ question.n_claims }}</td></tr>{% endfor %}</table>
+    {% else %}<div class="notice">Nothing matched that combination of criteria.</div>{% endif %}
+  </section>{% endif %}
+  {% if clusters or pairs %}<div class="find-result-stats"><a><strong>{{ pairs|length }}</strong><span>Comparable pairs</span></a><a><strong>{{ clusters|length }}</strong><span>Clusters</span></a>
+    {% for verdict,count in agreement_counts.items() %}<a><strong>{{ count }}</strong><span>{{ verdict|title }}</span></a>{% endfor %}</div>
+  <div class="find-study-list">{% for cluster in clusters %}<article class="find-study-card"><div class="find-study-title"><h3>Cluster {{ cluster.cluster_id }}</h3><span class="badge">{{ (cluster.agreement or {}).verdict or 'unknown' }}</span></div>
+    <p class="small">{{ cluster.size or (cluster.question_ids|length) }} questions · {{ (cluster.comparison or [])|length }} comparison rows</p><details><summary class="small">Contributing results</summary><pre>{{ cluster.comparison|tojson(indent=2) }}</pre></details></article>{% endfor %}</div>{% endif %}
+  {% if mismatch_result %}<details><summary class="small">Latest comparison receipt</summary><pre>{{ mismatch_result|tojson(indent=2) }}</pre></details>{% endif %}
+</section>
+{% if next_stage %}{% include "_next_stage.html" %}{% endif %}
+</div><aside class="stage-rail">{% include "_version_panel.html" %}
+  <section class="card rail-card"><h3>Completion gate</h3>{% if synthesis_status.incomplete %}<span class="badge b-blocked">Incomplete</span><p class="small">{{ synthesis_status.watermark }}</p>{% else %}<span class="badge b-done">Ready</span>{% endif %}</section>
+  <section class="card rail-card"><h3>Effective settings</h3><p class="small">Threshold: {{ mismatch_threshold or '—' }}</p><p class="small">Role selection and advanced settings are recorded in the stage checkpoint.</p></section>
+</aside></div>
+<script>
+  const allRoles = document.getElementById('all-question-roles');
+  const roleChoices = Array.from(document.querySelectorAll('input[name="role_choice"]'));
+  if (allRoles) allRoles.addEventListener('change', () => roleChoices.forEach(box => box.checked = allRoles.checked));
+  roleChoices.forEach(box => box.addEventListener('change', () => { if (allRoles) allRoles.checked = roleChoices.every(item => item.checked); }));
+</script>
 {% endblock %}

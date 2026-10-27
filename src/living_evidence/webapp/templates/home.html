@@ -13,6 +13,7 @@
 {% endif %}
 
 <div class="home-sections">
+  <div class="project-library-column">
   <section class="card project-library">
     <div class="section-heading">
       <div>
@@ -60,8 +61,16 @@
     {% endif %}
   </section>
 
+    <section class="card import-project">
+      <h2>Import checkpoint</h2>
+      <p class="muted small">Create a project from a validated checkpoint bundle and continue from its recorded stage.</p>
+      <p class="bundle-availability"><strong>{{ bundle_count }}</strong> bundle{% if bundle_count != 1 %}s{% endif %} available</p>
+      <div class="actions"><a class="btn secondary" href="/checkpoint-bundles/import">Open bundle import</a></div>
+    </section>
+  </div>
+
   <div class="project-actions-column">
-    <section class="card create-project">
+    <section class="card create-project primary-home-action">
       <h2>Create a project</h2>
       <p class="muted small">Start a project to define your research question and organize its evidence.</p>
       {% if create_error %}
@@ -87,13 +96,6 @@
         <p class="field-help">Used to start your literature search in Find. You can review and edit it before searching, or set one up during Protocol.</p>
         <div class="actions"><button type="submit">Create project</button></div>
       </form>
-    </section>
-
-    <section class="card import-project">
-      <h2>Import checkpoint</h2>
-      <p class="muted small">Create a project from a validated checkpoint bundle and continue from its recorded stage.</p>
-      <p class="bundle-availability"><strong>{{ bundle_count }}</strong> bundle{% if bundle_count != 1 %}s{% endif %} available</p>
-      <div class="actions"><a class="btn secondary" href="/checkpoint-bundles/import">Open bundle import</a></div>
     </section>
 
     <section class="card demo-project">

@@ -14,6 +14,6 @@ def test_dashboard_cli_writes_file(tmp_path, capsys):
     rc = main(["dashboard", "--store", str(store)])
     assert rc == 0
     out = json.loads(capsys.readouterr().out)
-    assert out["tabs"] == ["clusters", "questions", "distance", "fidelity"]
+    assert out["tabs"] == ["overview", "comparisons", "questions", "fidelity", "distance"]
     assert Path(out["path"]).exists()
     assert Path(out["path"]).name == "dashboard.html"

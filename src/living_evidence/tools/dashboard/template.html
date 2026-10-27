@@ -1,7 +1,7 @@
 <!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Living Evidence — Dashboard</title>
+<title>Living Evidence — Explore evidence</title>
 <style>
 :root{--bg:#F7F7F4;--card:#FFFFFF;--card-alt:#F1F3EF;--line:#E1E5DF;--line-soft:#ECEFEB;
 --ink:#202522;--mut:#69736D;--mut-dim:#87918A;--accent:#147D70;--accent-soft:rgba(20,125,112,.08);
@@ -63,7 +63,7 @@ main{padding:14px 12px}.hl{grid-template-columns:1fr}.row{align-items:flex-start
 </style>
 <body>
 <header>
-  <h1>Evidence dashboard</h1>
+  <div><h1>Explore evidence</h1><span class="sub">Evidence dashboard</span></div>
   <span class="sub" id="hsub"></span>
 </header>
 <div id="incomplete-banner" class="incomplete-banner" hidden></div>
@@ -125,7 +125,25 @@ function forest(eff,val,ci){
   return f;
 }
 
-// ---- Tab 1: Clusters ----
+// ---- Overview ----
+function tabOverview(root){
+  const intro=el("div","card");intro.appendChild(el("h3",null,"Evidence overview"));
+  intro.appendChild(el("div","kv","Follow the evidence from active claims to organized questions, comparable study clusters, and study-level fidelity checks."));
+  root.appendChild(intro);
+  const metrics=el("div","card");
+  [[D.counts.claims,"Active claims"],[D.counts.questions,"Canonical Questions"],
+   [D.counts.clusters,"Comparison clusters"],[D.counts.pairs,"Comparable pairs"],
+   [D.counts.fidelity_studies,"Fidelity records"]].forEach(([n,label])=>{
+     const row=el("div","row");row.appendChild(el("strong",null,String(n??0)));
+     row.appendChild(el("span","muted",label));metrics.appendChild(row);});
+  root.appendChild(metrics);
+  if((D.synthesis_status||{}).incomplete){const gate=el("div","card");
+    gate.appendChild(el("h3",null,"Completion gate"));
+    gate.appendChild(el("div","fnote",D.synthesis_status.watermark||"Incomplete normalization"));
+    root.appendChild(gate);}
+}
+
+// ---- Evidence comparisons ----
 function tabClusters(root){
   if(!D.present.mismatch){root.appendChild(el("div","notice",
     "Mismatch map not built yet — run `mismatch --store …`."));return;}
@@ -284,11 +302,12 @@ function tabFidelity(root){
   });
 }
 
-const TABS=[["Clusters",tabClusters],["Questions",tabQuestions],
-  ["Distance",tabDistance],["Fidelity",tabFidelity]];
+const TABS=[["Overview",tabOverview],["Evidence comparisons",tabClusters],
+  ["Canonical Questions",tabQuestions],["Study fidelity",tabFidelity],
+  ["Advanced distance",tabDistance]];
 const nav=document.getElementById("nav"),main=document.getElementById("main");
 document.getElementById("hsub").textContent=
-  D.store+" · "+D.counts.questions+" questions · "+D.counts.clusters+" clusters · "+
+  D.store+" · "+D.counts.claims+" active claims · "+D.counts.questions+" questions · "+D.counts.clusters+" clusters · "+
   D.counts.fidelity_studies+" fidelity · "+D.generated_label;
 if((D.synthesis_status||{}).incomplete){
   const b=document.getElementById("incomplete-banner");

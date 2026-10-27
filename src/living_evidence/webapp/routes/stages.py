@@ -117,6 +117,15 @@ def _papers(store: Path, dirname: str) -> list[dict]:
         identifiers = dict(study.identifiers or {})
         pmid = normalize_pmid(identifiers.get("pmid"))
         doi = normalize_doi(identifiers.get("doi"))
+        reasons = list(study.review_reasons or [])
+        downstream_terms = (
+            "funding", "data sharing", "code availability", "conflict of interest",
+            "protocol identifier", "registration", "full text", "extraction",
+            "source identity", "supplement",
+        )
+        screening_reasons = [reason for reason in reasons
+                             if not any(term in reason.casefold() for term in downstream_terms)]
+        downstream_reasons = [reason for reason in reasons if reason not in screening_reasons]
         out.append({
             "study_id": study.study_id, "title": study.title or "(untitled)",
             "body": study.body or "(no abstract text captured)",
@@ -124,7 +133,9 @@ def _papers(store: Path, dirname: str) -> list[dict]:
             "pubmed_url": f"https://pubmed.ncbi.nlm.nih.gov/{pmid}/" if pmid else None,
             "doi_url": f"https://doi.org/{quote(doi, safe='/')}" if doi else None,
             "verification_note": study.verification.note if study.verification else None,
-            "needs_review": study.needs_review, "review_reasons": study.review_reasons,
+            "needs_review": study.needs_review, "review_reasons": reasons,
+            "screening_review_reasons": screening_reasons,
+            "downstream_review_reasons": downstream_reasons,
             "screening_input": study.screening_input,
             "screening_input_sha256": study.screening_input_sha256,
         })
@@ -171,31 +182,52 @@ def _extract_inventory(store: Path, *, q: str, status: str, page: int,
     assessments = classify_claims(
         claims, recorded_decisions=load_recorded_decisions(store, slug))
     workload = workload_counts(assessments.values(), raw_only=True)
-    claim_counts: dict[str, int] = {}
+    claims_by_study: dict[str, list] = {}
     review_counts: dict[str, int] = {}
     for claim in claims:
-        claim_counts[claim.study_id] = claim_counts.get(claim.study_id, 0) + 1
+        claims_by_study.setdefault(claim.study_id, []).append(claim)
         if assessment_for_claim(assessments, claim)["human_review_required"]:
             review_counts[claim.study_id] = review_counts.get(claim.study_id, 0) + 1
     rows = []
     for study in studies:
-        count = claim_counts.get(study["study_id"], 0)
+        study_claims = claims_by_study.get(study["study_id"], [])
+        count = len(study_claims)
+        claim_views = []
+        for claim in study_claims:
+            assessment = assessment_for_claim(assessments, claim)
+            claim_views.append({
+                "claim_id": claim.claim_id,
+                "population": _facet_view(claim.population),
+                "intervention": _facet_view(claim.intervention),
+                "comparator": _facet_view(claim.comparator),
+                "outcome": _facet_view(claim.outcome),
+                "details": _claim_display_details(claim),
+                "human_review_required": assessment["human_review_required"],
+                "review_categories": assessment["categories"],
+                "review_reasons": list(claim.review_reasons or []),
+            })
         rows.append({
             "study_id": study["study_id"], "title": study["title"],
+            "pmid": study.get("pmid"), "doi": study.get("doi"),
+            "pubmed_url": study.get("pubmed_url"), "doi_url": study.get("doi_url"),
             "claim_count": count, "review_count": review_counts.get(study["study_id"], 0),
             "status": "with_claims" if count else "without_claims",
+            "claims": claim_views,
         })
     q_norm = q.strip().casefold()
     if q_norm:
-        rows = [row for row in rows if q_norm in row["title"].casefold()
-                or q_norm in row["study_id"].casefold()]
+        rows = [row for row in rows if q_norm in " ".join([
+            row["title"], row["study_id"], row["pmid"] or "", row["doi"] or "",
+        ]).casefold()]
     if status in {"with_claims", "without_claims"}:
         rows = [row for row in rows if row["status"] == status]
+    elif status == "human_review":
+        rows = [row for row in rows if row["review_count"]]
     rows.sort(key=lambda row: (-row["claim_count"], row["title"].casefold()))
     return {
         "summary": {
-            "studies": len(studies), "studies_with_claims": len(claim_counts),
-            "studies_without_claims": max(0, len(studies) - len(claim_counts)),
+            "studies": len(studies), "studies_with_claims": len(claims_by_study),
+            "studies_without_claims": max(0, len(studies) - len(claims_by_study)),
             "claims": len(claims), "claims_needing_review": sum(review_counts.values()),
             "claims_needing_remediation": workload[REMEDIATION_REQUIRED],
             "normalization_governance": workload[NORMALIZATION_GOVERNANCE],
@@ -205,6 +237,21 @@ def _extract_inventory(store: Path, *, q: str, status: str, page: int,
         "page_data": _page(rows, page, page_size, path=f"/store/{slug}/extract",
                            query={"q": q, "status": status}),
     }
+
+
+def _fidelity_inventory(store: Path) -> dict:
+    path = store / "fidelity" / "map.json"
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {"available": False, "studies": [], "counts": {}}
+    studies = list(payload.get("studies") or [])
+    counts = dict(payload.get("counts") or {})
+    if not counts:
+        for row in studies:
+            verdict = row.get("verdict") or "unjudged"
+            counts[verdict] = counts.get(verdict, 0) + 1
+    return {"available": True, "studies": studies, "counts": counts}
 
 
 def _facet_view(facet) -> dict[str, str | None]:
@@ -393,11 +440,15 @@ def _normalize_inventory(store: Path, state, *, q: str, status: str, page: int,
     if role_filter:
         rows = [row for row in rows if row["claim_role"] in selected_roles]
 
+    # Imported checkpoint counts describe the checkpoint's own phase.  A final
+    # Fidelity checkpoint therefore carries Fidelity counts and must not hide
+    # the earlier Normalize metrics retained in the ledger.  Merge per field,
+    # giving the Normalize phase authoritative precedence.
     imported = imported_checkpoint_context(state)
     counts = dict(imported.get("counts") or {}) if imported else {}
-    if not counts:
-        phase = state.phases.get("normalize")
-        counts = dict(phase.counts) if phase else {}
+    phase = state.phases.get("normalize")
+    if phase and phase.counts:
+        counts.update(phase.counts)
     return {
         "summary": {
             "claims": len(claims), "claims_coded": counts.get("claims_coded"),
@@ -525,11 +576,80 @@ OFFLINE_DEMO_STUDIES = {
 }
 
 
-def _find_context(request: Request, store: Path, state, default_query: str, result, warning=None):
+def _replay_find_inputs(store: Path, state) -> dict:
+    expected = {"query": state.query or "", "retmax": 25, "focus": ""}
+    try:
+        manifest = json.loads((store / "demo-manifest.json").read_text(encoding="utf-8"))
+        expected.update((manifest.get("recorded_inputs") or {}).get("find") or {})
+    except (OSError, json.JSONDecodeError):
+        pass
+    if str(expected.get("query") or "").startswith("paired-regression-"):
+        roots = [store]
+        if state.demo_replay_source:
+            roots.append(Path(state.demo_replay_source))
+        for root in roots:
+            for path in [root / "executed-query-reference-only.txt",
+                         *root.glob("**/executed-query-reference-only.txt")]:
+                try:
+                    recovered = path.read_text(encoding="utf-8").strip()
+                except OSError:
+                    continue
+                if recovered:
+                    expected["input_cohort_id"] = expected["query"]
+                    expected["query"] = recovered
+                    break
+            if not str(expected.get("query") or "").startswith("paired-regression-"):
+                break
+    return expected
+
+
+def _replay_stage_inputs(store: Path, stage: str) -> dict:
+    """Return the frozen controls recorded for one replay stage."""
+    try:
+        manifest = json.loads((store / "demo-manifest.json").read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    return dict((manifest.get("recorded_inputs") or {}).get(stage) or {})
+
+
+def _as_bool(value) -> bool:
+    if isinstance(value, bool):
+        return value
+    return str(value or "").strip().casefold() in {"1", "true", "yes", "on"}
+
+
+def _canonical_roles(value: str | None) -> frozenset[str]:
+    roles = {item.strip().casefold() for item in str(value or "").split(",")
+             if item.strip()}
+    if not roles or "all" in roles:
+        return frozenset({"primary", "secondary", "subgroup", "sensitivity"})
+    return frozenset(roles)
+
+
+def _replay_configuration_warning(stage_label: str, mismatches: list[str]) -> str:
+    return (
+        f"The saved {stage_label} result used different "
+        + ", ".join(mismatches)
+        + ". Restore the recorded values shown on this page, then run the stage again."
+    )
+
+
+def _find_context(request: Request, store: Path, state, default_query: str, result, warning=None,
+                  *, retmax: int | None = None, focus: str | None = None):
+    accepted = _papers(store, "studies")
+    expected = (_replay_find_inputs(store, state)
+                if state.demo_kind == "checkpoint_replay" else {})
     return {"phase": state.phases.get("find"), "default_query": default_query, "result": result,
             "description": FIND_DESCRIPTION, "warning": warning,
+            "find_retmax": retmax if retmax is not None else expected.get("retmax", 25),
+            "find_focus": focus if focus is not None else expected.get("focus", ""),
+            "demo_expected_inputs": expected,
+            "input_cohort_id": expected.get("input_cohort_id"),
             "version_rows": _versions(state, [("Find (this stage)", "find")]),
-            "accepted": _papers(store, "studies"), "queued": _papers(store, "_queue"),
+            "accepted": accepted,
+            "accepted_review_count": sum(bool(row["screening_review_reasons"])
+                                         for row in accepted),
+            "queued": _papers(store, "_queue"),
             "rejected": _papers(store, "_rejected")}
 
 
@@ -537,15 +657,38 @@ def _find_context(request: Request, store: Path, state, default_query: str, resu
 def find_page(request: Request, slug: str, warning: str | None = None):
     store = _store_dir(request, slug)
     state = load_state(store)
-    default_query = state.query or (state.protocol.scope_string if state.protocol else "")
+    display_inputs = _replay_find_inputs(store, state)
+    default_query = (display_inputs.get("query") or state.query
+                     or (state.protocol.scope_string if state.protocol else ""))
     return _render(request, slug, "find", "stages/find.html",
-                   _find_context(request, store, state, default_query, None, warning))
+                   _find_context(request, store, state, default_query, None, warning,
+                                 retmax=display_inputs.get("retmax"),
+                                 focus=display_inputs.get("focus")))
 
 
 @router.post("/store/{slug}/find")
 def find_run(request: Request, slug: str, query: str = Form(...), retmax: int = Form(25),
              focus: str = Form(""), mode: str = Form("live")):
     store = _store_dir(request, slug)
+    state = load_state(store)
+    if state.demo_kind == "checkpoint_replay":
+        expected = _replay_find_inputs(store, state)
+        mismatches = []
+        if query.strip() != str(expected.get("query") or "").strip():
+            mismatches.append("search query")
+        if retmax != int(expected.get("retmax") or 25):
+            mismatches.append("maximum results")
+        if focus != str(expected.get("focus") or ""):
+            mismatches.append("study-design focus")
+        if mismatches:
+            warning = (
+                "This replay result was recorded with a different "
+                + ", ".join(mismatches)
+                + ". Restore the recorded values shown below, then run the stage again."
+            )
+            return _render(request, slug, "find", "stages/find.html",
+                           _find_context(request, store, state, query, None, warning,
+                                         retmax=retmax, focus=focus))
     replay = _load_demo_replay_stage(request, store, "find")
     if replay is not None:
         state = load_state(store)
@@ -664,19 +807,39 @@ EXTRACT_DESCRIPTION = ("Reads every accepted study and pulls out its individual 
                       "verifies each claim against the source text.")
 
 
+def _extract_context(store: Path, state, slug: str, *, q: str = "", status: str = "all",
+                     page: int = 1, page_size: int = 25, **extra) -> dict:
+    review_files = sorted(store.glob("review-*.html"))
+    return {
+        "phase": state.phases.get("extract"),
+        "review_phase": state.phases.get("review"),
+        "fidelity_phase": state.phases.get("fidelity"),
+        "review_html": review_files[0].name if review_files else None,
+        "description": EXTRACT_DESCRIPTION,
+        "fidelity_description": FIDELITY_DESCRIPTION,
+        "fidelity": _fidelity_inventory(store),
+        "replay_fidelity_ready": (
+            state.demo_kind != "checkpoint_replay"
+            or state.demo_replay_stage in {"mismatch", "fidelity", "dashboard"}
+        ),
+        **_review_workload_inventory(store),
+        **_extract_inventory(
+            store, q=q, status=status, page=page, page_size=page_size, slug=slug),
+        "version_rows": _versions(state, [
+            ("Extract", "extract"), ("Human review", "review"),
+            ("Fidelity quality check", "fidelity"), ("Find (upstream)", "find")]),
+        **extra,
+    }
+
+
 @router.get("/store/{slug}/extract")
 def extract_page(request: Request, slug: str, warning: str | None = None,
                  q: str = "", status: str = "all", page: int = 1, page_size: int = 25):
     store = _store_dir(request, slug)
     state = load_state(store)
-    inventory = _extract_inventory(
-        store, q=q, status=status, page=page, page_size=page_size, slug=slug)
     return _render(request, slug, "extract", "stages/extract.html",
-                   {"phase": state.phases.get("extract"), "result": None, "warning": warning,
-                    "description": EXTRACT_DESCRIPTION,
-                    **inventory,
-                    "version_rows": _versions(state, [("Extract (this stage)", "extract"),
-                                                       ("Find (upstream)", "find")])})
+                   _extract_context(store, state, slug, q=q, status=status, page=page,
+                                    page_size=page_size, result=None, warning=warning))
 
 
 def _run_extract(request: Request, store: Path):
@@ -733,14 +896,14 @@ def _extract_next_stage(slug: str, result: dict) -> dict:
         return {"message": (f"{len(result['fulltext_errors'])} full-text acquisitions failed "
                             "transiently or technically; retry Extract before treating this "
                             "stage as complete."),
-                "links": [("Review available claims", f"/store/{slug}/review")]}
+                "links": [("Review available claims", f"/store/{slug}/extract#review")]}
     if result.get("needs_fulltext"):
         return {"message": (f"{len(result['needs_fulltext'])} studies need full text -- drop PDFs "
                             "below, or move on and come back later."),
-                "links": [("Review (optional)", f"/store/{slug}/review"),
+                "links": [("Review available claims", f"/store/{slug}/extract#review"),
                          ("Normalize", f"/store/{slug}/normalize")]}
-    return {"message": "Extract is done. Optionally review the claims, or move straight to Normalize.",
-           "links": [("Review (optional)", f"/store/{slug}/review"),
+    return {"message": "Extraction is complete. Resolve the scientific-review queue and continue to Normalize.",
+           "links": [("Review claims", f"/store/{slug}/extract#review"),
                      ("Normalize", f"/store/{slug}/normalize")]}
 
 
@@ -750,26 +913,15 @@ def extract_run(request: Request, slug: str):
     replay = _load_demo_replay_stage(request, store, "extract")
     if replay is not None:
         state = load_state(store)
-        inventory = _extract_inventory(
-            store, q="", status="all", page=1, page_size=25, slug=slug)
-        return _render(request, slug, "extract", "stages/extract.html", {
-            "phase": state.phases.get("extract"), "result": replay,
-            "description": EXTRACT_DESCRIPTION, **inventory,
-            "version_rows": _versions(state, [("Extract (this stage)", "extract"),
-                                                ("Find (upstream)", "find")]),
-            "next_stage": {"message": "Saved extraction results are loaded. Continue to Normalize.",
-                           "links": [("Normalize", f"/store/{slug}/normalize")]},
-        })
+        return _render(request, slug, "extract", "stages/extract.html", _extract_context(
+            store, state, slug, result=replay,
+            next_stage={"message": "Saved extraction results are loaded. Continue to Normalize.",
+                        "links": [("Normalize", f"/store/{slug}/normalize")]},
+        ))
     state, result = _run_extract(request, store)
-    inventory = _extract_inventory(
-        store, q="", status="all", page=1, page_size=25, slug=slug)
     return _render(request, slug, "extract", "stages/extract.html",
-                   {"phase": state.phases.get("extract"), "result": result,
-                    "description": EXTRACT_DESCRIPTION,
-                    **inventory,
-                    "version_rows": _versions(state, [("Extract (this stage)", "extract"),
-                                                       ("Find (upstream)", "find")]),
-                    "next_stage": _extract_next_stage(slug, result)})
+                   _extract_context(store, state, slug, result=result,
+                                    next_stage=_extract_next_stage(slug, result)))
 
 
 @router.post("/store/{slug}/extract/ingest")
@@ -792,15 +944,11 @@ async def extract_ingest_and_rerun(request: Request, slug: str, files: list[Uplo
                      now=_now())
 
     state, extract_result = _run_extract(request, store)
-    inventory = _extract_inventory(
-        store, q="", status="all", page=1, page_size=25, slug=slug)
     return _render(request, slug, "extract", "stages/extract.html",
-                   {"phase": state.phases.get("extract"), "result": extract_result,
-                    "ingest_result": ingest_result, "description": EXTRACT_DESCRIPTION,
-                    **inventory,
-                    "version_rows": _versions(state, [("Extract (this stage)", "extract"),
-                                                       ("Find (upstream)", "find")]),
-                    "next_stage": _extract_next_stage(slug, extract_result)})
+                   _extract_context(
+                       store, state, slug, result=extract_result,
+                       ingest_result=ingest_result,
+                       next_stage=_extract_next_stage(slug, extract_result)))
 
 
 # ---- review -----------------------------------------------------------------
@@ -811,12 +959,10 @@ REVIEW_DESCRIPTION = ("Resolve the claims that require a scientific judgment. Pi
 
 @router.get("/store/{slug}/review")
 def review_page(request: Request, slug: str, warning: str | None = None):
-    store = _store_dir(request, slug)
-    review_files = sorted(store.glob("review-*.html"))
-    return _render(request, slug, "review", "stages/review.html",
-                   {"review_html": review_files[0].name if review_files else None, "imported": None,
-                    "description": REVIEW_DESCRIPTION, "warning": warning,
-                    **_review_workload_inventory(store)})
+    suffix = "?status=human_review#review"
+    if warning:
+        suffix = f"?status=human_review&warning={quote(warning)}#review"
+    return RedirectResponse(f"/store/{slug}/extract{suffix}", status_code=303)
 
 
 @router.post("/store/{slug}/review/generate")
@@ -826,14 +972,12 @@ def review_generate(request: Request, slug: str):
     try:
         generate_review_html(str(store), slug=slug, human_only=True)
     except (OSError, ValueError) as exc:
-        review_files = sorted(store.glob("review-*.html"))
-        return _render(request, slug, "review", "stages/review.html", {
-            "review_html": review_files[0].name if review_files else None,
-            "imported": None, "description": REVIEW_DESCRIPTION,
-            "warning": f"Review page generation failed: {exc}",
-            **_review_workload_inventory(store),
-        })
-    return RedirectResponse(f"/store/{slug}/review", status_code=303)
+        state = load_state(store)
+        return _render(request, slug, "extract", "stages/extract.html",
+                       _extract_context(
+                           store, state, slug, result=None,
+                           warning=f"Review workspace generation failed: {exc}"))
+    return RedirectResponse(f"/store/{slug}/extract?status=human_review#review", status_code=303)
 
 
 @router.post("/store/{slug}/review/import")
@@ -863,13 +1007,8 @@ async def review_import(request: Request, slug: str, file: UploadFile):
     save_state(state, store)
     checkpoint_after(state, store, "reviews-import", config={"file": file.filename}, counts=rollup, now=_now())
 
-    review_files = sorted(store.glob("review-*.html"))
-    return _render(request, slug, "review", "stages/review.html",
-                   {"review_html": review_files[0].name if review_files else None,
-                    "imported": {"counts": counts, "rollup": rollup}, "description": REVIEW_DESCRIPTION,
-                    **_review_workload_inventory(store),
-                    "next_stage": {"message": "Reviews imported. Move on to Normalize.",
-                                   "links": [("Normalize", f"/store/{slug}/normalize")]}})
+    return RedirectResponse(
+        f"/store/{slug}/extract?status=human_review#imported-review", status_code=303)
 
 
 # ---- normalize / canonicalize / mismatch / fidelity / dashboard -----------
@@ -891,6 +1030,10 @@ def normalize_page(request: Request, slug: str, warning: str | None = None,
     return _render(request, slug, "normalize", "stages/normalize.html",
                    {"phase": state.phases.get("normalize"), "result": None, "warning": warning,
                     "description": NORMALIZE_DESCRIPTION,
+                    "normalize_bioportal": _as_bool(
+                        _replay_stage_inputs(store, "normalize").get("bioportal_first"))
+                        if state.demo_kind == "checkpoint_replay" else False,
+                    "demo_expected_inputs": _replay_stage_inputs(store, "normalize"),
                     **inventory,
                     "version_rows": _versions(state, [("Normalize (this stage)", "normalize"),
                                                        ("Extract (upstream)", "extract")])})
@@ -928,6 +1071,22 @@ def _run_normalize(request: Request, store: Path, bioportal: bool = False):
 @router.post("/store/{slug}/normalize")
 def normalize_run(request: Request, slug: str, bioportal: bool = Form(False)):
     store = _store_dir(request, slug)
+    state = load_state(store)
+    expected = (_replay_stage_inputs(store, "normalize")
+                if state.demo_kind == "checkpoint_replay" else {})
+    if "bioportal_first" in expected and bioportal != _as_bool(expected["bioportal_first"]):
+        inventory = _normalize_inventory(
+            store, state, q="", status="all", page=1, page_size=25, slug=slug)
+        return _render(request, slug, "normalize", "stages/normalize.html", {
+            "phase": state.phases.get("normalize"), "result": None,
+            "warning": _replay_configuration_warning(
+                "normalization", ["BioPortal setting"]),
+            "description": NORMALIZE_DESCRIPTION, **inventory,
+            "normalize_bioportal": bioportal,
+            "demo_expected_inputs": expected,
+            "version_rows": _versions(state, [("Normalize (this stage)", "normalize"),
+                                                ("Extract (upstream)", "extract")]),
+        })
     replay = _load_demo_replay_stage(request, store, "normalize")
     if replay is not None:
         state = load_state(store)
@@ -936,6 +1095,7 @@ def normalize_run(request: Request, slug: str, bioportal: bool = Form(False)):
         return _render(request, slug, "normalize", "stages/normalize.html", {
             "phase": state.phases.get("normalize"), "result": replay,
             "description": NORMALIZE_DESCRIPTION, **inventory,
+            "normalize_bioportal": bioportal, "demo_expected_inputs": expected,
             "version_rows": _versions(state, [("Normalize (this stage)", "normalize"),
                                                 ("Extract (upstream)", "extract")]),
             "next_stage": {"message": "Saved normalization results are loaded. Continue to Canonicalize.",
@@ -947,6 +1107,7 @@ def normalize_run(request: Request, slug: str, bioportal: bool = Form(False)):
     return _render(request, slug, "normalize", "stages/normalize.html",
                    {"phase": state.phases.get("normalize"), "result": result,
                     "description": NORMALIZE_DESCRIPTION,
+                    "normalize_bioportal": bioportal, "demo_expected_inputs": {},
                     **inventory,
                     "version_rows": _versions(state, [("Normalize (this stage)", "normalize"),
                                                        ("Extract (upstream)", "extract")]),
@@ -957,10 +1118,292 @@ def normalize_run(request: Request, slug: str, bioportal: bool = Form(False)):
                                     "links": [("Run Normalize again", f"/store/{slug}/normalize")]})})
 
 
+# ---- vocabulary governance -------------------------------------------------
+
+def _vocabulary_draft_path(store: Path) -> Path:
+    return store / "_audit" / "vocabulary-review" / "draft-decisions.json"
+
+
+def _load_vocabulary_drafts(store: Path) -> dict:
+    try:
+        payload = json.loads(_vocabulary_draft_path(store).read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    return dict(payload.get("decisions") or {})
+
+
+def _vocabulary_inventory(store: Path, *, q: str = "", dimension: str = "all",
+                          decision: str = "all") -> dict:
+    from living_evidence.tools.normalize.governance import (
+        load_proposal_records, vocabulary_identity,
+    )
+    from living_evidence.tools.normalize.vocab import VOCAB_ROOT
+
+    references: dict[str, int] = {}
+    for path in active_claim_paths(store):
+        try:
+            claim = read_node(path)
+        except (OSError, ValueError):
+            continue
+        for proposal_id in claim.proposal_refs.values():
+            references[proposal_id] = references.get(proposal_id, 0) + 1
+    known = load_proposal_records(store)
+    drafts = _load_vocabulary_drafts(store)
+    rows = []
+    for proposal_id, count in sorted(references.items(), key=lambda item: (-item[1], item[0])):
+        record = known.get(proposal_id) or {}
+        entry = record.get("entry") or {}
+        source_labels = record.get("source_labels") or []
+        draft = drafts.get(proposal_id) or {}
+        rows.append({
+            "proposal_id": proposal_id,
+            "dimension": record.get("dimension") or "unknown",
+            "label": entry.get("label") or (source_labels[0] if source_labels else proposal_id),
+            "code": entry.get("code"),
+            "status": record.get("status") or "missing_record",
+            "occurrences": count,
+            "source_labels": source_labels,
+            "decision_identity": record.get("decision_identity") or {},
+            "draft_decision": draft,
+        })
+    try:
+        identity = vocabulary_identity(VOCAB_ROOT)
+    except (OSError, ValueError):
+        identity = {"version": None, "fingerprint": None}
+    all_rows = rows
+    if q:
+        needle = q.casefold()
+        rows = [row for row in rows if needle in " ".join([
+            row["proposal_id"], row["dimension"], row["label"],
+            row.get("code") or "", " ".join(row["source_labels"]),
+        ]).casefold()]
+    if dimension != "all":
+        rows = [row for row in rows if row["dimension"] == dimension]
+    if decision != "all":
+        rows = [row for row in rows
+                if (row["draft_decision"].get("action") or "undecided") == decision]
+    return {
+        "vocabulary_identity": identity, "proposals": rows,
+        "proposal_count": len(all_rows), "proposal_references": sum(references.values()),
+        "missing_records": sum(row["status"] == "missing_record" for row in all_rows),
+        "draft_decision_count": len(drafts),
+        "dimensions": sorted({row["dimension"] for row in all_rows}),
+        "vocab_q": q, "vocab_dimension": dimension, "vocab_decision": decision,
+    }
+
+
+@router.get("/store/{slug}/vocabulary")
+def vocabulary_page(request: Request, slug: str, warning: str | None = None,
+                    q: str = "", dimension: str = "all", decision: str = "all"):
+    store = _store_dir(request, slug)
+    state = load_state(store)
+    return _render(request, slug, "vocabulary", "stages/vocabulary.html", {
+        **_vocabulary_inventory(store, q=q, dimension=dimension, decision=decision),
+        "warning": warning, "prepared": None, "publication": None,
+        "phase": state.phases.get("normalize"),
+        "version_rows": _versions(state, [("Normalize (upstream)", "normalize")]),
+    })
+
+
+@router.post("/store/{slug}/vocabulary/prepare")
+def vocabulary_prepare(request: Request, slug: str):
+    from living_evidence.tools.normalize.prepare_vocab_review import prepare_vocab_review_inputs
+    from living_evidence.tools.normalize.vocab import VOCAB_ROOT
+    store = _store_dir(request, slug)
+    state = load_state(store)
+    warning = None
+    try:
+        prepared = prepare_vocab_review_inputs(store, VOCAB_ROOT)
+        warning = None
+    except (OSError, ValueError) as exc:
+        prepared = None
+        warning = f"Vocabulary review package preparation failed: {exc}"
+    return _render(request, slug, "vocabulary", "stages/vocabulary.html", {
+        **_vocabulary_inventory(store), "warning": warning, "prepared": prepared,
+        "publication": None,
+        "phase": state.phases.get("normalize"),
+        "version_rows": _versions(state, [("Normalize (upstream)", "normalize")]),
+    })
+
+
+@router.post("/store/{slug}/vocabulary/decision")
+def vocabulary_decision(
+    request: Request, slug: str, proposal_id: str = Form(...),
+    action: str = Form(...), code: str = Form(""), label: str = Form(""),
+    synonyms: str = Form(""), rationale: str = Form(""),
+):
+    from living_evidence.tools.audit import write_artifact
+    allowed = {"publish", "reject", "map_existing", "add_alias", "merge",
+               "correct_dimension", "split", "quarantine", "defer"}
+    if action not in allowed:
+        raise HTTPException(400, "unsupported vocabulary decision")
+    store = _store_dir(request, slug)
+    inventory = _vocabulary_inventory(store)
+    if proposal_id not in {row["proposal_id"] for row in inventory["proposals"]}:
+        raise HTTPException(404, "proposal is not active in this project")
+    drafts = _load_vocabulary_drafts(store)
+    user = getattr(request.state, "user", None) or {}
+    drafts[proposal_id] = {
+        "action": action,
+        "entry": {key: value for key, value in {
+            "code": code.strip() or None,
+            "label": label.strip() or None,
+            "synonyms": [value.strip() for value in synonyms.split(";") if value.strip()],
+        }.items() if value is not None and value != []},
+        "rationale": rationale.strip(),
+        "reviewer": user.get("name") or user.get("email") or "local-reviewer",
+        "reviewed_at": _now(),
+    }
+    write_artifact(_vocabulary_draft_path(store), {
+        "schema_version": 1, "updated_at": _now(), "decisions": drafts,
+    })
+    return RedirectResponse(f"/store/{slug}/vocabulary", status_code=303)
+
+
+@router.post("/store/{slug}/vocabulary/publish")
+def vocabulary_publish(request: Request, slug: str, mode: str = Form("preview")):
+    from living_evidence.tools.audit import write_artifact
+    from living_evidence.tools.normalize.prepare_vocab_review import prepare_vocab_review_inputs
+    from living_evidence.tools.normalize.promote import apply_proposal_review
+    from living_evidence.tools.normalize.reconcile_existing_vocab import _refresh_completion
+    from living_evidence.tools.normalize.vocab import VOCAB_ROOT
+
+    if mode not in {"preview", "apply"}:
+        raise HTTPException(400, "publication mode must be preview or apply")
+    user = getattr(request.state, "user", None) or {}
+    if mode == "apply" and request.app.state.auth_enabled and user.get("role") != "admin":
+        raise HTTPException(403, "an administrator must publish a vocabulary release")
+    store = _store_dir(request, slug)
+    state = load_state(store)
+    warning = None
+    try:
+        prepared = prepare_vocab_review_inputs(store, VOCAB_ROOT)
+        delta_path = Path(prepared["paths"]["proposal_delta"])
+        delta = json.loads(delta_path.read_text(encoding="utf-8"))
+        pools = sorted((store / "_audit" / "proposal-pools").glob("*.json"),
+                       key=lambda path: (path.stat().st_mtime_ns, path.name))
+        if pools:
+            delta["pool_path"] = str(pools[-1])
+        decisions = {}
+        for proposal_id, draft in _load_vocabulary_drafts(store).items():
+            if draft.get("action") == "publish":
+                decisions[proposal_id] = {
+                    "action": "publish", "entry": draft.get("entry") or {},
+                    "reason": draft.get("rationale"),
+                }
+            elif draft.get("action") == "reject":
+                decisions[proposal_id] = {
+                    "action": "reject", "reason": draft.get("rationale"),
+                }
+        if not decisions:
+            raise ValueError("record at least one publish or reject decision")
+        publication = apply_proposal_review(
+            {"delta": delta, "decisions": decisions}, VOCAB_ROOT,
+            apply=mode == "apply", now=_now())
+        if mode == "apply":
+            receipt_path = (store / "_audit" / "vocabulary-review"
+                            / prepared["run_id"] / "publication-receipt.json")
+            publication["published_by"] = (
+                user.get("name") or user.get("email") or "local-admin")
+            publication["published_at"] = _now()
+            try:
+                publication["completion_gate_refresh"] = _refresh_completion(
+                    store, VOCAB_ROOT, run_id=prepared["run_id"],
+                    receipt_path=receipt_path)
+            except (OSError, ValueError, RuntimeError) as exc:
+                publication["completion_gate_refresh_error"] = str(exc)
+                warning = (
+                    "Vocabulary release was published. Completion Gate refresh "
+                    f"requires follow-up: {exc}"
+                )
+            write_artifact(receipt_path, publication)
+    except (OSError, ValueError, RuntimeError) as exc:
+        prepared = None
+        publication = None
+        warning = f"Vocabulary publication failed: {exc}"
+    return _render(request, slug, "vocabulary", "stages/vocabulary.html", {
+        **_vocabulary_inventory(store), "warning": warning, "prepared": prepared,
+        "publication": publication, "phase": state.phases.get("normalize"),
+        "version_rows": _versions(state, [("Normalize (upstream)", "normalize")]),
+    })
+
+
 CANONICALIZE_DESCRIPTION = (
     "Builds PICO-grained CanonicalQuestion navigation groups while retaining "
     "contrast/time/analysis-specific quantitative compatibility groups. Numeric "
     "synthesis may combine Estimates only within one compatibility group.")
+
+
+def _synthesis_inventory(store: Path) -> dict:
+    from living_evidence.tools.dashboard.build import assemble_payload
+    from living_evidence.tools.claims.role import ROLES, claim_role
+    payload = assemble_payload(store)
+    questions = payload["questions"]
+    mismatch = payload["mismatch"]
+    status_counts: dict[str, int] = {}
+    for question in questions:
+        status = question.get("status") or "unknown"
+        status_counts[status] = status_counts.get(status, 0) + 1
+    agreement_counts: dict[str, int] = {}
+    for cluster in mismatch.get("clusters", []):
+        verdict = (cluster.get("agreement") or {}).get("verdict") or "unknown"
+        agreement_counts[verdict] = agreement_counts.get(verdict, 0) + 1
+    role_counts = {role: 0 for role in ROLES}
+    active_claim_count = 0
+    for path in active_claim_paths(store):
+        try:
+            claim = read_node(path)
+        except (OSError, ValueError):
+            continue
+        active_claim_count += 1
+        role = claim_role(claim)
+        role_counts[role] = role_counts.get(role, 0) + 1
+    return {
+        "questions": questions, "question_status_counts": status_counts,
+        "clusters": mismatch.get("clusters", []), "pairs": mismatch.get("pairs", []),
+        "mismatch_threshold": mismatch.get("threshold"),
+        "agreement_counts": agreement_counts,
+        "active_claim_count": active_claim_count,
+        "role_counts": role_counts,
+        "synthesis_status": payload.get("synthesis_status") or {},
+    }
+
+
+def _synthesis_context(store: Path, state, *, result=None, mismatch_result=None,
+                       filter_result=None, warning=None, next_stage=None,
+                       form_config: dict | None = None) -> dict:
+    canonical_expected = (_replay_stage_inputs(store, "canonicalize")
+                          if state.demo_kind == "checkpoint_replay" else {})
+    mismatch_expected = (_replay_stage_inputs(store, "mismatch")
+                         if state.demo_kind == "checkpoint_replay" else {})
+    config = {
+        "roles": canonical_expected.get("roles", "all"),
+        "hierarchical": _as_bool(canonical_expected.get("hierarchical")),
+        "allow_incomplete": _as_bool(canonical_expected.get("allow_incomplete")),
+        "override_reason": canonical_expected.get("override_reason") or "",
+        "threshold": mismatch_expected.get("threshold"),
+        "mode": mismatch_expected.get("mode", "cluster"),
+    }
+    config.update(form_config or {})
+    return {
+        "aggregate_phase": state.phases.get("aggregate"),
+        "mismatch_phase": state.phases.get("mismatch"),
+        "result": result, "mismatch_result": mismatch_result,
+        "filter_result": filter_result, "warning": warning,
+        "next_stage": next_stage,
+        "description": CANONICALIZE_DESCRIPTION,
+        "mismatch_description": MISMATCH_DESCRIPTION,
+        "form_config": config,
+        "canonical_selected_roles": _canonical_roles(config["roles"]),
+        "demo_canonical_inputs": canonical_expected,
+        "demo_mismatch_inputs": mismatch_expected,
+        "picos_options": _picos_options(store),
+        **_synthesis_inventory(store),
+        "version_rows": _versions(state, [
+            ("Organize questions", "canonicalize"),
+            ("Compare evidence", "mismatch"),
+            ("Normalize (upstream)", "normalize")]),
+    }
 
 
 @router.get("/store/{slug}/canonicalize")
@@ -968,10 +1411,7 @@ def canonicalize_page(request: Request, slug: str, warning: str | None = None):
     store = _store_dir(request, slug)
     state = load_state(store)
     return _render(request, slug, "canonicalize", "stages/canonicalize.html",
-                   {"phase": state.phases.get("aggregate"), "result": None, "warning": warning,
-                    "description": CANONICALIZE_DESCRIPTION,
-                    "version_rows": _versions(state, [("Canonicalize (this stage)", "canonicalize"),
-                                                       ("Normalize (upstream)", "normalize")])})
+                   _synthesis_context(store, state, warning=warning))
 
 
 def _run_canonicalize(request: Request, store: Path, hierarchical: bool = False, roles: str = "",
@@ -1009,27 +1449,46 @@ def canonicalize_run(request: Request, slug: str, hierarchical: bool = Form(Fals
                      roles: str = Form(""), allow_incomplete: bool = Form(False),
                      override_reason: str = Form("")):
     store = _store_dir(request, slug)
+    state = load_state(store)
+    expected = (_replay_stage_inputs(store, "canonicalize")
+                if state.demo_kind == "checkpoint_replay" else {})
+    mismatches = []
+    if "roles" in expected and _canonical_roles(roles) != _canonical_roles(expected["roles"]):
+        mismatches.append("outcome roles")
+    if "hierarchical" in expected and hierarchical != _as_bool(expected["hierarchical"]):
+        mismatches.append("hierarchical-rollup setting")
+    if "allow_incomplete" in expected and allow_incomplete != _as_bool(expected["allow_incomplete"]):
+        mismatches.append("incomplete-normalization setting")
+    if ("override_reason" in expected and allow_incomplete
+            and override_reason.strip() != str(expected.get("override_reason") or "").strip()):
+        mismatches.append("override reason")
+    submitted = {"roles": roles, "hierarchical": hierarchical,
+                 "allow_incomplete": allow_incomplete, "override_reason": override_reason}
+    if mismatches:
+        return _render(request, slug, "canonicalize", "stages/canonicalize.html",
+                       _synthesis_context(
+                           store, state,
+                           warning=_replay_configuration_warning(
+                               "Canonical Question", mismatches),
+                           form_config=submitted))
     replay = _load_demo_replay_stage(request, store, "canonicalize")
     if replay is not None:
         state = load_state(store)
-        return _render(request, slug, "canonicalize", "stages/canonicalize.html", {
-            "phase": state.phases.get("aggregate"), "result": replay,
-            "description": CANONICALIZE_DESCRIPTION,
-            "version_rows": _versions(state, [("Canonicalize (this stage)", "canonicalize"),
-                                                ("Normalize (upstream)", "normalize")]),
-            "next_stage": {"message": "Saved canonical questions are loaded. Continue to Mismatch.",
-                           "links": [("Mismatch", f"/store/{slug}/mismatch")]},
-        })
+        return _render(request, slug, "canonicalize", "stages/canonicalize.html",
+                       _synthesis_context(
+                           store, state, result=replay,
+                           next_stage={"message": "Saved canonical questions are loaded. Continue to Compare evidence.",
+                                       "links": [("Compare evidence", f"/store/{slug}/canonicalize#compare")]},
+                       ))
     state, result = _run_canonicalize(
         request, store, hierarchical=hierarchical, roles=roles,
         allow_incomplete=allow_incomplete, override_reason=override_reason)
     return _render(request, slug, "canonicalize", "stages/canonicalize.html",
-                   {"phase": state.phases.get("aggregate"), "result": result,
-                    "description": CANONICALIZE_DESCRIPTION,
-                    "version_rows": _versions(state, [("Canonicalize (this stage)", "canonicalize"),
-                                                       ("Normalize (upstream)", "normalize")]),
-                    "next_stage": {"message": "Canonicalize is done. Move on to Mismatch.",
-                                   "links": [("Mismatch", f"/store/{slug}/mismatch")]}})
+                   _synthesis_context(
+                       store, state, result=result,
+                       next_stage={"message": "Questions are organized. Continue to Compare evidence.",
+                                   "links": [("Compare evidence", f"/store/{slug}/canonicalize#compare")]},
+                   ))
 
 
 MISMATCH_DESCRIPTION = ("Computes a facet-by-facet distance between every pair of CanonicalQuestions "
@@ -1045,14 +1504,7 @@ def _picos_options(store: Path) -> dict:
 
 @router.get("/store/{slug}/mismatch")
 def mismatch_page(request: Request, slug: str, warning: str | None = None):
-    store = _store_dir(request, slug)
-    state = load_state(store)
-    return _render(request, slug, "mismatch", "stages/mismatch.html",
-                   {"phase": state.phases.get("mismatch"), "result": None, "warning": warning,
-                    "description": MISMATCH_DESCRIPTION, "filter_result": None,
-                    "picos_options": _picos_options(store),
-                    "version_rows": _versions(state, [("Mismatch (this stage)", "mismatch"),
-                                                       ("Canonicalize (upstream)", "canonicalize")])})
+    return RedirectResponse(f"/store/{slug}/canonicalize#compare", status_code=303)
 
 
 def _run_mismatch(request: Request, store: Path, threshold: float = 0.25):
@@ -1112,39 +1564,51 @@ def mismatch_run(request: Request, slug: str, threshold: float = Form(0.25), mod
                  picos_comparator: list[str] = Form([]), picos_outcome: list[str] = Form([])):
     store = _store_dir(request, slug)
 
+    state = load_state(store)
+    expected = (_replay_stage_inputs(store, "mismatch")
+                if state.demo_kind == "checkpoint_replay" else {})
+    mismatches = []
+    if "mode" in expected and mode != str(expected["mode"] or "cluster"):
+        mismatches.append("comparison mode")
+    if "threshold" in expected:
+        try:
+            threshold_matches = abs(threshold - float(expected["threshold"])) < 1e-9
+        except (TypeError, ValueError):
+            threshold_matches = False
+        if not threshold_matches:
+            mismatches.append("cluster threshold")
+    if mismatches:
+        return _render(request, slug, "canonicalize", "stages/canonicalize.html",
+                       _synthesis_context(
+                           store, state,
+                           warning=_replay_configuration_warning(
+                               "evidence-comparison", mismatches),
+                           form_config={"threshold": threshold, "mode": mode}))
+
     replay = _load_demo_replay_stage(request, store, "mismatch")
     if replay is not None:
         state = load_state(store)
-        return _render(request, slug, "mismatch", "stages/mismatch.html", {
-            "phase": state.phases.get("mismatch"), "result": replay, "filter_result": None,
-            "description": MISMATCH_DESCRIPTION, "picos_options": _picos_options(store),
-            "version_rows": _versions(state, [("Mismatch (this stage)", "mismatch"),
-                                                ("Canonicalize (upstream)", "canonicalize")]),
-            "next_stage": {"message": "Saved comparison results are loaded. Continue to Fidelity.",
-                           "links": [("Fidelity", f"/store/{slug}/fidelity")]},
-        })
+        return _render(request, slug, "mismatch", "stages/canonicalize.html",
+                       _synthesis_context(
+                           store, state, mismatch_result=replay,
+                           next_stage={"message": "Saved comparison results are loaded. Continue to the fidelity check.",
+                                       "links": [("Fidelity check", f"/store/{slug}/extract#fidelity")]},
+                       ))
 
     if mode == "filter":
         criteria = {"population": picos_population, "intervention": picos_intervention,
                    "comparator": picos_comparator, "outcome": picos_outcome}
         state, filter_result = _run_picos_filter(request, store, criteria)
-        return _render(request, slug, "mismatch", "stages/mismatch.html",
-                       {"phase": state.phases.get("mismatch"), "result": None,
-                        "filter_result": filter_result, "description": MISMATCH_DESCRIPTION,
-                        "picos_options": _picos_options(store),
-                        "version_rows": _versions(state, [("Mismatch (this stage)", "mismatch"),
-                                                           ("Canonicalize (upstream)", "canonicalize")]),
-                        "next_stage": {"message": "Filter applied. Move on to Fidelity.",
-                                       "links": [("Fidelity", f"/store/{slug}/fidelity")]}})
+        return _render(request, slug, "mismatch", "stages/canonicalize.html",
+                       _synthesis_context(store, state, filter_result=filter_result))
 
     state, result = _run_mismatch(request, store, threshold=threshold)
-    return _render(request, slug, "mismatch", "stages/mismatch.html",
-                   {"phase": state.phases.get("mismatch"), "result": result, "filter_result": None,
-                    "description": MISMATCH_DESCRIPTION, "picos_options": _picos_options(store),
-                    "version_rows": _versions(state, [("Mismatch (this stage)", "mismatch"),
-                                                       ("Canonicalize (upstream)", "canonicalize")]),
-                    "next_stage": {"message": "Mismatch is done. Move on to Fidelity.",
-                                   "links": [("Fidelity", f"/store/{slug}/fidelity")]}})
+    return _render(request, slug, "mismatch", "stages/canonicalize.html",
+                   _synthesis_context(
+                       store, state, mismatch_result=result,
+                       next_stage={"message": "Evidence comparison is complete. Continue to the fidelity check.",
+                                   "links": [("Fidelity check", f"/store/{slug}/extract#fidelity")]},
+                   ))
 
 
 FIDELITY_DESCRIPTION = ("Compares each paper's headline (title + abstract) against what the full-text "
@@ -1154,13 +1618,7 @@ FIDELITY_DESCRIPTION = ("Compares each paper's headline (title + abstract) again
 
 @router.get("/store/{slug}/fidelity")
 def fidelity_page(request: Request, slug: str, warning: str | None = None):
-    store = _store_dir(request, slug)
-    state = load_state(store)
-    return _render(request, slug, "fidelity", "stages/fidelity.html",
-                   {"phase": state.phases.get("fidelity"), "result": None, "warning": warning,
-                    "description": FIDELITY_DESCRIPTION,
-                    "version_rows": _versions(state, [("Fidelity (this stage)", "fidelity"),
-                                                       ("Extract (upstream)", "extract")])})
+    return RedirectResponse(f"/store/{slug}/extract#fidelity", status_code=303)
 
 
 def _run_fidelity(request: Request, store: Path):
@@ -1198,33 +1656,34 @@ def fidelity_run(request: Request, slug: str):
     replay = _load_demo_replay_stage(request, store, "fidelity")
     if replay is not None:
         state = load_state(store)
-        return _render(request, slug, "fidelity", "stages/fidelity.html", {
-            "phase": state.phases.get("fidelity"), "result": replay,
-            "description": FIDELITY_DESCRIPTION,
-            "version_rows": _versions(state, [("Fidelity (this stage)", "fidelity"),
-                                                ("Extract (upstream)", "extract")]),
-            "next_stage": {"message": "Saved fidelity results are loaded. Continue to Dashboard.",
-                           "links": [("Dashboard", f"/store/{slug}/dashboard")]},
-        })
+        return _render(request, slug, "extract", "stages/extract.html", _extract_context(
+            store, state, slug, fidelity_result=replay,
+            next_stage={"message": "Saved fidelity results are loaded. Continue to Explore evidence.",
+                        "links": [("Explore evidence", f"/store/{slug}/dashboard")]},
+        ))
     state, result = _run_fidelity(request, store)
-    return _render(request, slug, "fidelity", "stages/fidelity.html",
-                   {"phase": state.phases.get("fidelity"), "result": result,
-                    "description": FIDELITY_DESCRIPTION,
-                    "version_rows": _versions(state, [("Fidelity (this stage)", "fidelity"),
-                                                       ("Extract (upstream)", "extract")]),
-                    "next_stage": {"message": "Fidelity is done. Move on to build the Dashboard.",
-                                   "links": [("Dashboard", f"/store/{slug}/dashboard")]}})
+    return _render(request, slug, "extract", "stages/extract.html", _extract_context(
+        store, state, slug, fidelity_result=result,
+        next_stage={"message": "Fidelity is complete. Continue to Explore evidence.",
+                    "links": [("Explore evidence", f"/store/{slug}/dashboard")]},
+    ))
 
 
-DASHBOARD_DESCRIPTION = "Builds the final self-contained dashboard.html summarizing everything above."
+DASHBOARD_DESCRIPTION = ("Explore active claims, Canonical Questions, cross-study comparisons, "
+                         "and study-level fidelity in one portable evidence view.")
 
 
 @router.get("/store/{slug}/dashboard")
 def dashboard_page(request: Request, slug: str):
     store = _store_dir(request, slug)
+    state = load_state(store)
     has_dashboard = (store / "dashboard.html").exists()
     return _render(request, slug, "dashboard", "stages/dashboard.html",
-                   {"has_dashboard": has_dashboard, "result": None, "description": DASHBOARD_DESCRIPTION})
+                   {"has_dashboard": has_dashboard, "result": None,
+                    "description": DASHBOARD_DESCRIPTION,
+                    "version_rows": _versions(state, [
+                        ("Compare evidence (upstream)", "mismatch"),
+                        ("Fidelity quality check", "fidelity")])})
 
 
 def _run_dashboard(request: Request, store: Path):
@@ -1237,23 +1696,35 @@ def dashboard_run(request: Request, slug: str):
     store = _store_dir(request, slug)
     replay = _load_demo_replay_stage(request, store, "dashboard")
     if replay is not None:
+        state = load_state(store)
         return _render(request, slug, "dashboard", "stages/dashboard.html", {
             "has_dashboard": (store / "dashboard.html").is_file(),
             "result": replay, "description": DASHBOARD_DESCRIPTION,
+            "version_rows": _versions(state, [
+                ("Compare evidence (upstream)", "mismatch"),
+                ("Fidelity quality check", "fidelity")]),
             "next_stage": {"message": "The saved evidence dashboard is loaded. The replay is complete.",
                            "links": [("Overview", f"/store/{slug}")]},
         })
     try:
         result = _run_dashboard(request, store)
     except (OSError, ValueError) as exc:
+        state = load_state(store)
         return _render(request, slug, "dashboard", "stages/dashboard.html", {
             "has_dashboard": (store / "dashboard.html").exists(),
             "result": None,
             "description": DASHBOARD_DESCRIPTION,
+            "version_rows": _versions(state, [
+                ("Compare evidence (upstream)", "mismatch"),
+                ("Fidelity quality check", "fidelity")]),
             "warning": f"Dashboard generation failed: {exc}",
         })
+    state = load_state(store)
     return _render(request, slug, "dashboard", "stages/dashboard.html",
                    {"has_dashboard": True, "result": result, "description": DASHBOARD_DESCRIPTION,
+                    "version_rows": _versions(state, [
+                        ("Compare evidence (upstream)", "mismatch"),
+                        ("Fidelity quality check", "fidelity")]),
                     "next_stage": {"message": "This is the end of the pipeline for this run. Open "
                                               "the dashboard above, or check the Overview page.",
                                    "links": [("Overview", f"/store/{slug}")]}})

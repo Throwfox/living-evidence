@@ -47,7 +47,7 @@ def test_mismatch_page_get_and_post(app_client):
     store = _seed(stores_root)
 
     r = client.get("/store/demo/mismatch")
-    assert r.status_code == 200 and "Run mismatch" in r.text
+    assert r.status_code == 200 and "Compare evidence" in r.text
 
     r = client.post("/store/demo/mismatch", data={"threshold": "0.25"})
     assert r.status_code == 200

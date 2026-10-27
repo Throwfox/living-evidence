@@ -2097,3 +2097,58 @@ claim files, 1,262 canonical questions, and the recorded dashboard. It blocked
 an out-of-order Extract action and recorded zero external requests and zero
 model calls. The retained project `living-evidence-real-replay-demo` remains at
 the initial Protocol-only state for browser review.
+
+## 2026-10-27 — Consolidated interface redesign, local acceptance
+
+Implemented the approved eight-step research workflow on branch
+`extract-review-unified-workspace-20261027` from the frozen baseline commit
+`d58bbb1`. The rollback tag is `pre-extract-review-merge-20261027`.
+
+The browser now presents one continuous sequence: Define the question, Find &
+screen, Extract & review evidence, Normalize terms, Review vocabulary,
+Organize questions, Compare evidence, and Explore evidence. Extract, claim
+review, and study fidelity share one evidence workspace. Canonicalization and
+mismatch analysis share one synthesis workspace. Explore evidence presents
+overview, comparisons, canonical questions, study fidelity, and advanced
+distance results. Technical phase keys remain available in the detailed status
+table and provenance records.
+
+Replay projects keep the same controls and labels as formal projects. Each
+action loads the corresponding frozen real checkpoint artifact, validates the
+recorded stage settings, enforces stage order, and records source lineage.
+Normalization codes remain hidden until the Normalize replay action. The
+dashboard becomes available after the final recorded stage.
+
+Added a governed Vocabulary Review page with proposal inventory, active claim
+reference counts, search and dimension filters, reviewer-attributed draft
+decisions, expert-review package export, release preview, collision checks,
+atomic publication, Completion Gate refresh, and a publication receipt.
+`Publish` and `Reject` decisions participate in the current automated release.
+Mapping, alias, merge, dimension correction, split, quarantine, and defer
+decisions are retained as reviewer drafts for the next governance iteration.
+
+Additional corrections include executable-query recovery separate from the
+saved cohort identifier, imported normalization-metric precedence, richer
+study and claim identifiers, integrated outcome-role filters, active-claim
+counts, replay provenance in version panels, and recognition of technical
+normalization completion when semantic governance still blocks synthesis.
+
+Local acceptance results:
+
+- 1,019 pure and non-browser tests passed, one environment-dependent test was
+  skipped, and one `TestClient` route test was deselected because of the local
+  dependency deadlock described below;
+- replay configuration guards and the complete ordered stage sequence passed;
+- vocabulary release preview preserved the vocabulary and recorded reviewer
+  attribution;
+- all 28 Web templates and two generated-tool templates compiled;
+- Python byte compilation and `git diff --check` passed;
+- real Uvicorn requests returned HTTP 200 for health, home, overview, Find,
+  Extract & Review, Normalize, Vocabulary Review, Synthesis, and Explore.
+
+The Starlette `TestClient` blocks under the current Windows dependency
+combination. Real Uvicorn HTTP requests provide the browser-route acceptance
+for this iteration. Production deployment remains pending. The deployment
+procedure starts with a checksummed backup of application code, configuration,
+the active store, review decisions, and the user database, followed by a
+documented rollback point.

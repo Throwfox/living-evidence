@@ -1,13 +1,14 @@
 {% extends "base.html" %}
 {% block content %}
+{% set phase_value = phase.status.value if phase and phase.status.value is defined else (phase.status if phase else "pending") %}
 <div class="find-page">
   <header class="find-header">
     <div>
-      <div class="eyebrow">STEP 1 · LITERATURE SEARCH</div>
+      <div class="eyebrow">STEP 2 · LITERATURE SEARCH AND SCREENING</div>
       <h1>Find studies</h1>
-      <p class="muted">{% if demo_kind == "checkpoint_replay" %}Load the frozen real search and screening results for this guided replay.{% else %}Search PubMed and ClinicalTrials.gov, or preview this page with local sample data.{% endif %}</p>
+      <p class="muted">Search PubMed and ClinicalTrials.gov and screen the retrieved records against the protocol.</p>
     </div>
-    {% if phase %}<span class="badge b-{{ phase.status }}">Search {{ phase.status }}</span>{% endif %}
+    <span class="badge b-{{ phase_value }}">{% if phase_value == 'done' %}Complete{% elif phase_value == 'running' %}In progress{% elif phase_value == 'blocked' %}Blocked{% else %}Not started{% endif %}</span>
   </header>
 
   {% if warning %}
@@ -30,28 +31,25 @@
     </div>
     <form method="post" action="/store/{{ slug }}/find">
       <label for="find-query">Search query</label>
-      <textarea id="find-query" name="query" required {% if demo_kind == "checkpoint_replay" %}readonly{% endif %}>{{ default_query }}</textarea>
+      <textarea id="find-query" name="query" required>{{ default_query }}</textarea>
+      {% if input_cohort_id %}<p class="field-help">Recorded paired-regression cohort: <code>{{ input_cohort_id }}</code>. The search field shows the executable PubMed query.</p>{% endif %}
+      <div class="find-options">
+        <div><label for="find-retmax">Maximum results per source</label><input id="find-retmax" type="number" name="retmax" value="{{ find_retmax|default(25, true) }}" min="1"></div>
+        <div><label for="find-focus">Study design focus</label><select id="find-focus" name="focus">
+          <option value="" {{ "selected" if not find_focus else "" }}>Default</option>
+          <option value="rwd" {{ "selected" if find_focus == "rwd" else "" }}>Real-world data (RWD)</option>
+          <option value="all" {{ "selected" if find_focus == "all" else "" }}>All study designs</option>
+        </select></div>
+      </div>
       {% if demo_kind == "checkpoint_replay" %}
-      <p class="field-help">This query belongs to the frozen real project used by the replay.</p>
+      <p class="field-help">The replay supports the frozen query and settings recorded for this project.</p>
+      {% if warning and demo_expected_inputs %}<button type="button" class="secondary" id="restore-demo-find">Restore recorded values</button>{% endif %}
       <div class="find-search-footer">
         <span class="muted small">Loads recorded results locally with zero external requests and zero model calls.</span>
-        <div class="find-search-actions"><button type="submit">Load saved search &amp; screening results</button></div>
+        <div class="find-search-actions"><button type="submit">Run search &amp; screening</button></div>
       </div>
+      <p class="find-demo-action-note">In demo mode, this button loads the saved search and screening results.</p>
       {% else %}
-      <div class="find-options">
-        <div>
-          <label for="find-retmax">Maximum results per source</label>
-          <input id="find-retmax" type="number" name="retmax" value="25" min="1">
-        </div>
-        <div>
-          <label for="find-focus">Study design focus</label>
-          <select id="find-focus" name="focus">
-            <option value="">Default</option>
-            <option value="rwd">Real-world data (RWD)</option>
-            <option value="all">All study designs</option>
-          </select>
-        </div>
-      </div>
       <div class="find-search-footer">
         <span class="muted small">Live search uses external sources and requires the citation gate. Offline demo uses local synthetic data only.</span>
         <div class="find-search-actions">
@@ -63,8 +61,8 @@
     </form>
   </section>
 
-  {% include "_version_panel.html" %}
-
+  <div class="stage-layout">
+  <div class="stage-main">
   {% if result %}
   <section class="find-result-panel" aria-label="Search results">
     <div class="find-panel-heading">
@@ -89,53 +87,6 @@
   {% if not offline_demo %}{% include "_next_stage.html" %}{% endif %}
   {% endif %}
 
-  <section id="citation-queue" class="find-study-section state-queued">
-    <div class="find-section-heading">
-      <div>
-        <h2>Citation queue</h2>
-        <p class="muted small">Citation could not be verified. Decide whether to accept or reject each study; this is separate from relevance screening.</p>
-      </div>
-      <span class="badge b-blocked">{{ queued|length }} awaiting decision</span>
-    </div>
-    {% if queued %}
-    <div class="find-study-list">
-      {% for p in queued %}
-      <article class="find-study-card">
-        <div class="find-study-title">
-          <h3>{{ p.title }}</h3>
-          <span class="muted small">{{ p.study_id }}</span>
-        </div>
-        {% if p.verification_note %}<p class="find-verification-note">{{ p.verification_note }}</p>{% endif %}
-        {% if p.screening_input %}<details class="find-evidence-detail"><summary>Frozen screening input</summary>
-          <p class="small"><strong>Protocol:</strong> {{ p.screening_input.protocol }}</p>
-          <p class="small"><strong>Search scope:</strong> {{ p.screening_input.search_scope }}</p>
-          <p class="small"><strong>Title:</strong> {{ p.screening_input.title }}</p>
-          <p class="small"><strong>Abstract:</strong> {{ p.screening_input.abstract }}</p>
-          <p class="muted small">Input hash: {{ p.screening_input_sha256 }}</p>
-        </details>{% endif %}
-        <details class="find-evidence-detail"><summary>Show abstract</summary><p class="small">{{ p.body }}</p></details>
-        {% if offline_demo or demo_kind == "checkpoint_replay" %}
-        <p class="find-demo-action-note">Demo preview only — queue decisions are disabled.</p>
-        {% else %}
-        <div class="find-study-actions">
-          <form method="post" action="/store/{{ slug }}/find/queue/accept">
-            <input type="hidden" name="study_id" value="{{ p.study_id }}">
-            <button type="submit">Accept study</button>
-          </form>
-          <form method="post" action="/store/{{ slug }}/find/queue/reject">
-            <input type="hidden" name="study_id" value="{{ p.study_id }}">
-            <button type="submit" class="secondary">Reject study</button>
-          </form>
-        </div>
-        {% endif %}
-      </article>
-      {% endfor %}
-    </div>
-    {% else %}
-    <div class="find-empty">Nothing queued right now. No citations are waiting for a decision.</div>
-    {% endif %}
-  </section>
-
   <section id="accepted-studies" class="find-study-section state-accepted">
     <div class="find-section-heading">
       <div>
@@ -144,15 +95,19 @@
       </div>
       <span class="badge b-done">{{ accepted|length }} accepted</span>
     </div>
+    {% if accepted_review_count %}<label class="small" style="display:flex;gap:7px;align-items:center;width:auto;margin:-5px 0 12px">
+      <input id="show-screening-flags" type="checkbox" style="width:auto"> Show review reasons for {{ accepted_review_count }} studies
+    </label>{% endif %}
     {% if accepted %}
     <div class="find-study-list">
       {% for p in accepted %}
       <article class="find-study-card">
         <div class="find-study-title">
           <h3>{{ p.title }}</h3>
-          <span class="muted small">{{ p.study_id }}</span>
+          <span class="muted small">{% if p.pmid %}PMID {{ p.pmid }}{% elif p.doi %}DOI {{ p.doi }}{% else %}{{ p.study_id }}{% endif %}</span>
         </div>
-        {% if p.needs_review %}<span class="find-flag">Flagged for review: {{ p.review_reasons | join(", ") }}</span>{% endif %}
+        {% if p.screening_review_reasons %}<span class="find-flag screening-review-reason" hidden>Screening review: {{ p.screening_review_reasons | join(", ") }}</span>{% endif %}
+        {% if p.downstream_review_reasons %}<details class="screening-review-reason" hidden><summary class="small">Downstream review provenance</summary><p class="muted small">{{ p.downstream_review_reasons | join("; ") }}</p></details>{% endif %}
         {% if p.screening_input %}<details class="find-evidence-detail"><summary>Frozen screening input</summary>
           <p class="small"><strong>Protocol:</strong> {{ p.screening_input.protocol }}</p>
           <p class="small"><strong>Search scope:</strong> {{ p.screening_input.search_scope }}</p>
@@ -168,7 +123,36 @@
     <div class="find-empty">No accepted studies yet. Run a search to start building your evidence set.</div>
     {% endif %}
   </section>
+  </div>
 
+  <aside class="stage-rail" aria-label="Find stage provenance and secondary results">
+  {% include "_version_panel.html" %}
+  <section id="citation-queue" class="find-study-section state-queued">
+    <div class="find-section-heading">
+      <div><h2>Citation queue</h2><p class="muted small">Records awaiting a source decision.</p></div>
+      <span class="badge b-blocked">{{ queued|length }}</span>
+    </div>
+    {% if queued %}
+    <details><summary class="small">Review {{ queued|length }} queued record{% if queued|length != 1 %}s{% endif %}</summary>
+    <div class="find-study-list">
+      {% for p in queued %}
+      <article class="find-study-card">
+        <div class="find-study-title"><h3>{{ p.title }}</h3><span class="muted small">{{ p.study_id }}</span></div>
+        {% if p.verification_note %}<p class="find-verification-note">{{ p.verification_note }}</p>{% endif %}
+        <details class="find-evidence-detail"><summary>Show abstract</summary><p class="small">{{ p.body }}</p></details>
+        {% if offline_demo or demo_kind == "checkpoint_replay" %}
+        <p class="find-demo-action-note">Queue decisions are unavailable in this demo.</p>
+        {% else %}
+        <div class="find-study-actions">
+          <form method="post" action="/store/{{ slug }}/find/queue/accept"><input type="hidden" name="study_id" value="{{ p.study_id }}"><button type="submit">Accept</button></form>
+          <form method="post" action="/store/{{ slug }}/find/queue/reject"><input type="hidden" name="study_id" value="{{ p.study_id }}"><button type="submit" class="secondary">Reject</button></form>
+        </div>
+        {% endif %}
+      </article>
+      {% endfor %}
+    </div></details>
+    {% else %}<div class="find-empty">No records await a citation decision.</div>{% endif %}
+  </section>
   <section id="rejected-studies" class="find-study-section state-rejected">
     <div class="find-section-heading">
       <div>
@@ -177,7 +161,7 @@
       </div>
       <span class="badge b-pending">{{ rejected|length }} rejected</span>
     </div>
-    {% if rejected %}
+    {% if rejected %}<details><summary class="small">Review {{ rejected|length }} rejected record{% if rejected|length != 1 %}s{% endif %}</summary>
     <div class="find-study-list">
       {% for p in rejected %}
       <article class="find-study-card">
@@ -195,10 +179,25 @@
         <details class="find-evidence-detail"><summary>Show abstract</summary><p class="small">{{ p.body }}</p></details>
       </article>
       {% endfor %}
-    </div>
+    </div></details>
     {% else %}
     <div class="find-empty">No rejected studies.</div>
     {% endif %}
   </section>
+  </aside>
+  </div>
 </div>
+<script>
+  const screeningToggle = document.getElementById('show-screening-flags');
+  if (screeningToggle) screeningToggle.addEventListener('change', () => {
+    document.querySelectorAll('.screening-review-reason').forEach(node => node.hidden = !screeningToggle.checked);
+  });
+  const restoreDemoFind = document.getElementById('restore-demo-find');
+  if (restoreDemoFind) restoreDemoFind.addEventListener('click', () => {
+    const expected = {{ demo_expected_inputs|default({})|tojson }};
+    document.getElementById('find-query').value = expected.query || '';
+    document.getElementById('find-retmax').value = expected.retmax || 25;
+    document.getElementById('find-focus').value = expected.focus || '';
+  });
+</script>
 {% endblock %}

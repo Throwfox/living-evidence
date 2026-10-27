@@ -1,82 +1,110 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="card">
-  <h3>Extract</h3>
-  <p class="muted small">{{ description }}</p>
-  {% if phase %}<span class="badge b-{{ phase.status }}">{{ phase.status }}</span>{% endif %}
-  <form method="post" action="/store/{{ slug }}/extract">
-    {% if demo_kind == "checkpoint_replay" %}<p class="field-help">Loads the saved real extraction results locally.</p>{% endif %}
-    <div class="actions"><button type="submit">{% if demo_kind == "checkpoint_replay" %}Load saved extraction results{% else %}Run extract{% endif %}</button></div>
-  </form>
-</div>
-{% include "_version_panel.html" %}
+{% set extract_status = phase.status.value if phase and phase.status.value is defined else (phase.status if phase else "pending") %}
+{% set fidelity_status = fidelity_phase.status.value if fidelity_phase and fidelity_phase.status.value is defined else (fidelity_phase.status if fidelity_phase else "pending") %}
+{% if warning %}<div class="find-warning" role="alert">{{ warning }}</div>{% endif %}
+<header class="stage-header">
+  <div><span class="muted small">STEP 3 · EVIDENCE EXTRACTION AND REVIEW</span>
+    <h1>Extract &amp; review evidence</h1><p class="muted">{{ description }}</p></div>
+  <span class="badge b-{{ extract_status }} stage-status">{% if extract_status == 'done' %}Complete{% elif extract_status == 'running' %}In progress{% elif extract_status == 'blocked' %}Blocked{% else %}Not started{% endif %}</span>
+</header>
+<div class="stage-layout">
+<div class="stage-main">
+  <section class="card">
+    <h2>Extract evidence</h2>
+    <form method="post" action="/store/{{ slug }}/extract">
+      <div class="actions"><button type="submit">Run extract</button></div>
+      {% if demo_kind == "checkpoint_replay" %}<p class="find-demo-action-note">In demo mode, this button loads the saved extraction results.</p>{% endif %}
+    </form>
+    {% if result %}<details><summary class="small">Latest extraction receipt</summary><pre>{{ result | tojson(indent=2) }}</pre></details>{% endif %}
+  </section>
 
-{% if summary %}
-<div class="card">
-  <h3>Imported extraction results</h3>
-  <p class="muted small">Browse the study and claim artifacts currently available in this project.</p>
-  <div class="find-result-stats">
-    <a><strong>{{ summary.studies }}</strong><span>Accepted studies</span></a>
-    <a><strong>{{ summary.studies_with_claims }}</strong><span>Studies with claims</span></a>
-    <a><strong>{{ summary.studies_without_claims }}</strong><span>Studies without stored claims</span></a>
-    <a><strong>{{ summary.claims }}</strong><span>Claims extracted</span></a>
-  </div>
-  {% if summary.read_errors %}<p class="find-warning">{{ summary.read_errors }} claim files could not be read.</p>{% endif %}
-  <form method="get" action="/store/{{ slug }}/extract">
-    <div class="find-options">
-      <label>Search studies<input name="q" value="{{ q }}" placeholder="Title or study ID"></label>
-      <label>Artifact status
-        <select name="status">
+  {% if extract_status == "done" %}
+  <section class="card">
+    <div class="find-section-heading"><div><h2>Extraction results</h2><p class="muted small">Browse studies and expand their active claims.</p></div></div>
+    <div class="find-result-stats">
+      <a><strong>{{ summary.studies_with_claims }} / {{ summary.studies }}</strong><span>Studies have claims</span></a>
+      <a><strong>{{ summary.claims }}</strong><span>Active claims extracted</span></a>
+      <a href="?status=human_review#review"><strong>{{ review_summary.human_review_required }}</strong><span>Human decisions</span></a>
+      <a href="#fidelity"><strong>{{ fidelity.studies|length }}</strong><span>Fidelity records</span></a>
+    </div>
+    {% if summary.read_errors %}<p class="find-warning">{{ summary.read_errors }} claim files could not be read.</p>{% endif %}
+    <form method="get" action="/store/{{ slug }}/extract">
+      <div class="find-options">
+        <label>Search studies<input name="q" value="{{ q }}" placeholder="Title, PMID, DOI, or study ID"></label>
+        <label>Study view<select name="status">
           <option value="all" {{ "selected" if status_filter == "all" else "" }}>All studies</option>
           <option value="with_claims" {{ "selected" if status_filter == "with_claims" else "" }}>With extracted claims</option>
-          <option value="without_claims" {{ "selected" if status_filter == "without_claims" else "" }}>Without stored claims</option>
-        </select>
-      </label>
+          <option value="without_claims" {{ "selected" if status_filter == "without_claims" else "" }}>Without claims</option>
+          <option value="human_review" {{ "selected" if status_filter == "human_review" else "" }}>Requires human review</option>
+        </select></label>
+      </div><div class="actions"><button type="submit" class="secondary">Search</button></div>
+    </form>
+    <div class="find-study-list">
+      {% for study in page_data["items"] %}
+      <article class="find-study-card">
+        <div class="find-study-title"><h3>{{ study.title }}</h3>
+          <span class="small muted">{% if study.pmid %}PMID {{ study.pmid }}{% elif study.doi %}DOI {{ study.doi }}{% else %}{{ study.study_id }}{% endif %}</span></div>
+        <div class="study-identifiers">
+          {% if study.pubmed_url %}<a href="{{ study.pubmed_url }}" target="_blank" rel="noopener">PubMed</a>{% endif %}
+          {% if study.doi_url %}<a href="{{ study.doi_url }}" target="_blank" rel="noopener">DOI</a>{% endif %}
+        </div>
+        <p class="small"><strong>{{ study.claim_count }}</strong> active claims{% if study.review_count %} · <strong>{{ study.review_count }}</strong> need a human decision{% endif %}</p>
+        {% for claim in study.claims %}
+        <details class="claim-preview" {% if status_filter == 'human_review' and claim.human_review_required %}open{% endif %}>
+          <summary>{{ claim.outcome.label }} · {{ claim.details.effect_results }}</summary>
+          <table class="claim-detail-table"><tr><th>Field</th><th>Value</th></tr>
+            <tr><td>Population</td><td>{{ claim.population.label }}</td></tr>
+            <tr><td>Intervention</td><td>{{ claim.intervention.label }}</td></tr>
+            <tr><td>Comparator</td><td>{{ claim.comparator.label }}</td></tr>
+            <tr><td>Outcome</td><td>{{ claim.outcome.label }}</td></tr>
+            <tr><td>Effect result</td><td>{{ claim.details.effect_results }}</td></tr>
+            <tr><td>Source anchor</td><td>{{ claim.details.source_anchor }}</td></tr>
+          </table>
+          {% if claim.human_review_required %}<span class="find-flag">Human decision required</span>{% endif %}
+          {% if claim.review_categories %}<p class="small muted">{{ claim.review_categories|join(', ') }}</p>{% endif %}
+          {% if claim.review_reasons %}<details><summary class="small">Audit reasons</summary><p class="small muted">{{ claim.review_reasons|join('; ') }}</p></details>{% endif %}
+        </details>
+        {% endfor %}
+      </article>
+      {% else %}<p class="find-empty">No studies match these filters.</p>{% endfor %}
     </div>
-    <div class="actions"><button type="submit" class="secondary">Apply filters</button></div>
-  </form>
-  <div class="find-study-list">
-    {% for study in page_data["items"] %}
-    <article class="find-study-card">
-      <div class="find-study-title"><h3>{{ study.title }}</h3><span class="small muted">{{ study.study_id }}</span></div>
-      <p class="small"><strong>{{ study.claim_count }}</strong> stored claims{% if study.review_count %}; {{ study.review_count }} require human review{% endif %}</p>
-    </article>
-    {% else %}<p class="find-empty">No studies match these filters.</p>{% endfor %}
-  </div>
-  <div class="actions">
-    {% if page_data.previous_url %}<a class="btn secondary" href="{{ page_data.previous_url }}">Previous</a>{% endif %}
-    <span class="muted small">Page {{ page_data.page }} of {{ page_data.pages }} · {{ page_data.total }} studies</span>
-    {% if page_data.next_url %}<a class="btn secondary" href="{{ page_data.next_url }}">Next</a>{% endif %}
-  </div>
-</div>
-{% endif %}
-
-{% if ingest_result %}
-<div class="card">
-  <h3>Ingest result</h3>
-  <pre>{{ ingest_result | tojson(indent=2) }}</pre>
-</div>
-{% endif %}
-
-{% if result %}
-<div class="card">
-  <h3>Extract result</h3>
-  <pre>{{ result | tojson(indent=2) }}</pre>
-  {% if result.needs_fulltext %}
-  <p class="muted small">{{ result.needs_fulltext | length }} studies need full text -- drop PDFs below and re-run.</p>
+    <div class="actions">{% if page_data.previous_url %}<a class="btn secondary" href="{{ page_data.previous_url }}">Previous</a>{% endif %}
+      <span class="muted small">Page {{ page_data.page }} of {{ page_data.pages }} · {{ page_data.total }} studies</span>
+      {% if page_data.next_url %}<a class="btn secondary" href="{{ page_data.next_url }}">Next</a>{% endif %}</div>
+  </section>
+  {% else %}
+  <section class="card"><h2>Extraction readiness</h2><p class="muted">{{ summary.studies }} accepted studies are ready. Study and claim results will appear after extraction is run or loaded.</p></section>
   {% endif %}
-</div>
-{% include "_next_stage.html" %}
-{% endif %}
 
-{% if demo_kind != "checkpoint_replay" %}<div class="card">
-  <h3>Manual PDF drop-in</h3>
-  <p class="muted small">Upload full-text PDFs for studies flagged <code>needs_fulltext</code>.
-    They'll be converted, matched to studies, and extract will run again automatically.</p>
-  <form method="post" action="/store/{{ slug }}/extract/ingest" enctype="multipart/form-data">
-    <input type="file" name="files" multiple accept="application/pdf" required>
-    <div class="actions"><button type="submit">Ingest &amp; re-run extract</button></div>
-  </form>
+  {% if extract_status == "done" %}<section class="card" id="review"><h2>Human review</h2>
+    <p class="muted small">Resolve the {{ review_summary.human_review_required }} claims that require scientific judgment.</p>
+    <div class="actions"><form method="post" action="/store/{{ slug }}/review/generate"><button type="submit">Prepare human-review workspace</button></form></div>
+    {% if review_html %}<p class="small"><a href="/store/{{ slug }}/files/{{ review_html }}" target="_blank">Open the prepared review workspace</a></p>
+    <iframe class="embed" src="/store/{{ slug }}/files/{{ review_html }}" title="Human review workspace"></iframe>{% endif %}
+  </section>{% endif %}
+
+  {% if extract_status == "done" %}<section class="card" id="fidelity"><div class="find-section-heading"><div><h2>Headline-to-full-text fidelity</h2><p class="muted small">{{ fidelity_description }}</p></div>
+    <span class="badge b-{{ fidelity_status }}">{% if fidelity_status == 'done' %}Complete{% elif fidelity_status == 'running' %}In progress{% elif fidelity_status == 'blocked' %}Blocked{% else %}Not started{% endif %}</span></div>
+    <form method="post" action="/store/{{ slug }}/fidelity"><div class="actions"><button type="submit" {% if not replay_fidelity_ready %}disabled{% endif %}>Run fidelity check</button></div>
+      {% if demo_kind == "checkpoint_replay" %}<p class="find-demo-action-note">In demo mode, this button loads the saved fidelity results.</p>{% else %}<p class="field-help">This quality check can invoke the configured model and incur usage cost.</p>{% endif %}</form>
+    {% if not replay_fidelity_ready %}<p class="find-warning">Continue the replay through Compare evidence before loading the saved fidelity result.</p>{% endif %}
+    {% if fidelity.available %}<div class="fidelity-counts">{% for verdict, count in fidelity.counts.items() %}<span class="badge">{{ verdict|replace('_',' ') }}: {{ count }}</span>{% endfor %}</div>{% endif %}
+    {% if fidelity.available %}<div class="find-study-list">{% for study in fidelity.studies %}<details class="find-study-card"><summary><strong>{{ study.title or study.study_id }}</strong> · {{ study.verdict or 'unjudged' }}</summary>
+      <div class="study-identifiers">{% if study.pmid %}<a href="https://pubmed.ncbi.nlm.nih.gov/{{ study.pmid }}/" target="_blank" rel="noopener">PMID {{ study.pmid }}</a>{% endif %}{% if study.doi %}<a href="https://doi.org/{{ study.doi }}" target="_blank" rel="noopener">DOI</a>{% endif %}</div>
+      {% for headline in study.headline_claims or [] %}<div class="claim-preview"><p class="small"><strong>{{ headline.verdict or 'unjudged' }}</strong> · {{ headline.text }}</p><p class="muted small">{{ headline.rationale or 'No rationale recorded.' }}</p>{% if headline.mapped_claim_ids %}<p class="small">Mapped claims: {{ headline.mapped_claim_ids|join(', ') }}</p>{% endif %}</div>{% endfor %}
+    </details>{% endfor %}</div>{% endif %}
+    {% if fidelity_result %}<details><summary class="small">Latest fidelity receipt</summary><pre>{{ fidelity_result|tojson(indent=2) }}</pre></details>{% endif %}
+  </section>{% endif %}
+
+  {% if ingest_result %}<section class="card"><h2>PDF ingest result</h2><pre>{{ ingest_result|tojson(indent=2) }}</pre></section>{% endif %}
+  {% if next_stage %}{% include "_next_stage.html" %}{% endif %}
 </div>
-{% endif %}
+<aside class="stage-rail">
+  {% include "_version_panel.html" %}
+  {% if demo_kind != "checkpoint_replay" %}<section class="card rail-card"><h3>Recover full text</h3><p class="muted small">Upload PDFs for studies awaiting a usable source.</p>
+    <form method="post" action="/store/{{ slug }}/extract/ingest" enctype="multipart/form-data"><input type="file" name="files" multiple accept="application/pdf" required><div class="actions"><button type="submit">Ingest &amp; rerun</button></div></form></section>{% endif %}
+  <section class="card rail-card" id="imported-review"><h3>Import human decisions</h3><form method="post" action="/store/{{ slug }}/review/import" enctype="multipart/form-data"><input type="file" name="file" accept="application/json" required><div class="actions"><button type="submit">Import decisions</button></div></form></section>
+</aside>
+</div>
 {% endblock %}

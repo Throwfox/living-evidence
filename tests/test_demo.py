@@ -1,6 +1,7 @@
 import json
 
 from fastapi.testclient import TestClient
+from starlette.requests import Request
 
 from living_evidence.tools.demo import build_demo_store, create_replay_store
 from living_evidence.tools.schema.mdio import write_node
@@ -10,9 +11,10 @@ from living_evidence.tools.schema.models import (
 )
 from living_evidence.tools.state.io import load_state, save_state
 from living_evidence.tools.state.ledger import (
-    PhaseState, PhaseStatus, Picos, Protocol, new_state, set_protocol,
+    Checkpoint, PhaseState, PhaseStatus, Picos, Protocol, new_state, set_protocol,
 )
 from living_evidence.webapp.app import create_app
+from living_evidence.webapp.routes import overview, stages
 
 
 def test_full_demo_builds_every_stage_without_external_services(tmp_path):
@@ -108,6 +110,20 @@ def _real_source(stores_root):
     state.phases["aggregate"].counts = {"questions": 1}
     state.phases["mismatch"].counts = {"pairs": 0, "clusters": 0}
     state.phases["fidelity"].counts = {"studies": 1, "supported": 1}
+    state.checkpoints = [
+        Checkpoint(phase="find", version=1, timestamp=now,
+                   config={"retmax": 25, "focus": ""}),
+        Checkpoint(phase="extract", version=1, timestamp=now, config={}),
+        Checkpoint(phase="normalize", version=1, timestamp=now,
+                   config={"bioportal_first": True}),
+        Checkpoint(phase="canonicalize", version=1, timestamp=now,
+                   config={"roles": "all", "hierarchical": False,
+                           "allow_incomplete": False}),
+        Checkpoint(phase="mismatch", version=1, timestamp=now,
+                   config={"threshold": 0.25, "mode": "cluster"}),
+        Checkpoint(phase="fidelity", version=1, timestamp=now, config={}),
+    ]
+    state.active_checkpoints = {row.phase: row.version for row in state.checkpoints}
     state.dashboard_protocol_version = state.protocol.version
     save_state(state, source)
     return source
@@ -137,6 +153,86 @@ def test_replay_store_starts_with_protocol_and_loads_stages_in_order(tmp_path):
     assert result["external_requests"] == result["model_calls"] == 0
 
 
+def test_replay_configuration_guards_and_direct_route_sequence(tmp_path):
+    stores_root = tmp_path / "stores"
+    stores_root.mkdir()
+    source = _real_source(stores_root)
+    target = stores_root / "replay"
+    create_replay_store(
+        source, target, project_name="Replay", now="2026-10-27T12:00:00+00:00")
+    app = create_app(
+        stores_root=str(stores_root), config_path=str(tmp_path / "config.json"),
+        bundles_root=str(tmp_path / "bundles"), auth_enabled=False)
+
+    def request(path: str, method: str = "POST") -> Request:
+        scope = {
+            "type": "http", "http_version": "1.1", "scheme": "http",
+            "method": method, "path": path, "raw_path": path.encode(),
+            "query_string": b"", "headers": [], "client": ("test", 1),
+            "server": ("test", 80), "app": app,
+        }
+        return Request(scope)
+
+    overview_html = overview.overview(
+        request("/store/replay", "GET"), "replay").body.decode("utf-8")
+    for number, label in (
+        ("1", "Define the question"), ("2", "Find &amp; screen"),
+        ("3", "Extract &amp; review evidence"), ("4", "Normalize terms"),
+        ("5", "Review vocabulary"), ("6", "Organize questions"),
+        ("7", "Compare evidence"), ("8", "Explore evidence"),
+    ):
+        assert f'<span class="ic">{number}</span>{label}' in overview_html
+
+    warning = stages.find_run(
+        request("/store/replay/find"), "replay", query="changed query",
+        retmax=25, focus="", mode="live")
+    assert "different search query" in warning.body.decode("utf-8")
+    assert load_state(target).demo_replay_stage is None
+
+    stages.find_run(
+        request("/store/replay/find"), "replay", query="GLP-1 cancer",
+        retmax=25, focus="", mode="live")
+    before_extract = stages.extract_page(
+        request("/store/replay/extract", "GET"), "replay").body.decode("utf-8")
+    assert "1 accepted studies are ready" in before_extract
+    assert "Real GLP-1 cancer cohort" not in before_extract
+    stages.extract_run(request("/store/replay/extract"), "replay")
+    after_extract = stages.extract_page(
+        request("/store/replay/extract", "GET"), "replay").body.decode("utf-8")
+    assert "Real GLP-1 cancer cohort" in after_extract
+    assert "1 / 1" in after_extract
+
+    warning = stages.normalize_run(
+        request("/store/replay/normalize"), "replay", bioportal=False)
+    assert "Recorded BioPortal setting" in warning.body.decode("utf-8")
+    assert load_state(target).demo_replay_stage == "extract"
+    stages.normalize_run(
+        request("/store/replay/normalize"), "replay", bioportal=True)
+
+    warning = stages.canonicalize_run(
+        request("/store/replay/canonicalize"), "replay", hierarchical=True,
+        roles="", allow_incomplete=False, override_reason="")
+    assert "hierarchical-rollup setting" in warning.body.decode("utf-8")
+    assert load_state(target).demo_replay_stage == "normalize"
+    stages.canonicalize_run(
+        request("/store/replay/canonicalize"), "replay", hierarchical=False,
+        roles="", allow_incomplete=False, override_reason="")
+
+    warning = stages.mismatch_run(
+        request("/store/replay/mismatch"), "replay", threshold=0.5,
+        mode="cluster", picos_population=[], picos_intervention=[],
+        picos_comparator=[], picos_outcome=[])
+    assert "cluster threshold" in warning.body.decode("utf-8")
+    assert load_state(target).demo_replay_stage == "canonicalize"
+    stages.mismatch_run(
+        request("/store/replay/mismatch"), "replay", threshold=0.25,
+        mode="cluster", picos_population=[], picos_intervention=[],
+        picos_comparator=[], picos_outcome=[])
+    stages.fidelity_run(request("/store/replay/fidelity"), "replay")
+    stages.dashboard_run(request("/store/replay/dashboard"), "replay")
+    assert load_state(target).demo_replay_stage == "dashboard"
+
+
 def test_full_demo_route_replays_real_data_one_stage_at_a_time(tmp_path):
     stores_root = tmp_path / "stores"
     stores_root.mkdir()
@@ -164,7 +260,7 @@ def test_full_demo_route_replays_real_data_one_stage_at_a_time(tmp_path):
     out_of_order = client.post(f"/store/{slug}/extract")
     assert out_of_order.status_code == 409
 
-    find = client.post(f"/store/{slug}/find", data={"query": "saved real query"})
+    find = client.post(f"/store/{slug}/find", data={"query": "GLP-1 cancer"})
     assert find.status_code == 200
     assert "1 accepted" in find.text
     assert (store / "studies").is_dir()
@@ -172,11 +268,31 @@ def test_full_demo_route_replays_real_data_one_stage_at_a_time(tmp_path):
 
     assert client.post(f"/store/{slug}/extract").status_code == 200
     assert (store / "claims").is_dir()
-    assert client.post(f"/store/{slug}/normalize").status_code == 200
+    extracted_claim = read_node(store / "claims" / "c_real_1.json")
+    assert extracted_claim.outcome.code is None
+    normalize_mismatch = client.post(f"/store/{slug}/normalize")
+    assert normalize_mismatch.status_code == 200
+    assert "Recorded BioPortal setting" in normalize_mismatch.text
+    assert load_state(store).demo_replay_stage == "extract"
+    assert client.post(f"/store/{slug}/normalize", data={"bioportal": "true"}).status_code == 200
     assert (store / "normalization-completion.json").is_file()
+    normalized_claim = read_node(store / "claims" / "c_real_1.json")
+    assert normalized_claim.outcome.code == "cancer-incidence"
+    canonical_mismatch = client.post(
+        f"/store/{slug}/canonicalize", data={"hierarchical": "true"})
+    assert canonical_mismatch.status_code == 200
+    assert "hierarchical-rollup setting" in canonical_mismatch.text
+    assert load_state(store).demo_replay_stage == "normalize"
     assert client.post(f"/store/{slug}/canonicalize").status_code == 200
     assert (store / "canonical_question").is_dir()
-    assert client.post(f"/store/{slug}/mismatch").status_code == 200
+    mismatch_warning = client.post(
+        f"/store/{slug}/mismatch", data={"threshold": "0.5", "mode": "cluster"})
+    assert mismatch_warning.status_code == 200
+    assert "cluster threshold" in mismatch_warning.text
+    assert load_state(store).demo_replay_stage == "canonicalize"
+    assert client.post(
+        f"/store/{slug}/mismatch", data={"threshold": "0.25", "mode": "cluster"}
+    ).status_code == 200
     assert (store / "mismatch" / "map.json").is_file()
     assert client.post(f"/store/{slug}/fidelity").status_code == 200
     assert (store / "fidelity" / "map.json").is_file()

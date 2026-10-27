@@ -39,7 +39,7 @@ def test_mismatch_page_shows_picos_checklists(app_client):
 
     r = client.get("/store/demo/mismatch")
     assert r.status_code == 200
-    assert "Filter by PICOS" in r.text
+    assert "Filter Canonical Questions by PICOS" in r.text
     assert "GLP-1 receptor agonist" in r.text  # intervention checklist option
 
 

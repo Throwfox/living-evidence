@@ -25,7 +25,7 @@ from living_evidence.tools.mismatch.cluster import build_clusters
 from living_evidence.tools.mismatch.compute import build_distance_map
 from living_evidence.tools.normalize.resilience import claims_fingerprint
 from living_evidence.tools.schema.cli import checkpoint_after
-from living_evidence.tools.schema.mdio import write_node
+from living_evidence.tools.schema.mdio import read_node, write_node
 from living_evidence.tools.schema.models import (
     Claim,
     ClaimRelevance,
@@ -74,10 +74,49 @@ REPLAY_STAGES = (
     "find", "extract", "normalize", "canonicalize", "mismatch", "fidelity", "dashboard",
 )
 
+
+def _source_checkpoint_config(state, phase: str) -> dict:
+    """Return the active source checkpoint configuration for one phase."""
+    version = state.active_checkpoints.get(phase)
+    matches = [row for row in state.checkpoints
+               if row.phase == phase and (version is None or row.version == version)]
+    if not matches:
+        return {}
+    return dict(sorted(matches, key=lambda row: row.version)[-1].config)
+
+
+def _replay_find_configuration(source: Path, source_state) -> dict:
+    """Recover the executable query and retrieval controls for Demo replay.
+
+    Paired-regression stores used ``state.query`` as a cohort identifier.  The
+    frozen executable query is preferred when that reference artifact exists.
+    """
+    query = source_state.query or ""
+    cohort_id = None
+    if query.startswith("paired-regression-"):
+        cohort_id = query
+        candidates = [source / "executed-query-reference-only.txt"]
+        candidates.extend(source.glob("**/executed-query-reference-only.txt"))
+        for path in candidates:
+            try:
+                recovered = path.read_text(encoding="utf-8").strip()
+            except OSError:
+                continue
+            if recovered:
+                query = recovered
+                break
+    checkpoint = _source_checkpoint_config(source_state, "find")
+    return {
+        "query": query,
+        "retmax": int(checkpoint.get("retmax") or 25),
+        "focus": str(checkpoint.get("focus") or ""),
+        "input_cohort_id": cohort_id,
+    }
+
 _REPLAY_STAGE_DIRECTORIES = {
     "find": ("studies", "_queue", "_rejected"),
-    "extract": ("claims", "claim_families", "estimands"),
-    "normalize": ("claims",),
+    "extract": ("claims", "curated_claims", "claim_families", "estimands"),
+    "normalize": ("claims", "curated_claims"),
     "canonicalize": ("canonical_question",),
     "mismatch": ("mismatch",),
     "fidelity": ("fidelity",),
@@ -85,8 +124,8 @@ _REPLAY_STAGE_DIRECTORIES = {
 }
 _REPLAY_STAGE_FILES = {
     "find": (),
-    "extract": (),
-    "normalize": ("normalization-completion.json",),
+    "extract": ("claim-curation.json",),
+    "normalize": ("claim-curation.json", "normalization-completion.json"),
     "canonicalize": (),
     "mismatch": (),
     "fidelity": (),
@@ -578,8 +617,9 @@ def create_replay_store(
         raise ValueError("demo replay source has no dashboard")
 
     store.mkdir(parents=True)
+    find_configuration = _replay_find_configuration(source, source_state)
     state = new_state(
-        str(store), now=now, query=source_state.query, project_name=project_name,
+        str(store), now=now, query=find_configuration["query"], project_name=project_name,
     )
     state.protocol = source_state.protocol.model_copy(deep=True)
     state.demo_mode = True
@@ -611,6 +651,15 @@ def create_replay_store(
         "external_requests": 0,
         "model_calls": 0,
         "completed_stages": [],
+        "recorded_inputs": {
+            "find": find_configuration,
+            "extract": _source_checkpoint_config(source_state, "extract"),
+            "normalize": _source_checkpoint_config(source_state, "normalize"),
+            "canonicalize": _source_checkpoint_config(source_state, "canonicalize"),
+            "mismatch": _source_checkpoint_config(source_state, "mismatch"),
+            "fidelity": _source_checkpoint_config(source_state, "fidelity"),
+            "dashboard": {},
+        },
     })
     return {
         "store": str(store),
@@ -645,6 +694,30 @@ def _copy_replay_path(source: Path, store: Path, name: str) -> bool:
 
 def _count_json(directory: Path) -> int:
     return sum(1 for path in directory.glob("*.json") if path.is_file()) if directory.is_dir() else 0
+
+
+def _hide_downstream_normalization(store: Path) -> None:
+    """Present extraction artifacts without revealing Normalize-stage output.
+
+    Historical handoff bundles are final snapshots.  Their Claim files already
+    carry codes and proposal references, so Replay removes those derived fields
+    from the isolated Extract-stage copies.  Normalize subsequently reloads the
+    untouched frozen Claim artifacts from the source snapshot.
+    """
+    for dirname in ("claims", "curated_claims"):
+        for path in (store / dirname).glob("*.json"):
+            try:
+                claim = read_node(path)
+            except (OSError, ValueError):
+                continue
+            for facet in (claim.population, claim.intervention,
+                          claim.comparator, claim.outcome):
+                if facet is not None:
+                    facet.code = None
+            claim.codes = {}
+            claim.proposal_refs = {}
+            claim.code_status = None
+            write_node(claim, path)
 
 
 def _source_phase(source_state, name: str, fallback: dict, now: str) -> PhaseState:
@@ -694,11 +767,13 @@ def advance_replay_store(
     for name in (*_REPLAY_STAGE_DIRECTORIES[stage], *_REPLAY_STAGE_FILES[stage]):
         if _copy_replay_path(source, store, name):
             copied.append(name)
+    if stage == "extract":
+        _hide_downstream_normalization(store)
 
     accepted = _count_json(store / "studies")
     rejected = _count_json(store / "_rejected")
     queued = _count_json(store / "_queue")
-    claims = _count_json(store / "claims")
+    claims = _count_json(store / "curated_claims") or _count_json(store / "claims")
     if stage == "find":
         total = accepted + rejected + queued
         state.phases["find"] = _source_phase(source_state, "find", {"studies": total}, now)
@@ -724,17 +799,19 @@ def advance_replay_store(
     elif stage == "dashboard":
         state.dashboard_protocol_version = state.protocol.version if state.protocol else None
 
+    manifest_path = store / "demo-manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    accepted_configuration = (manifest.get("recorded_inputs") or {}).get(stage) or {}
     state.demo_replay_stage = stage
     state.updated = now
     state.lineage.append(LineageEvent(
         date=now,
         kind="demo-replay-stage-loaded",
-        detail=json.dumps({"stage": stage, "copied": copied}),
+        detail=json.dumps({"stage": stage, "copied": copied,
+                           "accepted_configuration": accepted_configuration}),
     ))
     save_state(state, store)
 
-    manifest_path = store / "demo-manifest.json"
-    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     manifest["completed_stages"] = list(REPLAY_STAGES[:target_index + 1])
     manifest["last_loaded_at"] = now
     write_artifact(manifest_path, manifest)

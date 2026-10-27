@@ -29,12 +29,20 @@ def test_overview_guides_new_project_to_protocol(app_client):
     assert "Synthesize evidence" in response.text
     assert "History &amp; recovery" in response.text
     assert "Define the question" in response.text
-    assert "Extract evidence" in response.text
-    assert "Explore results" in response.text
+    assert "Extract &amp; review evidence" in response.text
+    assert "Review vocabulary" in response.text
+    assert "Explore evidence" in response.text
     assert "Normalize terms" in response.text
     assert "Organize questions" in response.text
     assert "Compare evidence" in response.text
     assert "Checkpoints" in response.text
+    for number, label in (
+        ("1", "Define the question"), ("2", "Find &amp; screen"),
+        ("3", "Extract &amp; review evidence"), ("4", "Normalize terms"),
+        ("5", "Review vocabulary"), ("6", "Organize questions"),
+        ("7", "Compare evidence"), ("8", "Explore evidence"),
+    ):
+        assert f'<span class="ic">{number}</span>{label}' in response.text
     for phase in ("find", "digest", "gate", "judge", "extract", "fidelity",
                   "normalize", "aggregate", "mismatch"):
         assert f">{phase}</code>" in response.text
@@ -72,20 +80,20 @@ def test_overview_groups_system_phases_under_user_workflow_tasks(app_client):
     html = response.text
     phase_table = html.split("Phase / check key", 1)[1]
     find_group = phase_table.split("Find &amp; screen studies", 1)[1].split(
-        "Extract evidence", 1)[0]
+        "Extract &amp; review evidence", 1)[0]
     for label in ("Search sources", "Prepare search records",
                   "Relevance screening", "Citation verification"):
         assert label in find_group
 
-    synthesis_group = phase_table.split("Synthesize evidence", 1)[1].split(
-        "Check evidence fidelity", 1)[0]
-    for label in ("Normalize terminology", "Organize canonical questions",
-                  "Compare questions and evidence"):
-        assert label in synthesis_group
+    assert "Normalize terminology" in phase_table.split(
+        "Normalize terms", 1)[1].split("Review vocabulary", 1)[0]
+    assert "Organize canonical questions" in phase_table.split(
+        "Organize questions", 1)[1].split("Compare evidence", 1)[0]
+    assert "Compare questions and evidence" in phase_table.split(
+        "Compare evidence", 1)[1].split("Explore evidence", 1)[0]
 
     assert "Human review decisions" in html
     assert "Evidence dashboard" in html
-    assert "optional" in html
 
 
 def test_overview_shows_distinct_evidence_and_attention_states(app_client):

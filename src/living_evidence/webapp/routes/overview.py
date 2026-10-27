@@ -37,7 +37,8 @@ def _phase_status(state, name: str) -> str:
 
 
 def _workflow(state, has_dashboard: bool, resume_stage: str | None = None,
-              human_review_required: int = 0) -> list[dict[str, str]]:
+              human_review_required: int = 0,
+              normalization_governance: int = 0) -> list[dict[str, str]]:
     protocol_ready = state.protocol is not None
     resume_order = {
         "find": 1, "extract": 2, "normalize": 3, "normalize_review": 3, "canonicalize": 4,
@@ -45,8 +46,11 @@ def _workflow(state, has_dashboard: bool, resume_stage: str | None = None,
     }.get(resume_stage or "", 0)
     find_done = _phase_status(state, "find") == "done" or resume_order >= 2
     extract_done = _phase_status(state, "extract") == "done" or resume_order >= 3
-    synthesis_phases = ("normalize", "aggregate", "mismatch")
-    synthesis_done = all(_phase_status(state, phase) == "done" for phase in synthesis_phases)
+    normalize_phase = state.phases.get("normalize")
+    normalize_complete = bool(
+        _phase_status(state, "normalize") == "done"
+        or (normalize_phase and normalize_phase.counts.get("technical_complete"))
+    )
 
     if protocol_ready:
         protocol_status, protocol_detail = "complete", "Research scope saved"
@@ -67,37 +71,46 @@ def _workflow(state, has_dashboard: bool, resume_stage: str | None = None,
     else:
         extract_status, extract_detail = "upcoming", "Requires screened studies and full text"
 
-    review_done = _phase_status(state, "review") == "done"
-    if review_done:
-        review_status, review_detail = "complete", "Review decisions imported"
-    elif extract_done and human_review_required:
-        review_status = "current"
-        review_detail = f"Resolve {human_review_required} claims requiring scientific judgment"
-    elif extract_done:
-        review_status, review_detail = "optional", "No unresolved human-review decisions"
-    else:
-        review_status, review_detail = "upcoming", "Available after claims are extracted"
+    review_done = _phase_status(state, "review") == "done" or not human_review_required
+    if extract_done and human_review_required:
+        extract_status, extract_detail = "current", f"Extraction complete; {human_review_required} claims await scientific review"
+    elif extract_done and review_done:
+        extract_status, extract_detail = "complete", "Extraction and required claim review complete"
 
-    if synthesis_done:
-        synthesis_status, synthesis_detail = "complete", "Terms normalized; questions organized and compared"
-    elif resume_stage == "normalize_review":
-        synthesis_status, synthesis_detail = "current", "Normalization ran; review its completion gate before organizing evidence"
+    if normalize_complete:
+        normalize_status, normalize_detail = "complete", "Terminology normalization run is available"
     elif extract_done:
-        synthesis_status, synthesis_detail = "current", "Normalize terms, organize questions, and compare evidence"
+        normalize_status, normalize_detail = "current", "Normalize extracted terminology"
     else:
-        synthesis_status, synthesis_detail = "upcoming", "Starts after claim extraction"
+        normalize_status, normalize_detail = "upcoming", "Available after claim extraction"
 
-    if _phase_status(state, "fidelity") == "done":
-        fidelity_status, fidelity_detail = "complete", "Headline-to-evidence check recorded"
-    elif extract_done:
-        fidelity_status, fidelity_detail = "current", "Check study headlines against extracted evidence"
+    if normalize_complete and normalization_governance:
+        vocabulary_status, vocabulary_detail = "current", f"Review {normalization_governance} terminology-governance items"
+    elif normalize_complete:
+        vocabulary_status, vocabulary_detail = "complete", "Vocabulary governance is current"
     else:
-        fidelity_status, fidelity_detail = "upcoming", "Available after evidence extraction"
+        vocabulary_status, vocabulary_detail = "upcoming", "Available after normalization"
+
+    aggregate_done = _phase_status(state, "aggregate") == "done"
+    if aggregate_done:
+        organize_status, organize_detail = "complete", "Canonical Questions organized"
+    elif normalize_complete and not normalization_governance:
+        organize_status, organize_detail = "current", "Organize normalized claims into Canonical Questions"
+    else:
+        organize_status, organize_detail = "upcoming", "Available after vocabulary review"
+
+    mismatch_done = _phase_status(state, "mismatch") == "done"
+    if mismatch_done:
+        compare_status, compare_detail = "complete", "Evidence comparisons recorded"
+    elif aggregate_done:
+        compare_status, compare_detail = "current", "Compare evidence across Canonical Questions"
+    else:
+        compare_status, compare_detail = "upcoming", "Available after questions are organized"
 
     if has_dashboard:
         explore_status, explore_detail = "complete", "Evidence dashboard is ready"
-    elif synthesis_done:
-        explore_status, explore_detail = "current", "Build the dashboard to explore results"
+    elif mismatch_done:
+        explore_status, explore_detail = "current", "Build the evidence view"
     else:
         explore_status, explore_detail = "upcoming", "Available as synthesis results are prepared"
 
@@ -106,21 +119,24 @@ def _workflow(state, has_dashboard: bool, resume_stage: str | None = None,
          "href": "protocol"},
         {"label": "Find & screen studies", "status": find_status, "detail": find_detail,
          "href": "find"},
-        {"label": "Extract evidence", "status": extract_status, "detail": extract_detail,
+        {"label": "Extract & review evidence", "status": extract_status, "detail": extract_detail,
          "href": "extract"},
-        {"label": "Review claims", "status": review_status, "detail": review_detail,
-         "href": "review"},
-        {"label": "Synthesize evidence", "status": synthesis_status, "detail": synthesis_detail,
+        {"label": "Normalize terms", "status": normalize_status, "detail": normalize_detail,
          "href": "normalize"},
-        {"label": "Check evidence fidelity", "status": fidelity_status, "detail": fidelity_detail,
-         "href": "fidelity"},
-        {"label": "Explore results", "status": explore_status, "detail": explore_detail,
+        {"label": "Review vocabulary", "status": vocabulary_status, "detail": vocabulary_detail,
+         "href": "vocabulary"},
+        {"label": "Organize questions", "status": organize_status, "detail": organize_detail,
+         "href": "canonicalize#organize"},
+        {"label": "Compare evidence", "status": compare_status, "detail": compare_detail,
+         "href": "canonicalize#compare"},
+        {"label": "Explore evidence", "status": explore_status, "detail": explore_detail,
          "href": "dashboard"},
     ]
 
 
 def _next_step(state, slug: str, has_dashboard: bool,
-               resume_stage: str | None = None) -> dict[str, str | None]:
+               resume_stage: str | None = None,
+               normalization_governance: int = 0) -> dict[str, str | None]:
     if state.protocol is None:
         return {
             "title": "Set up your research protocol",
@@ -142,13 +158,17 @@ def _next_step(state, slug: str, has_dashboard: bool,
         "aggregate": ("Organize claims into research questions", "Continue the imported project by organizing normalized claims.",
                       "Organize evidence", "canonicalize"),
         "mismatch": ("Compare evidence across studies", "Continue the imported project with question and evidence comparison.",
-                     "Compare evidence", "mismatch"),
+                     "Compare evidence", "canonicalize#compare"),
         "fidelity": ("Check headline-to-evidence fidelity", "Continue the imported project with the fidelity assessment.",
-                     "Run fidelity check", "fidelity"),
+                     "Run fidelity check", "extract#fidelity"),
         "dashboard": ("Explore your evidence synthesis", "Build the dashboard for the imported project.",
                       "Build dashboard", "dashboard"),
     }
-    if resume_stage in imported_steps:
+    if resume_stage in imported_steps and not (
+        resume_stage in {"normalize", "normalize_review"}
+        and state.phases.get("normalize")
+        and state.phases["normalize"].counts.get("technical_complete")
+    ):
         title, description, button, page = imported_steps[resume_stage]
         return {"title": title, "description": description, "button": button,
                 "href": f"/store/{slug}/{page}"}
@@ -166,19 +186,32 @@ def _next_step(state, slug: str, has_dashboard: bool,
             "button": "Review studies & extract",
             "href": f"/store/{slug}/extract",
         }
+    normalize_phase = state.phases.get("normalize")
+    normalize_complete = bool(
+        _phase_status(state, "normalize") == "done"
+        or (normalize_phase and normalize_phase.counts.get("technical_complete"))
+    )
+    if not normalize_complete:
+        return {
+            "title": "Normalize study terminology",
+            "description": "Map extracted terms to the project vocabularies while retaining the original labels.",
+            "button": "Normalize claims",
+            "href": f"/store/{slug}/normalize",
+        }
+    if normalization_governance:
+        return {
+            "title": "Review vocabulary proposals",
+            "description": f"Resolve {normalization_governance} terminology-governance items before organizing evidence.",
+            "button": "Review vocabulary",
+            "href": f"/store/{slug}/vocabulary",
+        }
     for phase, title, description, button, page in (
-        ("normalize", "Normalize study terminology",
-         "Map extracted terms to the project vocabularies while retaining the original labels.",
-         "Normalize claims", "normalize"),
         ("aggregate", "Organize claims into research questions",
          "Group compatible evidence without collapsing distinct estimates.",
          "Organize evidence", "canonicalize"),
         ("mismatch", "Compare evidence across studies",
          "Explore how closely the studies address comparable research questions.",
          "Compare evidence", "mismatch"),
-        ("fidelity", "Check headline-to-evidence fidelity",
-         "Review whether study conclusions are supported by their reported results.",
-         "Run fidelity check", "fidelity"),
     ):
         if _phase_status(state, phase) != "done":
             return {
@@ -190,14 +223,14 @@ def _next_step(state, slug: str, has_dashboard: bool,
     if not has_dashboard:
         return {
             "title": "Explore your evidence synthesis",
-            "description": "Build a dashboard to review the organized evidence and study comparisons.",
-            "button": "Build dashboard",
+            "description": "Build the evidence view to review organized questions, comparisons, and study fidelity.",
+            "button": "Build evidence view",
             "href": f"/store/{slug}/dashboard",
         }
     return {
-        "title": "Your evidence dashboard is ready",
-        "description": "Open the dashboard to explore the current synthesis. You can continue updating this project as new evidence becomes available.",
-        "button": "Open dashboard",
+        "title": "Your evidence view is ready",
+        "description": "Open the evidence view to explore the current synthesis.",
+        "button": "Open evidence view",
         "href": f"/store/{slug}/files/dashboard.html",
     }
 
@@ -259,7 +292,7 @@ def _evidence_snapshot(store: Path, state, *, imported: bool = False) -> tuple[d
             "count": review_counts[HUMAN_REQUIRED],
             "title": "Claims need human review",
             "description": "Resolve source conflicts, uncertain protocol relevance, and any unresolved estimate identities.",
-            "href": f"/store/{store.name}/review",
+            "href": f"/store/{store.name}/extract?status=human_review#review",
         })
     if review_counts[REMEDIATION_REQUIRED]:
         attention.append({
@@ -273,14 +306,14 @@ def _evidence_snapshot(store: Path, state, *, imported: bool = False) -> tuple[d
             "count": review_counts[NORMALIZATION_GOVERNANCE],
             "title": "Normalization decisions pending",
             "description": "Review proposed terminology mappings through the normalization vocabulary workflow.",
-            "href": f"/store/{store.name}/normalize?status=governance",
+            "href": f"/store/{store.name}/vocabulary",
         })
     if claim_read_errors:
         attention.append({
             "count": claim_read_errors,
             "title": "Claims could not be read",
             "description": "Some stored claim files could not be parsed. Check the project files before continuing synthesis.",
-            "href": f"/store/{store.name}/review",
+            "href": f"/store/{store.name}/extract#review",
         })
     return evidence, attention, bool(candidate_count or accepted_count or claim_paths)
 
@@ -293,20 +326,21 @@ def _phase_groups(state, slug: str, dashboard_exists: bool,
         "judge": ("Relevance screening", "find"),
         "gate": ("Citation verification", "find"),
         "extract": ("Full-text extraction", "extract"),
-        "review": ("Human review decisions", "review"),
+        "review": ("Human review decisions", "extract?status=human_review#review"),
         "normalize": ("Normalize terminology", "normalize"),
         "aggregate": ("Organize canonical questions", "canonicalize"),
-        "mismatch": ("Compare questions and evidence", "mismatch"),
-        "fidelity": ("Headline-to-evidence check", "fidelity"),
+        "mismatch": ("Compare questions and evidence", "canonicalize#compare"),
+        "fidelity": ("Headline-to-evidence check", "extract#fidelity"),
     }
     group_specs = (
         ("Define the question", ("protocol",)),
         ("Find & screen studies", ("find", "digest", "judge", "gate")),
-        ("Extract evidence", ("extract",)),
-        ("Review claims", ("review",)),
-        ("Synthesize evidence", ("normalize", "aggregate", "mismatch")),
-        ("Check evidence fidelity", ("fidelity",)),
-        ("Explore results", ("dashboard",)),
+        ("Extract & review evidence", ("extract", "review", "fidelity")),
+        ("Normalize terms", ("normalize",)),
+        ("Review vocabulary", ("vocabulary",)),
+        ("Organize questions", ("aggregate",)),
+        ("Compare evidence", ("mismatch",)),
+        ("Explore evidence", ("dashboard",)),
     )
 
     def phase_row(name: str) -> dict[str, str]:
@@ -327,6 +361,24 @@ def _phase_groups(state, slug: str, dashboard_exists: bool,
                 "counts": "1 dashboard" if dashboard_exists else "—",
                 "last_run": "—",
                 "href": f"/store/{slug}/dashboard",
+            }
+        if name == "vocabulary":
+            normalize = state.phases.get("normalize")
+            normalize_complete = bool(
+                normalize and (
+                    normalize.status == PhaseStatus.done
+                    or normalize.counts.get("technical_complete")))
+            pending = int((evidence or {}).get("normalization_governance") or 0)
+            status = ("done" if normalize_complete and not pending else
+                      "blocked" if normalize_complete else "pending")
+            return {
+                "name": "vocabulary",
+                "label": "Terminology governance",
+                "status": status,
+                "status_label": status,
+                "counts": f"{pending} pending decisions" if pending else "—",
+                "last_run": "—",
+                "href": f"/store/{slug}/vocabulary",
             }
 
         phase = state.phases.get(name)
@@ -411,10 +463,13 @@ def overview(request: Request, slug: str, checkpoint_imported: bool = False):
                         state.dashboard_protocol_version == state.protocol.version)
     workflow = _workflow(
         state, dashboard_current, resume_stage,
-        human_review_required=evidence.get("human_review_required", 0))
+        human_review_required=evidence.get("human_review_required", 0),
+        normalization_governance=evidence.get("normalization_governance", 0))
     return request.app.state.templates.TemplateResponse(request, "store_overview.html", {
         "slug": slug, "project_name": state.project_name, "active": "overview",
-        "next_step": _next_step(state, slug, dashboard_current, resume_stage),
+        "next_step": _next_step(
+            state, slug, dashboard_current, resume_stage,
+            normalization_governance=evidence.get("normalization_governance", 0)),
         "protocol": state.protocol,
         "workflow": workflow,
         "phase_groups": _phase_groups(state, slug, dashboard_current, imported, evidence),

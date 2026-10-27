@@ -41,7 +41,8 @@ def _project_status(state) -> str:
             "normalize": "Normalize claims", "normalize_review": "Review normalization results",
             "canonicalize": "Organize evidence",
             "aggregate": "Organize evidence", "mismatch": "Compare evidence",
-            "fidelity": "Check fidelity", "dashboard": "Build dashboard",
+            "fidelity": "Complete the fidelity quality check",
+            "dashboard": "Explore evidence",
         }
         return f"Next: {labels[resume]}"
     phase_status = {name: phase.status.value for name, phase in state.phases.items()}
@@ -49,14 +50,24 @@ def _project_status(state) -> str:
         return "Next: Find studies"
     if phase_status.get("extract") != "done":
         return "Next: Extract claims"
-    if phase_status.get("normalize") != "done":
+    normalize_phase = state.phases.get("normalize")
+    normalize_complete = bool(
+        normalize_phase
+        and (
+            normalize_phase.status.value == "done"
+            or normalize_phase.counts.get("technical_complete")
+        )
+    )
+    if not normalize_complete:
         return "Next: Normalize claims"
     if phase_status.get("aggregate") != "done":
         return "Next: Organize evidence"
     if phase_status.get("mismatch") != "done":
         return "Next: Compare evidence"
     if phase_status.get("fidelity") != "done":
-        return "Next: Check fidelity"
+        return "Next: Complete the fidelity quality check"
+    if state.dashboard_protocol_version != state.protocol.version:
+        return "Next: Explore evidence"
     return "Synthesis complete"
 
 

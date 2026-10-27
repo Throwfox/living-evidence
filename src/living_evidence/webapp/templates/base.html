@@ -64,8 +64,8 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 .home-account{position:fixed;top:15px;right:20px;z-index:2;display:flex;align-items:center;gap:9px;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
 .home-account span{font-size:11px;color:var(--mut)}.home-account a,.home-account button{font-size:10px;padding:5px 9px}
 /* ---- content ---------------------------------------------------------- */
-main.content{flex:1;overflow-y:auto;padding:36px 44px;max-width:1040px}
-main.content.home{max-width:900px;margin:0 auto;padding:56px 40px}
+main.content{flex:1;overflow-y:auto;padding:36px 44px;max-width:1320px;width:100%}
+main.content.home{max-width:1160px;margin:0 auto;padding:56px 40px}
 .home-header{margin-bottom:30px}
 .home-title-row{display:flex;align-items:center;gap:14px;margin-bottom:12px}
 .home-logo{width:42px;height:42px;border-radius:11px;display:grid;place-items:center;
@@ -75,7 +75,12 @@ main.content.home{max-width:900px;margin:0 auto;padding:56px 40px}
 .home-sections{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(270px,.9fr);gap:16px;align-items:start}
 .home-sections .card{padding:20px}
 .project-actions-column{display:grid;gap:16px}
+.project-library-column{display:grid;gap:16px}
 .project-actions-column .card{margin:0}
+.project-library-column .card{margin:0}
+.primary-home-action{padding:26px!important;box-shadow:0 10px 30px rgba(20,48,42,.08)}
+.primary-home-action h2{font-size:20px}
+.primary-home-action button{min-height:44px;padding-inline:24px;font-size:15px}
 .home-sections h2{font-size:16px;letter-spacing:-.015em;margin:0 0 5px}
 .section-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:16px}
 .section-heading p,.create-project>p{margin:0;line-height:1.55}
@@ -359,7 +364,7 @@ ul.plain li{padding:4px 0}
 .protocol-history-item summary{font-size:12px;font-weight:600;cursor:pointer}
 .protocol-history-item>p{font-size:12px;color:var(--mut)}
 .protocol-review-actions{display:flex;gap:10px;flex-wrap:wrap;margin:20px 0}
-.find-page{max-width:940px;margin:0 auto;padding:8px 0 36px}
+.find-page{max-width:1200px;margin:0 auto;padding:8px 0 36px}
 .find-header{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;margin:8px 0 22px}
 .find-header h1{font-size:29px;letter-spacing:-.035em;margin:5px 0}
 .find-header p{margin:0;max-width:680px}
@@ -405,6 +410,10 @@ ul.plain li{padding:4px 0}
 .find-result-stats a:hover{outline:1px solid var(--line)}
 .find-result-stats strong{font-size:21px;line-height:1.15;letter-spacing:-.03em}
 .find-result-stats span{font-size:11px;color:var(--mut)}
+.compact-stats{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}
+.compact-stats a{min-height:64px;padding:9px 11px}
+.compact-stats strong{font-size:18px}
+.compact-stats span{font-size:10px}
 .find-study-section{padding:18px 20px}
 .find-study-section.state-queued{border-color:rgba(154,98,0,.25)}
 .find-study-section.state-accepted{border-color:rgba(24,128,74,.22)}
@@ -426,6 +435,22 @@ ul.plain li{padding:4px 0}
 .find-study-actions button{min-height:34px;padding:0 13px;font-size:11px}
 .find-demo-action-note{margin:11px 0 0;color:var(--mut);font-size:11px}
 .find-empty{padding:15px;border:1px dashed var(--line);border-radius:7px;color:var(--mut);font-size:12px}
+.stage-layout{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:18px;align-items:start}
+.stage-main,.stage-rail{min-width:0}.stage-rail{position:sticky;top:20px;display:grid;gap:14px}
+.stage-header{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;margin:4px 0 18px}
+.stage-header h1{margin:0 0 5px;font-size:29px;letter-spacing:-.035em}
+.stage-header p{margin:0;max-width:690px}.stage-status{flex:0 0 auto;margin-top:5px}
+.study-identifiers{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}.study-identifiers a{color:var(--accent)}
+.claim-preview{margin-top:10px;border-top:1px solid var(--line-soft);padding-top:8px}
+.claim-preview>summary{cursor:pointer;color:var(--accent);font-size:12px;font-weight:600}
+.rail-card h3{font-size:14px}.rail-card .actions{display:grid}.rail-card .actions>*{width:100%}
+.fidelity-counts{display:flex;gap:6px;flex-wrap:wrap}.fidelity-counts span{font-size:10px}
+.stage-rail .find-study-section{padding:14px;margin:0;min-width:0}
+.stage-rail .find-study-list{max-height:360px;overflow:auto}
+.stage-rail .find-study-card{padding:10px}
+.stage-rail .find-study-title{display:block}
+.stage-rail .find-study-title h3{font-size:13px;margin-bottom:5px}
+.stage-rail .find-section-heading{align-items:flex-start}
 @media(max-width:600px){
   .protocol-review-header{flex-direction:column}
   .protocol-review-header .btn{width:100%}
@@ -443,6 +468,7 @@ ul.plain li{padding:4px 0}
   .find-search-actions button{width:100%}
   .find-panel-heading,.find-section-heading{align-items:flex-start}
   .find-study-title{flex-direction:column;gap:4px}
+  .stage-layout{grid-template-columns:1fr}.stage-rail{position:static;order:2}.stage-header{flex-direction:column}
 }
 </style>
 </head>
@@ -468,15 +494,14 @@ ul.plain li{padding:4px 0}
     <div class="nav-group-label">Research workflow</div>
     <a href="/store/{{ slug }}/protocol" class="{{ 'on' if active == 'protocol' else '' }}"><span class="ic">1</span>Define the question</a>
     <a href="/store/{{ slug }}/find" class="{{ 'on' if active == 'find' else '' }}"><span class="ic">2</span>Find &amp; screen</a>
-    <a href="/store/{{ slug }}/extract" class="{{ 'on' if active == 'extract' else '' }}"><span class="ic">3</span>Extract evidence</a>
-    <a href="/store/{{ slug }}/review" class="{{ 'on' if active == 'review' else '' }}"><span class="ic">4</span>Review claims</a>
+    <a href="/store/{{ slug }}/extract" class="{{ 'on' if active in ['extract', 'review', 'fidelity'] else '' }}"><span class="ic">3</span>Extract &amp; review evidence</a>
     <div class="nav-group-label">Synthesize evidence</div>
-    <a href="/store/{{ slug }}/normalize" class="subnav {{ 'on' if active == 'normalize' else '' }}"><span class="ic">a</span>Normalize terms</a>
-    <a href="/store/{{ slug }}/canonicalize" class="subnav {{ 'on' if active == 'canonicalize' else '' }}"><span class="ic">b</span>Organize questions</a>
-    <a href="/store/{{ slug }}/mismatch" class="subnav {{ 'on' if active == 'mismatch' else '' }}"><span class="ic">c</span>Compare evidence</a>
+    <a href="/store/{{ slug }}/normalize" class="subnav {{ 'on' if active == 'normalize' else '' }}"><span class="ic">4</span>Normalize terms</a>
+    <a href="/store/{{ slug }}/vocabulary" class="subnav {{ 'on' if active == 'vocabulary' else '' }}"><span class="ic">5</span>Review vocabulary</a>
+    <a href="/store/{{ slug }}/canonicalize#organize" class="subnav {{ 'on' if active == 'canonicalize' else '' }}"><span class="ic">6</span>Organize questions</a>
+    <a href="/store/{{ slug }}/canonicalize#compare" class="subnav {{ 'on' if active == 'mismatch' else '' }}"><span class="ic">7</span>Compare evidence</a>
     <div class="nav-group-label">Evidence quality &amp; results</div>
-    <a href="/store/{{ slug }}/fidelity" class="{{ 'on' if active == 'fidelity' else '' }}"><span class="ic">5</span>Check fidelity</a>
-    <a href="/store/{{ slug }}/dashboard" class="{{ 'on' if active == 'dashboard' else '' }}"><span class="ic">6</span>Explore evidence</a>
+    <a href="/store/{{ slug }}/dashboard" class="{{ 'on' if active == 'dashboard' else '' }}"><span class="ic">8</span>Explore evidence</a>
     <div class="nav-group-label">History &amp; recovery</div>
     <a href="/store/{{ slug }}/checkpoints" class="{{ 'on' if active == 'checkpoints' else '' }}"><span class="ic">&#9099;</span>Checkpoints</a>
   </nav>

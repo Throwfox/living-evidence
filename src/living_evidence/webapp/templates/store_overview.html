@@ -16,7 +16,7 @@
     <div class="overview-section-heading">
       <div>
         <h2>Research workflow</h2>
-        <p class="muted small">User-facing tasks, with optional review and a separate results view.</p>
+        <p class="muted small">Eight connected tasks from protocol definition through the evidence view.</p>
       </div>
     </div>
     <ol class="workflow-track">
@@ -126,8 +126,8 @@
   {% if has_dashboard or review_html or checkpoint_count %}
   <section class="project-resources">
     <h2>Project resources</h2>
-    {% if has_dashboard %}<a href="/store/{{ slug }}/files/dashboard.html" target="_blank">Open evidence dashboard</a>{% endif %}
-    {% if review_html %}<a href="/store/{{ slug }}/files/{{ review_html }}" target="_blank">Open claim review</a>{% endif %}
+    {% if has_dashboard %}<a href="/store/{{ slug }}/files/dashboard.html" target="_blank">Open evidence view</a>{% endif %}
+    {% if review_html %}<a href="/store/{{ slug }}/extract?status=human_review#review">Open claim review workspace</a>{% endif %}
     {% if checkpoint_count %}<a href="/store/{{ slug }}/checkpoints">{{ checkpoint_count }} saved checkpoint{% if checkpoint_count != 1 %}s{% endif %}</a>{% endif %}
   </section>
   {% endif %}

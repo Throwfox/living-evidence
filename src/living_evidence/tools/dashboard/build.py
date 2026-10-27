@@ -125,6 +125,7 @@ def assemble_payload(store_dir) -> dict:
     if mismatch is not None and fidelity is not None:
         _join_headlines(mismatch, fidelity)        # cross-study headline join
     counts = {
+        "claims": len(claims),
         "questions": len(questions),
         "clusters": len((mismatch or {}).get("clusters", [])),
         "pairs": len((mismatch or {}).get("pairs", [])),
@@ -204,7 +205,7 @@ def build_dashboard(store_dir, out_path=None) -> dict:
                 state.phases[name].status.value == "done" for name in required):
             state.dashboard_protocol_version = state.protocol.version
             save_state(state, store)
-    result = {"path": str(out), "tabs": ["clusters", "questions", "distance", "fidelity"],
+    result = {"path": str(out), "tabs": ["overview", "comparisons", "questions", "fidelity", "distance"],
               "counts": payload["counts"]}
     if payload["synthesis_status"].get("incomplete"):
         result["watermark"] = payload["synthesis_status"].get("watermark")

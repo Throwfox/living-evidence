@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block content %}
+{% if warning %}<div class="find-warning" role="alert">{{ warning }}</div>{% endif %}
+<header class="stage-header"><div><span class="muted small">STEP 5 · TERMINOLOGY GOVERNANCE</span><h1>Review vocabulary</h1>
+  <p class="muted">Review provisional terminology before publishing a versioned vocabulary release.</p></div>
+  <span class="badge b-{{ 'blocked' if proposal_count else 'done' }} stage-status">{{ proposal_count }} proposals</span></header>
+<div class="stage-layout"><div class="stage-main">
+  <section class="card"><div class="find-result-stats">
+    <a><strong>{{ proposal_count }}</strong><span>Active proposal IDs</span></a>
+    <a><strong>{{ proposal_references }}</strong><span>Affected field references</span></a>
+    <a><strong>{{ missing_records }}</strong><span>Missing audit records</span></a>
+    <a><strong>{{ vocabulary_identity.version or 'Current' }}</strong><span>Vocabulary release</span></a>
+    <a><strong>{{ draft_decision_count }}</strong><span>Draft decisions</span></a>
+  </div></section>
+  <section class="card"><div class="find-section-heading"><div><h2>Proposal review queue</h2>
+    <p class="muted small">Frequent candidates appear first. Decisions remain draft until an authorized vocabulary release is published.</p></div></div>
+    <form method="get" action="/store/{{ slug }}/vocabulary" class="claim-filter-panel">
+      <div class="claim-filter-heading"><div><h3>Filter proposals</h3><p class="muted small">Search labels, codes, dimensions, and proposal IDs.</p></div><button type="submit">Search</button></div>
+      <div class="find-options"><label>Search<input name="q" value="{{ vocab_q }}" placeholder="Label, code, or proposal ID"></label>
+        <label>Dimension<select name="dimension"><option value="all">All dimensions</option>{% for value in dimensions %}<option value="{{ value }}" {{ 'selected' if vocab_dimension == value else '' }}>{{ value|title }}</option>{% endfor %}</select></label>
+        <label>Decision<select name="decision"><option value="all">All decisions</option>{% for value in ['undecided','publish','reject','map_existing','add_alias','merge','correct_dimension','split','quarantine','defer'] %}<option value="{{ value }}" {{ 'selected' if vocab_decision == value else '' }}>{{ value|replace('_',' ')|title }}</option>{% endfor %}</select></label>
+      </div>
+    </form>
+    <div class="find-study-list">{% for row in proposals %}<article class="find-study-card">
+      <div class="find-study-title"><h3>{{ row.label }}</h3><span class="badge">{{ row.dimension }}</span></div>
+      <p class="small"><strong>{{ row.occurrences }}</strong> active references · {{ row.status|replace('_',' ') }}{% if row.code %} · proposed code <code>{{ row.code }}</code>{% endif %}</p>
+      {% if row.source_labels %}<p class="muted small">Source labels: {{ row.source_labels|join('; ') }}</p>{% endif %}
+      {% if row.draft_decision %}<p><span class="badge b-running">Draft: {{ row.draft_decision.action|replace('_',' ') }}</span> <span class="small muted">{{ row.draft_decision.reviewer }} · {{ row.draft_decision.reviewed_at }}</span></p>{% endif %}
+      <details><summary class="small">Record a review decision</summary>
+        <form method="post" action="/store/{{ slug }}/vocabulary/decision">
+          <input type="hidden" name="proposal_id" value="{{ row.proposal_id }}">
+          <label>Action<select name="action" required>{% for value in ['publish','reject','map_existing','add_alias','merge','correct_dimension','split','quarantine','defer'] %}<option value="{{ value }}" {{ 'selected' if row.draft_decision.action == value else '' }}>{{ value|replace('_',' ')|title }}</option>{% endfor %}</select></label>
+          <div class="find-options"><label>Code<input name="code" value="{{ row.draft_decision.entry.code or row.code or '' }}"></label><label>Label<input name="label" value="{{ row.draft_decision.entry.label or row.label }}"></label></div>
+          <label>Synonyms, separated by semicolons<input name="synonyms" value="{{ (row.draft_decision.entry.synonyms or [])|join('; ') }}"></label>
+          <label>Rationale<textarea name="rationale" required>{{ row.draft_decision.rationale or '' }}</textarea></label>
+          <div class="actions"><button type="submit" class="secondary">Save draft decision</button></div>
+        </form>
+      </details>
+      <details><summary class="small">Proposal provenance</summary><pre>{{ row.decision_identity|tojson(indent=2) }}</pre><p class="small muted">{{ row.proposal_id }}</p></details>
+    </article>{% else %}<p class="find-empty">No active proposal references require vocabulary review.</p>{% endfor %}</div>
+  </section>
+</div><aside class="stage-rail">
+  {% include "_version_panel.html" %}
+  <section class="card rail-card"><h3>Prepare expert review</h3><p class="muted small">Freeze the active proposal pool and BioPortal history into an auditable review package.</p>
+    <form method="post" action="/store/{{ slug }}/vocabulary/prepare"><div class="actions"><button type="submit">Prepare review package</button></div></form>
+    {% if prepared %}<p class="small"><strong>{{ prepared.active_proposal_ids }}</strong> proposal IDs and <strong>{{ prepared.active_proposal_references }}</strong> references were frozen.</p><details><summary class="small">Package receipt</summary><pre>{{ prepared|tojson(indent=2) }}</pre></details>{% endif %}
+  </section>
+  <section class="card rail-card"><h3>Publication gate</h3><p class="muted small">Expert decisions, collision checks, a versioned vocabulary diff, and an audit receipt are required before publication.</p></section>
+  <section class="card rail-card"><h3>Release controls</h3><p class="muted small">Preview runs all release and collision checks. Publication activates one atomic version and refreshes the Completion Gate.</p>
+    <p class="muted small">Publish and Reject decisions enter the automated release. Mapping, alias, merge, dimension, split, quarantine, and defer decisions remain in the expert-review record for the next governed edit.</p>
+    <form method="post" action="/store/{{ slug }}/vocabulary/publish"><button type="submit" name="mode" value="preview" class="secondary">Preview release</button><button type="submit" name="mode" value="apply">Publish reviewed release</button></form>
+    {% if publication %}<details open><summary class="small">{{ 'Publication receipt' if publication.applied else 'Release preview' }}</summary><pre>{{ publication|tojson(indent=2) }}</pre></details>{% endif %}
+  </section>
+</aside></div>
+{% endblock %}

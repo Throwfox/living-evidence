@@ -13,6 +13,9 @@
         {% elif row.included_in_import %}
           Imported artifacts
           <div class="muted small">Included in {{ row.source_phase }}{% if row.source_version %}/v{{ row.source_version }}{% endif %}</div>
+        {% elif row.replay_loaded %}
+          Recorded result loaded
+          <div class="muted small">{{ row.replay_source_project }} · {{ row.replay_source_checkpoint }}</div>
         {% else %}
           not yet run
         {% endif %}
