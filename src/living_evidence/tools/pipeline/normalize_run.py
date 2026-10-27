@@ -314,6 +314,22 @@ def run_normalize(store_dir, normalizer: FieldNormalizer, vocab_root: Path | Non
     claims_dir = active_claims_dir(store)
     dimensions = list(DIMENSIONS)
     vocab_root_path = Path(vocab_root) if vocab_root is not None else VOCAB_ROOT
+    all_claim_files = sorted(claims_dir.glob("c_*.json"))
+    selected_claim_ids = {value.strip() for value in (claim_ids or set()) if value.strip()}
+    if selected_claim_ids:
+        by_id = {path.stem: path for path in all_claim_files}
+        missing_claim_ids = sorted(selected_claim_ids - set(by_id))
+        if missing_claim_ids:
+            raise ValueError(
+                "normalization claim selection contains unknown active claim ids: "
+                + ", ".join(missing_claim_ids[:20]))
+        claim_files = [by_id[claim_id] for claim_id in sorted(selected_claim_ids)]
+    else:
+        claim_files = all_claim_files
+    normalization_scope = {
+        "mode": "selected_claims" if selected_claim_ids else "all_active_claims",
+        "claim_ids": sorted(selected_claim_ids),
+    }
     vocabs = {dim: Vocab.load(dim, root=vocab_root_path, read_only=True)
               for dim in _FACET_DIMENSION.values()}
     list_vocabs = {dim: Vocab.load(dim, root=vocab_root_path, read_only=True)
@@ -328,6 +344,7 @@ def run_normalize(store_dir, normalizer: FieldNormalizer, vocab_root: Path | Non
         "cooldown_seconds": float(resilience_cfg.get("cooldown_seconds", 60)),
         "backoff_seconds": float(resilience_cfg.get("backoff_seconds", 0.1)),
         "max_backoff_seconds": float(resilience_cfg.get("max_backoff_seconds", 1.0)),
+        "normalization_scope": normalization_scope,
     })
     work_ledger = load_work_ledger(store)
     entries = work_ledger["entries"]
@@ -500,19 +517,6 @@ def run_normalize(store_dir, normalizer: FieldNormalizer, vocab_root: Path | Non
         entries[row["work_key"]]["proposal_id"] = proposal_id
         work_journal.append(row["work_key"], entries[row["work_key"]])
         return code, kind, failure, proposal_id
-
-    all_claim_files = sorted(claims_dir.glob("c_*.json"))
-    selected_claim_ids = {value.strip() for value in (claim_ids or set()) if value.strip()}
-    if selected_claim_ids:
-        by_id = {path.stem: path for path in all_claim_files}
-        missing_claim_ids = sorted(selected_claim_ids - set(by_id))
-        if missing_claim_ids:
-            raise ValueError(
-                "normalization claim selection contains unknown active claim ids: "
-                + ", ".join(missing_claim_ids[:20]))
-        claim_files = [by_id[claim_id] for claim_id in sorted(selected_claim_ids)]
-    else:
-        claim_files = all_claim_files
 
     # Journal the complete work plan before the first backend call.  A process
     # interruption therefore leaves explicit `pending` rows instead of making
@@ -822,7 +826,7 @@ def run_normalize(store_dir, normalizer: FieldNormalizer, vocab_root: Path | Non
     pool_summary = proposal_pool.summary()
     retry_failures = sum(e.get("disposition") == "failure" for e in events)
     result = {
-        "normalization_scope": "selected_claims" if selected_claim_ids else "all_active_claims",
+        "normalization_scope": normalization_scope["mode"],
         "claims_selected": len(claim_files),
         "active_claims_total": len(all_claim_files),
         "claims_coded": claims_coded, "fields_coded": fields_coded,

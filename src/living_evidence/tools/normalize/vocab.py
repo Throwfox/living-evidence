@@ -15,8 +15,37 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
-VOCAB_ROOT = Path(__file__).resolve().parents[4] / "vocab"
 MANIFEST_FILE = ".vocab-manifest.json"
+
+
+def discover_vocab_root() -> Path:
+    """Locate the active shared vocabulary in source and deployed installs.
+
+    A wheel/site-packages install does not necessarily contain the repository's
+    versioned ``vocab`` directory.  Production services normally run from the
+    application checkout, while operators can pin an explicit directory with
+    ``LIVING_EVIDENCE_VOCAB_ROOT``.
+    """
+    configured = os.environ.get("LIVING_EVIDENCE_VOCAB_ROOT")
+    candidates = [
+        Path(configured).expanduser() if configured else None,
+        Path(__file__).resolve().parents[4] / "vocab",
+        Path.cwd() / "vocab",
+    ]
+    for candidate in candidates:
+        if candidate is None:
+            continue
+        if ((candidate / MANIFEST_FILE).is_file()
+                or any((candidate / f"{dimension}.json").is_file() for dimension in (
+                    "populations", "interventions", "comparators", "outcomes",
+                    "data_sources", "confounders"))):
+            return candidate.resolve()
+    # Preserve the source-checkout location in error/audit output when no
+    # vocabulary has been installed yet.
+    return (Path(__file__).resolve().parents[4] / "vocab").resolve()
+
+
+VOCAB_ROOT = discover_vocab_root()
 
 _DASHES = str.maketrans({"‐": "-", "‑": "-", "‒": "-", "–": "-", "—": "-", "―": "-"})
 _APOSTROPHES = str.maketrans({"‘": "'", "’": "'", "‚": "'", "‛": "'", "＇": "'"})

@@ -191,6 +191,9 @@ def main(argv: list[str] | None = None) -> int:
     p_normalize = sub.add_parser("normalize", help="assign canonical codes to claim facets")
     p_normalize.add_argument("--store", required=True)
     p_normalize.add_argument("--config", default="config.json")
+    p_normalize.add_argument(
+        "--vocab-root", default=None,
+        help="active versioned vocabulary directory (default: auto-discover from the app checkout)")
     p_normalize.add_argument("--quiet", action="store_true", help="suppress stderr progress (heartbeat still written)")
     p_normalize.add_argument("--bioportal", action="store_true",
                              help="force BioPortal-first grounding for this run "
@@ -865,6 +868,7 @@ def main(argv: list[str] | None = None) -> int:
         on_progress = make_emitter(args.store, quiet=args.quiet)
         result = run_normalize(args.store, normalizer, on_progress=on_progress,
                                run_config=cfg.get("normalize", {}),
+                               vocab_root=Path(args.vocab_root) if args.vocab_root else None,
                                claim_ids=selected_claim_ids or None)
         finalize_progress(args.store, "normalize")
         if state_path(args.store).exists():

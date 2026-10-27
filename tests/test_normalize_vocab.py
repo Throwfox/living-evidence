@@ -1,5 +1,5 @@
 from pathlib import Path
-from living_evidence.tools.normalize.vocab import Vocab, VocabEntry
+from living_evidence.tools.normalize.vocab import Vocab, VocabEntry, discover_vocab_root
 
 
 def _seed(tmp_path: Path):
@@ -31,3 +31,12 @@ def test_add_provisional_and_save(tmp_path):
     reloaded = Vocab.load("outcomes", root=tmp_path)
     assert "crc-incidence" in reloaded.codes()
     assert reloaded.entries["crc-incidence"].status == "provisional"
+
+
+def test_discover_vocab_root_uses_explicit_environment(tmp_path, monkeypatch):
+    root = tmp_path / "shared-vocab"
+    root.mkdir()
+    (root / "outcomes.json").write_text("[]", encoding="utf-8")
+    monkeypatch.setenv("LIVING_EVIDENCE_VOCAB_ROOT", str(root))
+
+    assert discover_vocab_root() == root.resolve()

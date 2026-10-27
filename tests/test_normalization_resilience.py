@@ -267,6 +267,52 @@ def test_interrupted_incompatible_configuration_is_not_resumed(tmp_path, monkeyp
     assert result["resumed_fields"] == 0
 
 
+def test_interrupted_full_run_is_not_resumed_by_selected_claim_batch(tmp_path, monkeypatch):
+    store, root = _setup(tmp_path)
+    write_node(_claim("c_1"), store / "claims" / "c_1.json")
+    write_node(_claim("c_2"), store / "claims" / "c_2.json")
+    import living_evidence.tools.pipeline.normalize_run as module
+    real_write = module.write_node
+    monkeypatch.setattr(
+        module, "write_node",
+        lambda *a, **k: (_ for _ in ()).throw(KeyboardInterrupt()))
+    with pytest.raises(KeyboardInterrupt):
+        run_normalize(store, FakeNormalizer(), vocab_root=root)
+    full_run_id = load_work_ledger(store)["active_run_id"]
+
+    monkeypatch.setattr(module, "write_node", real_write)
+    selected = run_normalize(
+        store, FakeNormalizer(), vocab_root=root, claim_ids={"c_1"})
+
+    assert selected["normalization_scope"] == "selected_claims"
+    assert selected["claims_selected"] == 1
+    assert selected["resumed_fields"] == 0
+    assert selected["pending_fields"] == 0
+    assert selected["proposal_pool"]["pool_id"] != full_run_id
+
+
+def test_interrupted_selected_batch_resumes_only_the_same_selection(tmp_path, monkeypatch):
+    store, root = _setup(tmp_path)
+    write_node(_claim("c_1"), store / "claims" / "c_1.json")
+    write_node(_claim("c_2"), store / "claims" / "c_2.json")
+    import living_evidence.tools.pipeline.normalize_run as module
+    real_write = module.write_node
+    monkeypatch.setattr(
+        module, "write_node",
+        lambda *a, **k: (_ for _ in ()).throw(KeyboardInterrupt()))
+    with pytest.raises(KeyboardInterrupt):
+        run_normalize(
+            store, FakeNormalizer(), vocab_root=root, claim_ids={"c_1"})
+    selected_run_id = load_work_ledger(store)["active_run_id"]
+
+    monkeypatch.setattr(module, "write_node", real_write)
+    resumed = run_normalize(
+        store, FakeNormalizer(), vocab_root=root, claim_ids={"c_1"})
+
+    assert resumed["resumed_fields"] == 3
+    assert resumed["proposal_pool"]["pool_id"] == selected_run_id
+
+
 def test_work_ledger_journal_replays_and_compacts(tmp_path):
     ledger = {"schema_version": 1, "entries": {"old": {"disposition": "pending"}}}
     save_work_ledger(tmp_path, ledger)

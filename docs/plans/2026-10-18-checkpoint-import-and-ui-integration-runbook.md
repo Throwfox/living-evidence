@@ -1481,3 +1481,25 @@ Acceptance: 56 focused governance/resilience tests and 226 normalization,
 vocabulary, and CLI tests passed. The next production incremental run will
 measure observed overlay reuse and external-call savings on the 27 active new
 claims.
+
+### Production preflight correction
+
+The first 27-claim production attempt was retained as a diagnostic snapshot and
+excluded from the formal store. It demonstrated 117 run-local overlay hits and
+71 semantic-cache hits, with 36 reachable BioPortal lookups and no backend or
+persistence failure. OpenRouter usage for this diagnostic attempt was
+US$0.284595.
+
+Preflight review identified two deployment-boundary defects:
+
+- the installed CLI resolved a site-packages-relative empty vocabulary instead
+  of the active versioned repository vocabulary;
+- the selected-claim attempt inherited an incomplete work ledger created by an
+  earlier full-store normalization run.
+
+The formal store was restored from the complete pre-attempt backup. Vocabulary
+discovery now supports an explicit deployment path and application-checkout
+discovery. The CLI exposes `--vocab-root`. Normalization work identity now
+includes its scope and the sorted selected claim IDs, preserving resume for the
+same batch while separating incremental and full-store ledgers. Regression
+tests cover both isolation and same-batch resume behavior.
