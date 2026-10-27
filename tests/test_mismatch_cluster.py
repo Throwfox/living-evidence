@@ -102,7 +102,14 @@ def test_outcome_axis_gate_allows_1hop_intervention(tmp_path):
 
 
 def test_outcome_axis_gate_blocks_uncoded_outcome(tmp_path):
-    # outcome uncoded on one side -> axes["outcome"] is None -> gate FAILS.
+    # The incomplete question is preserved as an explicit clustering exclusion.
     store, vroot = _setup_outcome_pair(tmp_path, "MACE", None)
     res = build_clusters(store, threshold=0.25, vocab_root=vroot)
-    assert len(res["clusters"]) == 2
+    assert len(res["clusters"]) == 1
+    assert res["clusters"][0]["question_ids"] == ["q_a"]
+    assert res["excluded_questions"] == [{
+        "question_id": "q_b",
+        "reasons": ["canonical:missing_outcome_code"],
+        "completeness_status": "incomplete",
+        "code_validation_status": "validated",
+    }]

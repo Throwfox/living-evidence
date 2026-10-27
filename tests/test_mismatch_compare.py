@@ -4,11 +4,12 @@ from living_evidence.tools.mismatch.cluster import (
 
 
 def test_agreement_logic():
-    # _agreement now buckets on DERIVED directions: increase/decrease/none/unknown.
+    # Derived directions keep uncertain and unknown evidence distinct.
     assert _agreement(["increase", "increase"])["verdict"] == "concordant"
     assert _agreement(["increase", "decrease"])["verdict"] == "conflicting"
     assert _agreement(["none", "none"])["verdict"] == "concordant"
     assert _agreement(["increase", None])["verdict"] == "mixed"
+    assert _agreement(["increase", "uncertain"])["verdict"] == "mixed"
     out = _agreement(["increase", "decrease", "none"])
     assert out["verdict"] == "conflicting"
     assert out["directions"]["increase"] == 1 and out["directions"]["decrease"] == 1
@@ -19,15 +20,15 @@ def test_direction_from_finding_ci_ratio():
     # ratio measure: null = 1.0
     assert _direction_from_finding("HR", 0.85, [0.70, 0.95]) == "decrease"  # hi < 1
     assert _direction_from_finding("RR", 2.7, [1.31, 5.56]) == "increase"   # lo > 1
-    assert _direction_from_finding("OR", 1.22, [0.22, 6.8]) == "none"       # spans 1
-    assert _direction_from_finding("OR", 1.46, [0.64, 3.35]) == "none"      # spans 1
+    assert _direction_from_finding("OR", 1.22, [0.22, 6.8]) == "uncertain"  # spans 1
+    assert _direction_from_finding("OR", 1.46, [0.64, 3.35]) == "uncertain" # spans 1
 
 
 def test_direction_from_finding_ci_difference():
     # difference / md / rd / beta / change measure: null = 0.0
     assert _direction_from_finding("mean difference", -2.0, [-3.0, -1.0]) == "decrease"
     assert _direction_from_finding("RD", 0.05, [0.01, 0.09]) == "increase"
-    assert _direction_from_finding("beta", 0.1, [-0.2, 0.4]) == "none"  # spans 0
+    assert _direction_from_finding("beta", 0.1, [-0.2, 0.4]) == "uncertain"  # spans 0
 
 
 def test_direction_from_finding_value_only():
@@ -42,15 +43,14 @@ def test_direction_from_finding_value_only():
     assert _direction_from_finding("HR", None, [0.5, None]) is None
 
 
-def test_agreement_concordant_two_null_spanning_ci(tmp_path):
-    # OR 1.22 [0.22,6.8] + OR 1.46 [0.64,3.35] -> both "none" -> concordant
+def test_agreement_retains_uncertainty_for_two_null_spanning_ci(tmp_path):
     rows = [
         {"effect": "OR", "value": 1.22, "ci": [0.22, 6.8]},
         {"effect": "OR", "value": 1.46, "ci": [0.64, 3.35]},
     ]
     dirs = [_direction_from_finding(r["effect"], r["value"], r["ci"]) for r in rows]
-    assert dirs == ["none", "none"]
-    assert _agreement(dirs)["verdict"] == "concordant"
+    assert dirs == ["uncertain", "uncertain"]
+    assert _agreement(dirs)["verdict"] == "mixed"
 
 
 def test_agreement_conflicting_decrease_vs_increase():
@@ -78,7 +78,17 @@ def test_direction_from_finding_no_effect_regressions():
     # Regressions: real effect types still work as before.
     assert _direction_from_finding("HR", 0.26, [0.08, 0.91]) == "decrease"
     assert _direction_from_finding("RR", 2.7, [1.31, 5.56]) == "increase"
-    assert _direction_from_finding("OR", 1.22, [0.22, 6.8]) == "none"
+    assert _direction_from_finding("OR", 1.22, [0.22, 6.8]) == "uncertain"
+
+
+def test_unknown_and_raw_effect_names_do_not_assume_ratio_null():
+    assert _direction_from_finding("incidence rate", 16.1, [12.0, 20.0]) is None
+    assert _direction_from_finding("custom effect", 1.7, [1.2, 2.0]) is None
+
+
+def test_absolute_risk_reduction_uses_reversed_orientation():
+    assert _direction_from_finding("absolute risk reduction", 0.05,
+                                   [0.01, 0.09]) == "decrease"
 
 
 def test_agreement_no_spurious_conflicting_with_unknown():
@@ -119,5 +129,7 @@ def test_cluster_comparison_rows(tmp_path):
     assert cl["comparison"][0]["study_title"] == "Study One"
     assert cl["comparison"][0]["value"] == 0.85
     assert cl["comparison"][0]["direction"] == "protective"
-    assert cl["agreement"]["verdict"] == "concordant"
+    assert cl["comparison"][0]["derived_direction"] == "uncertain"
+    assert cl["comparison"][0]["direction_assessment"]["measure"] == "HR"
+    assert cl["agreement"]["verdict"] == "mixed"
     assert cl["agreement"]["n_studies"] == 1

@@ -76,6 +76,9 @@ def test_canonical_question_status_default_provisional():
                           key=QuestionKey(study_system=StudySystem.human),
                           label="Semaglutide vs placebo on incident CRC in T2D adults")
     assert q.status == "provisional"
+    assert q.code_validation_status == "provisional"
+    assert q.completeness_status == "incomplete"
+    assert q.formal_synthesis_eligible is False
     assert q.answered_by == []
 
 

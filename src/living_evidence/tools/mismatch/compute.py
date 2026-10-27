@@ -113,6 +113,7 @@ def build_distance_map(store_dir, vocab_root=None) -> dict:
         axes = {}
         flags = []
         avail = []
+        incomparability_reasons = []
         for facet, dim in _FACET_DIM.items():
             ca = getattr(qa.key, facet)
             cb = getattr(qb.key, facet)
@@ -120,6 +121,7 @@ def build_distance_map(store_dir, vocab_root=None) -> dict:
             if flag == "unknown":
                 axes[facet] = None
                 flags.append(f"{facet}: uncoded")
+                incomparability_reasons.append(f"{facet}: required axis unknown")
             else:
                 axes[facet] = d
                 avail.append(d)
@@ -134,7 +136,13 @@ def build_distance_map(store_dir, vocab_root=None) -> dict:
         avail.append(ss)
         if ss > 0:
             flags.append("cross study-system")
-        total = round(sum(avail) / len(avail), 6) if avail else None
+        comparable = not incomparability_reasons
+        # Missing required PICO axes cannot be compensated by averaging across
+        # the axes that happen to be present.
+        total = (round(sum(avail) / len(avail), 6)
+                 if comparable and avail else None)
         pairs.append({"q_a": qa.question_id, "q_b": qb.question_id,
-                      "axes": axes, "total": total, "flags": flags})
+                      "axes": axes, "total": total, "flags": flags,
+                      "comparable": comparable,
+                      "incomparability_reasons": incomparability_reasons})
     return {"pairs": pairs}

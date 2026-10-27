@@ -124,6 +124,14 @@ def build_canonical_questions(store_dir, vocab_root: Path | None = None,
             for signature, claim_ids in routed_claim_ids.get(
                 "quantitative_groups", {}).items()
         }
+        missing_axes = [name for name, code in (
+            ("population", pop), ("intervention", intv),
+            ("comparator", comp), ("outcome", ocode),
+        ) if not code]
+        formal_exclusions = [
+            f"canonical:missing_{name}_code" for name in missing_axes]
+        if not validated:
+            formal_exclusions.append("canonical:provisional_code")
         q = CanonicalQuestion(
             question_id=qid,
             key=QuestionKey(population=pop, intervention=intv, comparator=comp,
@@ -133,6 +141,10 @@ def build_canonical_questions(store_dir, vocab_root: Path | None = None,
                                 if len(quantitative_groups) == 1 else None),
             quantitative_groups=quantitative_groups,
             status="validated" if validated else "provisional",
+            code_validation_status="validated" if validated else "provisional",
+            completeness_status="incomplete" if missing_axes else "complete",
+            formal_synthesis_eligible=not formal_exclusions,
+            formal_synthesis_exclusions=formal_exclusions,
             answered_by=quantitative_ids,
             narrative_answered_by=narrative_ids)
         write_node(q, out_dir / f"{qid}.json")
@@ -179,7 +191,15 @@ def build_canonical_questions(store_dir, vocab_root: Path | None = None,
 
     included_quantitative = sum(len(x["quantitative"]) for x in groups.values())
     included_narrative = sum(len(x["narrative"]) for x in groups.values())
+    written_questions = [read_node(p) for p in out_dir.glob("q_*.json")]
+    formal_eligible_questions = sum(
+        bool(q.formal_synthesis_eligible) for q in written_questions)
+    incomplete_questions = sum(
+        q.completeness_status == "incomplete" for q in written_questions)
     result = {"questions": written, "provisional": provisional, "hierarchical": hierarchical,
+            "formal_synthesis_eligible_questions": formal_eligible_questions,
+            "formal_synthesis_ineligible_questions": len(written_questions) - formal_eligible_questions,
+            "incomplete_questions": incomplete_questions,
             "included_quantitative_claims": included_quantitative,
             "included_narrative_claims": included_narrative,
             "excluded_claims": sum(exclusion_counts.values()),
@@ -197,6 +217,10 @@ def build_canonical_questions(store_dir, vocab_root: Path | None = None,
         "override": completion.get("override"),
         "normalization_not_ready_claims": exclusion_counts.get(
             "normalization:required_pico_not_coded", 0),
+        "canonical_questions": len(written_questions),
+        "formal_synthesis_eligible_questions": formal_eligible_questions,
+        "formal_synthesis_ineligible_questions": len(written_questions) - formal_eligible_questions,
+        "incomplete_questions": incomplete_questions,
         "excluded_claims": result["excluded_claims"],
         "exclusion_counts": result["exclusion_counts"],
     })

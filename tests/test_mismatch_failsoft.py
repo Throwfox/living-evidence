@@ -32,9 +32,12 @@ def test_uncoded_questions_flag_not_crash(tmp_path):
     pair = dmap["pairs"][0]
     assert pair["axes"]["population"] is None
     assert any("uncoded" in f for f in pair["flags"])
-    # study_system axis still present, total computed from it alone
+    # Study-system remains observable, while missing required axes make the
+    # pair formally incomparable.
     assert pair["axes"]["study_system"] == 0.0
+    assert pair["total"] is None
+    assert pair["comparable"] is False
     clus = build_clusters(store, threshold=0.25, vocab_root=vroot)
-    cl = clus["clusters"][0]
-    assert cl["comparison"][0]["value"] is None          # no finding -> null, no crash
-    assert cl["agreement"]["verdict"] in ("concordant", "mixed", "conflicting")
+    assert clus["clusters"] == []
+    assert {row["question_id"] for row in clus["excluded_questions"]} == {
+        "q_a", "q_b"}

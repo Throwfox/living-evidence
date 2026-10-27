@@ -127,3 +127,22 @@ def test_broadened_status_reflects_own_provisional_claim(tmp_path):
     broad = next(q for q in qs if q.key.outcome == "ctcae-cardiac-ge2")
     assert sorted(broad.answered_by) == ["c_1", "c_2"]
     assert broad.status == "provisional"
+
+
+def test_completeness_is_separate_from_code_validation(tmp_path):
+    store, vroot = _setup(tmp_path)
+    claim = _coded_claim("c_1", "MACE").model_copy(update={"comparator": None})
+    write_node(claim, store / "claims" / "c_1.json")
+
+    result = build_canonical_questions(
+        store, vocab_root=vroot, allow_incomplete=True,
+        override_reason="unit test fixture")
+
+    question = next(read_node(p) for p in (store / "canonical_question").glob("q_*.json"))
+    assert question.status == "validated"
+    assert question.code_validation_status == "validated"
+    assert question.completeness_status == "incomplete"
+    assert question.formal_synthesis_eligible is False
+    assert question.formal_synthesis_exclusions == ["canonical:missing_comparator_code"]
+    assert result["incomplete_questions"] == 1
+    assert result["formal_synthesis_eligible_questions"] == 0

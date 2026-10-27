@@ -539,12 +539,54 @@ class CanonicalQuestion(BaseModel):
     key: QuestionKey
     label: str
     status: Literal["validated", "provisional"] = "provisional"
+    # Code validation and question completeness are independent gates.
+    code_validation_status: Literal["validated", "provisional"] | None = None
+    completeness_status: Literal["complete", "incomplete"] = "incomplete"
+    formal_synthesis_eligible: bool = False
+    formal_synthesis_exclusions: list[str] = Field(default_factory=list)
     estimand_signature: str | None = None
     # Navigation stays PICO-grained; numeric consumers must operate within one
     # compatibility group and never pool across these keys.
     quantitative_groups: dict[str, list[str]] = Field(default_factory=dict)
     answered_by: list[str] = Field(default_factory=list)
     narrative_answered_by: list[str] = Field(default_factory=list)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _migrate_canonical_gates(cls, values: dict) -> dict:
+        """Derive explicit gates for legacy question nodes.
+
+        Historical nodes used ``status`` for code validation and did not carry
+        a separate completeness or formal-synthesis decision.
+        """
+        if not isinstance(values, dict):
+            return values
+        values = dict(values)
+        status = values.get("code_validation_status") or values.get(
+            "status") or "provisional"
+        values.setdefault("code_validation_status", status)
+        key = values.get("key") or {}
+
+        def _axis(name: str):
+            return key.get(name) if isinstance(key, dict) else getattr(key, name, None)
+
+        missing = [name for name in ("population", "intervention", "comparator", "outcome")
+                   if not _axis(name)]
+        if missing:
+            values["completeness_status"] = "incomplete"
+        else:
+            values.setdefault("completeness_status", "complete")
+        exclusions = list(values.get("formal_synthesis_exclusions") or [])
+        exclusions.extend(f"canonical:missing_{name}_code" for name in missing)
+        if status != "validated":
+            exclusions.append("canonical:provisional_code")
+        exclusions = sorted(set(exclusions))
+        values["formal_synthesis_exclusions"] = exclusions
+        if exclusions:
+            values["formal_synthesis_eligible"] = False
+        else:
+            values.setdefault("formal_synthesis_eligible", True)
+        return values
 
 
 NODE_MODELS = {
