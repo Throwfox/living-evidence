@@ -1,4 +1,7 @@
+import json
+
 from living_evidence.tools.normalize.vocab_review_triage import (
+    build_triage,
     structured_expression,
     triage_records,
 )
@@ -87,3 +90,22 @@ def test_partition_is_exhaustive_and_mutually_exclusive():
     assert len(rows) == len(proposals)
     assert {row["proposal_id"] for row in rows} == {item["proposal_id"] for item in proposals}
     assert all(isinstance(row["category"], str) and row["category"] for row in rows)
+
+
+def test_build_triage_uses_active_reference_counts_instead_of_historical_occurrences(tmp_path):
+    proposal = _proposal("p1", "Rare finding", frequency=8)
+    pool_path = tmp_path / "pool.json"
+    evidence_path = tmp_path / "evidence.json"
+    output_path = tmp_path / "triage.json"
+    pool_path.write_text(json.dumps({
+        "records": {"p1": proposal},
+        "active_reference_counts": {"p1": 2},
+    }), encoding="utf-8")
+    evidence_path.write_text(json.dumps({"records": {}}), encoding="utf-8")
+
+    payload = build_triage(pool_path, evidence_path, output_path,
+                           publication_frequency=5)
+
+    assert payload["active_reference_count"] == 2
+    assert payload["records"][0]["frequency"] == 2
+    assert payload["records"][0]["category"] == "provisional_run_local"

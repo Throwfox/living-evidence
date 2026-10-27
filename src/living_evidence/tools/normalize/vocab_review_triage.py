@@ -191,7 +191,14 @@ def build_triage(
 ) -> dict[str, Any]:
     pool = json.loads(proposal_pool.read_text(encoding="utf-8"))
     evidence = json.loads(bioportal_evidence.read_text(encoding="utf-8"))
-    proposal_records = list((pool.get("records") or {}).values())
+    active_reference_counts = pool.get("active_reference_counts") or {}
+    proposal_records = []
+    for proposal_id, source_record in (pool.get("records") or {}).items():
+        record = dict(source_record)
+        # The proposal journal retains historical occurrences for provenance.
+        # Review priority must use references that remain active in the store.
+        record["occurrence_count"] = int(active_reference_counts.get(proposal_id, 0))
+        proposal_records.append(record)
     rows = triage_records(
         proposal_records,
         evidence.get("records") or {},
@@ -204,6 +211,7 @@ def build_triage(
         "bioportal_evidence": str(bioportal_evidence),
         "publication_frequency": publication_frequency,
         "record_count": len(rows),
+        "active_reference_count": sum(row["frequency"] for row in rows),
         "category_counts": dict(sorted(counts.items())),
         "records": rows,
     }
