@@ -21,18 +21,18 @@
         <label>Decision<select name="decision"><option value="all">All decisions</option>{% for value in ['undecided','publish','reject','map_existing','add_alias','merge','correct_dimension','split','quarantine','defer'] %}<option value="{{ value }}" {{ 'selected' if vocab_decision == value else '' }}>{{ value|replace('_',' ')|title }}</option>{% endfor %}</select></label>
       </div>
     </form>
-    <div class="find-study-list">{% for row in proposals %}<article class="find-study-card">
+    <div class="find-study-list">{% for row in proposals %}{% set draft = row.draft_decision or {} %}{% set draft_entry = draft.get('entry') or {} %}<article class="find-study-card">
       <div class="find-study-title"><h3>{{ row.label }}</h3><span class="badge">{{ row.dimension }}</span></div>
       <p class="small"><strong>{{ row.occurrences }}</strong> active references · {{ row.status|replace('_',' ') }}{% if row.code %} · proposed code <code>{{ row.code }}</code>{% endif %}</p>
       {% if row.source_labels %}<p class="muted small">Source labels: {{ row.source_labels|join('; ') }}</p>{% endif %}
-      {% if row.draft_decision %}<p><span class="badge b-running">Draft: {{ row.draft_decision.action|replace('_',' ') }}</span> <span class="small muted">{{ row.draft_decision.reviewer }} · {{ row.draft_decision.reviewed_at }}</span></p>{% endif %}
+      {% if draft %}<p><span class="badge b-running">Draft: {{ (draft.get('action') or 'undecided')|replace('_',' ') }}</span> <span class="small muted">{{ draft.get('reviewer') or '' }}{% if draft.get('reviewed_at') %} · {{ draft.get('reviewed_at') }}{% endif %}</span></p>{% endif %}
       <details><summary class="small">Record a review decision</summary>
         <form method="post" action="/store/{{ slug }}/vocabulary/decision">
           <input type="hidden" name="proposal_id" value="{{ row.proposal_id }}">
-          <label>Action<select name="action" required>{% for value in ['publish','reject','map_existing','add_alias','merge','correct_dimension','split','quarantine','defer'] %}<option value="{{ value }}" {{ 'selected' if row.draft_decision.action == value else '' }}>{{ value|replace('_',' ')|title }}</option>{% endfor %}</select></label>
-          <div class="find-options"><label>Code<input name="code" value="{{ row.draft_decision.entry.code or row.code or '' }}"></label><label>Label<input name="label" value="{{ row.draft_decision.entry.label or row.label }}"></label></div>
-          <label>Synonyms, separated by semicolons<input name="synonyms" value="{{ (row.draft_decision.entry.synonyms or [])|join('; ') }}"></label>
-          <label>Rationale<textarea name="rationale" required>{{ row.draft_decision.rationale or '' }}</textarea></label>
+          <label>Action<select name="action" required>{% for value in ['publish','reject','map_existing','add_alias','merge','correct_dimension','split','quarantine','defer'] %}<option value="{{ value }}" {{ 'selected' if draft.get('action') == value else '' }}>{{ value|replace('_',' ')|title }}</option>{% endfor %}</select></label>
+          <div class="find-options"><label>Code<input name="code" value="{{ draft_entry.get('code') or row.code or '' }}"></label><label>Label<input name="label" value="{{ draft_entry.get('label') or row.label }}"></label></div>
+          <label>Synonyms, separated by semicolons<input name="synonyms" value="{{ (draft_entry.get('synonyms') or [])|join('; ') }}"></label>
+          <label>Rationale<textarea name="rationale" required>{{ draft.get('rationale') or '' }}</textarea></label>
           <div class="actions"><button type="submit" class="secondary">Save draft decision</button></div>
         </form>
       </details>

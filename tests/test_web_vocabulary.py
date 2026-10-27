@@ -12,10 +12,11 @@ from living_evidence.webapp.app import create_app
 from living_evidence.webapp.routes import stages
 
 
-def _request(app, path: str, *, user: dict | None = None) -> Request:
+def _request(app, path: str, *, user: dict | None = None,
+             method: str = "POST") -> Request:
     scope = {
         "type": "http", "http_version": "1.1", "scheme": "http",
-        "method": "POST", "path": path, "raw_path": path.encode(),
+        "method": method, "path": path, "raw_path": path.encode(),
         "query_string": b"", "headers": [], "client": ("test", 1),
         "server": ("test", 80), "app": app,
     }
@@ -61,6 +62,19 @@ def test_vocabulary_review_records_reviewer_and_previews_release(tmp_path):
     inventory = stages._vocabulary_inventory(store)
     assert inventory["proposal_count"] == 1
     assert inventory["proposal_references"] == 1
+
+    legacy_draft = stages._vocabulary_draft_path(store)
+    legacy_draft.parent.mkdir(parents=True, exist_ok=True)
+    legacy_draft.write_text(json.dumps({"decisions": {proposal_id: {
+        "action": "defer", "reviewer": "Legacy reviewer",
+        "rationale": "Legacy draft without a structured entry",
+    }}}), encoding="utf-8")
+    legacy_page = stages.vocabulary_page(
+        _request(app, "/store/project/vocabulary", user=user, method="GET"),
+        "project",
+    )
+    assert legacy_page.status_code == 200
+    assert "Legacy reviewer" in legacy_page.body.decode("utf-8")
 
     response = stages.vocabulary_decision(
         _request(app, "/store/project/vocabulary/decision", user=user), "project",
