@@ -35,6 +35,7 @@
           <span class="project-icon">&#9670;</span>
           <span class="project-card-copy">
             <strong>{{ project.name }}</strong>
+            {% if project.demo_mode %}<span class="badge b-current">DEMO · SYNTHETIC</span>{% endif %}
             {% if project.name_conflict %}<span class="badge b-blocked">Name conflict · {{ project.slug }}</span>{% endif %}
             <span class="muted small project-status">{{ project.status }}</span>
           </span>
@@ -92,6 +93,19 @@
       <p class="muted small">Create a project from a validated checkpoint bundle and continue from its recorded stage.</p>
       <p class="bundle-availability"><strong>{{ bundle_count }}</strong> bundle{% if bundle_count != 1 %}s{% endif %} available</p>
       <div class="actions"><a class="btn secondary" href="/checkpoint-bundles/import">Open bundle import</a></div>
+    </section>
+
+    <section class="card demo-project">
+      <h2>Run full demo</h2>
+      <p class="muted small">Create an isolated synthetic project with every workflow stage completed, including the evidence dashboard.</p>
+      <ul class="small">
+        <li>Fixed local sample data</li>
+        <li>No external requests or model charges</li>
+        <li>Separate store with stage checkpoints</li>
+      </ul>
+      <form method="post" action="/demo">
+        <div class="actions"><button type="submit">Create full demo project</button></div>
+      </form>
     </section>
   </div>
 </div>

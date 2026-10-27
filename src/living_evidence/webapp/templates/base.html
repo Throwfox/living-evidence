@@ -370,6 +370,10 @@ ul.plain li{padding:4px 0}
   border:1px solid rgba(20,125,112,.22);border-radius:8px;background:var(--accent-soft);font-size:12px}
 .find-demo-banner strong{color:var(--accent)}
 .find-demo-banner span{color:var(--mut)}
+.demo-mode-banner{display:grid;gap:4px;margin:0 0 18px;border-color:rgba(20,125,112,.28);
+  background:var(--accent-soft);font-size:12px}
+.demo-mode-banner strong{color:var(--accent);letter-spacing:.08em;font-family:var(--mono)}
+.demo-mode-banner span{color:var(--mut)}
 .find-search-panel,.find-result-panel,.find-study-section{background:var(--card);border:1px solid var(--line);
   border-radius:10px;margin:0 0 16px;padding:18px 20px}
 .find-search-panel{border-color:rgba(20,125,112,.22);box-shadow:0 1px 3px rgba(25,42,32,.035)}
@@ -490,6 +494,10 @@ ul.plain li{padding:4px 0}
   <form class="inline-form" method="post" action="/logout"><button class="secondary" type="submit">Sign out</button></form>
 </div>{% endif %}
 <main class="content{{ '' if slug else ' home' }}">
+{% if demo_mode %}<div class="card demo-mode-banner" role="status">
+  <strong>DEMO · SYNTHETIC DATA</strong>
+  <span>{{ demo_description or 'This isolated project contains local synthetic records for full-pipeline interface testing.' }}</span>
+</div>{% endif %}
 {% if results_need_refresh %}<div class="card warn" role="status">
   Research protocol changed (v{{ current_protocol_version }}). Existing results may use an earlier
   protocol. Re-run the workflow from Find before using them as current evidence.

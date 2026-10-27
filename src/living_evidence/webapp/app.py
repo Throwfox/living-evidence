@@ -90,7 +90,9 @@ def create_app(stores_root: str = "stores", config_path: str = "config.json",
                 for name, phase in state.phases.items() if name in {"find", "extract", "normalize", "aggregate", "mismatch", "fidelity"}) or
             ((app.state.stores_root / slug / "dashboard.html").exists() and
              state.dashboard_protocol_version != state.protocol.version))),
-                "current_protocol_version": state.protocol.version if state.protocol else None}
+                "current_protocol_version": state.protocol.version if state.protocol else None,
+                "demo_mode": state.demo_mode,
+                "demo_description": state.demo_description}
 
     def account_context(request):
         return {"current_user": getattr(request.state, "user", None),

@@ -4,6 +4,7 @@ from __future__ import annotations
 import re
 import shutil
 import unicodedata
+import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import quote
@@ -68,6 +69,7 @@ def _projects(root: Path) -> list[dict]:
             "slug": directory.name,
             "name": state.project_name if state and state.project_name else directory.name,
             "status": _project_status(state),
+            "demo_mode": bool(state and state.demo_mode),
         })
     name_counts: dict[str, int] = {}
     for project in projects:
@@ -129,6 +131,23 @@ def create_store(request: Request, slug: str | None = Form(None), query: str = F
         save_state(new_state(str(store), now=now, query=query.strip() or None,
                              project_name=project_name), store)
     return RedirectResponse(f"/store/{slug}", status_code=303)
+
+
+@router.post("/demo")
+def create_full_demo(request: Request):
+    """Create an isolated, complete, zero-network synthetic project."""
+    from living_evidence.tools.demo import build_demo_store
+
+    root = stores_root(request)
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
+    slug = f"living-evidence-demo-{stamp}-{uuid.uuid4().hex[:4]}"
+    project_name = f"Living Evidence Full Demo · {stamp}"
+    build_demo_store(
+        root / slug,
+        project_name=project_name,
+        now=datetime.now(timezone.utc).isoformat(),
+    )
+    return RedirectResponse(f"/store/{slug}?demo_created=1", status_code=303)
 
 
 @router.post("/stores/{slug}/delete")

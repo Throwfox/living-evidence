@@ -99,6 +99,8 @@ class ProjectState(BaseModel):
     active_checkpoints: dict[str, int] = Field(default_factory=dict)
     protocol_changed_at: str | None = None
     dashboard_protocol_version: int | None = None
+    demo_mode: bool = False
+    demo_description: str | None = None
 
 
 def new_state(store_path: str, now: str, query: str | None = None,
