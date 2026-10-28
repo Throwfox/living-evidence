@@ -2431,3 +2431,39 @@ The pre-deployment template backup is
 `/srv/living-evidence/backups/living-evidence-code-pre-480a01d-20261027.tar.gz`.
 Production verification confirmed the live `change` listener, removal of the
 Apply control, active service state, and the new release path.
+
+### Search-query metadata restoration and Evidence Dashboard consolidation
+
+The imported GLP-1 cancer store displayed `paired-regression-fixed-109` in the
+Find and Screen search field. That value identifies the fixed 109-study paired
+regression input cohort. The executable PubMed query remained in the frozen
+input artifact `executed-query-reference-only.txt` and had not been carried into
+the imported live store.
+
+Historical Find inputs now resolve the preserved executable query for regular
+imported projects and checkpoint-replay projects. The production
+`glp1-cancer-imported` store now contains the frozen query artifact. The Find
+page presents the PubMed/MeSH expression beginning with
+`("Glucagon-Like Peptide-1 Receptor Agonists"[Mesh] ...)`, while
+`paired-regression-fixed-109` remains available as the input cohort ID. A future
+checkpoint created from this store will include the restored query metadata.
+
+Workflow step 7, its Overview entry, stage title, generated portable page, and
+next-stage links are now consistently labeled `Evidence Dashboard`. Fidelity
+remains available in the integrated Extract, Review, and Fidelity workspace.
+The Dashboard no longer repeats Fidelity as an upstream version row, overview
+metric, comparison annotation, dedicated tab, subtitle count, or view-structure
+item. Existing Fidelity source data remains preserved in the store for audit.
+
+Commit `44a3a173220892bb1c5d0adf40655bd403516cf3` was pushed to
+`extract-review-unified-workspace-20261027` and deployed as release
+`/srv/living-evidence/releases/44a3a173220892bb1c5d0adf40655bd403516cf3`.
+The pre-deployment code backup is
+`/srv/living-evidence/backups/living-evidence-code-pre-44a3a17-20261027.tar.gz`.
+The Evidence Dashboard was regenerated from the live store after deployment.
+
+Ten focused regression tests passed. Three additional demo tests passed before
+the known Windows TestClient shutdown stall affected the remaining route test.
+Production acceptance confirmed the full query prefix, the separate cohort ID,
+the Evidence Dashboard navigation label, zero duplicate Fidelity UI markers,
+active service state, and a successful `/healthz` response.
