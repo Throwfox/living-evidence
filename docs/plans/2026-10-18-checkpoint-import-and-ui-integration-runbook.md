@@ -2467,3 +2467,42 @@ the known Windows TestClient shutdown stall affected the remaining route test.
 Production acceptance confirmed the full query prefix, the separate cohort ID,
 the Evidence Dashboard navigation label, zero duplicate Fidelity UI markers,
 active service state, and a successful `/healthz` response.
+
+### Screening workflow semantics and conditional-completion notes
+
+The historical Study model stores low-confidence decisions, unjudged records,
+resolved reviewer disagreements, preprint status, and downstream metadata or
+extraction observations in one `review_reasons` list. The Find and Screen page
+previously rendered every item as a yellow pending-review tag, which made
+completed tiebreaker adjudications and informational provenance appear to be
+unfinished user work.
+
+The web presentation now derives two operational views while preserving the
+original audit list:
+
+- **Pending screening review** contains low-confidence decisions and unjudged
+  or unreachable adjudication states. These remain yellow and count as work.
+- **Completed/conditional notes** contain tiebreaker-resolved disagreements,
+  accepted preprints, and downstream metadata or extraction provenance. These
+  use green tags and do not count as pending screening work.
+
+Each view has its own live checkbox so reviewers can inspect pending decisions
+and design/audit notes independently. Unrecognized legacy screening reasons
+remain pending until their workflow meaning is explicitly mapped. Stage labels
+on steps 1 through 7 now share the larger gray presentation used by the Extract
+and Vocabulary workspaces.
+
+Commit `7e0d444712ac9452ab21639f5199b1f301f8df6e` was pushed to
+`extract-review-unified-workspace-20261027` and deployed as release
+`/srv/living-evidence/releases/7e0d444712ac9452ab21639f5199b1f301f8df6e`.
+The pre-deployment installed-package backup is
+`/srv/living-evidence/backups/living_evidence-before-7e0d444`.
+
+Production acceptance against the live `glp1-cancer-imported` store found 109
+accepted Studies, 32 Studies with pending screening review, and 59 Studies with
+completed/conditional notes. All 32 pending Studies were low-confidence
+decisions; no unjudged Study remained. Completed/conditional notes covered 41
+tiebreaker-resolved Studies, 23 Studies with downstream metadata or extraction
+provenance, and one accepted preprint; categories can overlap within a Study.
+Two focused classification tests passed, all seven stage templates compiled,
+the service remained active, and `/healthz` returned `{"status":"ok"}`.
