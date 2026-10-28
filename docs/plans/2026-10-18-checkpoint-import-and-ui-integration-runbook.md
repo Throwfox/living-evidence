@@ -2260,3 +2260,11 @@ will be consolidated into a future unified checkpoint-loading workflow. Commit
 `c52c39574cbc8dec9cda94d42c37b432efdf85f7` was deployed, and the production
 Extract page passed a read-only assertion confirming that the current version is
 visible and restore controls are absent.
+
+The Extract results list now uses study-level disclosure panels. Each collapsed
+row shows the article title, source identifier, active-Claim count, and human-
+decision count. Opening the row reveals its PubMed/DOI links and Claim-level
+details; each Claim retains its own field-level disclosure. Commit
+`9eec167259e97ea17564e75c0d956771dde156af` was deployed and the production
+Extract page passed assertions for the collapsed study structure, 1,415 active
+Claims, read-only version provenance, and HTTP 200 response.
