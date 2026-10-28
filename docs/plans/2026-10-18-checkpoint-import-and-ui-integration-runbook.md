@@ -2252,3 +2252,11 @@ only long checkpoint identifiers receive emergency character wrapping. Template
 rendering and webapp compilation passed locally. Commit `b07a95e1868a7ea7c801378dcc8d33d82eadf27d`
 was deployed as the active release, followed by a successful health check and
 read-only HTTP 200 audits of the main and Replay project pages.
+
+The Extract & Review Evidence version panel was subsequently made read-only.
+It continues to disclose the active Extract and upstream Find versions while
+omitting per-row restore selectors and version-switch actions. Version selection
+will be consolidated into a future unified checkpoint-loading workflow. Commit
+`c52c39574cbc8dec9cda94d42c37b432efdf85f7` was deployed, and the production
+Extract page passed a read-only assertion confirming that the current version is
+visible and restore controls are absent.
