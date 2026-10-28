@@ -424,6 +424,14 @@ ul.plain li{padding:4px 0}
 .find-study-title{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
 .find-study-title h3{font-size:13px;line-height:1.45;margin:0;overflow-wrap:anywhere}
 .find-study-title>.small{flex:0 0 auto;font-family:var(--mono);font-size:10px}
+.extract-study-card>summary{cursor:pointer;list-style:none}
+.extract-study-card>summary::-webkit-details-marker{display:none}
+.extract-study-summary{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center}
+.extract-study-summary::after{content:"Show claims";color:var(--accent);font-size:11px;font-weight:650;white-space:nowrap}
+.extract-study-card[open]>.extract-study-summary::after{content:"Hide claims"}
+.extract-study-summary-copy{display:grid;gap:5px;min-width:0}
+.extract-study-summary .find-study-title strong{font-size:13px;line-height:1.45;overflow-wrap:anywhere}
+.extract-study-card[open]>.study-identifiers{margin-top:12px}
 .find-verification-note{margin:8px 0;padding:8px 10px;border-radius:6px;background:var(--amber-soft);
   color:var(--amber);font-size:11px}
 .find-flag{display:inline-block;margin-top:8px;padding:3px 8px;border-radius:5px;background:var(--amber-soft);
@@ -473,6 +481,8 @@ ul.plain li{padding:4px 0}
   .find-search-footer{align-items:flex-start;flex-direction:column}
   .find-search-actions{width:100%;flex-direction:column}
   .find-search-actions button{width:100%}
+  .extract-study-summary{grid-template-columns:1fr;gap:7px}
+  .extract-study-summary::after{justify-self:start}
   .find-panel-heading,.find-section-heading{align-items:flex-start}
   .find-study-title{flex-direction:column;gap:4px}
   .stage-layout{grid-template-columns:1fr}.stage-rail{position:static;order:2}.stage-header{flex-direction:column}

@@ -42,14 +42,16 @@
     </form>
     <div class="find-study-list">
       {% for study in page_data["items"] %}
-      <article class="find-study-card">
-        <div class="find-study-title"><h3>{{ study.title }}</h3>
-          <span class="small muted">{% if study.pmid %}PMID {{ study.pmid }}{% elif study.doi %}DOI {{ study.doi }}{% else %}{{ study.study_id }}{% endif %}</span></div>
+      <details class="find-study-card extract-study-card">
+        <summary class="extract-study-summary">
+          <span class="extract-study-summary-copy"><span class="find-study-title"><strong>{{ study.title }}</strong>
+            <span class="small muted">{% if study.pmid %}PMID {{ study.pmid }}{% elif study.doi %}DOI {{ study.doi }}{% else %}{{ study.study_id }}{% endif %}</span></span>
+            <span class="small"><strong>{{ study.claim_count }}</strong> active claims{% if study.review_count %} · <strong>{{ study.review_count }}</strong> need a human decision{% endif %}</span></span>
+        </summary>
         <div class="study-identifiers">
           {% if study.pubmed_url %}<a href="{{ study.pubmed_url }}" target="_blank" rel="noopener">PubMed</a>{% endif %}
           {% if study.doi_url %}<a href="{{ study.doi_url }}" target="_blank" rel="noopener">DOI</a>{% endif %}
         </div>
-        <p class="small"><strong>{{ study.claim_count }}</strong> active claims{% if study.review_count %} · <strong>{{ study.review_count }}</strong> need a human decision{% endif %}</p>
         {% for claim in study.claims %}
         <details class="claim-preview" {% if status_filter == 'human_review' and claim.human_review_required %}open{% endif %}>
           <summary>{{ claim.outcome.label }} · {{ claim.details.effect_results }}</summary>
@@ -66,7 +68,7 @@
           {% if claim.review_reasons %}<details><summary class="small">Audit reasons</summary><p class="small muted">{{ claim.review_reasons|join('; ') }}</p></details>{% endif %}
         </details>
         {% endfor %}
-      </article>
+      </details>
       {% else %}<p class="find-empty">No studies match these filters.</p>{% endfor %}
     </div>
     <div class="actions">{% if page_data.previous_url %}<a class="btn secondary" href="{{ page_data.previous_url }}">Previous</a>{% endif %}
