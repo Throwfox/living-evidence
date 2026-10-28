@@ -19,7 +19,7 @@
         {% else %}
           not yet run
         {% endif %}
-        {% if row.options|length > 1 %}
+        {% if row.options|length > 1 and (allow_version_switching is not defined or allow_version_switching) %}
         <form class="version-restore-form" method="post" action="/store/{{ slug }}/checkpoints/restore">
           <input type="hidden" name="next" value="{{ current_path }}">
           <input type="hidden" name="phase" value="{{ row.phase }}">

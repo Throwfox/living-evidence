@@ -101,6 +101,7 @@
   {% if next_stage %}{% include "_next_stage.html" %}{% endif %}
 </div>
 <aside class="stage-rail">
+  {% set allow_version_switching = false %}
   {% include "_version_panel.html" %}
   {% if demo_kind != "checkpoint_replay" %}<section class="card rail-card"><h3>Recover full text</h3><p class="muted small">Upload PDFs for studies awaiting a usable source.</p>
     <form method="post" action="/store/{{ slug }}/extract/ingest" enctype="multipart/form-data"><input type="file" name="files" multiple accept="application/pdf" required><div class="actions"><button type="submit">Ingest &amp; rerun</button></div></form></section>{% endif %}

@@ -1,8 +1,30 @@
 """Stage pages show which checkpoint version is active, list available
 versions in a switcher, and switching redirects back to the same page."""
 import json
+from types import SimpleNamespace
+
+from jinja2 import Environment, FileSystemLoader
 
 from tests.webapp.conftest import seed_store
+from living_evidence.webapp.app import TEMPLATES_DIR
+
+
+def test_version_panel_can_be_rendered_read_only_for_extract():
+    row = SimpleNamespace(
+        label="Extract (this stage)", active=8, active_from_import=True,
+        source_phase="extract", source_version=8, included_in_import=False,
+        replay_loaded=False, replay_source_project="", replay_source_checkpoint="",
+        options=[1, 8], phase="extract",
+    )
+    html = Environment(loader=FileSystemLoader(TEMPLATES_DIR)).get_template(
+        "_version_panel.html"
+    ).render(
+        version_rows=[row], slug="demo", current_path="/store/demo/extract",
+        allow_version_switching=False,
+    )
+    assert "v8" in html
+    assert "version-restore-form" not in html
+    assert "Use this version" not in html
 
 
 def test_mismatch_page_shows_active_version_and_switcher(app_client):
