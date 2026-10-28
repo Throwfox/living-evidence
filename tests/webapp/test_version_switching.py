@@ -37,6 +37,27 @@ def test_extract_workspace_has_tabs_and_back_to_top_control():
     assert "content.scrollTo({ top: 0, behavior: 'smooth' })" in source
 
 
+def test_extract_workspace_shows_separate_extract_and_review_statuses():
+    html = Environment(loader=FileSystemLoader(TEMPLATES_DIR)).get_template(
+        "stages/extract.html"
+    ).render(
+        slug="demo", active="extract", demo_mode=False, warning=None,
+        phase=SimpleNamespace(status=SimpleNamespace(value="done")),
+        fidelity_phase=None, review_summary=SimpleNamespace(human_review_required=37),
+        summary=SimpleNamespace(studies=109, studies_with_claims=56, claims=1415,
+                                read_errors=0),
+        fidelity={"studies": []}, page_data={"items": [], "page": 1, "pages": 1,
+                                             "total": 0},
+        status_filter="all", q="", version_rows=[], imported_results=True,
+        result=None, ingest_result=None, next_stage=None, review_html=None,
+        demo_kind=None, replay_fidelity_ready=True, fidelity_result=None,
+    )
+    assert 'Extract</span><strong class="badge b-done">Complete' in html
+    assert 'Review</span><strong class="badge b-running">Current' in html
+    assert '<span>Extract evidence</span><span class="badge b-done">Complete' in html
+    assert '<span>Review evidence</span><span class="badge b-running">Current' in html
+
+
 def test_mismatch_page_shows_active_version_and_switcher(app_client):
     client, stores_root, config_path = app_client
     store = stores_root / "demo"

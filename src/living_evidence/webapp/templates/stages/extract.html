@@ -2,15 +2,21 @@
 {% block content %}
 {% set extract_status = phase.status.value if phase and phase.status.value is defined else (phase.status if phase else "pending") %}
 {% set fidelity_status = fidelity_phase.status.value if fidelity_phase and fidelity_phase.status.value is defined else (fidelity_phase.status if fidelity_phase else "pending") %}
+{% set review_work_status = "not_started" %}
+{% if extract_status == "done" and review_summary.human_review_required|default(0) %}{% set review_work_status = "current" %}
+{% elif extract_status == "done" %}{% set review_work_status = "done" %}{% endif %}
 {% if warning %}<div class="find-warning" role="alert">{{ warning }}</div>{% endif %}
 <header class="stage-header">
   <div><span class="muted small">STEP 3 · EVIDENCE EXTRACTION AND REVIEW</span>
     <h1>Extract &amp; review evidence</h1><p class="muted">{{ description }}</p></div>
-  <span class="badge b-{{ extract_status }} stage-status">{% if extract_status == 'done' %}Complete{% elif extract_status == 'running' %}In progress{% elif extract_status == 'blocked' %}Blocked{% else %}Not started{% endif %}</span>
+  <div class="stage-status-group" aria-label="Extract and review status">
+    <span class="stage-phase-status"><span>Extract</span><strong class="badge b-{{ extract_status }}">{% if extract_status == 'done' %}Complete{% elif extract_status == 'running' %}In progress{% elif extract_status == 'blocked' %}Blocked{% else %}Not started{% endif %}</strong></span>
+    <span class="stage-phase-status"><span>Review</span><strong class="badge {% if review_work_status == 'done' %}b-done{% elif review_work_status == 'current' %}b-running{% else %}b-pending{% endif %}">{% if review_work_status == 'done' %}Complete{% elif review_work_status == 'current' %}Current{% else %}Not started{% endif %}</strong></span>
+  </div>
 </header>
 <nav class="stage-workspace-tabs" role="tablist" aria-label="Extraction workspace">
-  <button type="button" role="tab" id="extract-tab" aria-controls="extract" aria-selected="true" data-stage-tab="extract">Extract evidence</button>
-  <button type="button" role="tab" id="review-tab" aria-controls="review" aria-selected="false" data-stage-tab="review">Review evidence</button>
+  <button type="button" role="tab" id="extract-tab" aria-controls="extract" aria-selected="true" data-stage-tab="extract"><span>Extract evidence</span><span class="badge b-{{ extract_status }}">{% if extract_status == 'done' %}Complete{% elif extract_status == 'running' %}In progress{% elif extract_status == 'blocked' %}Blocked{% else %}Not started{% endif %}</span></button>
+  <button type="button" role="tab" id="review-tab" aria-controls="review" aria-selected="false" data-stage-tab="review"><span>Review evidence</span><span class="badge {% if review_work_status == 'done' %}b-done{% elif review_work_status == 'current' %}b-running{% else %}b-pending{% endif %}">{% if review_work_status == 'done' %}Complete{% elif review_work_status == 'current' %}Current{% else %}Not started{% endif %}</span></button>
 </nav>
 <div class="stage-layout" data-stage-workspace>
 <div class="stage-main">
