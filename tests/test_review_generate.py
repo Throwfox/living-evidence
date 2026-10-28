@@ -1,6 +1,9 @@
 import json
 from pathlib import Path
-from living_evidence.tools.review.generate import generate_review_html
+from living_evidence.tools.review.generate import (
+    ensure_review_html_current,
+    generate_review_html,
+)
 
 
 def _seed_store(tmp_path):
@@ -80,6 +83,45 @@ def test_human_only_review_page_excludes_pipeline_remediation(tmp_path):
     assert [claim["claim_id"] for claim in claims] == ["c_1"]
     assert claims[0]["needs_review"] is True
     assert claims[0]["review_workload"]["disposition"] == "human_required"
+
+
+def test_existing_human_review_workspace_refreshes_when_queue_changes(tmp_path):
+    _seed_store(tmp_path)
+    from living_evidence.tools.schema.mdio import read_node, write_node
+    from living_evidence.tools.schema.models import (
+        ClaimContentAssessment, ClaimRelevance, Verification,
+    )
+
+    claim_path = tmp_path / "claims" / "c_1.json"
+    claim = read_node(claim_path).model_copy(update={
+        "needs_review": True,
+        "review_reasons": ["verify: source conflict"],
+        "extraction_check": Verification(status="mismatch", cause="source_conflict"),
+        "relevance": ClaimRelevance(
+            disposition="protocol_specific", reason="in scope", method="test"),
+        "content_assessment": ClaimContentAssessment(
+            evidence_type="quantitative", disposition="complete"),
+    })
+    write_node(claim, claim_path)
+    out = generate_review_html(tmp_path, slug="glp1-cancer", human_only=True)
+    assert '"claim_id": "c_1"' in out.read_text(encoding="utf-8")
+
+    remediation = claim.model_copy(update={
+        "review_reasons": ["verify: source not found"],
+        "extraction_check": Verification(status="unsupported", cause="source_not_found"),
+    })
+    write_node(remediation, claim_path)
+
+    refreshed = ensure_review_html_current(
+        tmp_path, slug="glp1-cancer", human_only=True)
+    html = refreshed.read_text(encoding="utf-8")
+    start = html.index('<script id="data"')
+    payload = html[html.index('>', start) + 1: html.index('</script>', start)]
+    assert json.loads(payload)["studies"] == []
+    metadata = json.loads(
+        (tmp_path / "review-glp1-cancer.html.meta.json").read_text(encoding="utf-8"))
+    assert metadata["claims"] == 0
+    assert metadata["studies"] == 0
 
 
 def test_source_panel_uses_txt_fulltext_not_abstract(tmp_path):

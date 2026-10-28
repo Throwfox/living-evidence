@@ -846,14 +846,21 @@ EXTRACT_DESCRIPTION = ("Reads every accepted study and pulls out its individual 
 
 def _extract_context(store: Path, state, slug: str, *, q: str = "", status: str = "all",
                      page: int = 1, page_size: int = 25, **extra) -> dict:
-    review_files = sorted(store.glob("review-*.html"))
+    from living_evidence.tools.review.generate import ensure_review_html_current
+
+    try:
+        review_path = ensure_review_html_current(store, slug=slug, human_only=True)
+    except (OSError, ValueError) as exc:
+        review_path = None
+        if not extra.get("warning"):
+            extra["warning"] = f"Review workspace refresh failed: {exc}"
     facts = materialized_facts(store)
     return {
         "phase": effective_phase(state, store, "extract", facts),
         "imported_results": bool(imported_checkpoint_context(state)),
         "review_phase": state.phases.get("review"),
         "fidelity_phase": state.phases.get("fidelity"),
-        "review_html": review_files[0].name if review_files else None,
+        "review_html": review_path.name if review_path else None,
         "description": EXTRACT_DESCRIPTION,
         "fidelity_description": FIDELITY_DESCRIPTION,
         "fidelity": _fidelity_inventory(store),

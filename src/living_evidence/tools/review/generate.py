@@ -4,7 +4,9 @@ template owns all layout/CSS/JS; this only injects data."""
 from __future__ import annotations
 
 import json
+from hashlib import sha256
 from pathlib import Path
+from uuid import uuid4
 
 from living_evidence.tools.claims.curation import active_claim_paths
 
@@ -26,6 +28,8 @@ _INVALID_SOURCE_NOTICE = (
     "[Full-text source unavailable: the saved source failed identity or "
     "integrity validation. Re-run Extract before reviewing these claims.]"
 )
+
+_WORKSPACE_META_VERSION = 1
 
 _FACET_DIM = {
     "population": "populations",
@@ -144,6 +148,89 @@ def _claim_payload(c, meta_by_dim: dict | None = None,
     }
 
 
+def _review_workspace_meta_path(output: Path) -> Path:
+    return output.with_name(f"{output.name}.meta.json")
+
+
+def review_workspace_fingerprint(store_dir: str | Path, slug: str,
+                                 human_only: bool = False) -> dict:
+    """Describe the current review queue with a deterministic input digest.
+
+    The generated review page is a derived, static artifact.  This fingerprint
+    lets the web interface refresh it when Claim curation or imported human
+    decisions change the actionable queue.
+    """
+    store = Path(store_dir)
+    claim_rows = [(path, read_node(path)) for path in active_claim_paths(store)]
+    claims = [claim for _, claim in claim_rows]
+    decisions = load_recorded_decisions(store, slug)
+    assessments = classify_claims(claims, recorded_decisions=decisions)
+    selected = [
+        (path, claim, assessment_for_claim(assessments, claim))
+        for path, claim in claim_rows
+        if not human_only
+        or assessment_for_claim(assessments, claim)["human_review_required"]
+    ]
+
+    digest = sha256()
+    digest.update(f"review-workspace-v{_WORKSPACE_META_VERSION}\0{slug}\0{human_only}".encode())
+    digest.update(_TEMPLATE.read_bytes())
+    decisions_path = store / "reviews" / f"{slug}.json"
+    if decisions_path.is_file():
+        digest.update(decisions_path.read_bytes())
+
+    study_ids: set[str] = set()
+    for path, claim, assessment in sorted(
+            selected, key=lambda row: (row[1].content_key or "", row[1].claim_id)):
+        digest.update(path.name.encode())
+        digest.update(path.read_bytes())
+        digest.update(json.dumps(assessment, sort_keys=True, ensure_ascii=False).encode())
+        study_ids.add(claim.study_id)
+
+    for study_id in sorted(study_ids):
+        study_path = store / "studies" / f"{study_id}.json"
+        if study_path.is_file():
+            digest.update(study_path.read_bytes())
+
+    # Full text is displayed beside each Claim.  File metadata keeps the cache
+    # synchronized when a source is replaced or newly recovered.
+    fulltext_root = store / "fulltext"
+    if fulltext_root.is_dir():
+        for path in sorted(fulltext_root.rglob("*")):
+            if not path.is_file() or not any(study_id in path.as_posix()
+                                             for study_id in study_ids):
+                continue
+            stat = path.stat()
+            digest.update(str(path.relative_to(store)).encode())
+            digest.update(f"\0{stat.st_size}\0{stat.st_mtime_ns}".encode())
+
+    return {
+        "version": _WORKSPACE_META_VERSION,
+        "signature": digest.hexdigest(),
+        "human_only": human_only,
+        "claims": len(selected),
+        "studies": len(study_ids),
+    }
+
+
+def ensure_review_html_current(store_dir: str | Path, slug: str,
+                               human_only: bool = False) -> Path | None:
+    """Refresh an existing review workspace when its source queue changed."""
+    store = Path(store_dir)
+    output = store / f"review-{slug}.html"
+    if not output.is_file():
+        return None
+    expected = review_workspace_fingerprint(store, slug, human_only=human_only)
+    meta_path = _review_workspace_meta_path(output)
+    try:
+        recorded = json.loads(meta_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        recorded = {}
+    if recorded == expected:
+        return output
+    return generate_review_html(store, slug=slug, human_only=human_only)
+
+
 def generate_review_html(store_dir: str | Path, slug: str,
                          vocab_root: Path | None = None,
                          human_only: bool = False) -> Path:
@@ -195,5 +282,12 @@ def generate_review_html(store_dir: str | Path, slug: str,
     payload = payload.replace("</", "<\\/")
     html = _TEMPLATE.read_text(encoding="utf-8").replace("__DATA__", payload)
     out = store / f"review-{slug}.html"
-    out.write_text(html, encoding="utf-8")
+    temp = out.with_name(f".{out.name}.{uuid4().hex}.tmp")
+    temp.write_text(html, encoding="utf-8")
+    temp.replace(out)
+    metadata = review_workspace_fingerprint(store, slug, human_only=human_only)
+    meta_path = _review_workspace_meta_path(out)
+    meta_temp = meta_path.with_name(f".{meta_path.name}.{uuid4().hex}.tmp")
+    meta_temp.write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
+    meta_temp.replace(meta_path)
     return out
