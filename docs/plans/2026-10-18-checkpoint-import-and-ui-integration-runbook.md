@@ -2351,3 +2351,8 @@ and zero active collision ghosts. The regenerated Review workspace contains the
 same 38 Claims and 19 studies. Overview, Extract, Review, and Normalize each
 report 38 pending Human Review Claims. The service remained active, and the
 public HTTPS login endpoint returned HTTP 200.
+
+The final counter boundary assigns Human Review to the raw Candidate Layer and
+assigns pipeline remediation, normalization governance, and resolved audit
+states to the curated active layer. This preserves the 38 pending scientific
+decisions while keeping active pipeline remediation at zero.

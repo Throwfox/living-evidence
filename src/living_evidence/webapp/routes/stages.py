@@ -543,23 +543,33 @@ def _normalize_inventory(store: Path, state, *, q: str, status: str, page: int,
 
 
 def _review_workload_inventory(store: Path) -> dict:
-    claims, read_errors = _human_review_candidate_inventory(store)
-    assessments = classify_claims(
-        claims, recorded_decisions=load_recorded_decisions(store, store.name),
-        collision_reference_claims=claims)
-    counts = workload_counts(assessments.values(), raw_only=True)
-    raw_flagged = sum(1 for assessment in assessments.values() if assessment["raw_flagged"])
+    candidates, candidate_read_errors = _human_review_candidate_inventory(store)
+    active_claims, active_read_errors = _claim_inventory(store)
+    decisions = load_recorded_decisions(store, store.name)
+    candidate_assessments = classify_claims(
+        candidates, recorded_decisions=decisions,
+        collision_reference_claims=candidates)
+    active_assessments = classify_claims(
+        active_claims, recorded_decisions=decisions,
+        collision_reference_claims=candidates)
+    candidate_counts = workload_counts(candidate_assessments.values(), raw_only=True)
+    active_counts = workload_counts(active_assessments.values(), raw_only=True)
+    raw_flagged = sum(
+        1 for assessment in candidate_assessments.values()
+        if assessment["raw_flagged"])
     return {
         "review_summary": {
-            "claims": len(claims),
-            "candidate_layer": "raw_claims",
+            "claims": len(active_claims),
+            "human_candidate_claims": len(candidates),
+            "human_candidate_layer": "raw_claims",
+            "pipeline_layer": "curated_claims",
             "raw_flagged": raw_flagged,
-            "human_review_required": counts[HUMAN_REQUIRED],
-            "remediation_required": counts[REMEDIATION_REQUIRED],
-            "normalization_governance": counts[NORMALIZATION_GOVERNANCE],
-            "excluded_resolved": counts[EXCLUDED_RESOLVED],
-            "informational_resolved": counts[INFORMATIONAL_RESOLVED],
-            "read_errors": read_errors,
+            "human_review_required": candidate_counts[HUMAN_REQUIRED],
+            "remediation_required": active_counts[REMEDIATION_REQUIRED],
+            "normalization_governance": active_counts[NORMALIZATION_GOVERNANCE],
+            "excluded_resolved": active_counts[EXCLUDED_RESOLVED],
+            "informational_resolved": active_counts[INFORMATIONAL_RESOLVED],
+            "read_errors": candidate_read_errors + active_read_errors,
         }
     }
 
