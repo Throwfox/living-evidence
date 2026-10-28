@@ -2409,3 +2409,25 @@ Apply controls, and static version panel. The service remained active and
 the production environment does not include the optional `httpx` dependency
 needed by Starlette's in-process `TestClient`, so production acceptance used the
 live store audit, deployed-template assertions, and the running health endpoint.
+
+### Live screening-review tag toggle
+
+The Find and Screen page initially paired the `Show review reasons` checkbox
+with an Apply button. The yellow tag style declared `display: inline-block`,
+which kept the tag visible even while the element carried the HTML `hidden`
+attribute. The control therefore appeared to have no effect.
+
+The checkbox now updates all screening-review tags immediately through its
+`change` event. A specific hidden-state CSS rule takes precedence over the tag
+display style, so review reasons are hidden on initial page load, appear as soon
+as the checkbox is selected, and disappear as soon as it is cleared. The Apply
+button has been removed, and the checkbox exposes switch semantics for assistive
+technology.
+
+Commit `480a01d6a039876aecf85a339a00f32173f2a0ef` was pushed to
+`extract-review-unified-workspace-20261027` and deployed as release
+`/srv/living-evidence/releases/480a01d6a039876aecf85a339a00f32173f2a0ef`.
+The pre-deployment template backup is
+`/srv/living-evidence/backups/living-evidence-code-pre-480a01d-20261027.tar.gz`.
+Production verification confirmed the live `change` listener, removal of the
+Apply control, active service state, and the new release path.
