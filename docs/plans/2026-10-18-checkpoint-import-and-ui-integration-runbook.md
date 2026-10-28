@@ -2506,3 +2506,44 @@ tiebreaker-resolved Studies, 23 Studies with downstream metadata or extraction
 provenance, and one accepted preprint; categories can overlap within a Study.
 Two focused classification tests passed, all seven stage templates compiled,
 the service remained active, and `/healthz` returned `{"status":"ok"}`.
+
+### Replay Demo parity audit
+
+The current imported-checkpoint workflow was used as the acceptance reference
+for a complete Replay Demo audit. The Replay begins with the Protocol only,
+contains no Studies, Claims, or Dashboard, and records zero external requests
+and zero model calls. Attempting to load Extract before Find returns the
+expected `load find before extract` sequence guard.
+
+The frozen Replay source is the immutable `fidelity/v3` snapshot of
+`glp1-cancer-imported`. Sequential loading through Find, Extract, Normalize,
+Canonical Questions, evidence comparison, Fidelity, and Dashboard reproduced
+109 accepted Studies, 1,699 raw Claims, 1,415 active curated Claims, 1,262
+Canonical Questions, the Normalization Completion Gate, and the generated
+Dashboard. Final Study, raw Claim, active Claim, Canonical Question, mismatch,
+Fidelity, Dashboard, and Completion Gate artifacts matched the source snapshot
+exactly.
+
+The audit found one frozen-input metadata gap. The fidelity snapshot retained
+`paired-regression-fixed-109` as its cohort ID, while the executable PubMed/MeSH
+query remained at the parent project root. Replay query recovery now checks the
+immutable snapshot and its owning project root. New Replay manifests store the
+full executable query plus the separate cohort ID, and existing Replay projects
+recover the same display value when their earlier manifest contains the cohort
+placeholder.
+
+The curated-Claim path is now covered by Replay regression assertions: Extract
+loads the 1,415 active Claims with downstream normalization codes hidden, and
+Normalize restores the untouched frozen coded Claims. This protects the current
+active-layer counts from returning to the older raw-only presentation.
+
+Commit `18d13458a940984e515f332f71a2187801069c08` was pushed to
+`extract-review-unified-workspace-20261027` and deployed as release
+`/srv/living-evidence/releases/18d1345aa`. The installed-package backup is
+`/srv/living-evidence/backups/living_evidence-before-18d1345`. The superseded
+pre-curation timestamp Replay was moved intact to
+`/srv/living-evidence/audit-archives/`, and the current
+`Living Evidence Real Replay Demo` was rebuilt in the Protocol-only initial
+state. Its recorded query now begins with the frozen GLP-1 PubMed/MeSH
+expression, its completed-stage list is empty, and the service health endpoint
+returns `{"status":"ok"}`.
