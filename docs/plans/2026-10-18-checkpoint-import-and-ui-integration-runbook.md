@@ -2268,3 +2268,14 @@ details; each Claim retains its own field-level disclosure. Commit
 `9eec167259e97ea17564e75c0d956771dde156af` was deployed and the production
 Extract page passed assertions for the collapsed study structure, 1,415 active
 Claims, read-only version provenance, and HTTP 200 response.
+
+The integrated stage now presents `Extract evidence` and `Review evidence` as
+adjacent workspace tabs. Extract contains the run control, article/Claim browser,
+and full-text recovery control. Review contains the human-decision workspace,
+review import control, and fidelity check. Direct `#review`, `#fidelity`, and
+`#imported-review` links activate the Review workspace. A fixed Back-to-top
+control appears after the internal content pane has scrolled 500 pixels and
+smoothly returns that pane to its origin. Commit
+`84062ff3c11051ab8e6a7f727b0cb72a07c56328` was deployed; production assertions
+confirmed both tab panels, the scroll control, the collapsed study list, 1,415
+active Claims, and HTTP 200 response.
