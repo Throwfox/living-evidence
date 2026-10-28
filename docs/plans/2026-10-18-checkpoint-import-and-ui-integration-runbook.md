@@ -2316,3 +2316,38 @@ atomically rebuilds the derived HTML when the queue has changed. Commit
 confirmed that both Extract and Review now report 7 Claims across the same 4
 studies. The route continued to return HTTP 200, and the targeted regression
 suite passed 15 tests.
+
+### Human Review Candidate Layer correction
+
+A subsequent scientific audit established that the synchronized 7-Claim queue
+was technically consistent with the curated active layer and did not represent
+the remaining human-review workload. Claim curation had removed verification
+mismatches and uncertain-relevance Claims before adjudication. The seven active
+items were collision artifacts created when collision detection evaluated one
+retained member without its complete raw collision group.
+
+Human Review now uses an explicit Candidate Layer sourced from the immutable
+raw Claim inventory. Collision resolution uses the complete raw collision group.
+Formal synthesis, normalization remediation, and normalization governance
+continue to use the curated active layer. Overview, Extract, Review, and
+Normalize obtain their Human Review count from the shared Candidate Layer.
+
+Review decisions now bind first to the estimate-scoped review key, with legacy
+content-key compatibility. Importing decisions rebuilds the curated active
+layer from raw Claims plus the review overlay. Human approvals and field or
+relevance corrections can therefore enter the active layer while the raw source
+records remain unchanged.
+
+Commit `703a410d482317eef0bb565b78aed643d1871b4e` was pushed to
+`extract-review-unified-workspace-20261027` and deployed as the immutable release
+`/srv/living-evidence/releases/703a410d482317eef0bb565b78aed643d1871b4e`.
+The complete regression suite returned 1,126 passed and one expected skip. The
+sole Windows failure was the previously documented test that requires symbolic-
+link creation privileges.
+
+Production acceptance against `glp1-cancer-imported` recorded 1,699 raw Claims,
+1,415 active Claims, 38 pending scientific Human Review Claims across 19 studies,
+and zero active collision ghosts. The regenerated Review workspace contains the
+same 38 Claims and 19 studies. Overview, Extract, Review, and Normalize each
+report 38 pending Human Review Claims. The service remained active, and the
+public HTTPS login endpoint returned HTTP 200.
