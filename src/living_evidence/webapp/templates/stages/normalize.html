@@ -3,7 +3,7 @@
 {% set phase_value = phase.status.value if phase and phase.status.value is defined else (phase.status if phase else "pending") %}
 {% if warning %}<div class="find-warning">{{ warning }}{% if demo_expected_inputs and 'bioportal_first' in demo_expected_inputs %}<p class="small">Recorded BioPortal setting: <strong>{{ 'enabled' if demo_expected_inputs.bioportal_first else 'disabled' }}</strong>.</p>{% endif %}</div>{% endif %}
 <header class="stage-header">
-  <div><div class="eyebrow">STEP 4 · TERMINOLOGY NORMALIZATION</div><h1>Normalize terms</h1><p class="muted">Map extracted terms to the project vocabulary while preserving original labels and provenance.</p></div>
+  <div><span class="muted small">STEP 4 · TERMINOLOGY NORMALIZATION</span><h1>Normalize terms</h1><p class="muted">Map extracted terms to the project vocabulary while preserving original labels and provenance.</p></div>
   <span class="badge b-{{ phase_value }} stage-status">{% if phase_value == "done" %}Complete{% elif phase_value == "running" %}In progress{% elif phase_value == "blocked" %}Blocked{% else %}Not started{% endif %}</span>
 </header>
 <div class="stage-layout">

@@ -121,6 +121,31 @@ def _store_revision(store: Path) -> tuple[int, ...]:
     return tuple(values)
 
 
+def _screening_reason_display(reason: str) -> tuple[str, str]:
+    """Classify a stored screening flag for user-facing workflow semantics.
+
+    Historical ``review_reasons`` intentionally retain every audit signal.  The
+    screening workspace surfaces only unresolved decisions as pending work and
+    renders completed adjudication or publication-status notes as green audit
+    information.
+    """
+    normalized = reason.casefold()
+    if "reviewer disagreement" in normalized and "tiebreak" in normalized:
+        return "audit", "Initial reviewer disagreement resolved by tiebreaker"
+    if "preprint" in normalized:
+        return "audit", "Preprint · accepted under the current protocol"
+    if "low confidence" in normalized:
+        return "pending", reason
+    if any(term in normalized for term in (
+        "unjudged", "judge unreachable", "judge unavailable",
+        "tiebreaker unreachable", "tiebreaker failed", "adjudication failed",
+    )):
+        return "pending", reason
+    # Unknown legacy reasons remain visible as pending work until their workflow
+    # meaning is explicitly mapped.
+    return "pending", reason
+
+
 @lru_cache(maxsize=48)
 def _papers_cached(store_name: str, dirname: str,
                    revision: tuple[int, ...]) -> tuple[dict, ...]:
@@ -146,9 +171,23 @@ def _papers_cached(store_name: str, dirname: str,
             "protocol identifier", "registration", "full text", "extraction",
             "source identity", "supplement",
         )
-        screening_reasons = [reason for reason in reasons
-                             if not any(term in reason.casefold() for term in downstream_terms)]
-        downstream_reasons = [reason for reason in reasons if reason not in screening_reasons]
+        downstream_reasons = [
+            reason for reason in reasons
+            if any(term in reason.casefold() for term in downstream_terms)
+        ]
+        screening_reasons = [reason for reason in reasons if reason not in downstream_reasons]
+        screening_pending_reasons: list[str] = []
+        screening_audit_notes: list[str] = []
+        for reason in screening_reasons:
+            category, label = _screening_reason_display(reason)
+            if category == "pending":
+                screening_pending_reasons.append(label)
+            else:
+                screening_audit_notes.append(label)
+        if downstream_reasons:
+            screening_audit_notes.append(
+                "Screening complete · downstream metadata or extraction note recorded"
+            )
         out.append({
             "study_id": study.study_id, "title": study.title or "(untitled)",
             "body": study.body or "(no abstract text captured)",
@@ -157,7 +196,11 @@ def _papers_cached(store_name: str, dirname: str,
             "doi_url": f"https://doi.org/{quote(doi, safe='/')}" if doi else None,
             "verification_note": study.verification.note if study.verification else None,
             "needs_review": study.needs_review, "review_reasons": reasons,
-            "screening_review_reasons": screening_reasons,
+            # Compatibility alias: this now contains only unresolved screening
+            # work.  Resolved and downstream notes retain their own audit fields.
+            "screening_review_reasons": screening_pending_reasons,
+            "screening_pending_reasons": screening_pending_reasons,
+            "screening_audit_notes": screening_audit_notes,
             "downstream_review_reasons": downstream_reasons,
             "screening_input": study.screening_input,
             "screening_input_sha256": study.screening_input_sha256,
@@ -726,8 +769,10 @@ def _find_context(request: Request, store: Path, state, default_query: str, resu
             "input_cohort_id": expected.get("input_cohort_id"),
             "version_rows": _versions(state, [("Find (this stage)", "find")]),
             "accepted": accepted,
-            "accepted_review_count": sum(bool(row["screening_review_reasons"])
+            "accepted_review_count": sum(bool(row["screening_pending_reasons"])
                                          for row in accepted),
+            "accepted_audit_count": sum(bool(row["screening_audit_notes"])
+                                        for row in accepted),
             "queued": _papers(store, "_queue"),
             "rejected": _papers(store, "_rejected")}
 

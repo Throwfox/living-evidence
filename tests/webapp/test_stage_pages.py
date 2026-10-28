@@ -11,7 +11,7 @@ from living_evidence.tools.state.ledger import (
     Checkpoint, LineageEvent, PhaseState, PhaseStatus, Picos, Protocol,
 )
 from living_evidence.webapp.routes.stages import (
-    _extract_next_stage, _save_unique_upload,
+    _extract_next_stage, _papers, _save_unique_upload, _screening_reason_display,
 )
 
 
@@ -218,22 +218,67 @@ def test_normalize_page_get_and_post(app_client, monkeypatch):
     assert _state(store)["phases"]["normalize"]["counts"]["claims_coded"] == 1
 
 
-def test_find_review_reasons_follow_checkbox_immediately(app_client):
+def test_screening_reason_display_separates_pending_work_from_audit_notes():
+    assert _screening_reason_display("low confidence (0.82)")[0] == "pending"
+    assert _screening_reason_display("unjudged (judge unreachable)")[0] == "pending"
+    assert _screening_reason_display("reviewer disagreement (tiebreak)") == (
+        "audit", "Initial reviewer disagreement resolved by tiebreaker")
+    assert _screening_reason_display("preprint (not peer-reviewed)") == (
+        "audit", "Preprint · accepted under the current protocol")
+
+
+def test_paper_inventory_preserves_audit_notes_without_counting_them_pending(tmp_path):
+    store = tmp_path / "store"
+    seed_store(store)
+    study_path = store / "studies" / "s_1.json"
+    study = json.loads(study_path.read_text(encoding="utf-8"))
+    study["needs_review"] = True
+    study["review_reasons"] = [
+        "low confidence (0.82)",
+        "reviewer disagreement (tiebreak)",
+        "preprint (not peer-reviewed)",
+        "funding statement unavailable",
+    ]
+    study_path.write_text(json.dumps(study), encoding="utf-8")
+
+    row = _papers(store, "studies")[0]
+    assert row["screening_pending_reasons"] == ["low confidence (0.82)"]
+    assert row["screening_audit_notes"] == [
+        "Initial reviewer disagreement resolved by tiebreaker",
+        "Preprint · accepted under the current protocol",
+        "Screening complete · downstream metadata or extraction note recorded",
+    ]
+    assert row["downstream_review_reasons"] == ["funding statement unavailable"]
+
+
+def test_find_screening_notes_follow_checkbox_and_use_workflow_semantics(app_client):
     client, stores_root, _ = app_client
     store = _seed(stores_root)
     study_path = store / "studies" / "s_1.json"
     study = json.loads(study_path.read_text(encoding="utf-8"))
     study["needs_review"] = True
-    study["review_reasons"] = ["screening reviewer disagreement"]
+    study["review_reasons"] = [
+        "low confidence (0.82)",
+        "reviewer disagreement (tiebreak)",
+        "preprint (not peer-reviewed)",
+        "funding statement unavailable",
+    ]
     study_path.write_text(json.dumps(study), encoding="utf-8")
 
     page = client.get("/store/demo/find")
     assert page.status_code == 200
-    assert 'id="show-screening-flags"' in page.text
+    assert 'id="show-screening-pending"' in page.text
+    assert 'id="show-screening-audit"' in page.text
     assert 'id="apply-screening-flags"' not in page.text
-    assert "Show review reasons for 1 studies" in page.text
-    assert "screeningToggle.addEventListener('change', syncScreeningReasons)" in page.text
-    assert "screeningToggle.setAttribute('aria-checked'" in page.text
+    assert "Show pending screening review · 1 study" in page.text
+    assert "Show completed/conditional notes · 1 study" in page.text
+    assert "Screening decision requires attention: low confidence (0.82)" in page.text
+    assert "Initial reviewer disagreement resolved by tiebreaker" in page.text
+    assert "Preprint · accepted under the current protocol" in page.text
+    assert "Screening complete · downstream metadata or extraction note recorded" in page.text
+    assert 'class="find-audit-tag screening-audit-note"' in page.text
+    assert "bindScreeningToggle('show-screening-pending', '.screening-pending-note')" in page.text
+    assert "bindScreeningToggle('show-screening-audit', '.screening-audit-note')" in page.text
 
 
 def test_imported_extract_and_normalize_results_are_browseable(app_client):

@@ -4,7 +4,7 @@
 <div class="find-page">
   <header class="find-header">
     <div>
-      <div class="eyebrow">STEP 2 · LITERATURE SEARCH AND SCREENING</div>
+      <span class="muted small">STEP 2 · LITERATURE SEARCH AND SCREENING</span>
       <h1>Find studies</h1>
       <p class="muted">Search PubMed and ClinicalTrials.gov and screen the retrieved records against the protocol.</p>
     </div>
@@ -95,8 +95,9 @@
       </div>
       <span class="badge b-done">{{ accepted|length }} accepted</span>
     </div>
-    {% if accepted_review_count %}<div class="screening-review-controls">
-      <label class="small"><input id="show-screening-flags" type="checkbox" role="switch" aria-controls="accepted-studies" aria-checked="false"> Show review reasons for {{ accepted_review_count }} studies</label>
+    {% if accepted_review_count or accepted_audit_count %}<div class="screening-review-controls">
+      {% if accepted_review_count %}<label class="small"><input id="show-screening-pending" type="checkbox" role="switch" aria-controls="accepted-studies" aria-checked="false"> Show pending screening review · {{ accepted_review_count }} stud{% if accepted_review_count == 1 %}y{% else %}ies{% endif %}</label>{% endif %}
+      {% if accepted_audit_count %}<label class="small"><input id="show-screening-audit" type="checkbox" role="switch" aria-controls="accepted-studies" aria-checked="false"> Show completed/conditional notes · {{ accepted_audit_count }} stud{% if accepted_audit_count == 1 %}y{% else %}ies{% endif %}</label>{% endif %}
     </div>{% endif %}
     {% if accepted %}
     <div class="find-study-list">
@@ -106,8 +107,9 @@
           <h3>{{ p.title }}</h3>
           <span class="muted small">{% if p.pmid %}PMID {{ p.pmid }}{% elif p.doi %}DOI {{ p.doi }}{% else %}{{ p.study_id }}{% endif %}</span>
         </div>
-        {% if p.screening_review_reasons %}<span class="find-flag screening-review-reason" hidden>Screening review: {{ p.screening_review_reasons | join(", ") }}</span>{% endif %}
-        {% if p.downstream_review_reasons %}<details class="screening-review-reason" hidden><summary class="small">Downstream review provenance</summary><p class="muted small">{{ p.downstream_review_reasons | join("; ") }}</p></details>{% endif %}
+        {% if p.screening_pending_reasons %}<span class="find-flag screening-pending-note" hidden>Screening decision requires attention: {{ p.screening_pending_reasons | join(", ") }}</span>{% endif %}
+        {% for note in p.screening_audit_notes %}<span class="find-audit-tag screening-audit-note" hidden>{{ note }}</span>{% endfor %}
+        {% if p.downstream_review_reasons %}<details class="screening-audit-note" hidden><summary class="small">Downstream review provenance</summary><p class="muted small">{{ p.downstream_review_reasons | join("; ") }}</p></details>{% endif %}
         {% if p.screening_input %}<details class="find-evidence-detail"><summary>Frozen screening input</summary>
           <p class="small"><strong>Protocol:</strong> {{ p.screening_input.protocol }}</p>
           <p class="small"><strong>Search scope:</strong> {{ p.screening_input.search_scope }}</p>
@@ -188,17 +190,20 @@
   </div>
 </div>
 <script>
-  const screeningToggle = document.getElementById('show-screening-flags');
-  if (screeningToggle) {
-    const syncScreeningReasons = () => {
-      document.querySelectorAll('.screening-review-reason').forEach(node => {
-        node.hidden = !screeningToggle.checked;
+  const bindScreeningToggle = (toggleId, noteSelector) => {
+    const toggle = document.getElementById(toggleId);
+    if (!toggle) return;
+    const syncNotes = () => {
+      document.querySelectorAll(noteSelector).forEach(node => {
+        node.hidden = !toggle.checked;
       });
-      screeningToggle.setAttribute('aria-checked', String(screeningToggle.checked));
+      toggle.setAttribute('aria-checked', String(toggle.checked));
     };
-    screeningToggle.addEventListener('change', syncScreeningReasons);
-    syncScreeningReasons();
-  }
+    toggle.addEventListener('change', syncNotes);
+    syncNotes();
+  };
+  bindScreeningToggle('show-screening-pending', '.screening-pending-note');
+  bindScreeningToggle('show-screening-audit', '.screening-audit-note');
   const restoreDemoFind = document.getElementById('restore-demo-find');
   if (restoreDemoFind) restoreDemoFind.addEventListener('click', () => {
     const expected = {{ demo_expected_inputs|default({})|tojson }};
