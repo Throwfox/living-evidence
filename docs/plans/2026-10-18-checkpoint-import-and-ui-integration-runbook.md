@@ -2392,3 +2392,20 @@ The shared `Data versions in use` component is now static provenance on every
 stage page. It shows the active version, import or replay lineage, and the count
 of recorded versions. Version selection remains centralized in the checkpoint
 workspace.
+
+Commit `6d00f1cc53fe9da5b6d4728c723ee0634d7dc845` was pushed to
+`extract-review-unified-workspace-20261027` and deployed as the immutable release
+`/srv/living-evidence/releases/6d00f1cc53fe9da5b6d4728c723ee0634d7dc845`.
+The pre-deployment code backup is
+`/srv/living-evidence/backups/living-evidence-code-pre-6d00f1c-20261027.tar.gz`.
+
+Production acceptance used the live `glp1-cancer-imported` store and recorded
+1,415 active Claims, 1,415 Claims with at least one normalized code, 5,624 coded
+field values, 424 new provisional mapping events, 1,018 Claims awaiting
+vocabulary review, and zero active Claims needing technical repair. The deployed
+templates contain the combined governance card, code-coverage ratio, explicit
+Apply controls, and static version panel. The service remained active and
+`/healthz` returned `{"status":"ok"}`. Three focused regression tests passed;
+the production environment does not include the optional `httpx` dependency
+needed by Starlette's in-process `TestClient`, so production acceptance used the
+live store audit, deployed-template assertions, and the running health endpoint.
