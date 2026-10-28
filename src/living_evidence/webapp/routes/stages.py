@@ -23,6 +23,7 @@ from living_evidence.tools.review.workload import (
     REMEDIATION_REQUIRED,
     assessment_for_claim,
     classify_claims,
+    human_review_candidate_paths,
     load_recorded_decisions,
     workload_counts,
 )
@@ -108,7 +109,7 @@ def _store_revision(store: Path) -> tuple[int, ...]:
     paths = (
         state_path(store), store / "claim-curation.json", store / "claims",
         store / "curated_claims", store / "studies", store / "_queue",
-        store / "_rejected", store / "canonical_question",
+        store / "_rejected", store / "reviews", store / "canonical_question",
         store / "mismatch" / "map.json", store / "fidelity" / "map.json",
     )
     values = []
@@ -188,6 +189,17 @@ def _claim_inventory(store: Path) -> tuple[list, int]:
     return list(claims), read_errors
 
 
+def _human_review_candidate_inventory(store: Path) -> tuple[list, int]:
+    claims = []
+    read_errors = 0
+    for path in human_review_candidate_paths(store):
+        try:
+            claims.append(read_node(path))
+        except (OSError, ValueError):
+            read_errors += 1
+    return claims, read_errors
+
+
 def _study_metadata(store: Path) -> dict[str, dict]:
     return {paper["study_id"]: paper for paper in _papers(store, "studies")}
 
@@ -214,15 +226,22 @@ def _extract_inventory(store: Path, *, q: str, status: str, page: int,
                        page_size: int, slug: str) -> dict:
     studies = _papers(store, "studies")
     claims, read_errors = _claim_inventory(store)
+    candidates, candidate_read_errors = _human_review_candidate_inventory(store)
+    decisions = load_recorded_decisions(store, slug)
     assessments = classify_claims(
-        claims, recorded_decisions=load_recorded_decisions(store, slug))
+        claims, recorded_decisions=decisions,
+        collision_reference_claims=candidates)
     workload = workload_counts(assessments.values(), raw_only=True)
+    candidate_assessments = classify_claims(
+        candidates, recorded_decisions=decisions,
+        collision_reference_claims=candidates)
     claims_by_study: dict[str, list] = {}
     review_counts: dict[str, int] = {}
+    for claim in candidates:
+        if assessment_for_claim(candidate_assessments, claim)["human_review_required"]:
+            review_counts[claim.study_id] = review_counts.get(claim.study_id, 0) + 1
     for claim in claims:
         claims_by_study.setdefault(claim.study_id, []).append(claim)
-        if assessment_for_claim(assessments, claim)["human_review_required"]:
-            review_counts[claim.study_id] = review_counts.get(claim.study_id, 0) + 1
     rows = []
     for study in studies:
         study_claims = claims_by_study.get(study["study_id"], [])
@@ -266,7 +285,7 @@ def _extract_inventory(store: Path, *, q: str, status: str, page: int,
             "claims": len(claims), "claims_needing_review": sum(review_counts.values()),
             "claims_needing_remediation": workload[REMEDIATION_REQUIRED],
             "normalization_governance": workload[NORMALIZATION_GOVERNANCE],
-            "read_errors": read_errors,
+            "read_errors": read_errors + candidate_read_errors,
         },
         "q": q, "status_filter": status,
         "page_data": _page(rows, page, page_size, path=f"/store/{slug}/extract",
@@ -411,9 +430,16 @@ def _normalize_inventory(store: Path, state, *, q: str, status: str, page: int,
         selected_roles = list(ROLES)
 
     claims, read_errors = _claim_inventory(store)
+    candidates, candidate_read_errors = _human_review_candidate_inventory(store)
+    decisions = load_recorded_decisions(store, slug)
     assessments = classify_claims(
-        claims, recorded_decisions=load_recorded_decisions(store, slug))
+        claims, recorded_decisions=decisions,
+        collision_reference_claims=candidates)
     workload = workload_counts(assessments.values(), raw_only=True)
+    candidate_assessments = classify_claims(
+        candidates, recorded_decisions=decisions,
+        collision_reference_claims=candidates)
+    candidate_workload = workload_counts(candidate_assessments.values(), raw_only=True)
     studies = _study_metadata(store)
     rows = []
     for claim in claims:
@@ -492,7 +518,7 @@ def _normalize_inventory(store: Path, state, *, q: str, status: str, page: int,
             "matched": counts.get("matched"), "proposed_new": counts.get("proposed_new"),
             "missing": counts.get("missing"),
             "raw_needs_review": counts.get("needs_review"),
-            "human_review_required": workload[HUMAN_REQUIRED],
+            "human_review_required": candidate_workload[HUMAN_REQUIRED],
             "remediation_required": workload[REMEDIATION_REQUIRED],
             "normalization_governance": workload[NORMALIZATION_GOVERNANCE],
             "excluded_resolved": workload[EXCLUDED_RESOLVED],
@@ -500,7 +526,7 @@ def _normalize_inventory(store: Path, state, *, q: str, status: str, page: int,
             "technical_complete": counts.get("technical_complete"),
             "completion_gate_passed": counts.get("completion_gate_passed"),
             "completion_gate_reasons": list(counts.get("completion_gate_reasons") or []),
-            "read_errors": read_errors,
+            "read_errors": read_errors + candidate_read_errors,
         },
         "q": q, "status_filter": status,
         "role_filter": role_filter,
@@ -517,14 +543,16 @@ def _normalize_inventory(store: Path, state, *, q: str, status: str, page: int,
 
 
 def _review_workload_inventory(store: Path) -> dict:
-    claims, read_errors = _claim_inventory(store)
+    claims, read_errors = _human_review_candidate_inventory(store)
     assessments = classify_claims(
-        claims, recorded_decisions=load_recorded_decisions(store, store.name))
+        claims, recorded_decisions=load_recorded_decisions(store, store.name),
+        collision_reference_claims=claims)
     counts = workload_counts(assessments.values(), raw_only=True)
     raw_flagged = sum(1 for assessment in assessments.values() if assessment["raw_flagged"])
     return {
         "review_summary": {
             "claims": len(claims),
+            "candidate_layer": "raw_claims",
             "raw_flagged": raw_flagged,
             "human_review_required": counts[HUMAN_REQUIRED],
             "remediation_required": counts[REMEDIATION_REQUIRED],
@@ -1028,8 +1056,10 @@ def review_generate(request: Request, slug: str):
 
 @router.post("/store/{slug}/review/import")
 async def review_import(request: Request, slug: str, file: UploadFile):
+    from living_evidence.tools.claims.curation import build_claim_curation
     from living_evidence.tools.review.reviews_io import import_reviews, reviews_path
     from living_evidence.tools.review.overlay import Overlay
+    from living_evidence.tools.review.workload import decision_key_for_claim
     from living_evidence.tools.schema.mdio import read_node
     from living_evidence.tools.state.ledger import record_review
 
@@ -1042,11 +1072,18 @@ async def review_import(request: Request, slug: str, file: UploadFile):
         tmp.unlink(missing_ok=True)
 
     present = set()
-    for cf in active_claim_paths(store):
-        present.add(read_node(cf).content_key)
+    for cf in human_review_candidate_paths(store):
+        claim = read_node(cf)
+        present.add(decision_key_for_claim(claim))
+        present.add(claim.content_key)
     present.discard(None)
     ov = Overlay.load(reviews_path(store, slug))
     rollup = ov.rollup(present)
+
+    curation = build_claim_curation(
+        store, apply=True, review_slug=slug, now=_now())
+    rollup["active_claims"] = curation["counts"]["curated_claims"]
+    rollup["human_reviewed_claims"] = counts.get("claims", 0)
 
     state = load_state(store)
     record_review(state, rollup, now=_now())

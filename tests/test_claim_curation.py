@@ -77,6 +77,24 @@ def test_apply_writes_active_set_and_lineage_without_changing_raw(tmp_path: Path
     assert list((tmp_path / "_audit" / "claim-curation").glob("*.json"))
 
 
+def test_human_approval_promotes_mismatch_without_mutating_raw(tmp_path: Path):
+    claims = tmp_path / "claims"
+    claims.mkdir()
+    mismatch = _claim("c_mismatch", verification="mismatch")
+    mismatch.extraction_check = Verification(status="mismatch", cause="source_conflict")
+    write_node(mismatch, claims / "c_mismatch.json")
+    reviews = tmp_path / "reviews"
+    reviews.mkdir()
+    (reviews / f"{tmp_path.name}.json").write_text(json.dumps({
+        "claims": {mismatch.content_key: {"verdict": "approve"}},
+    }), encoding="utf-8")
+
+    result = build_claim_curation(tmp_path, apply=True)
+    assert result["counts"]["curated_claims"] == 1
+    assert result["lineage"][0]["human_verdict"] == "approve"
+    assert read_node(claims / "c_mismatch.json").extraction_check.status == "mismatch"
+
+
 def test_exact_duplicate_merge_requires_identical_scientific_payload(tmp_path: Path):
     claims = tmp_path / "claims"
     claims.mkdir()

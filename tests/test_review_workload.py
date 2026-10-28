@@ -95,6 +95,34 @@ def test_duplicate_estimate_identity_keeps_collision_in_human_queue():
     assert {row["disposition"] for row in assessments.values()} == {HUMAN_REQUIRED}
 
 
+def test_active_collision_member_uses_complete_raw_group_for_resolution():
+    reason = "claim identity collision: same study/outcome/population/intervention/comparator (c_base)"
+    raw = [
+        _claim("c_base", reasons=[reason], estimate_id="ce_1"),
+        _claim("c_variant", reasons=[reason], estimate_id="ce_2"),
+    ]
+    assessments = classify_claims(
+        [raw[0]], collision_reference_claims=raw)
+    row = assessment_for_claim(assessments, raw[0])
+    assert row["disposition"] == INFORMATIONAL_RESOLVED
+    assert "identity_collision_resolved_by_v2_hierarchy" in row["categories"]
+
+
+def test_estimate_review_key_takes_precedence_over_legacy_content_key():
+    from living_evidence.tools.claims.hierarchy import attach_hierarchy
+    claim = _claim(
+        "c_human", status="mismatch", cause="source_conflict", reasons=["finding"])
+    claim = attach_hierarchy(claim)
+    estimate_key = claim.review_keys["estimate"]
+    assessments = classify_claims(
+        [claim], recorded_decisions={
+            claim.content_key: {"verdict": "flag"},
+            estimate_key: {"verdict": "approve"},
+        })
+    row = assessment_for_claim(assessments, claim)
+    assert row["disposition"] == INFORMATIONAL_RESOLVED
+
+
 def test_workload_counts_are_disjoint():
     assessments = classify_claims([
         _claim("c_info", reasons=["old note"]),

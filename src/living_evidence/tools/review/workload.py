@@ -36,6 +36,27 @@ DISPOSITIONS = (
 _COLLISION = re.compile(r"claim identity collision:.*\((c_[0-9A-Za-z_-]+)\)")
 
 
+def human_review_candidate_paths(store_dir: str | Path) -> list[Path]:
+    """Return the immutable raw Claim inventory used for scientific review.
+
+    Curation can exclude a Claim from the active synthesis layer while a human
+    decision is still pending.  The review candidate layer therefore reads the
+    complete raw inventory and keeps synthesis eligibility as a separate state.
+    """
+    return sorted((Path(store_dir) / "claims").glob("c_*.json"))
+
+
+def decision_key_for_claim(claim: Claim) -> str:
+    """Return the estimate-scoped review key, with legacy compatibility."""
+    return (claim.review_keys or {}).get("estimate") or claim.content_key or claim.claim_id
+
+
+def decision_for_claim(decisions: dict[str, dict], claim: Claim) -> dict | None:
+    """Resolve a decision by estimate identity, then by the legacy content key."""
+    return (decisions.get(decision_key_for_claim(claim))
+            or decisions.get(claim.content_key or ""))
+
+
 def _collision_key(claim: Claim) -> str | None:
     for reason in claim.review_reasons:
         match = _COLLISION.search(reason)
@@ -169,7 +190,9 @@ def classify_claim_review(claim: Claim, *, unresolved_collision: bool = False,
 
 
 def classify_claims(claims: Iterable[Claim], *,
-                    recorded_decisions: dict[str, dict] | None = None) -> dict[int, dict]:
+                    recorded_decisions: dict[str, dict] | None = None,
+                    collision_reference_claims: Iterable[Claim] | None = None,
+                    ) -> dict[int, dict]:
     """Classify every in-memory claim instance without collapsing legacy IDs.
 
     Historical stores can contain several distinct estimates with the same
@@ -177,13 +200,15 @@ def classify_claims(claims: Iterable[Claim], *,
     run; callers use :func:`assessment_for_claim` with the same objects.
     """
     claim_list = list(claims)
-    unresolved = unresolved_collision_claim_ids(claim_list)
+    collision_inventory = (claim_list if collision_reference_claims is None
+                           else list(collision_reference_claims))
+    unresolved = unresolved_collision_claim_ids(collision_inventory)
     decisions = recorded_decisions or {}
     return {
         id(claim): classify_claim_review(
             claim,
             unresolved_collision=claim.claim_id in unresolved,
-            recorded_decision=decisions.get(claim.content_key or ""),
+            recorded_decision=decision_for_claim(decisions, claim),
         )
         for claim in claim_list
     }

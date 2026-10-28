@@ -8,8 +8,6 @@ from hashlib import sha256
 from pathlib import Path
 from uuid import uuid4
 
-from living_evidence.tools.claims.curation import active_claim_paths
-
 from living_evidence.tools.normalize.vocab import Vocab, VOCAB_ROOT
 from living_evidence.tools.review.identity import study_content_key
 from living_evidence.tools.pipeline.extract_run import (
@@ -18,6 +16,8 @@ from living_evidence.tools.pipeline.extract_run import (
 from living_evidence.tools.review.workload import (
     assessment_for_claim,
     classify_claims,
+    decision_key_for_claim,
+    human_review_candidate_paths,
     load_recorded_decisions,
 )
 from living_evidence.tools.schema.mdio import read_node
@@ -121,7 +121,9 @@ def _claim_payload(c, meta_by_dim: dict | None = None,
     fn = c.finding
     m = meta_by_dim or {}
     return {
-        "content_key": c.content_key, "claim_id": c.claim_id, "study_id": c.study_id,
+        "content_key": c.content_key,
+        "review_key": decision_key_for_claim(c),
+        "claim_id": c.claim_id, "study_id": c.study_id,
         "hierarchy": {"claim_family_id": c.claim_family_id,
                       "estimand_id": c.estimand_id, "estimate_id": c.estimate_id,
                       "review_keys": c.review_keys,
@@ -161,7 +163,8 @@ def review_workspace_fingerprint(store_dir: str | Path, slug: str,
     decisions change the actionable queue.
     """
     store = Path(store_dir)
-    claim_rows = [(path, read_node(path)) for path in active_claim_paths(store)]
+    claim_rows = [(path, read_node(path))
+                  for path in human_review_candidate_paths(store)]
     claims = [claim for _, claim in claim_rows]
     decisions = load_recorded_decisions(store, slug)
     assessments = classify_claims(claims, recorded_decisions=decisions)
@@ -181,7 +184,7 @@ def review_workspace_fingerprint(store_dir: str | Path, slug: str,
 
     study_ids: set[str] = set()
     for path, claim, assessment in sorted(
-            selected, key=lambda row: (row[1].content_key or "", row[1].claim_id)):
+            selected, key=lambda row: (decision_key_for_claim(row[1]), row[1].claim_id)):
         digest.update(path.name.encode())
         digest.update(path.read_bytes())
         digest.update(json.dumps(assessment, sort_keys=True, ensure_ascii=False).encode())
@@ -237,7 +240,7 @@ def generate_review_html(store_dir: str | Path, slug: str,
     store = Path(store_dir)
     meta_by_dim, vocab_rows = _load_vocabs(Path(vocab_root) if vocab_root else VOCAB_ROOT)
 
-    claims = [read_node(cf) for cf in active_claim_paths(store)]
+    claims = [read_node(cf) for cf in human_review_candidate_paths(store)]
     assessments = classify_claims(
         claims, recorded_decisions=load_recorded_decisions(store, slug))
     claims_by_study: dict[str, list] = {}

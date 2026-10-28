@@ -13,6 +13,7 @@ from living_evidence.tools.review.workload import (
     NORMALIZATION_GOVERNANCE,
     REMEDIATION_REQUIRED,
     classify_claims,
+    human_review_candidate_paths,
     load_recorded_decisions,
     workload_counts,
 )
@@ -268,9 +269,21 @@ def _evidence_snapshot(store: Path, state, *, imported: bool = False) -> tuple[d
         except (OSError, ValueError):
             claim_read_errors += 1
 
+    review_candidates = []
+    for path in human_review_candidate_paths(store):
+        try:
+            review_candidates.append(read_node(path))
+        except (OSError, ValueError):
+            claim_read_errors += 1
+    decisions = load_recorded_decisions(store, store.name)
     review_assessments = classify_claims(
-        claims, recorded_decisions=load_recorded_decisions(store, store.name))
+        claims, recorded_decisions=decisions,
+        collision_reference_claims=review_candidates)
     review_counts = workload_counts(review_assessments.values(), raw_only=True)
+    candidate_assessments = classify_claims(
+        review_candidates, recorded_decisions=decisions,
+        collision_reference_claims=review_candidates)
+    candidate_counts = workload_counts(candidate_assessments.values(), raw_only=True)
     studies_with_claims = len({claim.study_id for claim in claims})
     extraction = state.phases.get("extract")
     needs_fulltext = extraction.counts.get("needs_fulltext", 0) if extraction else 0
@@ -282,7 +295,7 @@ def _evidence_snapshot(store: Path, state, *, imported: bool = False) -> tuple[d
         "accepted": accepted_count,
         "claims": len(claim_paths),
         "studies_with_claims": studies_with_claims,
-        "human_review_required": review_counts[HUMAN_REQUIRED],
+        "human_review_required": candidate_counts[HUMAN_REQUIRED],
         "remediation_required": review_counts[REMEDIATION_REQUIRED],
         "normalization_governance": review_counts[NORMALIZATION_GOVERNANCE],
     }
@@ -301,9 +314,9 @@ def _evidence_snapshot(store: Path, state, *, imported: bool = False) -> tuple[d
             "description": "These studies need a usable full-text source before claims can be extracted.",
             "href": f"/store/{store.name}/extract",
         })
-    if review_counts[HUMAN_REQUIRED]:
+    if candidate_counts[HUMAN_REQUIRED]:
         attention.append({
-            "count": review_counts[HUMAN_REQUIRED],
+            "count": candidate_counts[HUMAN_REQUIRED],
             "title": "Claims need human review",
             "description": "Resolve source conflicts, uncertain protocol relevance, and any unresolved estimate identities.",
             "href": f"/store/{store.name}/extract?status=human_review#review",

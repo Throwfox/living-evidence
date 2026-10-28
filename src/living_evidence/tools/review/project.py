@@ -30,7 +30,7 @@ def project_corrections(store_dir) -> dict:
             claim = read_node(cf)
         except (OSError, ValueError):
             continue
-        d = ov.claim(claim.content_key)
+        d = ov.claim_decision(claim)
         if not d:
             continue
         changed = False

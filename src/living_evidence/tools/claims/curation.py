@@ -18,7 +18,7 @@ from uuid import uuid4
 
 from living_evidence.tools.claim_policy import synthesis_route
 from living_evidence.tools.claims.role import claim_role
-from living_evidence.tools.schema.mdio import read_node
+from living_evidence.tools.schema.mdio import read_node, write_node
 
 
 POLICY_VERSION = "claim-curation-v1"
@@ -110,8 +110,9 @@ def _exact_signature(claim) -> str:
     return hashlib.sha256(raw).hexdigest()
 
 
-def _base_disposition(claim, roles: frozenset[str]) -> tuple[str, str]:
-    route, route_reason = synthesis_route(claim)
+def _base_disposition(claim, roles: frozenset[str], *,
+                      human_verdict: str | None = None) -> tuple[str, str]:
+    route, route_reason = synthesis_route(claim, human_verdict=human_verdict)
     if route is None:
         return "excluded_existing_policy", route_reason
     prematch_fields = _direct_prematch_fields(claim)
@@ -129,12 +130,22 @@ def build_claim_curation(
     apply: bool = False,
     roles: frozenset[str] = DEFAULT_ROLES,
     now: str | None = None,
+    review_slug: str | None = None,
 ) -> dict[str, Any]:
     """Classify raw claims and optionally materialize the curated claim set."""
     store = Path(store_dir).expanduser().resolve(strict=False)
     raw_dir = store / "claims"
     paths = sorted(raw_dir.glob("c_*.json"))
-    rows = [(path, read_node(path)) for path in paths]
+    from living_evidence.tools.review.overlay import Overlay, apply_to_claim
+
+    overlay = Overlay.load(store / "reviews" / f"{review_slug or store.name}.json")
+    rows = []
+    human_verdicts: dict[int, str | None] = {}
+    for path in paths:
+        raw_claim = read_node(path)
+        projected_claim, verdict = apply_to_claim(raw_claim, overlay)
+        rows.append((path, projected_claim))
+        human_verdicts[id(projected_claim)] = verdict
     timestamp = now or _now()
     run_id = f"claim-curation-{timestamp.replace(':', '').replace('-', '')}-{uuid4().hex[:8]}"
 
@@ -143,7 +154,8 @@ def build_claim_curation(
     exact_groups: dict[str, list[tuple[Path, Any]]] = defaultdict(list)
     initial: dict[str, tuple[str, str]] = {}
     for path, claim in rows:
-        disposition, reason = _base_disposition(claim, roles)
+        disposition, reason = _base_disposition(
+            claim, roles, human_verdict=human_verdicts[id(claim)])
         initial[claim.claim_id] = (disposition, reason)
         if disposition == "retained":
             exact_groups[_exact_signature(claim)].append((path, claim))
@@ -175,6 +187,7 @@ def build_claim_curation(
             "disposition": disposition,
             "reason": reason,
             "analysis_role": claim_role(claim),
+            "human_verdict": human_verdicts[id(claim)],
         })
 
     dispositions = Counter(item["disposition"] for item in entries)
@@ -211,8 +224,8 @@ def build_claim_curation(
     if staging.exists():
         shutil.rmtree(staging)
     staging.mkdir(parents=True)
-    for source_path, claim in retained:
-        shutil.copy2(source_path, staging / f"{claim.claim_id}.json")
+    for _source_path, claim in retained:
+        write_node(claim, staging / f"{claim.claim_id}.json")
 
     if target.exists():
         archive = store / "_audit" / "claim-curation" / "superseded" / run_id

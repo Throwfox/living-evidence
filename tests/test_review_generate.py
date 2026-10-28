@@ -46,6 +46,8 @@ def test_generate_writes_html_with_embedded_data(tmp_path):
     assert any("PMC13184147" in l["url"] for l in st["links"])
     cl = st["claims"][0]
     assert cl["content_key"] == "ck_xyz" and cl["finding"]["value"] == 1.0
+    assert cl["review_key"] == (
+        cl["hierarchy"]["review_keys"].get("estimate") or cl["content_key"])
     assert "incident EC" in st["fulltext"]
 
 
@@ -83,6 +85,36 @@ def test_human_only_review_page_excludes_pipeline_remediation(tmp_path):
     assert [claim["claim_id"] for claim in claims] == ["c_1"]
     assert claims[0]["needs_review"] is True
     assert claims[0]["review_workload"]["disposition"] == "human_required"
+
+
+def test_human_review_page_reads_raw_candidate_layer_after_curation(tmp_path):
+    _seed_store(tmp_path)
+    from living_evidence.tools.claims.curation import build_claim_curation
+    from living_evidence.tools.schema.mdio import read_node, write_node
+    from living_evidence.tools.schema.models import (
+        ClaimContentAssessment, ClaimRelevance, Verification,
+    )
+
+    claim_path = tmp_path / "claims" / "c_1.json"
+    claim = read_node(claim_path).model_copy(update={
+        "needs_review": True,
+        "review_reasons": ["verify: source conflict"],
+        "extraction_check": Verification(status="mismatch", cause="source_conflict"),
+        "relevance": ClaimRelevance(
+            disposition="protocol_specific", reason="in scope", method="test"),
+        "content_assessment": ClaimContentAssessment(
+            evidence_type="quantitative", disposition="complete"),
+    })
+    write_node(claim, claim_path)
+    result = build_claim_curation(tmp_path, apply=True)
+    assert result["counts"]["curated_claims"] == 0
+
+    out = generate_review_html(tmp_path, slug="glp1-cancer", human_only=True)
+    html = out.read_text(encoding="utf-8")
+    start = html.index('<script id="data"')
+    payload = html[html.index('>', start) + 1: html.index('</script>', start)]
+    rows = json.loads(payload)["studies"][0]["claims"]
+    assert [row["claim_id"] for row in rows] == ["c_1"]
 
 
 def test_existing_human_review_workspace_refreshes_when_queue_changes(tmp_path):

@@ -130,6 +130,8 @@ const RESOLVERS = {
 // vocab edits state
 const marks = JSON.parse(localStorage.getItem(LS) || '{"studies":{},"claims":{}}');
 marks.vocab = marks.vocab || {};
+function claimKey(c){return c.review_key||c.content_key;}
+function claimMark(c){return marks.claims[claimKey(c)]||marks.claims[c.content_key]||{};}
 
 function promoteControl(dim, code){
   const v=(marks.vocab[dim]||{})[code]||{};
@@ -172,11 +174,11 @@ function renderCounts(){
   const c = Object.values(marks.claims);
   const n = v => c.filter(x=>x.verdict===v).length;
   const claims = DATA.studies.reduce((a,s)=>a+s.claims.length,0);
-  const reviewed = DATA.studies.reduce((a,s)=>a+s.claims.filter(cl=>marks.claims[cl.content_key]&&marks.claims[cl.content_key].verdict).length,0);
+  const reviewed = DATA.studies.reduce((a,s)=>a+s.claims.filter(cl=>claimMark(cl).verdict).length,0);
   document.getElementById('counts').textContent =
     `${DATA.studies.length} studies · ${reviewed}/${claims} claims reviewed · ${n('approve')} approved · ${n('reject')} rejected · ${n('flag')} flagged`;
 }
-function studyDone(s){return s.claims.every(cl=>marks.claims[cl.content_key]&&marks.claims[cl.content_key].verdict);}
+function studyDone(s){return s.claims.every(cl=>claimMark(cl).verdict);}
 function renderNav(){
   const sel=document.getElementById('studysel'); sel.innerHTML='';
   DATA.studies.forEach((s,i)=>{
@@ -220,7 +222,8 @@ function render(){
         <option ${sm.verdict==='approve'?'selected':''}>approve</option>
         <option ${sm.verdict==='reject'?'selected':''}>reject</option></select></div>`;
   s.claims.forEach((c,idx)=>{
-    const cm=marks.claims[c.content_key]||{};
+    const ck=claimKey(c);
+    const cm=claimMark(c);
     const ev=hl(s.fulltext||'(no full text — open the source links)', [c.outcome&&c.outcome.quote, c.intervention&&c.intervention.quote, c.finding&&c.finding.quote]);
     const head=`Claim ${idx+1}: ${esc((c.intervention&&c.intervention.label)||'?')} → ${esc((c.outcome&&c.outcome.label)||'?')}  ·  ${findingStr(c.finding)}`;
     const cl=document.createElement('div'); cl.className='claim'+(cm.verdict==='flag'?' flagged':'')+(cm.verdict?' done':'');
@@ -236,18 +239,18 @@ function render(){
       </div>
       <div class="verdict">
         verdict:
-        <label><input type="radio" name="v_${c.content_key}" value="approve" ${cm.verdict==='approve'?'checked':''}> approve</label>
-        <label><input type="radio" name="v_${c.content_key}" value="reject" ${cm.verdict==='reject'?'checked':''}> reject</label>
-        <label><input type="radio" name="v_${c.content_key}" value="flag" ${cm.verdict==='flag'?'checked':''}> flag</label>
+        <label><input type="radio" name="v_${ck}" value="approve" ${cm.verdict==='approve'?'checked':''}> approve</label>
+        <label><input type="radio" name="v_${ck}" value="reject" ${cm.verdict==='reject'?'checked':''}> reject</label>
+        <label><input type="radio" name="v_${ck}" value="flag" ${cm.verdict==='flag'?'checked':''}> flag</label>
         &nbsp; protocol relevance:
-        <select class="cr" data-ck="${c.content_key}">
+        <select class="cr" data-ck="${ck}">
           <option value="">machine: ${esc((c.relevance&&c.relevance.disposition)||'uncertain')}</option>
           <option value="protocol_specific" ${cm.relevance_disposition==='protocol_specific'?'selected':''}>protocol-specific</option>
           <option value="out_of_scope" ${cm.relevance_disposition==='out_of_scope'?'selected':''}>out of scope</option>
           <option value="uncertain" ${cm.relevance_disposition==='uncertain'?'selected':''}>uncertain / review</option>
         </select>
-        &nbsp; correct finding: <input type="text" class="fc" data-ck="${c.content_key}" placeholder="e.g. 2.50 ci 0.49-12.86 — per Table 3" value="${esc(cm._fc_raw||'')}">
-        &nbsp; note: <input type="text" class="nt" data-ck="${c.content_key}" value="${esc(cm.note||'')}">
+        &nbsp; correct finding: <input type="text" class="fc" data-ck="${ck}" placeholder="e.g. 2.50 ci 0.49-12.86 — per Table 3" value="${esc(cm._fc_raw||'')}">
+        &nbsp; note: <input type="text" class="nt" data-ck="${ck}" value="${esc(cm.note||'')}">
       </div>`;
     // --- GRADE (per-outcome certainty) ---
     if (c.grade && c.grade.overall_certainty) {
@@ -369,7 +372,7 @@ document.getElementById('search').oninput=e=>{
   _locTimer=setTimeout(()=>runLocator(q), 200);
 };
 const CLAIM_BY_KEY={};
-DATA.studies.forEach(s=>s.claims.forEach(c=>{CLAIM_BY_KEY[c.content_key]=c;}));
+DATA.studies.forEach(s=>s.claims.forEach(c=>{CLAIM_BY_KEY[claimKey(c)]=c;}));
 function buildExport(){
   const out={studies:{},claims:{}};
   for(const [k,v] of Object.entries(marks.studies)) if(v.verdict) out.studies[k]={verdict:v.verdict,note:v.note||''};

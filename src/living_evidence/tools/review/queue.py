@@ -8,14 +8,14 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from living_evidence.tools.claims.curation import active_claim_paths
-
 from living_evidence.tools.claims.role import include_claim
 from living_evidence.tools.review.generate import _claim_payload, _links
 from living_evidence.tools.review.reviews_io import reviews_path
 from living_evidence.tools.review.workload import (
     assessment_for_claim,
     classify_claims,
+    decision_for_claim,
+    human_review_candidate_paths,
     workload_counts,
 )
 from living_evidence.tools.schema.mdio import read_node
@@ -65,11 +65,14 @@ def build_queue(store_dir: str | Path, slug: str,
         recorded = dict(data.get("claims") or {})
 
     selected_claims = []
-    for cf in active_claim_paths(store):
+    for cf in human_review_candidate_paths(store):
         claim = read_node(cf)
         if include_claim(claim, roles):
             selected_claims.append(claim)
-    assessments = classify_claims(selected_claims)
+    assessments = classify_claims(
+        selected_claims, recorded_decisions=recorded,
+        collision_reference_claims=[read_node(path)
+                                    for path in human_review_candidate_paths(store)])
 
     flagged = skipped = 0
     correctness = []
@@ -81,7 +84,7 @@ def build_queue(store_dir: str | Path, slug: str,
         assessment = assessment_for_claim(assessments, c)
         if actionable_only and not assessment["human_review_required"]:
             continue
-        decision = recorded.get(c.content_key)
+        decision = decision_for_claim(recorded, c)
         scope_resolved = (c.relevance.disposition != "uncertain" or
                           (decision or {}).get("relevance_disposition") in
                           ("protocol_specific", "out_of_scope"))
