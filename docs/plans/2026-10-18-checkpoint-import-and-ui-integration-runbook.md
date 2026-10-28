@@ -2298,3 +2298,21 @@ be reviewed without repeated scrolling inside the frame. Commit
 page returned HTTP 200 and passed assertions for all three tab panels, all three
 status indicators, the enlarged Review frame, 1,415 active Claims, collapsed
 study rows, and read-only version provenance.
+
+### Review-workspace queue synchronization
+
+The Extract summary correctly calculated the current scientific-review queue
+as 7 Claims across 4 studies. The embedded Review workspace still contained a
+static artifact generated on October 25, when the queue contained 37 Claims
+across 18 studies. Subsequent Claim curation changed the actionable queue while
+the derived review HTML remained unchanged.
+
+Review workspaces now carry a deterministic source fingerprint covering the
+current human-review Claim set, imported decisions, relevant study records,
+full-text source metadata, and the committed review template. Opening an
+existing workspace compares this fingerprint with its saved metadata and
+atomically rebuilds the derived HTML when the queue has changed. Commit
+`9e592422a3bf5030674e8a106851e45fb49c2149` was deployed. Production verification
+confirmed that both Extract and Review now report 7 Claims across the same 4
+studies. The route continued to return HTTP 200, and the targeted regression
+suite passed 15 tests.
