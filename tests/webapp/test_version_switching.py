@@ -42,8 +42,11 @@ def test_normalization_summary_uses_linked_plain_language_cards_and_apply_contro
     assert "Apply filters" in source
 
     find_source = (TEMPLATES_DIR / "stages" / "find.html").read_text(encoding="utf-8")
-    assert 'id="apply-screening-flags"' in find_source
-    assert "applyScreeningToggle.addEventListener('click'" in find_source
+    assert 'id="apply-screening-flags"' not in find_source
+    assert "screeningToggle.addEventListener('change', syncScreeningReasons)" in find_source
+
+    base_source = (TEMPLATES_DIR / "base.html").read_text(encoding="utf-8")
+    assert ".screening-review-reason[hidden]{display:none!important}" in base_source
 
 
 def test_has_code_filter_matches_at_least_one_pico_code(tmp_path):

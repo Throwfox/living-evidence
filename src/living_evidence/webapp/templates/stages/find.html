@@ -96,8 +96,7 @@
       <span class="badge b-done">{{ accepted|length }} accepted</span>
     </div>
     {% if accepted_review_count %}<div class="screening-review-controls">
-      <label class="small"><input id="show-screening-flags" type="checkbox"> Show review reasons for {{ accepted_review_count }} studies</label>
-      <button id="apply-screening-flags" type="button" class="secondary">Apply</button>
+      <label class="small"><input id="show-screening-flags" type="checkbox" role="switch" aria-controls="accepted-studies" aria-checked="false"> Show review reasons for {{ accepted_review_count }} studies</label>
     </div>{% endif %}
     {% if accepted %}
     <div class="find-study-list">
@@ -190,10 +189,16 @@
 </div>
 <script>
   const screeningToggle = document.getElementById('show-screening-flags');
-  const applyScreeningToggle = document.getElementById('apply-screening-flags');
-  if (screeningToggle && applyScreeningToggle) applyScreeningToggle.addEventListener('click', () => {
-    document.querySelectorAll('.screening-review-reason').forEach(node => node.hidden = !screeningToggle.checked);
-  });
+  if (screeningToggle) {
+    const syncScreeningReasons = () => {
+      document.querySelectorAll('.screening-review-reason').forEach(node => {
+        node.hidden = !screeningToggle.checked;
+      });
+      screeningToggle.setAttribute('aria-checked', String(screeningToggle.checked));
+    };
+    screeningToggle.addEventListener('change', syncScreeningReasons);
+    syncScreeningReasons();
+  }
   const restoreDemoFind = document.getElementById('restore-demo-find');
   if (restoreDemoFind) restoreDemoFind.addEventListener('click', () => {
     const expected = {{ demo_expected_inputs|default({})|tojson }};

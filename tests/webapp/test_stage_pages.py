@@ -218,7 +218,7 @@ def test_normalize_page_get_and_post(app_client, monkeypatch):
     assert _state(store)["phases"]["normalize"]["counts"]["claims_coded"] == 1
 
 
-def test_find_review_reasons_are_controlled_by_explicit_apply_button(app_client):
+def test_find_review_reasons_follow_checkbox_immediately(app_client):
     client, stores_root, _ = app_client
     store = _seed(stores_root)
     study_path = store / "studies" / "s_1.json"
@@ -230,9 +230,10 @@ def test_find_review_reasons_are_controlled_by_explicit_apply_button(app_client)
     page = client.get("/store/demo/find")
     assert page.status_code == 200
     assert 'id="show-screening-flags"' in page.text
-    assert 'id="apply-screening-flags"' in page.text
+    assert 'id="apply-screening-flags"' not in page.text
     assert "Show review reasons for 1 studies" in page.text
-    assert "applyScreeningToggle.addEventListener('click'" in page.text
+    assert "screeningToggle.addEventListener('change', syncScreeningReasons)" in page.text
+    assert "screeningToggle.setAttribute('aria-checked'" in page.text
 
 
 def test_imported_extract_and_normalize_results_are_browseable(app_client):
