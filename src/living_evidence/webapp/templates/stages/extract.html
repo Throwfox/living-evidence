@@ -9,14 +9,16 @@
 <header class="stage-header">
   <div><span class="muted small">STEP 3 · EVIDENCE EXTRACTION AND REVIEW</span>
     <h1>Extract &amp; review evidence</h1><p class="muted">{{ description }}</p></div>
-  <div class="stage-status-group" aria-label="Extract and review status">
+  <div class="stage-status-group" aria-label="Extract, review, and fidelity status">
     <span class="stage-phase-status"><span>Extract</span><strong class="badge b-{{ extract_status }}">{% if extract_status == 'done' %}Complete{% elif extract_status == 'running' %}In progress{% elif extract_status == 'blocked' %}Blocked{% else %}Not started{% endif %}</strong></span>
     <span class="stage-phase-status"><span>Review</span><strong class="badge {% if review_work_status == 'done' %}b-done{% elif review_work_status == 'current' %}b-running{% else %}b-pending{% endif %}">{% if review_work_status == 'done' %}Complete{% elif review_work_status == 'current' %}Current{% else %}Not started{% endif %}</strong></span>
+    <span class="stage-phase-status"><span>Fidelity</span><strong class="badge b-{{ fidelity_status }}">{% if fidelity_status == 'done' %}Complete{% elif fidelity_status == 'running' %}Current{% elif fidelity_status == 'blocked' %}Blocked{% else %}Not started{% endif %}</strong></span>
   </div>
 </header>
 <nav class="stage-workspace-tabs" role="tablist" aria-label="Extraction workspace">
   <button type="button" role="tab" id="extract-tab" aria-controls="extract" aria-selected="true" data-stage-tab="extract"><span>Extract evidence</span><span class="badge b-{{ extract_status }}">{% if extract_status == 'done' %}Complete{% elif extract_status == 'running' %}In progress{% elif extract_status == 'blocked' %}Blocked{% else %}Not started{% endif %}</span></button>
   <button type="button" role="tab" id="review-tab" aria-controls="review" aria-selected="false" data-stage-tab="review"><span>Review evidence</span><span class="badge {% if review_work_status == 'done' %}b-done{% elif review_work_status == 'current' %}b-running{% else %}b-pending{% endif %}">{% if review_work_status == 'done' %}Complete{% elif review_work_status == 'current' %}Current{% else %}Not started{% endif %}</span></button>
+  <button type="button" role="tab" id="fidelity-tab" aria-controls="fidelity" aria-selected="false" data-stage-tab="fidelity"><span>Fidelity</span><span class="badge b-{{ fidelity_status }}">{% if fidelity_status == 'done' %}Complete{% elif fidelity_status == 'running' %}Current{% elif fidelity_status == 'blocked' %}Blocked{% else %}Not started{% endif %}</span></button>
 </nav>
 <div class="stage-layout" data-stage-workspace>
 <div class="stage-main">
@@ -98,10 +100,12 @@
     <p class="muted small">Resolve the {{ review_summary.human_review_required }} claims that require scientific judgment.</p>
     <div class="actions"><form method="post" action="/store/{{ slug }}/review/generate"><button type="submit">Prepare human-review workspace</button></form></div>
     {% if review_html %}<p class="small"><a href="/store/{{ slug }}/files/{{ review_html }}" target="_blank">Open the prepared review workspace</a></p>
-    <iframe class="embed" src="/store/{{ slug }}/files/{{ review_html }}" title="Human review workspace"></iframe>{% endif %}
+    <iframe class="embed review-workspace-embed" src="/store/{{ slug }}/files/{{ review_html }}" title="Human review workspace"></iframe>{% endif %}
   </section>{% endif %}
+  </div>
 
-  {% if extract_status == "done" %}<section class="card" id="fidelity"><div class="find-section-heading"><div><h2>Headline-to-full-text fidelity</h2><p class="muted small">{{ fidelity_description }}</p></div>
+  <div id="fidelity" class="stage-tab-panel" role="tabpanel" aria-labelledby="fidelity-tab" data-stage-tab-panel="fidelity" hidden>
+  {% if extract_status == "done" %}<section class="card"><div class="find-section-heading"><div><h2>Headline-to-full-text fidelity</h2><p class="muted small">{{ fidelity_description }}</p></div>
     <span class="badge b-{{ fidelity_status }}">{% if fidelity_status == 'done' %}Complete{% elif fidelity_status == 'running' %}In progress{% elif fidelity_status == 'blocked' %}Blocked{% else %}Not started{% endif %}</span></div>
     <form method="post" action="/store/{{ slug }}/fidelity"><div class="actions"><button type="submit" {% if not replay_fidelity_ready %}disabled{% endif %}>Run fidelity check</button></div>
       {% if demo_kind == "checkpoint_replay" %}<p class="find-demo-action-note">In demo mode, this button loads the saved fidelity results.</p>{% else %}<p class="field-help">This quality check can invoke the configured model and incur usage cost.</p>{% endif %}</form>
@@ -136,8 +140,13 @@
   const backToTop = document.querySelector('.back-to-top');
   if (!workspace || !tabs.length) return;
 
+  const tabForHash = (hash) => {
+    if (hash === 'fidelity') return 'fidelity';
+    if (['review', 'imported-review'].includes(hash)) return 'review';
+    return 'extract';
+  };
   const activate = (name, updateHash = true) => {
-    const selected = name === 'review' ? 'review' : 'extract';
+    const selected = ['review', 'fidelity'].includes(name) ? name : 'extract';
     tabs.forEach((tab) => {
       const active = tab.dataset.stageTab === selected;
       tab.setAttribute('aria-selected', active ? 'true' : 'false');
@@ -150,10 +159,13 @@
   document.querySelectorAll('a[href="#review"]').forEach((link) => {
     link.addEventListener('click', () => activate('review'));
   });
-  const requested = ['review', 'fidelity', 'imported-review'].includes(location.hash.slice(1)) ? 'review' : 'extract';
+  document.querySelectorAll('a[href="#fidelity"]').forEach((link) => {
+    link.addEventListener('click', () => activate('fidelity'));
+  });
+  const requested = tabForHash(location.hash.slice(1));
   activate(requested, false);
   window.addEventListener('hashchange', () => {
-    activate(['review', 'fidelity', 'imported-review'].includes(location.hash.slice(1)) ? 'review' : 'extract', false);
+    activate(tabForHash(location.hash.slice(1)), false);
   });
 
   const scrollPosition = () => content ? content.scrollTop : window.scrollY;

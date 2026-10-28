@@ -31,9 +31,12 @@ def test_extract_workspace_has_tabs_and_back_to_top_control():
     source = (TEMPLATES_DIR / "stages" / "extract.html").read_text(encoding="utf-8")
     assert 'data-stage-tab="extract"' in source
     assert 'data-stage-tab="review"' in source
+    assert 'data-stage-tab="fidelity"' in source
     assert 'data-stage-tab-panel="extract"' in source
     assert 'data-stage-tab-panel="review"' in source
+    assert 'data-stage-tab-panel="fidelity"' in source
     assert 'class="back-to-top"' in source
+    assert 'class="embed review-workspace-embed"' in source
     assert "content.scrollTo({ top: 0, behavior: 'smooth' })" in source
 
 
@@ -43,7 +46,8 @@ def test_extract_workspace_shows_separate_extract_and_review_statuses():
     ).render(
         slug="demo", active="extract", demo_mode=False, warning=None,
         phase=SimpleNamespace(status=SimpleNamespace(value="done")),
-        fidelity_phase=None, review_summary=SimpleNamespace(human_review_required=37),
+        fidelity_phase=SimpleNamespace(status=SimpleNamespace(value="done")),
+        review_summary=SimpleNamespace(human_review_required=37),
         summary=SimpleNamespace(studies=109, studies_with_claims=56, claims=1415,
                                 read_errors=0),
         fidelity={"studies": []}, page_data={"items": [], "page": 1, "pages": 1,
@@ -56,6 +60,8 @@ def test_extract_workspace_shows_separate_extract_and_review_statuses():
     assert 'Review</span><strong class="badge b-running">Current' in html
     assert '<span>Extract evidence</span><span class="badge b-done">Complete' in html
     assert '<span>Review evidence</span><span class="badge b-running">Current' in html
+    assert 'Fidelity</span><strong class="badge b-done">Complete' in html
+    assert '<span>Fidelity</span><span class="badge b-done">Complete' in html
 
 
 def test_mismatch_page_shows_active_version_and_switcher(app_client):
