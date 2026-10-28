@@ -8,8 +8,13 @@
     <h1>Extract &amp; review evidence</h1><p class="muted">{{ description }}</p></div>
   <span class="badge b-{{ extract_status }} stage-status">{% if extract_status == 'done' %}Complete{% elif extract_status == 'running' %}In progress{% elif extract_status == 'blocked' %}Blocked{% else %}Not started{% endif %}</span>
 </header>
-<div class="stage-layout">
+<nav class="stage-workspace-tabs" role="tablist" aria-label="Extraction workspace">
+  <button type="button" role="tab" id="extract-tab" aria-controls="extract" aria-selected="true" data-stage-tab="extract">Extract evidence</button>
+  <button type="button" role="tab" id="review-tab" aria-controls="review" aria-selected="false" data-stage-tab="review">Review evidence</button>
+</nav>
+<div class="stage-layout" data-stage-workspace>
 <div class="stage-main">
+  <div id="extract" class="stage-tab-panel" role="tabpanel" aria-labelledby="extract-tab" data-stage-tab-panel="extract">
   <section class="card">
     <h2>Extract evidence</h2>
     <form method="post" action="/store/{{ slug }}/extract">
@@ -25,7 +30,7 @@
     <div class="find-result-stats">
       <a><strong>{{ summary.studies_with_claims }} / {{ summary.studies }}</strong><span>Studies have claims</span></a>
       <a><strong>{{ summary.claims }}</strong><span>Active claims extracted</span></a>
-      <a href="?status=human_review#review"><strong>{{ review_summary.human_review_required }}</strong><span>Human decisions</span></a>
+      <a href="#review"><strong>{{ review_summary.human_review_required }}</strong><span>Human decisions</span></a>
       <a href="#fidelity"><strong>{{ fidelity.studies|length }}</strong><span>Fidelity records</span></a>
     </div>
     {% if summary.read_errors %}<p class="find-warning">{{ summary.read_errors }} claim files could not be read.</p>{% endif %}
@@ -79,7 +84,11 @@
   <section class="card"><h2>Extraction readiness</h2><p class="muted">{{ summary.studies }} accepted studies are ready. Study and claim results will appear after extraction is run or loaded.</p></section>
   {% endif %}
 
-  {% if extract_status == "done" %}<section class="card" id="review"><h2>Human review</h2>
+  {% if ingest_result %}<section class="card"><h2>PDF ingest result</h2><pre>{{ ingest_result|tojson(indent=2) }}</pre></section>{% endif %}
+  </div>
+
+  <div id="review" class="stage-tab-panel" role="tabpanel" aria-labelledby="review-tab" data-stage-tab-panel="review" hidden>
+  {% if extract_status == "done" %}<section class="card"><h2>Human review</h2>
     <p class="muted small">Resolve the {{ review_summary.human_review_required }} claims that require scientific judgment.</p>
     <div class="actions"><form method="post" action="/store/{{ slug }}/review/generate"><button type="submit">Prepare human-review workspace</button></form></div>
     {% if review_html %}<p class="small"><a href="/store/{{ slug }}/files/{{ review_html }}" target="_blank">Open the prepared review workspace</a></p>
@@ -99,15 +108,56 @@
     {% if fidelity_result %}<details><summary class="small">Latest fidelity receipt</summary><pre>{{ fidelity_result|tojson(indent=2) }}</pre></details>{% endif %}
   </section>{% endif %}
 
-  {% if ingest_result %}<section class="card"><h2>PDF ingest result</h2><pre>{{ ingest_result|tojson(indent=2) }}</pre></section>{% endif %}
   {% if next_stage %}{% include "_next_stage.html" %}{% endif %}
+  </div>
 </div>
 <aside class="stage-rail">
   {% set allow_version_switching = false %}
   {% include "_version_panel.html" %}
-  {% if demo_kind != "checkpoint_replay" %}<section class="card rail-card"><h3>Recover full text</h3><p class="muted small">Upload PDFs for studies awaiting a usable source.</p>
+  <div class="stage-tab-rail-panel" data-stage-tab-panel="extract">{% if demo_kind != "checkpoint_replay" %}<section class="card rail-card"><h3>Recover full text</h3><p class="muted small">Upload PDFs for studies awaiting a usable source.</p>
     <form method="post" action="/store/{{ slug }}/extract/ingest" enctype="multipart/form-data"><input type="file" name="files" multiple accept="application/pdf" required><div class="actions"><button type="submit">Ingest &amp; rerun</button></div></form></section>{% endif %}
-  <section class="card rail-card" id="imported-review"><h3>Import human decisions</h3><form method="post" action="/store/{{ slug }}/review/import" enctype="multipart/form-data"><input type="file" name="file" accept="application/json" required><div class="actions"><button type="submit">Import decisions</button></div></form></section>
+  </div>
+  <div class="stage-tab-rail-panel" data-stage-tab-panel="review" hidden><section class="card rail-card" id="imported-review"><h3>Import human decisions</h3><form method="post" action="/store/{{ slug }}/review/import" enctype="multipart/form-data"><input type="file" name="file" accept="application/json" required><div class="actions"><button type="submit">Import decisions</button></div></form></section></div>
 </aside>
 </div>
+<button type="button" class="back-to-top" aria-label="Back to top" hidden>&uarr; Back to top</button>
+<script>
+(() => {
+  const workspace = document.querySelector('[data-stage-workspace]');
+  const tabs = Array.from(document.querySelectorAll('[data-stage-tab]'));
+  const panels = Array.from(document.querySelectorAll('[data-stage-tab-panel]'));
+  const content = document.querySelector('main.content');
+  const backToTop = document.querySelector('.back-to-top');
+  if (!workspace || !tabs.length) return;
+
+  const activate = (name, updateHash = true) => {
+    const selected = name === 'review' ? 'review' : 'extract';
+    tabs.forEach((tab) => {
+      const active = tab.dataset.stageTab === selected;
+      tab.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+    panels.forEach((panel) => { panel.hidden = panel.dataset.stageTabPanel !== selected; });
+    if (updateHash) history.replaceState(null, '', `#${selected}`);
+  };
+
+  tabs.forEach((tab) => tab.addEventListener('click', () => activate(tab.dataset.stageTab)));
+  document.querySelectorAll('a[href="#review"]').forEach((link) => {
+    link.addEventListener('click', () => activate('review'));
+  });
+  const requested = ['review', 'fidelity', 'imported-review'].includes(location.hash.slice(1)) ? 'review' : 'extract';
+  activate(requested, false);
+  window.addEventListener('hashchange', () => {
+    activate(['review', 'fidelity', 'imported-review'].includes(location.hash.slice(1)) ? 'review' : 'extract', false);
+  });
+
+  const scrollPosition = () => content ? content.scrollTop : window.scrollY;
+  const updateBackToTop = () => { backToTop.hidden = scrollPosition() < 500; };
+  (content || window).addEventListener('scroll', updateBackToTop, { passive: true });
+  backToTop.addEventListener('click', () => {
+    if (content) content.scrollTo({ top: 0, behavior: 'smooth' });
+    else window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+  updateBackToTop();
+})();
+</script>
 {% endblock %}

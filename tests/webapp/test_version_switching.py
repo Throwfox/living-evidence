@@ -27,6 +27,16 @@ def test_version_panel_can_be_rendered_read_only_for_extract():
     assert "Use this version" not in html
 
 
+def test_extract_workspace_has_tabs_and_back_to_top_control():
+    source = (TEMPLATES_DIR / "stages" / "extract.html").read_text(encoding="utf-8")
+    assert 'data-stage-tab="extract"' in source
+    assert 'data-stage-tab="review"' in source
+    assert 'data-stage-tab-panel="extract"' in source
+    assert 'data-stage-tab-panel="review"' in source
+    assert 'class="back-to-top"' in source
+    assert "content.scrollTo({ top: 0, behavior: 'smooth' })" in source
+
+
 def test_mismatch_page_shows_active_version_and_switcher(app_client):
     client, stores_root, config_path = app_client
     store = stores_root / "demo"
