@@ -85,26 +85,46 @@ def _source_checkpoint_config(state, phase: str) -> dict:
     return dict(sorted(matches, key=lambda row: row.version)[-1].config)
 
 
+def recover_replay_query(source: str | Path, query: str) -> tuple[str, str | None]:
+    """Recover the executable query recorded beside a checkpoint snapshot.
+
+    Paired-regression handoffs retain a cohort identifier in ``state.query`` and
+    store the actual PubMed query at the project root.  Final phase snapshots
+    live below ``_checkpoints/<phase>/vN``, so Replay checks both locations while
+    keeping the scientific artifacts pinned to the immutable snapshot.
+    """
+    if not query.startswith("paired-regression-"):
+        return query, None
+
+    source = Path(source).resolve()
+    roots = [source]
+    if source.parent.parent.name == "_checkpoints":
+        roots.append(source.parent.parent.parent)
+
+    seen: set[Path] = set()
+    for root in roots:
+        candidates = [root / "executed-query-reference-only.txt"]
+        candidates.extend(root.glob("**/executed-query-reference-only.txt"))
+        for path in candidates:
+            if path in seen:
+                continue
+            seen.add(path)
+            try:
+                recovered = path.read_text(encoding="utf-8").strip()
+            except OSError:
+                continue
+            if recovered:
+                return recovered, query
+    return query, query
+
+
 def _replay_find_configuration(source: Path, source_state) -> dict:
     """Recover the executable query and retrieval controls for Demo replay.
 
     Paired-regression stores used ``state.query`` as a cohort identifier.  The
     frozen executable query is preferred when that reference artifact exists.
     """
-    query = source_state.query or ""
-    cohort_id = None
-    if query.startswith("paired-regression-"):
-        cohort_id = query
-        candidates = [source / "executed-query-reference-only.txt"]
-        candidates.extend(source.glob("**/executed-query-reference-only.txt"))
-        for path in candidates:
-            try:
-                recovered = path.read_text(encoding="utf-8").strip()
-            except OSError:
-                continue
-            if recovered:
-                query = recovered
-                break
+    query, cohort_id = recover_replay_query(source, source_state.query or "")
     checkpoint = _source_checkpoint_config(source_state, "find")
     return {
         "query": query,

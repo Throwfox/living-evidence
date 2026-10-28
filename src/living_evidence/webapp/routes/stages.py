@@ -702,20 +702,17 @@ def _replay_find_inputs(store: Path, state) -> dict:
     except (OSError, json.JSONDecodeError):
         pass
     if str(expected.get("query") or "").startswith("paired-regression-"):
+        from living_evidence.tools.demo import recover_replay_query
+
         roots = [store]
         if state.demo_replay_source:
             roots.append(Path(state.demo_replay_source))
         for root in roots:
-            for path in [root / "executed-query-reference-only.txt",
-                         *root.glob("**/executed-query-reference-only.txt")]:
-                try:
-                    recovered = path.read_text(encoding="utf-8").strip()
-                except OSError:
-                    continue
-                if recovered:
-                    expected["input_cohort_id"] = expected["query"]
-                    expected["query"] = recovered
-                    break
+            recovered, cohort_id = recover_replay_query(
+                root, str(expected.get("query") or ""))
+            if cohort_id and recovered != cohort_id:
+                expected["input_cohort_id"] = cohort_id
+                expected["query"] = recovered
             if not str(expected.get("query") or "").startswith("paired-regression-"):
                 break
     return expected

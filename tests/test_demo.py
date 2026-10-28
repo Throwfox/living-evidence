@@ -1,4 +1,5 @@
 import json
+import shutil
 
 from fastapi.testclient import TestClient
 from starlette.requests import Request
@@ -48,7 +49,7 @@ def test_full_demo_builds_every_stage_without_external_services(tmp_path):
 
 def _real_source(stores_root):
     source = stores_root / "glp1-cancer-imported"
-    for name in ("studies", "claims", "claim_families", "estimands", "canonical_question",
+    for name in ("studies", "claims", "curated_claims", "claim_families", "estimands", "canonical_question",
                  "mismatch", "fidelity", "_rejected", "_queue"):
         (source / name).mkdir(parents=True)
     write_node(Study(
@@ -68,6 +69,8 @@ def _real_source(stores_root):
         extraction_check=Verification(status="verified", cause="supported"),
         code_status="validated",
     ), source / "claims" / "c_real_1.json")
+    shutil.copy2(source / "claims" / "c_real_1.json",
+                 source / "curated_claims" / "c_real_1.json")
     write_node(CanonicalQuestion(
         question_id="q_real_1",
         key=QuestionKey(population="t2d", intervention="glp1-ra",
@@ -153,6 +156,47 @@ def test_replay_store_starts_with_protocol_and_loads_stages_in_order(tmp_path):
     assert result["external_requests"] == result["model_calls"] == 0
 
 
+def test_replay_recovers_executable_query_from_checkpoint_project_root(tmp_path):
+    source = _real_source(tmp_path / "stores")
+    state = load_state(source)
+    state.query = "paired-regression-fixed-109"
+    save_state(state, source)
+    executable_query = "(GLP-1 Receptor Agonists[MeSH Terms]) AND neoplasms[MeSH Terms]"
+    (source / "executed-query-reference-only.txt").write_text(
+        executable_query + "\n", encoding="utf-8")
+
+    snapshot = source / "_checkpoints" / "fidelity" / "v1"
+    snapshot.mkdir(parents=True)
+    for name in (
+        "studies", "claims", "curated_claims", "claim_families", "estimands",
+        "canonical_question", "mismatch", "fidelity", "_rejected", "_queue",
+    ):
+        shutil.copytree(source / name, snapshot / name)
+    for name in ("state.json", "normalization-completion.json", "dashboard.html"):
+        shutil.copy2(source / name, snapshot / name)
+
+    target = tmp_path / "replay"
+    create_replay_store(
+        snapshot, target, project_name="Replay", now="2026-10-27T12:00:00+00:00")
+
+    replay_state = load_state(target)
+    assert replay_state.query == executable_query
+    manifest = json.loads((target / "demo-manifest.json").read_text(encoding="utf-8"))
+    assert manifest["recorded_inputs"]["find"]["query"] == executable_query
+    assert manifest["recorded_inputs"]["find"]["input_cohort_id"] == "paired-regression-fixed-109"
+
+    # Existing Replay stores with the earlier placeholder manifest also recover
+    # the project-root query when rendering the Find page.
+    replay_state.query = "paired-regression-fixed-109"
+    save_state(replay_state, target)
+    manifest["recorded_inputs"]["find"]["query"] = "paired-regression-fixed-109"
+    (target / "demo-manifest.json").write_text(
+        json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    displayed = stages._replay_find_inputs(target, replay_state)
+    assert displayed["query"] == executable_query
+    assert displayed["input_cohort_id"] == "paired-regression-fixed-109"
+
+
 def test_replay_configuration_guards_and_direct_route_sequence(tmp_path):
     stores_root = tmp_path / "stores"
     stores_root.mkdir()
@@ -201,6 +245,7 @@ def test_replay_configuration_guards_and_direct_route_sequence(tmp_path):
         request("/store/replay/extract", "GET"), "replay").body.decode("utf-8")
     assert "Real GLP-1 cancer cohort" in after_extract
     assert "1 / 1" in after_extract
+    assert read_node(target / "curated_claims" / "c_real_1.json").outcome.code is None
 
     warning = stages.normalize_run(
         request("/store/replay/normalize"), "replay", bioportal=False)
@@ -208,6 +253,7 @@ def test_replay_configuration_guards_and_direct_route_sequence(tmp_path):
     assert load_state(target).demo_replay_stage == "extract"
     stages.normalize_run(
         request("/store/replay/normalize"), "replay", bioportal=True)
+    assert read_node(target / "curated_claims" / "c_real_1.json").outcome.code == "cancer-incidence"
 
     warning = stages.canonicalize_run(
         request("/store/replay/canonicalize"), "replay", hierarchical=True,
