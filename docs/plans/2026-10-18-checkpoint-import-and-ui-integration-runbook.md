@@ -2356,3 +2356,11 @@ The final counter boundary assigns Human Review to the raw Candidate Layer and
 assigns pipeline remediation, normalization governance, and resolved audit
 states to the curated active layer. This preserves the 38 pending scientific
 decisions while keeping active pipeline remediation at zero.
+
+The counter-boundary correction was finalized in commit
+`02e332d24b3703d8b252520395936bb22382e232` and deployed as release
+`/srv/living-evidence/releases/02e332d24b3703d8b252520395936bb22382e232`.
+Final production acceptance confirmed Human Review = 38 across Overview,
+Extract, Review, and Normalize; active pipeline remediation = 0 in Review and
+Normalize; active collision ghosts = 0; service state = active; and public
+login HTTP = 200.
