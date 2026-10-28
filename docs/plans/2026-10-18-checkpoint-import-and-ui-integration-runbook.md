@@ -2287,3 +2287,14 @@ is clear, and remains `Not started` until extraction is available. Commit
 `0e249d195af073bde347f33fa2ad7ba60720ad9b` was deployed; the production page
 asserted `Extract · Complete` and `Review · Current` for the present 37-item
 scientific-review workload.
+
+The combined workspace now exposes three adjacent tabs: `Extract`, `Review`,
+and `Fidelity`. Headline-to-full-text fidelity has its own tab and phase-status
+indicator, while Review retains the human-decision workspace and import
+control. The embedded Review workspace uses a responsive height of 160 viewport
+percent, bounded between 1,000 and 1,600 pixels, so a complete Claim can usually
+be reviewed without repeated scrolling inside the frame. Commit
+`c833e30432469c95f2e9810b890c09e747b4d80f` was deployed. The production Extract
+page returned HTTP 200 and passed assertions for all three tab panels, all three
+status indicators, the enlarged Review frame, 1,415 active Claims, collapsed
+study rows, and read-only version provenance.
