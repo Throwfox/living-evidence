@@ -9,7 +9,40 @@ from tests.webapp.conftest import seed_store
 from living_evidence.webapp.app import TEMPLATES_DIR
 from living_evidence.tools.schema.mdio import read_node, write_node
 from living_evidence.tools.state.io import load_state
-from living_evidence.webapp.routes.stages import _normalize_inventory
+from living_evidence.webapp.routes.stages import _normalize_inventory, _replay_find_inputs
+
+
+def test_historical_find_query_recovers_executable_query(tmp_path):
+    store = tmp_path / "historical"
+    store.mkdir()
+    query = '("Glucagon-Like Peptide-1 Receptor Agonists"[Mesh]) AND cancer'
+    (store / "executed-query-reference-only.txt").write_text(query, encoding="utf-8")
+    state = SimpleNamespace(
+        query="paired-regression-fixed-109",
+        demo_replay_source=None,
+    )
+
+    inputs = _replay_find_inputs(store, state)
+
+    assert inputs["query"] == query
+    assert inputs["input_cohort_id"] == "paired-regression-fixed-109"
+
+
+def test_dashboard_ui_uses_unified_name_and_omits_duplicate_fidelity_view():
+    base_source = (TEMPLATES_DIR / "base.html").read_text(encoding="utf-8")
+    page_source = (TEMPLATES_DIR / "stages" / "dashboard.html").read_text(
+        encoding="utf-8"
+    )
+    dashboard_source = (
+        TEMPLATES_DIR.parents[1] / "tools" / "dashboard" / "template.html"
+    ).read_text(encoding="utf-8")
+
+    assert '<span class="ic">7</span>Evidence Dashboard' in base_source
+    assert "<h1>Evidence Dashboard</h1>" in page_source
+    assert "Study fidelity" not in page_source
+    assert "Fidelity records" not in dashboard_source
+    assert "Study fidelity" not in dashboard_source
+    assert "tabFidelity" not in dashboard_source
 
 
 def test_version_panel_can_be_rendered_read_only_for_extract():

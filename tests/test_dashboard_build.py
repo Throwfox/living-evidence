@@ -83,7 +83,7 @@ def test_build_writes_self_contained_html(tmp_path):
     assert "http://" not in html and "https://" not in html
     assert res["counts"]["questions"] == 1
     assert "--bg:#F7F7F4" in html
-    assert "Evidence dashboard" in html
+    assert "Evidence Dashboard" in html
 
 
 def test_build_escapes_script_break_out(tmp_path):

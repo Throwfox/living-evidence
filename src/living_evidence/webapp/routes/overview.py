@@ -142,7 +142,7 @@ def _workflow(state, has_dashboard: bool, resume_stage: str | None = None,
          "href": "vocabulary"},
         {"label": "Synthesize evidence", "status": synthesis_status, "detail": synthesis_detail,
          "href": "canonicalize"},
-        {"label": "Explore evidence", "status": explore_status, "detail": explore_detail,
+        {"label": "Evidence Dashboard", "status": explore_status, "detail": explore_detail,
          "href": "dashboard"},
     ]
 
@@ -368,7 +368,7 @@ def _phase_groups(state, slug: str, dashboard_exists: bool,
         ("Review vocabulary", ("vocabulary",)),
         ("Organize questions", ("aggregate",)),
         ("Compare evidence", ("mismatch",)),
-        ("Explore evidence", ("dashboard",)),
+        ("Evidence Dashboard", ("dashboard",)),
     )
 
     def phase_row(name: str) -> dict[str, str]:

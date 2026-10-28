@@ -712,8 +712,10 @@ def _replay_configuration_warning(stage_label: str, mismatches: list[str]) -> st
 def _find_context(request: Request, store: Path, state, default_query: str, result, warning=None,
                   *, retmax: int | None = None, focus: str | None = None):
     accepted = _papers(store, "studies")
-    expected = (_replay_find_inputs(store, state)
-                if state.demo_kind == "checkpoint_replay" else {})
+    # Imported historical stores can carry a run/cohort identifier in state.query.
+    # Resolve the preserved executable query for every project so the Find page
+    # presents the scientific input that produced the stored screening results.
+    expected = _replay_find_inputs(store, state)
     facts = materialized_facts(store)
     return {"phase": effective_phase(state, store, "find", facts),
             "default_query": default_query, "result": result,
@@ -1751,19 +1753,19 @@ def fidelity_run(request: Request, slug: str):
         state = load_state(store)
         return _render(request, slug, "extract", "stages/extract.html", _extract_context(
             store, state, slug, fidelity_result=replay,
-            next_stage={"message": "Saved fidelity results are loaded. Continue to Explore evidence.",
-                        "links": [("Explore evidence", f"/store/{slug}/dashboard")]},
+            next_stage={"message": "Saved fidelity results are loaded. Continue to the Evidence Dashboard.",
+                        "links": [("Evidence Dashboard", f"/store/{slug}/dashboard")]},
         ))
     state, result = _run_fidelity(request, store)
     return _render(request, slug, "extract", "stages/extract.html", _extract_context(
         store, state, slug, fidelity_result=result,
-        next_stage={"message": "Fidelity is complete. Continue to Explore evidence.",
-                    "links": [("Explore evidence", f"/store/{slug}/dashboard")]},
+        next_stage={"message": "Fidelity is complete. Continue to the Evidence Dashboard.",
+                    "links": [("Evidence Dashboard", f"/store/{slug}/dashboard")]},
     ))
 
 
 DASHBOARD_DESCRIPTION = ("Explore active claims, Canonical Questions, cross-study comparisons, "
-                         "and study-level fidelity in one portable evidence view.")
+                         "and advanced distance results in one portable evidence view.")
 
 
 @router.get("/store/{slug}/dashboard")
@@ -1775,8 +1777,7 @@ def dashboard_page(request: Request, slug: str):
                    {"has_dashboard": has_dashboard, "result": None,
                     "description": DASHBOARD_DESCRIPTION,
                     "version_rows": _versions(state, [
-                        ("Compare evidence (upstream)", "mismatch"),
-                        ("Fidelity quality check", "fidelity")])})
+                        ("Compare evidence (upstream)", "mismatch")])})
 
 
 def _run_dashboard(request: Request, store: Path):
@@ -1794,8 +1795,7 @@ def dashboard_run(request: Request, slug: str):
             "has_dashboard": (store / "dashboard.html").is_file(),
             "result": replay, "description": DASHBOARD_DESCRIPTION,
             "version_rows": _versions(state, [
-                ("Compare evidence (upstream)", "mismatch"),
-                ("Fidelity quality check", "fidelity")]),
+                ("Compare evidence (upstream)", "mismatch")]),
             "next_stage": {"message": "The saved evidence dashboard is loaded. The replay is complete.",
                            "links": [("Overview", f"/store/{slug}")]},
         })
@@ -1808,16 +1808,14 @@ def dashboard_run(request: Request, slug: str):
             "result": None,
             "description": DASHBOARD_DESCRIPTION,
             "version_rows": _versions(state, [
-                ("Compare evidence (upstream)", "mismatch"),
-                ("Fidelity quality check", "fidelity")]),
+                ("Compare evidence (upstream)", "mismatch")]),
             "warning": f"Dashboard generation failed: {exc}",
         })
     state = load_state(store)
     return _render(request, slug, "dashboard", "stages/dashboard.html",
                    {"has_dashboard": True, "result": result, "description": DASHBOARD_DESCRIPTION,
                     "version_rows": _versions(state, [
-                        ("Compare evidence (upstream)", "mismatch"),
-                        ("Fidelity quality check", "fidelity")]),
+                        ("Compare evidence (upstream)", "mismatch")]),
                     "next_stage": {"message": "This is the end of the pipeline for this run. Open "
                                               "the dashboard above, or check the Overview page.",
                                    "links": [("Overview", f"/store/{slug}")]}})

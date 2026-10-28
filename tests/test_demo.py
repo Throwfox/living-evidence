@@ -179,7 +179,7 @@ def test_replay_configuration_guards_and_direct_route_sequence(tmp_path):
         ("1", "Define the question"), ("2", "Find &amp; screen"),
         ("3", "Extract &amp; review evidence"), ("4", "Normalize terms"),
             ("5", "Review vocabulary"), ("6", "Synthesize evidence"),
-            ("7", "Explore evidence"),
+            ("7", "Evidence Dashboard"),
     ):
         assert f'<span class="ic">{number}</span>{label}' in overview_html
 

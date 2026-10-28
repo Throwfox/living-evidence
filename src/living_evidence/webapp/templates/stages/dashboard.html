@@ -1,18 +1,18 @@
 {% extends "base.html" %}
 {% block content %}
 {% if warning %}<div class="find-warning">{{ warning }}</div>{% endif %}
-<header class="stage-header"><div><div class="eyebrow">STEP 7 · EVIDENCE QUALITY AND RESULTS</div><h1>Explore evidence</h1><p class="muted">Evidence dashboard · {{ description }}</p></div>
+<header class="stage-header"><div><div class="eyebrow">STEP 7 · EVIDENCE QUALITY AND RESULTS</div><h1>Evidence Dashboard</h1><p class="muted">{{ description }}</p></div>
   <span class="badge b-{{ 'done' if has_dashboard else 'pending' }} stage-status">{{ 'Complete' if has_dashboard else 'Not started' }}</span></header>
 <div class="stage-layout"><div class="stage-main">
   <section class="card"><h2>{{ 'Refresh evidence view' if has_dashboard else 'Build evidence view' }}</h2>
-    <p class="muted small">The portable view combines the overview, evidence comparisons, Canonical Questions, study fidelity, and advanced distance results.</p>
+    <p class="muted small">The portable view combines the overview, evidence comparisons, Canonical Questions, and advanced distance results.</p>
     <form method="post" action="/store/{{ slug }}/dashboard"><div class="actions"><button type="submit">{% if has_dashboard %}Refresh evidence view{% else %}Build evidence view{% endif %}</button></div>
       {% if demo_kind == "checkpoint_replay" %}<p class="find-demo-action-note">In demo mode, this button loads the saved evidence view.</p>{% endif %}</form>
     {% if has_dashboard %}<p class="small"><a href="/store/{{ slug }}/files/dashboard.html" target="_blank">Open evidence view in a new tab</a></p>{% endif %}
   </section>
   {% if result %}<section class="card"><h2>Build receipt</h2><pre>{{ result | tojson(indent=2) }}</pre></section>{% if next_stage %}{% include "_next_stage.html" %}{% endif %}{% endif %}
-  {% if has_dashboard %}<iframe class="embed" src="/store/{{ slug }}/files/dashboard.html" title="Explore evidence"></iframe>{% endif %}
+  {% if has_dashboard %}<iframe class="embed" src="/store/{{ slug }}/files/dashboard.html" title="Evidence Dashboard"></iframe>{% endif %}
 </div><aside class="stage-rail" aria-label="Evidence view provenance">{% include "_version_panel.html" %}
-  <section class="card rail-card"><h3>View structure</h3><ol class="small"><li>Overview</li><li>Evidence comparisons</li><li>Canonical Questions</li><li>Study fidelity</li><li>Advanced distance</li></ol></section>
+  <section class="card rail-card"><h3>View structure</h3><ol class="small"><li>Overview</li><li>Evidence comparisons</li><li>Canonical Questions</li><li>Advanced distance</li></ol></section>
 </aside></div>
 {% endblock %}

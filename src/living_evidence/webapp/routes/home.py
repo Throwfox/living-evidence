@@ -56,7 +56,7 @@ def _project_status(state, store: Path | None = None) -> str:
             "canonicalize": "Organize evidence",
             "aggregate": "Organize evidence", "mismatch": "Compare evidence",
             "fidelity": "Complete the fidelity quality check",
-            "dashboard": "Explore evidence",
+            "dashboard": "Open the Evidence Dashboard",
         }
         return f"Next: {labels[resume]}"
     phase_status = {
@@ -86,7 +86,7 @@ def _project_status(state, store: Path | None = None) -> str:
     if phase_status.get("fidelity") != "done":
         return "Next: Complete the fidelity quality check"
     if (not facts or not facts.get("dashboard")) and state.dashboard_protocol_version != state.protocol.version:
-        return "Next: Explore evidence"
+        return "Next: Open the Evidence Dashboard"
     return "Synthesis complete"
 
 

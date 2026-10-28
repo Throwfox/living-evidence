@@ -1,7 +1,7 @@
 <!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Living Evidence — Explore evidence</title>
+<title>Living Evidence — Evidence Dashboard</title>
 <style>
 :root{--bg:#F7F7F4;--card:#FFFFFF;--card-alt:#F1F3EF;--line:#E1E5DF;--line-soft:#ECEFEB;
 --ink:#202522;--mut:#69736D;--mut-dim:#87918A;--accent:#147D70;--accent-soft:rgba(20,125,112,.08);
@@ -63,7 +63,7 @@ main{padding:14px 12px}.hl{grid-template-columns:1fr}.row{align-items:flex-start
 </style>
 <body>
 <header>
-  <div><h1>Explore evidence</h1><span class="sub">Evidence dashboard</span></div>
+  <div><h1>Evidence Dashboard</h1><span class="sub">Living Evidence results</span></div>
   <span class="sub" id="hsub"></span>
 </header>
 <div id="incomplete-banner" class="incomplete-banner" hidden></div>
@@ -128,12 +128,11 @@ function forest(eff,val,ci){
 // ---- Overview ----
 function tabOverview(root){
   const intro=el("div","card");intro.appendChild(el("h3",null,"Evidence overview"));
-  intro.appendChild(el("div","kv","Follow the evidence from active claims to organized questions, comparable study clusters, and study-level fidelity checks."));
+  intro.appendChild(el("div","kv","Follow the evidence from active claims to organized questions and comparable study clusters."));
   root.appendChild(intro);
   const metrics=el("div","card");
   [[D.counts.claims,"Active claims"],[D.counts.questions,"Canonical Questions"],
-   [D.counts.clusters,"Comparison clusters"],[D.counts.pairs,"Comparable pairs"],
-   [D.counts.fidelity_studies,"Fidelity records"]].forEach(([n,label])=>{
+   [D.counts.clusters,"Comparison clusters"],[D.counts.pairs,"Comparable pairs"]].forEach(([n,label])=>{
      const row=el("div","row");row.appendChild(el("strong",null,String(n??0)));
      row.appendChild(el("span","muted",label));metrics.appendChild(row);});
   root.appendChild(metrics);
@@ -166,18 +165,11 @@ function tabClusters(root){
     h.textContent=qlabels.join("  ·  ")||("cluster "+c.cluster_id);
     const ag=c.agreement||{};
     h.appendChild(document.createTextNode("  "));h.appendChild(badge(ag.verdict));
-    const hl=c.headline||{};
-    if(hl.overclaim_on_concordant){const w=el("span","chip-warn","⚠ headline oversells");
-      h.appendChild(document.createTextNode(" "));h.appendChild(w);}
-    else if(hl.divergent){const w=el("span","chip-mix","headlines diverge");
-      h.appendChild(document.createTextNode(" "));h.appendChild(w);}
     card.appendChild(h);
     const meta=el("div","kv",(ag.n_studies||0)+" studies · "+(ag.n_claims||0)+" claims total"+
       (rows.length!==(c.comparison||[]).length?" · "+rows.length+" shown":"")+
-      " · full-text "+(ag.verdict||"?")+" vs headlines "+
-      (hl.divergent?"divergent":(Object.keys(hl.verdicts||{}).join("/")||"—")));
+      " · agreement "+(ag.verdict||"?"));
     card.appendChild(meta);
-    const hlBy=hl.by_study||{};
     rows.forEach(r=>{
       const row=el("div","row");
       const nm=el("div","small",label(r.study_id));
@@ -192,8 +184,6 @@ function tabClusters(root){
       row.appendChild(el("span","pill",r.code_status||"—"));
       const claim=CLAIMS_BY_ID[r.claim_id];
       if(claim&&claim.role)row.appendChild(el("span","pill",claim.role));
-      const hv=hlBy[r.study_id];
-      if(hv){const hb=badge(hv);hb.title="headline fidelity";row.appendChild(hb);}
       card.appendChild(row);
     });
     root.appendChild(card);
@@ -272,43 +262,11 @@ function tabDistance(root){
   box.appendChild(t);root.appendChild(box);
 }
 
-// ---- Tab 4: Headline fidelity ----
-function tabFidelity(root){
-  if(!D.present.fidelity){root.appendChild(el("div","notice",
-    "Headline fidelity not built yet — run `fidelity --store …`."));return;}
-  const studies=D.fidelity.studies||[];
-  if(!studies.length){root.appendChild(el("div","notice","No studies."));return;}
-  studies.forEach(s=>{
-    const card=el("div","card");
-    const h=el("h3",null,s.title||label(s.study_id));
-    h.appendChild(document.createTextNode("  "));h.appendChild(badge(s.verdict));
-    card.appendChild(h);
-    if(s.note||s.fetched)card.appendChild(el("div","fnote",
-      [s.fetched?("source: "+s.fetched):"",s.note||""].filter(Boolean).join(" · ")));
-    (s.headline_claims||[]).forEach(hc=>{
-      const g=el("div","hl");
-      const left=el("div","col");left.appendChild(el("h4",null,"Headline"));
-      left.appendChild(el("div",null,hc.text));
-      const v=el("div");v.style.marginTop="6px";v.appendChild(badge(hc.verdict));left.appendChild(v);
-      if(hc.rationale)left.appendChild(el("div","fnote",hc.rationale));
-      const right=el("div","col");right.appendChild(el("h4",null,"Mapped full-text claims"));
-      if((hc.mapped_claim_ids||[]).length)
-        hc.mapped_claim_ids.forEach(cid=>right.appendChild(el("div","small",cid)));
-      else right.appendChild(el("div","muted small","none"));
-      g.appendChild(left);g.appendChild(right);
-      card.appendChild(g);
-    });
-    root.appendChild(card);
-  });
-}
-
 const TABS=[["Overview",tabOverview],["Evidence comparisons",tabClusters],
-  ["Canonical Questions",tabQuestions],["Study fidelity",tabFidelity],
-  ["Advanced distance",tabDistance]];
+  ["Canonical Questions",tabQuestions],["Advanced distance",tabDistance]];
 const nav=document.getElementById("nav"),main=document.getElementById("main");
 document.getElementById("hsub").textContent=
-  D.store+" · "+D.counts.claims+" active claims · "+D.counts.questions+" questions · "+D.counts.clusters+" clusters · "+
-  D.counts.fidelity_studies+" fidelity · "+D.generated_label;
+  D.store+" · "+D.counts.claims+" active claims · "+D.counts.questions+" questions · "+D.counts.clusters+" clusters · "+D.generated_label;
 if((D.synthesis_status||{}).incomplete){
   const b=document.getElementById("incomplete-banner");
   b.hidden=false;
