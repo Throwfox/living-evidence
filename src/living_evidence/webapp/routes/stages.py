@@ -478,7 +478,9 @@ def _normalize_inventory(store: Path, state, *, q: str, status: str, page: int,
             *(facet["label"] for facet in row["facets"].values()),
             *(facet["code"] or "" for facet in row["facets"].values()),
         ]).casefold()]
-    if status == "coded":
+    if status == "has_code":
+        rows = [row for row in rows if row["coded_facets"] > 0]
+    elif status == "coded":
         rows = [row for row in rows if row["coded_facets"] == 4]
     elif status == "missing":
         rows = [row for row in rows if row["coded_facets"] < 4]
@@ -1037,8 +1039,8 @@ async def extract_ingest_and_rerun(request: Request, slug: str, files: list[Uplo
 
 # ---- review -----------------------------------------------------------------
 
-REVIEW_DESCRIPTION = ("Resolve the claims that require a scientific judgment. Pipeline remediation "
-                     "and normalization-governance items remain in their respective workflows.")
+REVIEW_DESCRIPTION = ("Resolve the claims that require a scientific judgment. Technical-repair "
+                     "and vocabulary-review items remain in their respective workflows.")
 
 
 @router.get("/store/{slug}/review")

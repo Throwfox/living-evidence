@@ -182,9 +182,14 @@ def test_normalize_page_get_and_post(app_client, monkeypatch):
     assert "Combine text, normalization status, and outcome roles." in r.text
     assert r.text.count(">Search</button>") == 1
     assert 'class="claim-filter-submit"' in r.text
-    assert "Apply filters" not in r.text
+    assert "Apply filters" in r.text
     assert "<legend>Outcome role</legend>" not in r.text
     assert "Select one or more outcome roles." in r.text
+    assert "Active claims with at least one normalized code" in r.text
+    assert "New provisional mappings" in r.text
+    assert "Claims awaiting vocabulary review" in r.text
+    assert "Active claims needing technical repair" in r.text
+    assert ">Human review</span>" not in r.text
     assert "PMID / DOI" in r.text
     assert "Source anchor" in r.text
     assert "Matched analysis cohort size" in r.text
@@ -204,9 +209,30 @@ def test_normalize_page_get_and_post(app_client, monkeypatch):
     assert "1 claims" in secondary_only.text
     assert "S1" in secondary_only.text
 
+    has_code = client.get("/store/demo/normalize?status=has_code")
+    assert has_code.status_code == 200
+    assert "1 claims" in has_code.text
+
     r = client.post("/store/demo/normalize", data={})
     assert r.status_code == 200
     assert _state(store)["phases"]["normalize"]["counts"]["claims_coded"] == 1
+
+
+def test_find_review_reasons_are_controlled_by_explicit_apply_button(app_client):
+    client, stores_root, _ = app_client
+    store = _seed(stores_root)
+    study_path = store / "studies" / "s_1.json"
+    study = json.loads(study_path.read_text(encoding="utf-8"))
+    study["needs_review"] = True
+    study["review_reasons"] = ["screening reviewer disagreement"]
+    study_path.write_text(json.dumps(study), encoding="utf-8")
+
+    page = client.get("/store/demo/find")
+    assert page.status_code == 200
+    assert 'id="show-screening-flags"' in page.text
+    assert 'id="apply-screening-flags"' in page.text
+    assert "Show review reasons for 1 studies" in page.text
+    assert "applyScreeningToggle.addEventListener('click'" in page.text
 
 
 def test_imported_extract_and_normalize_results_are_browseable(app_client):

@@ -1,5 +1,5 @@
-"""Stage pages show which checkpoint version is active, list available
-versions in a switcher, and switching redirects back to the same page."""
+"""Stage pages show checkpoint versions as static provenance while the
+checkpoint workspace retains explicit restore operations."""
 import json
 from types import SimpleNamespace
 
@@ -7,6 +7,9 @@ from jinja2 import Environment, FileSystemLoader
 
 from tests.webapp.conftest import seed_store
 from living_evidence.webapp.app import TEMPLATES_DIR
+from living_evidence.tools.schema.mdio import read_node, write_node
+from living_evidence.tools.state.io import load_state
+from living_evidence.webapp.routes.stages import _normalize_inventory
 
 
 def test_version_panel_can_be_rendered_read_only_for_extract():
@@ -25,6 +28,40 @@ def test_version_panel_can_be_rendered_read_only_for_extract():
     assert "v8" in html
     assert "version-restore-form" not in html
     assert "Use this version" not in html
+
+
+def test_normalization_summary_uses_linked_plain_language_cards_and_apply_controls():
+    source = (TEMPLATES_DIR / "stages" / "normalize.html").read_text(encoding="utf-8")
+    assert 'href="?status=has_code"' in source
+    assert "Active claims with at least one normalized code" in source
+    assert "Normalized field values across active claims" in source
+    assert "New provisional mappings" in source
+    assert "Claims awaiting vocabulary review" in source
+    assert "Active claims needing technical repair" in source
+    assert ">Human review</span>" not in source
+    assert "Apply filters" in source
+
+    find_source = (TEMPLATES_DIR / "stages" / "find.html").read_text(encoding="utf-8")
+    assert 'id="apply-screening-flags"' in find_source
+    assert "applyScreeningToggle.addEventListener('click'" in find_source
+
+
+def test_has_code_filter_matches_at_least_one_pico_code(tmp_path):
+    store = tmp_path / "demo"
+    seed_store(store)
+    claim_path = store / "claims" / "c_1.json"
+    claim = read_node(claim_path)
+    claim.population.code = "P:1"
+    write_node(claim, claim_path)
+    state = load_state(store)
+
+    at_least_one = _normalize_inventory(
+        store, state, q="", status="has_code", page=1, page_size=25, slug="demo")
+    fully_coded = _normalize_inventory(
+        store, state, q="", status="coded", page=1, page_size=25, slug="demo")
+
+    assert at_least_one["page_data"]["total"] == 1
+    assert fully_coded["page_data"]["total"] == 0
 
 
 def test_extract_workspace_has_tabs_and_back_to_top_control():
@@ -64,7 +101,7 @@ def test_extract_workspace_shows_separate_extract_and_review_statuses():
     assert '<span>Fidelity</span><span class="badge b-done">Complete' in html
 
 
-def test_mismatch_page_shows_active_version_and_switcher(app_client):
+def test_mismatch_page_shows_active_version_as_static_provenance(app_client):
     client, stores_root, config_path = app_client
     store = stores_root / "demo"
     seed_store(store)
@@ -75,8 +112,10 @@ def test_mismatch_page_shows_active_version_and_switcher(app_client):
     r = client.get("/store/demo/mismatch")
     assert r.status_code == 200
     assert "Data versions in use" in r.text
-    assert "v1" in r.text and "v2" in r.text
-    assert 'selected>v2' in r.text or 'selected="">v2' in r.text or "v2</option>" in r.text
+    assert "v2" in r.text
+    assert "2 recorded versions" in r.text
+    assert "version-restore-form" not in r.text
+    assert "Use this version" not in r.text
 
 
 def test_switching_version_from_stage_page_redirects_back_to_same_page(app_client):
@@ -133,8 +172,9 @@ def test_restore_keeps_catalog_and_tracks_selected_version_separately(app_client
     assert phase_versions(state, "mismatch") == [1, 2, 3]
     assert active_version(state, "mismatch") == 1
     page = client.get("/store/demo/mismatch").text
-    assert 'selected>v1' in page
-    assert 'value="3"' in page
+    assert "v1" in page
+    assert "3 recorded versions" in page
+    assert "version-restore-form" not in page
     # Restore the safety snapshot, then the later analysis: neither is lost.
     client.post("/store/demo/checkpoints/restore", data={"phase": "mismatch", "version": "3"})
     assert json.loads((store / "mismatch" / "map.json").read_text())["threshold"] == .5
@@ -158,6 +198,7 @@ def test_legacy_missing_catalog_is_visible_without_changing_live_state(app_clien
     page = client.get("/store/demo/checkpoints")
     assert 'v1' in page.text and 'v2' in page.text
     page = client.get("/store/demo/mismatch")
-    assert 'value="1"' in page.text and 'value="2"' in page.text
+    assert "2 recorded versions" in page.text
+    assert "version-restore-form" not in page.text
     assert "not yet run" in page.text  # lost legacy active pointer is not guessed
     assert (store / "state.json").read_bytes() == before

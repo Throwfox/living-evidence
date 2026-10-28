@@ -19,17 +19,8 @@
         {% else %}
           not yet run
         {% endif %}
-        {% if row.options|length > 1 and (allow_version_switching is not defined or allow_version_switching) %}
-        <form class="version-restore-form" method="post" action="/store/{{ slug }}/checkpoints/restore">
-          <input type="hidden" name="next" value="{{ current_path }}">
-          <input type="hidden" name="phase" value="{{ row.phase }}">
-          <select name="version">
-            {% for v in row.options %}
-            <option value="{{ v }}" {{ "selected" if v == row.active else "" }}>v{{ v }}</option>
-            {% endfor %}
-          </select>
-          <button type="submit" class="secondary">Use this version</button>
-        </form>
+        {% if row.options|length > 1 %}
+        <div class="muted small">{{ row.options|length }} recorded versions</div>
         {% endif %}
       </td>
     </tr>

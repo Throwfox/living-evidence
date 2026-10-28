@@ -2364,3 +2364,31 @@ Final production acceptance confirmed Human Review = 38 across Overview,
 Extract, Review, and Normalize; active pipeline remediation = 0 in Review and
 Normalize; active collision ghosts = 0; service state = active; and public
 login HTTP = 200.
+
+### Normalization summary language and filter controls
+
+The Normalization summary mixed Claim, field-value, and mapping-event units in
+seven visually equivalent cards. Stored Claims and Claims with codes repeated
+the same current value, Human Review duplicated the Extract and Review
+workspace, and the labels `Pipeline remediation` and `Normalization governance`
+required implementation knowledge to interpret.
+
+The summary now reports active code coverage as a ratio, such as `1,415 / 1,415
+Active claims with at least one normalized code`. Field-value coverage remains a
+separate linked card. New provisional mappings and the Claims affected by
+pending vocabulary decisions share one linked governance card, preserving their
+different units and visible relationship. The engineering queue is labeled
+`Active claims needing technical repair`. Human Review is presented in the
+Extract and Review workspace and has been removed from the Normalization
+summary.
+
+Every summary card links to the corresponding Claim scope. A new `has_code`
+filter matches the code-coverage numerator, while `Fully coded` retains the
+stricter four-PICO-field definition. Normalization now offers both Search and
+Apply filters submit controls for the same combined query. Find and Screen uses
+an explicit Apply control for showing or hiding screening-review reasons.
+
+The shared `Data versions in use` component is now static provenance on every
+stage page. It shows the active version, import or replay lineage, and the count
+of recorded versions. Version selection remains centralized in the checkpoint
+workspace.

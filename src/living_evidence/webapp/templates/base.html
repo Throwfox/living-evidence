@@ -415,6 +415,15 @@ ul.plain li{padding:4px 0}
 .compact-stats a{min-height:64px;padding:9px 11px}
 .compact-stats strong{font-size:18px}
 .compact-stats span{font-size:10px}
+.normalization-governance-stat{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px!important}
+.normalization-governance-stat .stat-pair{display:grid;align-content:start;gap:3px;min-width:0}
+.normalization-governance-stat .stat-pair+.stat-pair{padding-left:10px;border-left:1px solid var(--line)}
+.claim-filter-apply{display:flex;justify-content:flex-end;margin-top:12px}
+.claim-filter-apply button{min-width:112px}
+.screening-review-controls{display:flex;align-items:center;gap:12px;margin:-5px 0 12px}
+.screening-review-controls label{display:flex;gap:7px;align-items:center;width:auto;margin:0}
+.screening-review-controls input{width:auto}
+.screening-review-controls button{min-height:34px;padding:0 15px}
 .find-study-section{padding:18px 20px}
 .find-study-section.state-queued{border-color:rgba(154,98,0,.25)}
 .find-study-section.state-accepted{border-color:rgba(24,128,74,.22)}

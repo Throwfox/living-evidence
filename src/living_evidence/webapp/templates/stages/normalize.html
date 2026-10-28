@@ -22,13 +22,13 @@
   <h2>Normalization results</h2>
   <p class="muted small">Review the checkpoint summary and browse field labels, normalized codes, and governance status.</p>
   <div class="find-result-stats compact-stats">
-    <a><strong>{{ summary.claims }}</strong><span>Stored claims</span></a>
-    <a><strong>{{ summary.claims_coded if summary.claims_coded is not none else "—" }}</strong><span>Claims with codes</span></a>
-    <a><strong>{{ summary.fields_coded if summary.fields_coded is not none else "—" }}</strong><span>Fields coded</span></a>
-    <a><strong>{{ summary.proposed_new if summary.proposed_new is not none else "—" }}</strong><span>Proposed mappings</span></a>
-    <a href="?status=review"><strong>{{ summary.human_review_required }}</strong><span>Human review</span></a>
-    <a href="?status=remediation"><strong>{{ summary.remediation_required }}</strong><span>Pipeline remediation</span></a>
-    <a href="?status=governance"><strong>{{ summary.normalization_governance }}</strong><span>Normalization governance</span></a>
+    <a href="?status=has_code"><strong>{{ summary.claims_coded if summary.claims_coded is not none else "—" }} / {{ summary.claims }}</strong><span>Active claims with at least one normalized code</span></a>
+    <a href="?status=has_code"><strong>{{ summary.fields_coded if summary.fields_coded is not none else "—" }}</strong><span>Normalized field values across active claims</span></a>
+    <a href="?status=governance" class="normalization-governance-stat">
+      <span class="stat-pair"><strong>{{ summary.proposed_new if summary.proposed_new is not none else "—" }}</strong><span>New provisional mappings</span></span>
+      <span class="stat-pair"><strong>{{ summary.normalization_governance }}</strong><span>Claims awaiting vocabulary review</span></span>
+    </a>
+    <a href="?status=remediation"><strong>{{ summary.remediation_required }}</strong><span>Active claims needing technical repair</span></a>
   </div>
   {% if summary.technical_complete %}<p><span class="badge b-done">technical run complete</span></p>{% endif %}
   {% if summary.completion_gate_passed %}<p><span class="badge b-done">Completion gate passed</span></p>
@@ -42,12 +42,13 @@
       <label>Search claims<input name="q" value="{{ q }}" placeholder="Title, PMID, DOI, claim ID, or PICO"><span class="field-help">Searches public identifiers, titles, internal IDs, PICO labels, and normalized codes.</span></label>
       <label>Normalization status<select name="status">
         <option value="all" {{ "selected" if status_filter == "all" else "" }}>All claims</option>
+        <option value="has_code" {{ "selected" if status_filter == "has_code" else "" }}>Has at least one normalized code</option>
         <option value="coded" {{ "selected" if status_filter == "coded" else "" }}>Fully coded</option>
         <option value="missing" {{ "selected" if status_filter == "missing" else "" }}>Missing PICO codes</option>
         <option value="proposed" {{ "selected" if status_filter == "proposed" else "" }}>Has proposed mappings</option>
         <option value="review" {{ "selected" if status_filter == "review" else "" }}>Requires human review</option>
-        <option value="remediation" {{ "selected" if status_filter == "remediation" else "" }}>Requires pipeline remediation</option>
-        <option value="governance" {{ "selected" if status_filter == "governance" else "" }}>Normalization governance</option>
+        <option value="remediation" {{ "selected" if status_filter == "remediation" else "" }}>Needs technical repair</option>
+        <option value="governance" {{ "selected" if status_filter == "governance" else "" }}>Awaiting vocabulary review</option>
         <option value="resolved" {{ "selected" if status_filter == "resolved" else "" }}>Resolved or informational</option>
       </select></label>
     </div>
@@ -55,6 +56,7 @@
       <p class="muted small">Select one or more outcome roles. Counts reflect the current search and normalization-status filters.</p>
       <div class="role-facet-options">{% for option in role_options %}<label><input type="checkbox" name="roles" value="{{ option.value }}" {{ "checked" if option.value in selected_roles else "" }}><span>{{ option.label }}</span><strong>{{ option.count }}</strong></label>{% endfor %}</div>
     </fieldset>
+    <div class="claim-filter-apply"><button type="submit" class="secondary">Apply filters</button></div>
   </form>
 
   <div class="find-study-list">
@@ -84,7 +86,7 @@
       </table>
       <p class="small">Code status: <strong>{{ claim.code_status }}</strong> · {{ claim.coded_facets }}/4 PICO facets coded{% if claim.proposal_count %} · {{ claim.proposal_count }} proposed mappings{% endif %}</p>
       <span class="badge">{{ claim.claim_role|title }}</span>
-      {% if claim.review_disposition == "human_required" %}<span class="find-flag">Requires human review</span>{% elif claim.review_disposition == "remediation_required" %}<span class="find-flag">Pipeline remediation</span>{% elif claim.review_disposition == "normalization_governance" %}<span class="badge b-blocked">Normalization governance</span>{% elif claim.review_disposition == "excluded_resolved" %}<span class="badge">Excluded by protocol scope</span>{% elif claim.review_disposition == "informational_resolved" %}<span class="badge b-done">Resolved audit flag</span>{% endif %}
+      {% if claim.review_disposition == "human_required" %}<span class="find-flag">Requires human review</span>{% elif claim.review_disposition == "remediation_required" %}<span class="find-flag">Needs technical repair</span>{% elif claim.review_disposition == "normalization_governance" %}<span class="badge b-blocked">Awaiting vocabulary review</span>{% elif claim.review_disposition == "excluded_resolved" %}<span class="badge">Excluded by protocol scope</span>{% elif claim.review_disposition == "informational_resolved" %}<span class="badge b-done">Resolved audit flag</span>{% endif %}
       {% if claim.review_categories %}<p class="small muted">Classification: {{ claim.review_categories | join(", ") }}</p>{% endif %}
       {% if claim.review_reasons %}<details><summary class="small">Raw audit reasons ({{ claim.review_reasons | length }})</summary><p class="small muted">{{ claim.review_reasons | join("; ") }}</p></details>{% endif %}
     </article>
