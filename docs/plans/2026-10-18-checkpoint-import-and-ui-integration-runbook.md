@@ -2279,3 +2279,11 @@ smoothly returns that pane to its origin. Commit
 `84062ff3c11051ab8e6a7f727b0cb72a07c56328` was deployed; production assertions
 confirmed both tab panels, the scroll control, the collapsed study list, 1,415
 active Claims, and HTTP 200 response.
+
+The combined stage header and both workspace tabs now report separate Extract
+and Review statuses. Extract follows the extraction ledger. Review is `Current`
+while scientific human-decision items remain, becomes `Complete` when the queue
+is clear, and remains `Not started` until extraction is available. Commit
+`0e249d195af073bde347f33fa2ad7ba60720ad9b` was deployed; the production page
+asserted `Extract · Complete` and `Review · Current` for the present 37-item
+scientific-review workload.
