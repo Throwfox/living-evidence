@@ -54,7 +54,14 @@
   </section>
 </div><aside class="stage-rail">
   {% include "_version_panel.html" %}
-  <section class="card rail-card"><h3>Audit inventory</h3><p><strong>{{ proposal_count }}</strong><br><span class="muted small">Active proposal IDs</span></p><p><strong>{{ unique_term_role_count }}</strong><br><span class="muted small">Distinct term-and-role groups</span></p><p><strong>{{ proposal_references }}</strong><br><span class="muted small">Active claim-field uses</span></p><p><strong>{{ affected_claim_count }}</strong><br><span class="muted small">Affected active claims</span></p></section>
+  <details class="card rail-card">
+    <summary><strong>Technical inventory</strong></summary>
+    <p class="small muted">Engineering audit totals retained for provenance.</p>
+    <p><strong>{{ proposal_count }}</strong><br><span class="muted small">Active proposal IDs</span></p>
+    <p><strong>{{ unique_term_role_count }}</strong><br><span class="muted small">Distinct term-and-role groups</span></p>
+    <p><strong>{{ proposal_references }}</strong><br><span class="muted small">Active claim-field uses</span></p>
+    <p><strong>{{ affected_claim_count }}</strong><br><span class="muted small">Affected active claims</span></p>
+  </details>
   {% if missing_records %}<section class="card rail-card"><h3>Restore proposal lineage</h3><p class="muted small">Reconstruct the missing review records from the active claim fields. Scientific claim content remains unchanged, and the operation writes an audit receipt.</p>
     <form method="post" action="/store/{{ slug }}/vocabulary/recover"><button type="submit">Restore review records</button></form>
     {% if recovery %}<details open><summary class="small">Restoration receipt</summary><pre>{{ recovery|tojson(indent=2) }}</pre></details>{% endif %}

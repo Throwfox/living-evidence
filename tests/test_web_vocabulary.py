@@ -80,6 +80,7 @@ def test_vocabulary_review_records_reviewer_and_previews_release(tmp_path):
     assert legacy_page.status_code == 200
     legacy_html = legacy_page.body.decode("utf-8")
     assert "Legacy reviewer" in legacy_html
+    assert "<summary><strong>Technical inventory</strong></summary>" in legacy_html
     assert "Active proposal IDs" in legacy_html
     assert "Distinct term-and-role groups" in legacy_html
     assert "Apply deterministic triage" in legacy_html
