@@ -2547,3 +2547,53 @@ pre-curation timestamp Replay was moved intact to
 state. Its recorded query now begins with the frozen GLP-1 PubMed/MeSH
 expression, its completed-stage list is empty, and the service health endpoint
 returns `{"status":"ok"}`.
+
+## 2026-11-02 — Queued data-layer investigations after the interface milestone
+
+Two data-layer follow-up objectives are recorded for the next development
+cycle:
+
+1. **Complete the 109-study corpus as far as licensing and source availability
+   permit.** Audit every accepted Study's full-text identity and access
+   disposition, pursue the unresolved sources through the approved recovery
+   routes, preserve explicit unavailable dispositions, and run the downstream
+   extraction and verification work for every newly recovered document. Report
+   the 109-study funnel before and after recovery.
+2. **Investigate the small formal comparison set.** The current active layer
+   contains 1,415 Claims and 1,262 Canonical Questions. Only five Canonical
+   Questions currently pass the formal-synthesis gate; 1,257 carry
+   `canonical:provisional_code`, including 36 that also lack a comparator code.
+   The five eligible Questions form five singleton question clusters because
+   all ten pairwise comparisons have outcome-axis distance `1.0`. Three of the
+   five Questions contain quantitative comparison rows; two contain narrative
+   Claims only. The investigation will review vocabulary governance, missing
+   comparator coding, eligibility semantics, narrative-result presentation,
+   and recomputation of Canonicalization and Mismatch after the relevant data
+   decisions are published.
+
+These objectives remain separate from the current interface release and must be
+validated through a new data checkpoint before they are incorporated into a
+future portable bundle.
+
+## 2026-11-02 — Interface-created full-store checkpoints
+
+The checkpoint workspace now provides a `Create full checkpoint` action. It
+freezes the complete current store without rerunning a pipeline stage or
+calling an external service. The system derives the checkpoint label from the
+furthest completed materialized workflow contract, while the snapshot includes
+all current store content, including the generated Dashboard when present.
+
+Before the snapshot is created, artifact-backed phase metadata is reconciled
+and recorded in lineage. The new checkpoint receives a collision-safe version,
+an operator-supplied purpose, a `full-store-freeze` kind, and a
+`dashboard_included` flag. The Checkpoints page previews the selected contract
+and current Study, active-Claim, Canonical Question, and Dashboard coverage.
+After creation, the new immutable version appears in the existing inspection
+and export workflow.
+
+Acceptance covered whole-store copying, exclusion of nested checkpoint
+catalogs, collision-safe versioning, active-version registration, purpose and
+lineage metadata, Python compilation, and Jinja template compilation. Eleven
+checkpoint-focused tests passed. The Windows Starlette `TestClient` remains
+affected by the previously documented shutdown deadlock, so the production
+route is additionally verified through the deployed HTTP service.

@@ -35,6 +35,45 @@
 </div>
 {% endif %}
 
+{% if created_phase and created_version %}
+<div class="notice" style="border-color:var(--green)">
+  <strong>Full checkpoint created:</strong>
+  {{ created_phase }} v{{ created_version }}. It is ready for inspection and export.
+</div>
+{% endif %}
+
+<div class="card">
+  <div style="display:flex;justify-content:space-between;gap:1rem;align-items:flex-start">
+    <div>
+      <h3>Create a full checkpoint</h3>
+      <p class="muted small">Freeze the complete current project without rerunning the pipeline
+        or calling external services. The stage label records the furthest completed workflow
+        contract; the snapshot contains the whole store.</p>
+    </div>
+    {% if full_checkpoint_phase %}
+    <span class="badge b-done">{{ full_checkpoint_phase_label }}</span>
+    {% endif %}
+  </div>
+  {% if full_checkpoint_phase %}
+  <div style="display:flex;flex-wrap:wrap;gap:1.25rem;margin:1rem 0">
+    <span><strong>{{ full_checkpoint_facts.studies }}</strong> studies</span>
+    <span><strong>{{ full_checkpoint_facts.claims }}</strong> active claims</span>
+    <span><strong>{{ full_checkpoint_facts.questions }}</strong> canonical questions</span>
+    <span><strong>{{ 'Included' if full_checkpoint_facts.dashboard else 'Not available' }}</strong> dashboard</span>
+  </div>
+  <form method="post" action="/store/{{ slug }}/checkpoints/create-full">
+    <label for="checkpoint-reason">Purpose</label>
+    <input id="checkpoint-reason" name="reason" value="team-testing-handoff"
+           maxlength="160" style="max-width:34rem">
+    <div class="actions">
+      <button type="submit">Create full checkpoint</button>
+    </div>
+  </form>
+  {% else %}
+  <div class="notice">Save a protocol before creating the first full checkpoint.</div>
+  {% endif %}
+</div>
+
 <div class="card">
   <h3>Saved checkpoints</h3>
   <p class="muted small">Every stage run is snapshotted here. Restoring takes a safety-net
