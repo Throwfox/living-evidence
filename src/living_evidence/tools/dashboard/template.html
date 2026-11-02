@@ -58,6 +58,7 @@ input:focus,select:focus{outline:3px solid var(--accent-soft);border-color:var(-
 .hl .col h4{margin:0 0 6px;font:600 9px var(--mono);color:var(--mut-dim);text-transform:uppercase;letter-spacing:.05em}
 .fnote{font-size:11px;color:var(--mut);margin-top:6px}
 .kv{font-size:11px;color:var(--mut)}
+.cluster-title{display:flex;gap:12px;justify-content:space-between;align-items:start;flex-wrap:wrap}.cluster-title h3{font-size:17px;overflow-wrap:anywhere;max-width:65ch}.cluster-details{margin:14px 0}.cluster-table{overflow:auto;margin-top:14px}.cluster-table table{min-width:780px}.cluster-table td{max-width:340px;overflow-wrap:anywhere}.cluster-table th{cursor:default}.cluster-topics{max-height:380px;overflow:auto}.cluster-summary{padding:10px 0;line-height:1.7}
 @media(max-width:680px){header{padding:13px 15px}nav{padding:9px 12px}
 main{padding:14px 12px}.hl{grid-template-columns:1fr}.row{align-items:flex-start;flex-wrap:wrap}}
 </style>
@@ -124,59 +125,54 @@ function forest(eff,val,ci){
 }
 
 // ---- Tab 1: Clusters ----
+function questionTerms(q){
+  const k=q&&q.key||{}, t=q&&q.terms||{};
+  return Object.fromEntries(["population","intervention","comparator","outcome"].map(f=>[f,t[f]||k[f]||"Not specified"]));
+}
+function researchConditions(q){const t=questionTerms(q);
+  return t.intervention+" vs "+t.comparator+" → "+t.outcome+" in "+t.population;}
 function tabClusters(root){
-  if(!D.present.mismatch){root.appendChild(el("div","notice",
-    "Mismatch map not built yet — run `mismatch --store …`."));return;}
+  if(!D.present.mismatch){root.appendChild(el("div","notice","No saved evidence comparison. Complete Compare evidence first."));return;}
+  root.appendChild(el("p","muted small","Groups connect similar research questions; not all questions in a group are directly comparable. These are exploratory comparisons, not pooled estimates. Each table row is one claim; a study can appear more than once."));
   root.appendChild(roleFilterControl(()=>{root.innerHTML="";tabClusters(root);}));
-  const cl=(D.mismatch.clusters||[]).slice()
-    .sort((a,b)=>(b.size||1)-(a.size||1)||(a.cluster_id-b.cluster_id));
-  if(!cl.length){root.appendChild(el("div","notice","No clusters."));return;}
+  const qById=Object.fromEntries((D.questions||[]).map(q=>[q.question_id,q]));
+  const verdictLabels={conflicting:"Opposing effects",concordant:"Same direction",mixed:"Mixed / unclear"};
+  const cl=(D.mismatch.clusters||[]).slice().sort((a,b)=>(a.agreement?.verdict!=="conflicting")-(b.agreement?.verdict!=="conflicting")||(b.size||1)-(a.size||1)||a.cluster_id-b.cluster_id);
+  if(!cl.length){root.appendChild(el("div","notice","No evidence groups."));return;}
   let shown=0;
   cl.forEach(c=>{
-    // A row with no matching claim record (older store, pre-role-tagging)
-    // fails open -- shown regardless of the filter rather than hidden.
-    const rows=(c.comparison||[]).filter(r=>{
-      const claim=CLAIMS_BY_ID[r.claim_id];return !claim||ROLE_FILTER.has(claim.role);});
+    const allRows=c.comparison||[];
+    const rows=allRows.filter(r=>{const claim=CLAIMS_BY_ID[r.claim_id];return !claim||ROLE_FILTER.has(claim.role);});
     if(!rows.length)return;
     shown++;
-    const card=el("div","card");
-    const h=el("h3");
-    const qlabels=(c.question_ids||[]).map(qid=>{
-      const q=(D.questions||[]).find(x=>x.question_id===qid);return q?q.label:qid;});
-    h.textContent=qlabels.join("  ·  ")||("cluster "+c.cluster_id);
+    const card=el("div","card"),heading=el("div","cluster-title");
+    const qs=(c.question_ids||[]).map(id=>qById[id]).filter(Boolean);
+    const outcomes=[...new Set(qs.map(q=>questionTerms(q).outcome))];
+    const topic=outcomes.length===1?outcomes[0]:(outcomes.length?"Multiple outcomes ("+outcomes.length+")":"Outcome not recorded");
+    heading.appendChild(el("h3",null,"Group "+c.cluster_id+" · "+topic));
     const ag=c.agreement||{};
-    h.appendChild(document.createTextNode("  "));h.appendChild(badge(ag.verdict));
+    const category=allRows.length===1?"Single finding":(allRows.length===0?"Insufficient information":verdictLabels[ag.verdict]||"Not recorded");
+    const tag=badge(ag.verdict);tag.textContent=category;heading.appendChild(tag);card.appendChild(heading);
+    const studyCount=new Set(allRows.map(r=>r.study_id).filter(Boolean)).size;
+    card.appendChild(el("div","cluster-summary",studyCount+" studies · "+allRows.length+" quantitative claim records · "+rows.length+" match the current role filter · "+(c.question_ids||[]).length+" research questions"));
     const hl=c.headline||{};
-    if(hl.overclaim_on_concordant){const w=el("span","chip-warn","⚠ headline oversells");
-      h.appendChild(document.createTextNode(" "));h.appendChild(w);}
-    else if(hl.divergent){const w=el("span","chip-mix","headlines diverge");
-      h.appendChild(document.createTextNode(" "));h.appendChild(w);}
-    card.appendChild(h);
-    const meta=el("div","kv",(ag.n_studies||0)+" studies · "+(ag.n_claims||0)+" claims total"+
-      (rows.length!==(c.comparison||[]).length?" · "+rows.length+" shown":"")+
-      " · full-text "+(ag.verdict||"?")+" vs headlines "+
-      (hl.divergent?"divergent":(Object.keys(hl.verdicts||{}).join("/")||"—")));
-    card.appendChild(meta);
-    const hlBy=hl.by_study||{};
-    rows.forEach(r=>{
-      const row=el("div","row");
-      const nm=el("div","small",label(r.study_id));
-      if(r.study_title&&!L[r.study_id])nm.textContent=r.study_title;
-      nm.style.flex="0 0 240px";
-      row.appendChild(nm);
-      const est=el("div","small");est.style.flex="0 0 130px";
-      est.textContent=(r.effect||"?")+" "+(r.value!=null?r.value:"–")+
-        (r.ci?" ["+r.ci[0]+", "+r.ci[1]+"]":"");
-      row.appendChild(est);
-      row.appendChild(forest(r.effect,r.value,r.ci));
-      row.appendChild(el("span","pill",r.code_status||"—"));
-      const claim=CLAIMS_BY_ID[r.claim_id];
-      if(claim&&claim.role)row.appendChild(el("span","pill",claim.role));
-      const hv=hlBy[r.study_id];
-      if(hv){const hb=badge(hv);hb.title="headline fidelity";row.appendChild(hb);}
-      card.appendChild(row);
-    });
-    root.appendChild(card);
+    const headlineVerdicts=Object.keys(hl.verdicts||{});
+    card.appendChild(el("p","kv","Extracted-result comparison: "+category+". Headline assessment: "+(headlineVerdicts.length?(hl.divergent?"Different recorded fidelity categories across studies":headlineVerdicts.join(", ")):"Not available")+"."));
+    if(hl.overclaim_on_concordant)card.appendChild(el("p","chip-warn","Recorded warning: a headline concern occurs despite same-direction extracted findings."));
+    const details=el("details","cluster-details");details.appendChild(el("summary",null,"View research questions ("+(c.question_ids||[]).length+")"));
+    const topicWrap=el("div","cluster-topics");
+    (c.question_ids||[]).forEach(id=>{const q=qById[id];const item=el("div","cluster-summary");item.appendChild(el("div",null,q?researchConditions(q):"Question unavailable"));item.appendChild(el("div","muted small",id));if(q)item.appendChild(el("div","muted small","Recorded label: "+q.label));topicWrap.appendChild(item);});
+    details.appendChild(topicWrap);card.appendChild(details);
+    card.appendChild(el("p","muted small","Effect measures and confidence intervals are shown as recorded. Different measures and study conditions are not interchangeable. Each effect plot is scaled independently: the point is the estimate, the line is the confidence interval, and the vertical mark is the null value. Do not compare point positions or line lengths across rows. Coding status is not study quality; claim role describes the analysis classification."));
+    const wrap=el("div","cluster-table"),table=el("table"),thead=el("thead"),tr=el("tr");
+    ["Study / claim","Research conditions","Effect measure","Estimate","Confidence interval","Effect plot (individual scale)","Coding status","Claim role","Source"].forEach(t=>tr.appendChild(el("th",null,t)));thead.appendChild(tr);table.appendChild(thead);
+    const body=el("tbody");
+    rows.forEach(r=>{const row=el("tr"),claim=CLAIMS_BY_ID[r.claim_id],q=qById[r.question_id];
+      const study=el("td");study.appendChild(el("div",null,r.study_title||label(r.study_id)));study.appendChild(el("div","muted small",r.claim_id||"Claim ID not recorded"));row.appendChild(study);
+      row.appendChild(el("td",null,q?researchConditions(q):"Question details unavailable"));
+      row.appendChild(el("td",null,r.effect||"Not recorded"));row.appendChild(el("td",null,r.value!=null?String(r.value):"Not recorded"));
+      row.appendChild(el("td",null,r.ci?r.ci.join(" – "):"Not recorded"));const plot=el("td");plot.style.minWidth="200px";plot.appendChild(forest(r.effect,r.value,r.ci));row.appendChild(plot);row.appendChild(el("td",null,r.code_status||"Not recorded"));row.appendChild(el("td",null,claim&&claim.role||"Not recorded"));const source=el("td");if(D.review_available&&r.claim_id){const link=el("a",null,"View source evidence →");link.href="review-"+encodeURIComponent(D.store)+".html?claim="+encodeURIComponent(r.claim_id);link.target="_blank";link.rel="noopener";source.appendChild(link);}else source.textContent="Review artifact unavailable";row.appendChild(source);body.appendChild(row);
+    });table.appendChild(body);wrap.appendChild(table);card.appendChild(wrap);root.appendChild(card);
   });
   if(!shown)root.appendChild(el("div","notice","No claims match the selected roles."));
 }

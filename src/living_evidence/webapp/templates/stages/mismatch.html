@@ -1,10 +1,87 @@
 {% extends "base.html" %}
 {% block content %}
+<style>
+.compare-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}
+.compare-metric{padding:16px;border:1px solid var(--line);border-radius:8px;background:var(--card);min-width:0}
+.compare-metric strong{display:block;font-size:29px;line-height:1.3}.compare-metric span{font-size:12px;color:var(--mut)}
+.compare-toolbar{display:flex;gap:12px;align-items:end;flex-wrap:wrap;margin:20px 0}.compare-toolbar label{flex:1;min-width:180px;margin:0}
+.compare-group{border:1px solid var(--line);border-radius:8px;padding:16px;margin:12px 0;overflow-wrap:anywhere}
+.compare-group summary{line-height:1.65}.compare-group[open]{background:var(--card)}
+.compare-tag{display:inline-block;padding:3px 8px;margin-right:8px;border-radius:5px;background:var(--amber-soft);color:var(--amber);font-size:12px;font-weight:600}
+.compare-tag.neutral{background:transparent;border:1px solid var(--line);color:var(--ink)}
+.compare-group td{vertical-align:top}.compare-pages{display:flex;gap:18px;align-items:center;margin-top:18px}
+@media(max-width:650px){.compare-metrics{grid-template-columns:1fr}.compare-toolbar{display:block}.compare-toolbar label{display:block;margin-bottom:12px}}
+</style>
 <div class="card">
-  <h3>Mismatch</h3>
-  <p class="muted small">{{ description }}</p>
-  {% if phase %}<span class="badge b-{{ phase.status }}">{{ phase.status }}</span>{% endif %}
+  <p class="muted small">SYNTHESIZE EVIDENCE · STEP C</p>
+  <h1>Compare evidence across studies</h1>
+  <p>Explore similar research questions and compare their reported findings.</p>
+  <p class="muted small">Viewing saved results does not run comparisons or change claims. Switching a data version restores project data.</p>
 
+</div>
+
+{% if comparison.exists %}
+<div class="card">
+  {% if comparison.incomplete %}<p class="notice"><strong>Exploratory comparison — incomplete normalization.</strong> Unresolved terminology and exclusions may affect these groups. These results do not establish synthesis readiness.</p>{% endif %}
+  <h2>Saved evidence comparison</h2>
+  <div class="compare-metrics">
+    <div class="compare-metric"><strong>{{ comparison.question_count }}</strong><span>Research questions</span></div>
+    <div class="compare-metric"><strong>{{ comparison.total }}</strong><span>Evidence groups</span></div>
+    <a class="compare-metric" href="{{ comparison.url(status='opposing', page=1) }}"><strong>{{ comparison.counts.opposing }}</strong><span>Groups with opposing effects →</span></a>
+  </div>
+  <p class="muted small">Saved comparison · threshold {{ comparison.threshold }}. Similarity groups are exploratory; membership does not establish that studies can be pooled. Linked similarities can connect questions indirectly.</p>
+  <p>Opposing effects means both increase and decrease occur in this group. Same direction describes the numeric rule, not evidence quality. A confidence interval including the null does not establish no effect.</p>
+  <h2>Evidence groups</h2>
+  <form method="get" class="compare-toolbar">
+    <label>Search evidence groups<input name="q" value="{{ comparison.query }}" placeholder="Topic, study, code, or claim ID"></label>
+    <label>Finding comparison<select name="status"><option value="all">All groups — opposing effects first</option>{% for key,label in comparison.labels.items() %}<option value="{{ key }}" {% if comparison.status == key %}selected{% endif %}>{{ label }} ({{ comparison.counts[key] }})</option>{% endfor %}</select></label>
+    <button type="submit">Search groups</button>
+  </form>
+  <p>{{ comparison.matches }} matching groups · Page {{ comparison.page }} of {{ comparison.pages }}</p>
+  {% for group in comparison.groups %}
+  <details class="compare-group">
+    <summary><span class="compare-tag {{ 'neutral' if group.category != 'opposing' else '' }}">{{ group.category_label }}</span><strong>{{ group.title }}</strong><br><span class="muted small">Group {{ group.cluster_id }} · {{ group.size }} questions · {{ group.study_count }} studies · {{ group.claim_count }} quantitative claims · View comparison</span></summary>
+    <h4>Research questions in this group</h4>
+    <ul>{% for topic in group.topics %}<li>{{ topic.label }} <span class="muted small">{{ topic.id }}</span></li>{% endfor %}</ul>
+    <p class="muted small">Reported estimates retain their original effect measures. HR, OR and other measures should not be compared as interchangeable values. Narrative claims are not included in this numeric direction comparison.</p>
+    <div style="overflow-x:auto"><table><thead><tr><th>Study / question</th><th>Effect measure</th><th>Estimate</th><th>Confidence interval</th><th>Numeric direction</th><th>Source</th></tr></thead><tbody>
+    {% for row in group.comparison %}<tr><td>{{ row.study_title or row.study_id }}<br><span class="muted small">{{ row.question_id }}</span></td><td>{{ row.effect or 'Not available' }}</td><td>{{ row.value if row.value is not none else 'Not available' }}</td><td>{% if row.ci %}{{ row.ci[0] }} – {{ row.ci[1] }}{% else %}Not available{% endif %}</td><td>{{ row.interpretation }}</td><td><a href="/store/{{ slug }}/review?claim={{ row.claim_id | urlencode }}">View source evidence →</a><br>{{ row.claim_id }}</td></tr>{% else %}<tr><td colspan="6">No numeric comparison details were recorded.</td></tr>{% endfor %}
+    </tbody></table></div>
+  </details>
+  {% else %}<p>No groups match these filters.</p>{% endfor %}
+  <div class="compare-pages">{% if comparison.page > 1 %}<a href="{{ comparison.url(page=comparison.page-1) }}">← Previous</a>{% endif %}{% if comparison.page < comparison.pages %}<a href="{{ comparison.url(page=comparison.page+1) }}">Next →</a>{% endif %}</div>
+  <details><summary>Calculation details</summary><p>{{ comparison.pairs }} pairwise question comparisons · threshold {{ comparison.threshold }}. Directions are derived from effect estimates and confidence intervals; they are not judgments about which study is correct.</p>{% if result %}<pre>{{ result | tojson(indent=2) }}</pre>{% endif %}</details>
+  <p><a href="/store/{{ slug }}/fidelity">Continue to Check fidelity →</a></p>
+</div>
+{% else %}<div class="card"><p>No saved comparison yet. Create a comparison after organizing research questions.</p></div>{% endif %}
+
+{% if filter_result %}
+<div class="card">
+  <h3>Filtered questions <span class="muted small">{{ filter_result.total_questions }} match(es)</span></h3>
+  {% if filter_result.questions %}
+  <table>
+    <tr><th>Question</th><th>Population</th><th>Intervention</th><th>Comparator</th>
+        <th>Outcome</th><th>Claims</th></tr>
+    {% for q in filter_result.questions %}
+    <tr>
+      <td>{{ q.label }}</td>
+      <td class="small">{{ q.key.population }}</td>
+      <td class="small">{{ q.key.intervention }}</td>
+      <td class="small">{{ q.key.comparator }}</td>
+      <td class="small">{{ q.key.outcome }}</td>
+      <td class="small">{{ q.n_claims }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <div class="notice">Nothing matched that combination of criteria.</div>
+  {% endif %}
+</div>
+{% include "_next_stage.html" %}
+{% endif %}
+<div class="card">
+  <details {% if not comparison.exists %}open{% endif %}><summary> {% if comparison.exists %}Update comparison{% else %}Create comparison{% endif %}</summary>
+  <p class="muted small">Clustering compares coded research conditions and reported effect directions. Filtering only selects questions. Running either action saves a new project version.</p>
   <label>Mode</label>
   <div style="display:flex;gap:16px;margin:6px 0 14px">
     <label style="display:inline-flex;align-items:center;gap:6px;width:auto;margin:0;color:var(--ink)">
@@ -56,38 +133,10 @@
       {% endfor %}
     </div>
 
-    <div class="actions"><button type="submit">Run mismatch</button></div>
+    <div class="actions"><button type="submit">Run comparison</button></div>
   </form>
+  </details>
 </div>
-{% include "_version_panel.html" %}
 
-{% if result %}
-<div class="card"><h3>Result</h3><pre>{{ result | tojson(indent=2) }}</pre></div>
-{% include "_next_stage.html" %}
-{% endif %}
-
-{% if filter_result %}
-<div class="card">
-  <h3>Filtered questions <span class="muted small">{{ filter_result.total_questions }} match(es)</span></h3>
-  {% if filter_result.questions %}
-  <table>
-    <tr><th>Question</th><th>Population</th><th>Intervention</th><th>Comparator</th>
-        <th>Outcome</th><th>Claims</th></tr>
-    {% for q in filter_result.questions %}
-    <tr>
-      <td>{{ q.label }}</td>
-      <td class="small">{{ q.key.population }}</td>
-      <td class="small">{{ q.key.intervention }}</td>
-      <td class="small">{{ q.key.comparator }}</td>
-      <td class="small">{{ q.key.outcome }}</td>
-      <td class="small">{{ q.n_claims }}</td>
-    </tr>
-    {% endfor %}
-  </table>
-  {% else %}
-  <div class="notice">Nothing matched that combination of criteria.</div>
-  {% endif %}
-</div>
-{% include "_next_stage.html" %}
-{% endif %}
+{% include "_version_controls.html" %}
 {% endblock %}

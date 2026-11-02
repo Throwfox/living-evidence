@@ -1,17 +1,75 @@
 {% extends "base.html" %}
 {% block content %}
 <div class="card">
-  <h3>Normalize</h3>
-  <p class="muted small">{{ description }}</p>
-  {% if phase %}<span class="badge b-{{ phase.status }}">{{ phase.status }}</span>{% endif %}
-  <form method="post" action="/store/{{ slug }}/normalize">
-    <label><input type="checkbox" name="bioportal" value="true" style="width:auto;display:inline"> Ground with BioPortal first</label>
-    <div class="actions"><button type="submit">Run normalize</button></div>
-  </form>
+  <p class="muted small">SYNTHESIZE EVIDENCE · STEP A</p>
+  <h1>Unify research terminology</h1>
+  <p>Check that different names in your studies refer to the right concepts before organizing evidence by research question.</p>
+  <p class="small"><strong>Current data: Normalize {{ 'v' ~ normalization.version if normalization.version else 'not yet run' }}</strong>
+   · <span class="badge">{{ 'Ready for the next step' if normalization.passed else ('Needs attention' if normalization.has_report else 'Not started') }}</span></p>
+  <p class="muted small">Viewing this page does not run models or change claims. Switching a version below restores project data and can change the review queue.</p>
 </div>
-{% include "_version_panel.html" %}
-{% if result %}
-<div class="card"><h3>Result</h3><pre>{{ result | tojson(indent=2) }}</pre></div>
-{% include "_next_stage.html" %}
+{% if normalization.has_report %}
+<div class="card">
+  <h2>{{ 'Ready to organize evidence' if normalization.passed else 'What needs attention?' }}</h2>
+  {% if normalization.has_report %}
+  <p><strong>Saved terminology results loaded.</strong> You can inspect and review them without running matching again.</p>
+  <table><tr><th>Saved report: in-scope claims</th><th>Meet readiness criteria</th><th>Need action</th></tr>
+  <tr><td>{{ normalization.eligible }}</td><td>{{ normalization.ready }}</td><td>{{ normalization.failures|length }}</td></tr></table>
+  <p class="small">Ready means the saved terminology checks were met; it does not mean a person approved the claim.</p>
+  <p class="muted small">Current project: {{ normalization.scope.total }} extracted claims · {{ normalization.scope.out_of_scope }} out of scope · {{ normalization.scope.uncertain }} relevance uncertain. These claims remain available in Review. Saved report counts may be outdated if claims changed.</p>
+  <p class="muted small">Report recorded: {{ normalization.report_time }}. Counts below come from this saved report; the gate check also checks whether claims have changed.</p>
+  <table><tr><th>Task</th><th>Claims / fields</th><th>Your next action</th></tr>
+    <tr><td>Confirm concepts</td><td>{{ normalization.semantic }} claims</td><td>Compare the proposed concept with the source. A claim verdict and a vocabulary decision are separate.</td></tr>
+    <tr><td>Resolve missing required codes</td><td>{{ normalization.missing }} claims</td><td>Check the source and missing field; determine whether terminology matching or source information needs correction.</td></tr>
+    {% if normalization.technical %}<tr><td>Incomplete processing</td><td>{{ normalization.technical }} fields</td><td>Check service/configuration failures before retrying matching. Technical failures do not mean the scientific claim is wrong.</td></tr>{% endif %}
+  </table>
+  {% if not normalization.technical %}<p class="muted small">The saved report records no unfinished processing fields.</p>{% endif %}
+  <p class="muted small">Categories may overlap. These counts differ from the broader Claims need review queue.</p>
+  {% else %}
+  <p>No saved terminology completion report yet. Run terminology matching to create codes and identify any decisions needed.</p>
+  {% endif %}
+  {% if normalization.reasons %}<div class="notice"><strong>Completion conditions are not met</strong><ul>{% for reason in normalization.reasons %}<li>{{ reason }}</li>{% endfor %}</ul></div>{% endif %}
+  <div class="actions">
+    <a href="/store/{{ slug }}/review">Review claims and concepts →</a>
+    <a href="/store/{{ slug }}/normalize?checked=true">Check completion conditions again</a>
+    {% if normalization.passed %}<a href="/store/{{ slug }}/canonicalize">Continue to organize questions →</a>{% endif %}
+  </div>
+  {% if request.query_params.get('checked') %}<p role="status" class="small">Completion conditions checked against the current saved claims. No models were run and no data was changed. This validates the saved report; it does not recompute normalization results.</p>{% endif %}
+</div>
 {% endif %}
+{% if normalization.failures %}
+<div class="card">
+ <h2>Claims blocking the next step</h2>
+ <p class="muted small">Expand to inspect affected fields. Generate or refresh the Review page after changing data versions so its evidence matches the current project.</p>
+ <details><summary>View {{ normalization.failures|length }} recorded claim tasks</summary>
+ <table><tr><th>Claim</th><th>Fields to check</th><th>Source review</th></tr>
+ {% for item in normalization.failures %}<tr>
+ <td>{{ item.claim_id }}</td><td>
+ {% if item.required_fields_not_coded %}Missing code: {{ item.required_fields_not_coded|join(', ') }}<br>{% endif %}
+ {% if item.semantic_review_required_fields %}Confirm concept: {{ item.semantic_review_required_fields|join(', ') }}<br>{% endif %}
+ {% if item.invalid_evidence_fields %}Invalid evidence: {{ item.invalid_evidence_fields|join(', ') }}<br>{% endif %}
+ {% if item.required_evidence_missing %}Required evidence missing: {{ item.required_evidence_missing|join(', ') }}{% endif %}
+ </td><td>{% if normalization.review_file %}<a target="_blank" href="/store/{{ slug }}/files/{{ normalization.review_file }}?claim={{ item.claim_id }}">View claim and source ↗</a>{% else %}<a href="/store/{{ slug }}/review">Generate review page</a>{% endif %}</td>
+ </tr>{% endfor %}</table></details>
+ <p class="small">Orange vocabulary edits are shared concept edits. Export them separately for the vocabulary workflow; approving a claim does not clear this gate.</p>
+</div>
+{% endif %}
+<div class="card"><h2>Advanced terminology management</h2><p>Inspect original expressions and the codes used across claims. Rename concepts or merge equivalent codes within this project, and export the complete library or change history.</p><a href="/store/{{ slug }}/terminology">Manage project terminology library →</a></div>
+<div class="card">
+ {% if normalization.has_report %}<details><summary>Need to update results? Rerun terminology matching</summary>{% endif %}
+ <h2>{{ 'Rerun terminology matching' if normalization.has_report else 'Start terminology matching' }}</h2>
+ {% if not normalization.has_report %}<p>No terminology results yet. Match the extracted names for populations, interventions, comparators, and outcomes to shared concepts. Afterwards, this page will show results and any decisions needed.</p>{% endif %}
+ <p>Match extracted terms to vocabulary concepts. This updates claims and creates a new Normalize checkpoint; existing results may change.</p>
+ <p class="muted small">Requires a configured LLM service and may incur API usage. Resolve service failures before retrying; rerunning alone may not resolve human concept decisions.</p>
+ <form method="post" action="/store/{{ slug }}/normalize">
+  <details><summary>Advanced settings for the next run</summary>
+  <label><input type="checkbox" name="bioportal" value="true" style="width:auto;display:inline"> Look up ontology concepts with BioPortal first</label>
+  <p class="muted small">Optional grounding step; requires the corresponding service configuration. Only affects the next run; does not change saved results when selected.</p></details>
+  <div class="actions"><button type="submit">{{ 'Rerun terminology matching' if normalization.has_report else 'Start terminology matching' }}</button></div>
+ </form>
+ {% if normalization.has_report %}</details>{% endif %}
+</div>
+
+{% if result %}<details class="card"><summary>Technical run details</summary><pre>{{ result | tojson(indent=2) }}</pre></details>{% endif %}
+{% include "_version_controls.html" %}
 {% endblock %}

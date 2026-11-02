@@ -44,6 +44,25 @@ def _render(request: Request, slug: str, active: str, template: str, ctx: dict):
     base_ctx = {"slug": slug, "project_name": state.project_name,
                 "active": active, "current_path": str(request.url.path)}
     base_ctx.update(ctx)
+    # Output/review pages expose real saved stage checkpoints too.
+    if active in {"review", "dashboard"} and not ctx.get("version_rows"):
+        rows = ([("Review claims", "reviews-import"), ("Extract evidence", "extract")]
+                if active == "review" else
+                [("Normalize terms", "normalize"), ("Organize questions", "canonicalize"),
+                 ("Compare evidence", "mismatch"), ("Check fidelity", "fidelity")])
+        ctx["version_rows"] = _versions(state, rows)
+        base_ctx["version_rows"] = ctx["version_rows"]
+    if active == "canonicalize":
+        from living_evidence.tools.canonical.presentation import question_context
+        base_ctx.update(question_context(_store_dir(request, slug), state, request.query_params, ctx.get("result")))
+    if active == "fidelity":
+        from living_evidence.tools.fidelity.presentation import fidelity_context
+        base_ctx.update(fidelity_context(_store_dir(request, slug), state, request.query_params))
+    if active == "mismatch":
+        from living_evidence.tools.mismatch.presentation import comparison_context
+        base_ctx.update(comparison_context(_store_dir(request, slug), request.query_params))
+    if active == "normalize":
+        base_ctx.update(_normalization_context(_store_dir(request, slug), state))
     if ctx.get("version_rows"):
         from living_evidence.tools.state.checkpoint import reconcile_checkpoint_catalog
         reconcile_checkpoint_catalog(_store_dir(request, slug), state)
@@ -475,6 +494,46 @@ async def review_import(request: Request, slug: str, file: UploadFile):
 
 
 # ---- normalize / canonicalize / mismatch / fidelity / dashboard -----------
+
+def _normalization_context(store: Path, state) -> dict:
+    """Read saved completion data and check the gate without running models."""
+    from living_evidence.tools.normalize.resilience import (
+        load_completion, require_normalization_completion, NormalizationGateError,
+    )
+    report = load_completion(store) or {}
+    gate_reasons = []
+    try:
+        require_normalization_completion(store)
+        passed = True
+    except NormalizationGateError as exc:
+        passed = False
+        gate_reasons = str(exc).split("; ")
+    scope_counts = {"total": 0, "out_of_scope": 0, "uncertain": 0}
+    for path in (store / "claims").glob("c_*.json"):
+        claim = read_node(path)
+        scope_counts["total"] += 1
+        disposition = claim.relevance.disposition
+        if disposition in {"out_of_scope", "uncertain"}:
+            scope_counts[disposition] += 1
+    readiness = report.get("synthesis_readiness", {})
+    failures = readiness.get("failures", [])
+    technical = report.get("technical_completion", {})
+    phase = state.phases.get("normalize")
+    return {"normalization": {
+        "version": state.active_checkpoints.get("normalize"),
+        "scope": scope_counts,
+        "has_report": bool(report), "passed": passed, "reasons": gate_reasons,
+        "report_time": report.get("written_at"),
+        "eligible": readiness.get("protocol_specific_claims", 0),
+        "ready": readiness.get("ready_claims", 0),
+        "missing": sum(bool(f.get("required_fields_not_coded")) for f in failures),
+        "semantic": sum(bool(f.get("semantic_review_required_fields")) for f in failures),
+        "technical": technical.get("incomplete_fields", 0),
+        "failures": failures,
+        "review_file": next((p.name for p in sorted(store.glob("review-*.html"))), None),
+        "counts": phase.counts if phase else {},
+    }}
+
 
 NORMALIZE_DESCRIPTION = ("Maps each claim's facets (population/intervention/comparator/outcome) to "
                         "canonical vocabulary codes, so claims that used different wording for the "

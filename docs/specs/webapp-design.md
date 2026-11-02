@@ -108,7 +108,19 @@ Most pipeline-stage POST handlers follow the same sequence: validate the store a
 
 Checkpoints snapshot the store by phase and version. The checkpoint catalog remains available after restore, while `active_checkpoints` records the selected snapshot independently. Legacy ledgers fall back to their recorded phase versions, and missing catalog entries are recovered from snapshots on disk. A phase that did not exist in the restored workspace has no active version. There are no isolated stage branches. Restore creates a pre-restore safety snapshot, restores the chosen snapshot, and then offers downstream replay as a separate action. Replay uses the same stage runner helpers as normal stage pages and stops at the first error.
 
-Generated Review and Dashboard pages are static artifacts embedded in their respective Webapp stage pages using an iframe. Updating a source HTML template does not retroactively update existing artifacts: regenerate Review or rebuild Dashboard. The generated-file route only serves the allowlisted dashboard and project Review HTML files, with cache revalidation headers.
+The generated Review workspace defaults to system-flagged claims and retains an
+All claims view. It offers awaiting-verdict, human-flagged, and decided views;
+study navigation follows the active claim filter. The payload includes
+`review_reasons` and pre-rendered `fulltext_html`. Markdown is rendered with
+`markdown-it-py` (CommonMark plus tables, raw HTML disabled); quote highlighting
+uses DOM text nodes to preserve the document structure. Raw source text remains
+in the payload for the global locator and fallback display.
+
+Review counters combine saved project verdicts with browser drafts. Direct review saves reuse the review import overlay and checkpoint workflow. Project-local terminology is recorded in `_audit/terminology.json`; term edits and field mapping decisions have revision checks and separate saves. Advanced management and its two exports cover PICO, data-source and confounder dimensions.
+See [the operator walkthrough](../checkpoint-transfer-user-guide.md#24-review-the-imported-evidence)
+for the exact counter meanings and persistence boundaries.
+
+Generated Review and Dashboard pages are static artifacts embedded in their respective Webapp stage pages using an iframe. The web route refreshes Review artifacts from current project data when served. Standalone downloaded copies remain snapshots. Rebuild Dashboard to update its generated artifact. The generated-file route only serves the allowlisted dashboard and project Review HTML files, with cache revalidation headers.
 
 ## 7. Interaction and error-handling conventions
 
@@ -138,7 +150,7 @@ Focused Webapp tests live in `tests/webapp/` and cover project home, Overview, p
 
 1. **Synchronous execution:** Find, Extract, and synthesis operations run in the web request. There is no job queue, progress polling, or cancellation.
 2. **External-service dependency:** live stages need the relevant configuration and services. The offline Find preview is only a UI preview and does not simulate the whole pipeline.
-3. **Explicit Review round-trip:** Review decisions are made in the generated page, exported, and imported; the generated page does not write directly to the server-side store.
+3. **Explicit Review round-trip:** Review decisions can be saved through the same-origin direct-save endpoint, which persists the overlay and records a checkpoint. Export/import remains available for offline handoff.
 4. **Shared mutable store:** checkpoint restore replaces store content. It is a recovery mechanism, not branching or concurrent multi-user version control.
 5. **Local-tool posture:** the current app is designed as a local workflow UI, not a multi-user service with authentication, authorization, or job isolation.
 6. **Generated artifact freshness:** template changes require rebuilding the corresponding project artifact before users see them.

@@ -1,16 +1,46 @@
 {% extends "base.html" %}
 {% block content %}
+{% set view = fidelity_view %}
+<style>.fidelity-metrics{display:flex;gap:24px;flex-wrap:wrap}.fidelity-metrics strong{font-size:28px;display:block}.fidelity-record{padding:16px;border:1px solid var(--line);border-radius:8px;margin:12px 0;overflow-wrap:anywhere;min-width:0}.fidelity-record pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:320px;overflow:auto}.fidelity-table{overflow-x:auto}.fidelity-record td{vertical-align:top;min-width:130px}</style>
 <div class="card">
-  <h3>Fidelity</h3>
-  <p class="muted small">{{ description }}</p>
-  {% if phase %}<span class="badge b-{{ phase.status }}">{{ phase.status }}</span>{% endif %}
-  <form method="post" action="/store/{{ slug }}/fidelity">
-    <div class="actions"><button type="submit">Run fidelity</button></div>
-  </form>
+ <h1>Check fidelity</h1>
+ <p>Check whether statements in each paper’s title and abstract are supported by its extracted evidence. Inspect possible overstatements and missing limitations.</p>
+ <p class="muted small">Opening this page reads saved results. It does not run a model or change assessments. Results depend on the coverage and accuracy of extracted claims, which may come from full text, abstracts, or mixed sources.</p>
+ <p class="small muted">Current data: {{ "Fidelity v" ~ view.version if view.version else "No active Fidelity checkpoint recorded" }}. Restoring a version replaces project working data; it is not a read-only preview.</p>
+ {% if view.run_at %}<p class="small muted">Stage last run: {{ view.run_at }}. A completed run does not mean every study was assessed or supported.</p>{% endif %}
 </div>
-{% include "_version_panel.html" %}
-{% if result %}
-<div class="card"><h3>Result</h3><pre>{{ result | tojson(indent=2) }}</pre></div>
-{% include "_next_stage.html" %}
-{% endif %}
+{% if view.exists %}
+<div class="card">
+ <h2>Saved assessment results</h2>
+ <div class="fidelity-metrics"><div><strong>{{ view.counts.unjudged }}</strong>Not assessed</div><div><strong>{{ view.assessed }}</strong>Studies assessed</div><div><a href="{{ view.url(status='flagged',page=1) }}"><strong>{{ view.flagged }}</strong>Studies with flagged statements →</a></div></div>
+ <p class="muted small">Coverage is counted from {{ view.recorded }} saved study records, not the current project’s study total. Each study’s category reflects its most severe recorded statement assessment.</p>
+ {% if view.assessed == 0 %}<div class="notice"><strong>No studies were assessed.</strong><p>{% if view.recorded == 0 %}This saved result contains no study records.{% else %}The recorded studies did not receive a recognized assessment.{% endif %} No conclusions about reporting fidelity are available. Check recorded reasons, available studies/claims, and service configuration before rerunning.</p></div>{% endif %}
+ {% if view.unknown %}<p class="notice">{{ view.unknown }} records have unrecognized categories; inspect technical details.</p>{% endif %}
+ <p>“Supported” concerns the available extracted evidence, not overall study quality. “Support not found” does not prove the paper is wrong. Unassessed studies are never counted as supported.</p>
+ <form method="get"><label>Search studies, statements, or recorded explanations<input name="q" value="{{ view.query }}"></label><label>Assessment<select name="status"><option value="all">All studies</option><option value="flagged" {% if view.status == 'flagged' %}selected{% endif %}>Flagged statements ({{ view.flagged }})</option>{% for key,label in view.labels.items() %}<option value="{{ key }}" {% if view.status == key %}selected{% endif %}>{{ label }} ({{ view.counts[key] }})</option>{% endfor %}</select></label><button type="submit">Search assessments</button></form>
+ <p>{{ view.matches }} matching studies · Page {{ view.page }} of {{ view.pages }} · 20 per page</p>
+ {% for study in view.rows %}
+ <details class="fidelity-record"><summary><strong>{{ study.label }}</strong> · {{ study.title or study.study_id }}{% if study.year %} ({{ study.year }}){% endif %}</summary>
+ <p class="muted small">Study: {{ study.study_id }} · Evidence source: {{ study.fetched or 'Not recorded' }}</p>
+ {% if study.note %}<p><strong>Recorded note:</strong> {{ study.note }}</p>{% endif %}
+ {% if study.verdict == 'unjudged' %}<p>This study was not assessed. {% if not study.note %}A detailed reason was not recorded.{% endif %}</p>{% endif %}
+ <div class="fidelity-table"><table><thead><tr><th>Statement from title / abstract</th><th>Assessment</th><th>Recorded explanation</th><th>Mapped evidence</th></tr></thead><tbody>
+ {% for statement in study.headline_claims|default([]) %}<tr><td>{{ statement.text or 'Not recorded' }}</td><td>{{ view.labels.get(statement.verdict, statement.verdict or 'Not recorded') }}</td><td>{{ statement.rationale or 'Not recorded' }}</td><td>{% for cid in statement.mapped_claim_ids|default([]) %}{% if view.review_exists %}<a href="/store/{{ slug }}/files/review-{{ slug }}.html?claim={{ cid|urlencode }}">{{ cid }} · View source evidence →</a>{% else %}{{ cid }} · <a href="/store/{{ slug }}/review">Generate Review workspace →</a>{% endif %}<br>{% else %}No mapped claim recorded.{% endfor %}</td></tr>{% else %}<tr><td colspan="4">No statement-level assessments were recorded.</td></tr>{% endfor %}
+ </tbody></table></div>
+ <p class="small"><a href="/store/{{ slug }}/review">Open / generate Review workspace →</a></p>
+ <details><summary>Technical study record</summary><pre>{{ study|tojson(indent=2) }}</pre></details>
+ </details>{% else %}<p>No study records match these filters.</p>{% endfor %}
+ <div class="actions">{% if view.page > 1 %}<a href="{{ view.url(page=view.page-1) }}">← Previous</a>{% endif %}{% if view.page < view.pages %}<a href="{{ view.url(page=view.page+1) }}">Next →</a>{% endif %}</div>
+ <details><summary>Technical summary</summary><p>Saved artifact counts (as recorded):</p><pre>{{ view.summary|tojson(indent=2) }}</pre><p>Stage ledger counts:</p><pre>{{ view.ledger|tojson(indent=2) }}</pre><p>Model configuration or a completed stage alone does not prove that model requests succeeded. Saved results are not automatically revalidated after upstream edits.</p></details>
+ <p><a href="/store/{{ slug }}/dashboard">Continue to Explore evidence →</a></p>
+</div>
+{% else %}<div class="card"><h2>No saved detailed assessment</h2><p>No fidelity/map.json is available in the current working version. Restore a checkpoint containing results or run an assessment when the study data and service are ready.</p>{% if view.ledger %}<details><summary>Earlier recorded summary (details unavailable)</summary><pre>{{ view.ledger|tojson(indent=2) }}</pre></details>{% endif %}</div>{% endif %}
+<div class="card">
+ <details {% if not view.exists %}open{% endif %}><summary>{{ 'Update fidelity assessment' if view.exists else 'Run a fidelity assessment' }}</summary>
+ <p>This compares saved titles/abstracts with extracted claims, writes assessments and creates a new checkpoint. A configured model service may incur API usage. Without a configured judge, studies remain unassessed. A run with no eligible study files can finish with zero studies.</p>
+ <form method="post" action="/store/{{ slug }}/fidelity"><button type="submit">{{ 'Rerun fidelity assessment' if view.exists else 'Run fidelity assessment' }}</button></form>
+ </details>
+</div>
+
+{% include "_version_controls.html" %}
 {% endblock %}

@@ -1,15 +1,16 @@
 {% if version_rows %}
 <div class="card">
   <h3>Data versions in use</h3>
+  <p class="notice"><strong>Version selection restores the entire project.</strong> It is not a preview or an independent switch for this stage. Restoring an earlier checkpoint can remove later questions, comparisons, assessments, and dashboards from the working project. A safety checkpoint is created first.</p>
   <table>
     <tr><th>Phase</th><th>Active</th><th></th></tr>
     {% for row in version_rows %}
     <tr>
       <td>{{ row.label }}</td>
-      <td>{{ ("v" ~ row.active) if row.active else "not yet run" }}</td>
+      <td>{{ ("v" ~ row.active) if row.active else "Not active in this snapshot" }}</td>
       <td>
-        {% if row.options|length > 1 %}
-        <form method="post" action="/store/{{ slug }}/checkpoints/restore" style="display:flex;gap:6px;margin:0">
+        {% if row.options|length > 0 %}
+        <form method="post" action="/store/{{ slug }}/checkpoints/restore" style="display:flex;gap:6px;margin:0;flex-wrap:wrap" onsubmit="return confirm('Restore the entire project to '+this.elements.phase.value+' v'+this.elements.version.value+'? Later results may disappear from the working project. A safety checkpoint is created first.');">
           <input type="hidden" name="next" value="{{ current_path }}">
           <input type="hidden" name="phase" value="{{ row.phase }}">
           <select name="version" style="width:auto">
@@ -17,7 +18,7 @@
             <option value="{{ v }}" {{ "selected" if v == row.active else "" }}>v{{ v }}</option>
             {% endfor %}
           </select>
-          <button type="submit" class="secondary">Use this version</button>
+          <button type="submit" class="secondary">Restore project to this checkpoint</button>
         </form>
         {% endif %}
       </td>

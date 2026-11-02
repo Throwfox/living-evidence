@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Project terminology library</h1>
+<p>Advanced management · Edits here apply to shared concepts within this project. Review original expressions before changing a name or merging equivalent codes.</p>
+<p><a href="/store/{{ slug }}/normalize">← Back to terminology results</a> · <a href="/store/{{ slug }}/terminology/export/history">Export change history</a> · <a href="/store/{{ slug }}/terminology/export/complete">Export complete library and mappings</a></p>
+<p class="muted small">Covers PICO, data-source and confounder codes. Missing imported definitions are shown as unknown. No changes are applied to other projects.</p>
+<input id="term-search" placeholder="Search names, codes, or original expressions" aria-label="Search terminology">
+<p id="status" role="status">Loading project terminology…</p><div id="library"></div>
+<script>
+let library;const api='/store/'+encodeURIComponent({{ slug|tojson }})+'/terminology';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function load(){const r=await fetch(api+'/data');if(!r.ok)throw Error('Unable to load project terminology');library=await r.json();render();}
+function render(){const q=document.getElementById('term-search').value.toLowerCase();
+const rows=Object.entries(library.entries).filter(([k,e])=>!e.merged_into&&
+ (JSON.stringify(e)+' '+library.uses.filter(u=>u.key===k).map(u=>u.expression).join(' ')).toLowerCase().includes(q));
+document.getElementById('status').textContent=rows.length+' matching concepts (first 60 shown; search to narrow) · '+library.uses.length+' saved field records';
+document.getElementById('library').innerHTML=rows.slice(0,60).map(([k,e])=>{const uses=library.uses.filter(u=>u.key===k);return `<details class="card"><summary><b>${esc(e.label)}</b> · ${esc(e.dimension)} · ${uses.length} uses</summary>
+<p>Code: <code>${esc(e.code)}</code> · Status: ${esc(e.status)}<br>Definition: ${esc(e.definition||'Not available — do not infer it from a single claim.')}<br>Source: ${esc(e.origin)}</p>
+<div style="max-height:320px;overflow:auto"><table><tr><th>Original expression</th><th>Source</th></tr>${uses.map(u=>`<tr><td>${esc(u.expression)}<br><small>${esc(u.quote)}</small></td><td>${esc(u.study_id)} · ${esc(u.claim_id)} · ${esc(u.field)}<br><a target="_blank" href="/store/{{ slug }}/files/review-{{ slug }}.html?claim=${encodeURIComponent(u.claim_id)}">Review source evidence</a></td></tr>`).join('')}</table></div>
+<form data-key="${esc(k)}"><label>Action<select name="action"><option value="rename">Change display name (same meaning)</option><option value="merge">Merge equivalent code into another</option><option value="validate">Confirm shared concept definition</option></select></label>
+<label data-action-field="rename">New display name<input type="text" name="label" value="${esc(e.label)}"></label>
+<label data-action-field="merge">Keep this target concept<input type="text" name="target" list="targets-${esc(e.dimension)}" placeholder="Select dimension:code"></label>
+<label>Reason<input type="text" name="reason" required></label><p>Preview the action and affected claims before applying. Confirming a shared definition is separate from approving an individual mapping.</p><button>Preview change</button></form></details>`;}).join('');
+const uncoded=library.uses.filter(u=>!u.code&&(!q||u.expression.toLowerCase().includes(q)));
+if(uncoded.length) document.getElementById('library').insertAdjacentHTML('beforeend',`<details class="card"><summary>${uncoded.length} uncoded expressions — inspect the source and assign a term in Review</summary><div style="max-height:320px;overflow:auto">${uncoded.map(u=>`<p>${esc(u.expression)} · ${esc(u.field)} · <a target="_blank" href="/store/{{ slug }}/files/review-{{ slug }}.html?claim=${encodeURIComponent(u.claim_id)}">${esc(u.claim_id)}</a></p>`).join('')}</div></details>`);
+document.getElementById('library').insertAdjacentHTML('beforeend',[...new Set(Object.values(library.entries).map(e=>e.dimension))].map(dim=>`<datalist id="targets-${esc(dim)}">${Object.entries(library.entries).filter(([k,e])=>e.dimension===dim&&!e.merged_into).map(([k,e])=>`<option value="${esc(k)}">${esc(e.label)}</option>`).join('')}</datalist>`).join(''));
+document.querySelectorAll('form[data-key]').forEach(f=>{
+ const select=f.querySelector('[name=action]');
+ const toggle=()=>f.querySelectorAll('[data-action-field]').forEach(el=>el.hidden=el.dataset.actionField!==select.value);
+ select.onchange=toggle;toggle();
+ f.onsubmit=async ev=>{ev.preventDefault();const b=Object.fromEntries(new FormData(f));b.key=f.dataset.key;b.revision=library.revision;const n=library.uses.filter(u=>u.key===b.key).length;let text='Action: '+b.action+'\nConcept: '+library.entries[b.key].label+'\nAffected field uses: '+n+'\n';
+if(b.action==='merge'){const target=library.entries[b.target];if(!target||target.dimension!==library.entries[b.key].dimension||b.target===b.key){alert('Choose a different concept in the same dimension.');return;}text+='Keep: '+target.label+' ('+target.code+')\nAll listed mappings will use this code.\n';}
+if(b.action==='rename')text+='New name: '+b.label+'\nMeaning must remain unchanged.\n';
+if(!confirm(text+'Save this project-wide change?'))return;
+try{const r=await fetch(api+'/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});const d=await r.json();if(!r.ok)throw Error(d.detail||'Save failed');await load();document.getElementById('status').textContent=d.message;}catch(e){document.getElementById('status').textContent=e.message;}};});
+}
+document.getElementById('term-search').oninput=()=>render();load().catch(e=>document.getElementById('status').textContent=e.message);
+</script>
+{% endblock %}

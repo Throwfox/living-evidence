@@ -143,6 +143,8 @@ def _completion_report(store: Path, run_id: str, field_records: list[dict[str, A
         if (isinstance(coverage, dict) and
                 coverage.get("coverage_status") == "partial"):
             partial_studies[study.study_id] = coverage
+    from living_evidence.tools.review.terminology import read as read_terminology
+    human_mappings = (read_terminology(store / '_audit/terminology.json', {}) or {}).get('decisions', {})
     eligible = ready = provisional_ready = 0
     for path in sorted((store / "claims").glob("c_*.json")):
         claim = read_node(path)
@@ -161,6 +163,14 @@ def _completion_report(store: Path, run_id: str, field_records: list[dict[str, A
             name for name in ("population", "intervention", "outcome", "comparator")
             if claim.proposal_refs.get(name) in quarantined_proposal_ids
         ]
+        for field in ('population', 'intervention', 'comparator', 'outcome'):
+            decision = human_mappings.get(claim.claim_id + ':' + field) or {}
+            facet = getattr(claim, field)
+            if (decision.get('status') == 'uncertain' and facet is not None
+                    and decision.get('expression') == facet.label
+                    and decision.get('content_key') == claim.content_key):
+                semantic_review.append(field)
+        semantic_review = sorted(set(semantic_review))
         partial_coverage = partial_studies.get(claim.study_id)
         invalid_evidence_fields = sorted({span.field for span in claim.evidence
                                           if not span.valid})
@@ -265,6 +275,9 @@ def run_normalize(store_dir, normalizer: FieldNormalizer, vocab_root: Path | Non
     project_corrections(store)
     claims_dir = store / "claims"
     dimensions = list(DIMENSIONS)
+    if vocab_root is None:
+        from living_evidence.tools.review.terminology import effective_vocab_root
+        vocab_root = effective_vocab_root(store)
     vocab_root_path = Path(vocab_root) if vocab_root is not None else VOCAB_ROOT
     vocabs = {dim: Vocab.load(dim, root=vocab_root_path, read_only=True)
               for dim in _FACET_DIMENSION.values()}
@@ -273,7 +286,10 @@ def run_normalize(store_dir, normalizer: FieldNormalizer, vocab_root: Path | Non
     all_vocabs = {**vocabs, **list_vocabs}
     vocab_identity = vocabulary_identity(vocab_root_path, dimensions)
     vocab_fp = vocab_identity["fingerprint"]
+    from living_evidence.tools.review.terminology import read as read_terminology
+    human_mappings = (read_terminology(store / '_audit/terminology.json', {}) or {}).get('decisions', {})
     config_fp = _hash_json({
+        'human_mapping_decisions': human_mappings,
         "run_config": cfg, "normalizer": base_normalizer_identity,
         "max_attempts": int(resilience_cfg.get("max_attempts", 2)),
         "failure_threshold": int(resilience_cfg.get("failure_threshold", 5)),
@@ -368,6 +384,15 @@ def run_normalize(store_dir, normalizer: FieldNormalizer, vocab_root: Path | Non
         return row
 
     def resolve_field(claim, field_path: str, dim: str, label: str, vocab: Vocab):
+        human = human_mappings.get(claim.claim_id + ':' + field_path) or {}
+        if (human.get('status') in {'confirmed', 'changed'}
+                and human.get('expression') == label
+                and human.get('content_key') == claim.content_key
+                and human.get('code') in vocab.entries):
+            code = human['code']
+            record_field(claim=claim, field_path=field_path, dim=dim, label=label,
+                         disposition='vocab_matched', code=code)
+            return code, 'vocab_matched', None, None
         key = field_work_key(
             claim_identity=claim.content_key or claim.claim_id, field_path=field_path,
             dimension=dim, label=label, config_fingerprint=config_fp,

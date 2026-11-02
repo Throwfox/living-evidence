@@ -1,20 +1,35 @@
 {% extends "base.html" %}
 {% block content %}
 <div class="card">
-  <h3>Dashboard</h3>
-  <p class="muted small">{{ description }}</p>
-  <form method="post" action="/store/{{ slug }}/dashboard">
-    <div class="actions"><button type="submit">Build dashboard</button></div>
-  </form>
+  <p class="muted small">FINAL STEP · EXPLORE EVIDENCE</p>
+  <h1>Your evidence dashboard</h1>
+  <p>Explore the saved results of this workflow. This is the final step; you can return to earlier steps and update your project at any time.</p>
   {% if has_dashboard %}
-  <p class="small"><a href="/store/{{ slug }}/files/dashboard.html" target="_blank">Open in a new tab</a></p>
+  <p><strong>A saved evidence dashboard is available.</strong></p>
+  <p class="muted small">This is a generated snapshot. It may not include later changes to claims, terminology, or assessments. Its source checkpoint and build time are not verified here.</p>
+  {% if result %}<p role="status">Dashboard generated from the current project files.</p>{% endif %}
+  <div class="actions">
+    <a class="btn" href="/store/{{ slug }}/files/dashboard.html" target="_blank" rel="noopener">Open evidence dashboard ↗</a>
+    <form method="post" action="/store/{{ slug }}/dashboard"><button type="submit" class="secondary">Update dashboard</button></form>
+  </div>
+  <p class="small">After saving changes in earlier steps, rerun any affected analyses, then update this dashboard. Updating replaces the generated dashboard file; it does not rerun earlier steps or refresh their analysis results.</p>
+  <p class="muted small">Opens in a new tab for more space. Opening or previewing the saved dashboard does not rerun models.</p>
+  {% else %}
+  <h2>No evidence dashboard yet</h2>
+  <p>Generate a dashboard from the project’s saved results. Missing upstream results can leave sections empty; generating a dashboard does not complete those stages.</p>
+  <form method="post" action="/store/{{ slug }}/dashboard"><button type="submit">Generate evidence dashboard</button></form>
   {% endif %}
 </div>
-{% if result %}
-<div class="card"><h3>Result</h3><pre>{{ result | tojson(indent=2) }}</pre></div>
-{% include "_next_stage.html" %}
-{% endif %}
 {% if has_dashboard %}
-<iframe class="embed" src="/store/{{ slug }}/files/dashboard.html" title="Dashboard"></iframe>
+<section aria-label="Evidence dashboard preview">
+<h2>Dashboard preview</h2>
+<iframe class="embed" src="/store/{{ slug }}/files/dashboard.html" title="Evidence dashboard preview"></iframe>
+</section>
+
 {% endif %}
+<div class="card"><p><a href="/store/{{ slug }}">Return to project overview →</a> · <a href="/store/{{ slug }}/checkpoints">Open checkpoint history →</a></p></div>
+{% if result %}
+<details class="card"><summary>Technical details</summary><p class="muted small">Original dashboard build result.</p><pre style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:360px;overflow:auto">{{ result | tojson(indent=2) }}</pre></details>
+{% endif %}
+{% include "_version_controls.html" %}
 {% endblock %}

@@ -116,6 +116,21 @@ def assemble_payload(store_dir) -> dict:
     fidelity = _load_json(store / "fidelity" / "map.json")
     synthesis_status = _load_json(store / "formal-synthesis-status.json") or {}
     questions = _questions(store)
+    # Display labels only: preserve every key/code and the saved question label.
+    from living_evidence.tools.normalize.vocab import Vocab
+    dimensions = {"population":"populations", "intervention":"interventions",
+                  "comparator":"comparators", "outcome":"outcomes"}
+    term_labels = {field:{code:entry.label for code,entry in Vocab.load(dim).entries.items()}
+                   for field,dim in dimensions.items()}
+    overlay = _load_json(store / "_audit/terminology.json") or {}
+    for entry in overlay.get("entries", {}).values():
+        for field,dim in dimensions.items():
+            if entry.get("dimension") == dim:
+                term_labels[field][entry["code"]] = entry["label"]
+    for question in questions:
+        question["terms"] = {field:term_labels[field].get(question["key"].get(field),
+                             question["key"].get(field) or "Not specified")
+                             for field in dimensions}
     claims = _claims(store)
     labels = _study_labels(store)
     if mismatch is not None and fidelity is not None:
@@ -128,6 +143,7 @@ def assemble_payload(store_dir) -> dict:
     }
     return {
         "store": store.name,
+        "review_available": (store / f"review-{store.name}.html").exists(),
         "generated_label": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
         "mismatch": mismatch or {"pairs": [], "clusters": [], "threshold": None},
         "fidelity": fidelity or {"studies": [], "counts": {}},

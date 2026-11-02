@@ -1,0 +1,9 @@
+<details class="card version-controls">
+  <summary>Data versions and restore controls</summary>
+  {% if version_rows %}
+    {% include "_version_panel.html" %}
+  {% else %}
+    <p>Inspect saved checkpoints before restoring project data. Restoring a checkpoint replaces the entire working project, not just this page’s results.</p>
+    <a class="btn secondary" href="/store/{{ slug }}/checkpoints">Open checkpoint history</a>
+  {% endif %}
+</details>

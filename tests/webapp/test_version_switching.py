@@ -100,5 +100,5 @@ def test_legacy_missing_catalog_is_visible_without_changing_live_state(app_clien
     assert 'v1' in page.text and 'v2' in page.text
     page = client.get("/store/demo/mismatch")
     assert 'value="1"' in page.text and 'value="2"' in page.text
-    assert "not yet run" in page.text  # lost legacy active pointer is not guessed
+    assert "Not active in this snapshot" in page.text  # lost legacy active pointer is not guessed
     assert (store / "state.json").read_bytes() == before

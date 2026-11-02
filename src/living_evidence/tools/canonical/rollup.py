@@ -65,6 +65,7 @@ def build_canonical_questions(store_dir, vocab_root: Path | None = None,
     claim_validated: dict[str, bool] = {}  # claim_id -> code_status == "validated"
     written_ids: set[str] = set()
     exclusion_counts: Counter[str] = Counter()
+    exclusion_records = []
     considered_claims = []
 
     for cf in sorted((store / "claims").glob("c_*.json")):
@@ -76,6 +77,7 @@ def build_canonical_questions(store_dir, vocab_root: Path | None = None,
         route, route_reason = synthesis_route(c, human_verdict=review.get("verdict"))
         if route is None:
             exclusion_counts[route_reason] += 1
+            exclusion_records.append({"claim_id": c.claim_id, "study_id": c.study_id, "reason": route_reason})
             continue
         # An explicit incomplete-normalization override permits a partial
         # synthesis; it never permits missing required PICO codes to collapse
@@ -92,10 +94,12 @@ def build_canonical_questions(store_dir, vocab_root: Path | None = None,
             required_missing.append("comparator")
         if required_missing:
             exclusion_counts["normalization:required_pico_not_coded"] += 1
+            exclusion_records.append({"claim_id": c.claim_id, "study_id": c.study_id, "reason": "normalization:required_pico_not_coded", "fields": required_missing})
             continue
         ocode = c.outcome.code if c.outcome else None
         if not ocode:
             exclusion_counts["normalization:uncoded_outcome"] += 1
+            exclusion_records.append({"claim_id": c.claim_id, "study_id": c.study_id, "reason": "normalization:uncoded_outcome"})
             continue
         system = study_system.get(c.study_id, "human")
         pop = c.population.code if c.population else None
@@ -198,5 +202,13 @@ def build_canonical_questions(store_dir, vocab_root: Path | None = None,
             "normalization:required_pico_not_coded", 0),
         "excluded_claims": result["excluded_claims"],
         "exclusion_counts": result["exclusion_counts"],
+    })
+    from living_evidence.tools.canonical.presentation import input_fingerprint
+    from living_evidence.tools.audit import utc_now
+    write_artifact(store / "canonicalization-report.json", {
+        "created_at": utc_now(), "input_fingerprint": input_fingerprint(store),
+        "result": result, "excluded": exclusion_records,
+        "roles": sorted(roles) if roles else [],
+        "question_ids": sorted(written_ids),
     })
     return result

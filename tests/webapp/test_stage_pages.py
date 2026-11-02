@@ -43,7 +43,7 @@ def test_mismatch_page_get_and_post(app_client):
     store = _seed(stores_root)
 
     r = client.get("/store/demo/mismatch")
-    assert r.status_code == 200 and "Run mismatch" in r.text
+    assert r.status_code == 200 and "Run comparison" in r.text
 
     r = client.post("/store/demo/mismatch", data={"threshold": "0.25"})
     assert r.status_code == 200
@@ -204,3 +204,45 @@ def test_review_page_generate_and_import(app_client):
     r = client.post("/store/demo/review/generate", follow_redirects=False)
     assert r.status_code == 303
     assert list(store.glob("review-*.html"))
+
+
+def test_normalize_explains_saved_tasks_and_stale_report(app_client):
+    from living_evidence.tools.normalize.resilience import claims_fingerprint
+    client, stores_root, _ = app_client
+    store = _seed(stores_root)
+    report = {
+        "claims_fingerprint": claims_fingerprint(store),
+        "completion_gate": {"passed": False, "reasons": ["semantic review needed"]},
+        "technical_completion": {"incomplete_fields": 3},
+        "synthesis_readiness": {"protocol_specific_claims": 2, "ready_claims": 0,
+            "failures": [
+                {"claim_id": "c_one", "required_fields_not_coded": ["population"]},
+                {"claim_id": "c_two", "semantic_review_required_fields": ["outcome"]},
+            ]},
+    }
+    path = store / "normalization-completion.json"
+    path.write_text(json.dumps(report))
+    before = path.read_bytes()
+    response = client.get("/store/demo/normalize?checked=true")
+    assert response.status_code == 200
+    assert "1 claims" in response.text and "3 fields" in response.text
+    assert "semantic review needed" in response.text
+    assert "No models were run" in response.text
+    assert path.read_bytes() == before
+    report["claims_fingerprint"] = "stale"
+    path.write_text(json.dumps(report))
+    response = client.get("/store/demo/normalize")
+    assert "claims changed after Normalize" in response.text
+    assert "Continue to organize questions" not in response.text
+
+
+def test_normalize_first_run_shows_start_instead_of_results(app_client):
+    client, stores_root, _ = app_client
+    _seed(stores_root)
+    response = client.get('/store/demo/normalize')
+    assert response.status_code == 200
+    assert 'Start terminology matching' in response.text
+    assert 'No terminology results yet' in response.text
+    assert 'Saved terminology results loaded' not in response.text
+    assert 'Need to update results?' not in response.text
+    assert 'Advanced settings for the next run' in response.text

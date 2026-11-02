@@ -1,0 +1,418 @@
+# Checkpoint Import and UI Integration Runbook
+
+Date: 2026-10-18
+Status: Local implementation and acceptance complete; GitHub handoff pending
+Working branch: `checkpoint-import-and-ui-integration-2026-10`
+
+## Objective
+
+Add a traceable historical-checkpoint import workflow to Living Evidence. The
+workflow will validate a selected historical checkpoint, create a new store,
+record import lineage, and allow compatible downstream stages to continue. A
+shared import service will support both a command-line entry point and the Web
+interface.
+
+This branch also integrates the updated research interface from `shuyan-ui`
+with the previously validated pipeline-hardening work.
+
+## Frozen inputs
+
+### Pipeline-hardening baseline
+
+- Branch: `pipeline-validation-hardening-2026-10`
+- Commit: `fa6a6fd8714cda500d3f4c57813731228f4247b5`
+- Commit subject: `feat: harden evidence pipeline from retrieval through normalization`
+- Baseline status at task start: clean working tree
+
+### UI integration source
+
+- Branch: `shuyan-ui`
+- Frozen commit: `286a10745ed0e858aea90fb6ddf80ae41e20bf29`
+- Commit subject: `Improve research UI and harden evidence pipeline validation`
+- Reference worktree: `code/living-evidence-shuyan-ui`
+
+## Agreed design
+
+The central transfer services will:
+
+1. Select a historical store checkpoint and version.
+2. Validate required files, stage completeness, schema compatibility, and
+   protocol compatibility.
+3. Export the checkpoint into a versioned portable bundle with a manifest and
+   file-level and aggregate checksums.
+4. Discover and validate bundles in a configured exchange directory.
+5. Import a validated bundle into a new target store.
+6. Rebase store paths and reconcile checkpoint and active-version metadata.
+7. Record source store, source phase and version, bundle identity, import time,
+   validation results, and lineage.
+8. Expose the resulting store to the Web interface and allow the next
+   compatible downstream stage to run.
+
+The CLI and Web interface will call the same export and import services and
+receive the same structured validation, export, and import reports.
+
+## Checklist
+
+- [x] Freeze the validated pipeline-hardening baseline.
+- [x] Create branch `checkpoint-import-and-ui-integration-2026-10` from the
+      hardening baseline.
+- [x] Integrate frozen commit `286a107` from `shuyan-ui`.
+  - [x] Review pipeline-related changes.
+  - [x] Resolve merge conflicts with explicit decisions.
+  - [x] Run focused UI, checkpoint, protocol-freshness, and extraction tests.
+- [x] Implement the central historical-checkpoint import service.
+  - [x] Source selection and dry-run inspection.
+  - [x] Completeness and compatibility validation.
+  - [x] Safe creation of a new target store.
+  - [x] Store-path and checkpoint-catalog reconciliation.
+  - [x] Import lineage and structured report.
+  - [x] Downstream continuation decision.
+- [x] Define portable checkpoint bundle format version 1.
+  - [x] Standardize `manifest.json` and `payload/` archive layout.
+  - [x] Establish `checkpoint-bundles/` as the default exchange directory.
+  - [x] Document content, integrity, compatibility, and access invariants.
+- [x] Implement and validate the central checkpoint export service.
+  - [x] Reuse checkpoint completeness and compatibility inspection.
+  - [x] Exclude recursive catalogs and known sensitive configuration paths.
+  - [x] Write an immutable ZIP bundle through a temporary file.
+  - [x] Verify every file and the aggregate payload after export.
+- [x] Adapt the central import service to portable bundles.
+  - [x] Validate archive paths, manifest, checksums, ledger, protocol, phase,
+        and schema before extraction.
+  - [x] Safely extract only manifest-enumerated files.
+  - [x] Record bundle identity and SHA-256 in imported lineage.
+- [x] Complete one real checkpoint export-to-import acceptance cycle.
+- [x] Add the CLI checkpoint-bundle workflow.
+  - [x] Export a selected checkpoint.
+  - [x] List bundles in the exchange directory.
+  - [x] Inspect a bundle and proposed target store.
+  - [x] Dry-run and materialize an import.
+- [x] Add the Interface checkpoint-bundle workflow.
+  - [x] Add project-library import discovery and preview.
+  - [x] Import a validated bundle as a new registered project.
+  - [x] Add checkpoint-page export selection and preview.
+  - [x] Export to the configured exchange directory.
+- [x] Complete isolated validation.
+  - [x] Development store.
+  - [x] CLI import store.
+  - [x] Interface import store.
+  - [x] CLI/Interface paired comparison.
+  - [x] Downstream continuation test.
+- [ ] Complete delivery.
+  - [x] Full regression suite.
+  - [x] Finalize this runbook and acceptance report.
+  - [ ] Push the integration branch.
+  - [ ] Open a pull request.
+  - [ ] Publish the approved checkpoint validation bundle with manifest and
+        checksum.
+
+## Planned validation layout
+
+All target stores will be generated from the same frozen historical source.
+
+```text
+checkpoint-import-validation/
+|-- source-history/          # frozen source checkpoint
+|-- checkpoint-bundles/      # portable exchange archives
+|-- development-store/       # implementation and failure-path testing
+|-- cli-import-store/        # CLI end-to-end acceptance
+`-- ui-import-store/         # Interface end-to-end acceptance
+```
+
+The paired comparison will verify scientific content, stage state, active
+checkpoint selection, lineage, and downstream readiness. Expected audit-field
+differences such as import method and import timestamp will be reported
+separately.
+
+## UI-source investigation completed before integration
+
+The direct final-tree comparison between the hardening baseline and frozen
+`shuyan-ui` commit identified 39 changed files. Most changes are in Web routes,
+templates, Web tests, and generated Review/Dashboard presentation. The UI
+source also changes a limited set of pipeline-state behaviors:
+
+- protocol changes invalidate dependent phase progress;
+- extraction reruns under a changed protocol and uses a protocol-versioned
+  chunk-checkpoint namespace;
+- checkpoint restore retains the checkpoint catalog and records active
+  versions separately;
+- dashboard freshness is tied to the protocol version;
+- `ProjectState` carries project and version-freshness metadata.
+
+Eight focused unit tests covering checkpoint version behavior and extraction
+after protocol changes passed in the frozen `shuyan-ui` worktree on
+2026-10-18.
+
+## Change log
+
+### 2026-10-18 — Task initialization
+
+- Froze the hardening baseline and the UI-source commit.
+- Created the integration branch and worktree.
+- Recorded the agreed architecture, checklist, and validation layout.
+
+### 2026-10-18 — `shuyan-ui` integration
+
+- Merged frozen commit `286a107` with a two-parent merge.
+- Resolved 13 conflict files. Resolution retained the validated hardening data
+  structures and adopted the UI source's newer presentation, protocol
+  freshness, active-checkpoint, and checkpoint-catalog behavior.
+- Corrected one pre-existing defect carried by the hardening parent into the
+  automatic merge: the Review template already contained the working
+  claim-relevance handler inside its script and a duplicate copy after the
+  closing HTML tag. The `shuyan-ui` parent contained only the working copy.
+- Verified Python source compilation and parsed all 20 Jinja templates.
+- Focused pipeline/state/generated-page tests: 23 passed after the template
+  correction.
+- Complete non-Web regression: 892 passed, 1 skipped.
+- Focused Web regression: 55 passed.
+- One additional Windows symlink-safety test could not create its setup
+  symlink because the host account lacks the Windows symlink privilege. The
+  failure occurred before the project route was invoked.
+- The host's existing unpinned FastAPI/Starlette installation required a
+  separate, explicitly versioned Python 3.12 test environment for reliable
+  TestClient execution. The repository dependency declarations were left
+  unchanged during this integration step.
+
+### 2026-10-18 — Core checkpoint-import service
+
+- Added one shared import service for subsequent CLI and Interface entry
+  points.
+- Added read-only inspection with source phase/version selection, a complete
+  file manifest, per-file SHA-256 checksums, an aggregate content checksum,
+  protocol fingerprint, extraction-schema inspection, phase completeness,
+  normalization completion-gate validation, and a recommended continuation
+  stage.
+- Classified structural and compatibility failures as blocking errors. Stage
+  incompleteness and recoverable older-schema conditions remain importable and
+  point the new store to the phase that must resume.
+- Added path and content protections for existing targets, targets inside the
+  source store, path traversal, symbolic links, malformed state or study JSON,
+  future extraction schemas, missing counted artifacts, and nested checkpoint
+  catalogs.
+- Implemented atomic target creation through a temporary sibling directory.
+  Failed imports remove the temporary copy and leave the requested target
+  absent. Existing targets remain unchanged.
+- Rebased `state.store_path`, preserved the historical scientific content,
+  rebuilt a self-contained checkpoint catalog at local version 1, set the
+  active checkpoint pointer, and recorded the source store, phase, version,
+  content checksum, protocol checksum, validation findings, and continuation
+  decision in lineage and a persistent audit report.
+- Historical absolute paths inside immutable run-audit records remain source
+  provenance. Operational source paths in the ingest index are relative, and
+  the live ledger path is rebased to the target store.
+- Core importer tests: 15 passed, covering dry-run, successful import,
+  partial-stage resume, old/missing/future schema handling, missing state,
+  overwrite prevention, cleanup after injected failure, normalization gate
+  failure, stale claims fingerprint, nested targets, nested catalogs, and path
+  traversal.
+- Related checkpoint, ledger, and normalization regression: 49 passed.
+- Technical smoke-test dry-run and import acceptance used `demo-ui` checkpoint `find/v2`.
+  The source had 14 files and 365,993 bytes, passed validation, and reported
+  `extract` as the next stage. The imported target rebased its store path,
+  recorded one import-lineage event, created local checkpoint `find/v1`, and
+  exposed `find/v1` as active.
+- Independent scientific-content comparison excluded the intentionally changed
+  ledger and generated import audit/checkpoint records: all 13 remaining files
+  matched byte-for-byte by SHA-256 with zero differences.
+
+### 2026-10-18 — Portable export and bundle-based import
+
+- Added the version-1 `.lecp.zip` checkpoint-bundle contract, documented in
+  `docs/checkpoint-bundle-format.md`.
+- Added `checkpoint-bundles/` as the default, Git-ignored exchange directory
+  and a shared discovery function for future CLI and Interface consumers.
+- Added atomic checkpoint export with manifest generation, sensitive-path
+  exclusion, full-text disclosure, per-file SHA-256, aggregate payload
+  checksum, archive checksum, and post-write validation.
+- Added safe bundle inspection and extraction with path traversal,
+  case-collision, duplicate entry, unlisted file, missing file, encrypted
+  entry, malformed ledger, protocol mismatch, project mismatch, phase-state
+  mismatch, schema mismatch, size mismatch, checksum mismatch, and payload-size
+  protections.
+- Adapted the importer to accept a validated bundle, preserve the common
+  inspection/report model, record `checkpoint-bundle-import` lineage, and use
+  the same atomic target-store materialization as local recovery imports.
+- Export and bundle-import tests: 14 passed. Combined transfer, checkpoint,
+  ledger, and normalization regression: 63 passed.
+- Complete non-Web regression after configuring the isolated test environment
+  for subprocess imports: 921 passed, 1 skipped.
+- Created the first technical smoke-test bundle from `demo-ui/find/v2`:
+  `demo-ui__find__v2__20261018T180000Z.lecp.zip`.
+- Bundle validation reproduced 14 payload files, 365,993 bytes, and aggregate
+  content SHA-256
+  `1b6f9b63a9c15dc08b988f9b2ecad0885498db2937199c1c00ee986fac5688ea`.
+  The archive SHA-256 is
+  `a1597695c9afce04444153c05381ee942bffa83405e285adfd75d32f41183d01`.
+- Imported the bundle into an isolated new store. The live path was rebased,
+  `find/v1` became the local active checkpoint, bundle lineage was recorded,
+  and `extract` was retained as the next compatible stage.
+- Paired scientific-content comparison found all 13 content files identical by
+  SHA-256 with zero differences after excluding the intentionally regenerated
+  ledger, import audit, and local checkpoint catalog.
+
+### 2026-10-18 — Formal Normalization checkpoint acceptance
+
+- Selected the paired-regression store's latest Normalization checkpoint,
+  `downstream_store_with_bioportal/_checkpoints/normalize/v8`, as the formal
+  transfer source.
+- Corrected checkpoint inspection so extraction-schema requirements apply to
+  studies that contributed extracted claims. The source contains 56
+  studies with schema-v4 extraction output and 53 studies with no claims after
+  full-text access or identity disposition. The latter records remain valid
+  historical study records and do not require an extraction schema.
+- Added a regression case for an unextracted study without a schema. Focused
+  importer and bundle tests: 30 passed. Related checkpoint and Normalization
+  regression: 89 passed.
+- Re-inspection found 7,382 files and 470,356,357 payload bytes, schema version
+  4, no re-extraction requirement, and `normalize` as the continuation stage.
+- Normalization is technically complete. The completion gate remains blocked
+  by 9 protocol-specific claims lacking required PICO codes and 425 claims
+  requiring semantic-proposal adjudication. The imported store therefore
+  resumes at Normalization; Canonicalization unlocks after these items pass.
+- Exported and validated
+  `glp1-cancer-normalization-haoran-20261018-bundle.lecp.zip` (71.67 MiB). Archive
+  SHA-256:
+  `e3e13b5e019d297be9b7e76406cc290f5e589f579bf6e263f21bb035c00d7d63`.
+  Aggregate payload SHA-256:
+  `b98d6b746743b426088da6f2001d0be390670fc427cb6fd4d4886e3d516eab2a`.
+- Imported the bundle into an isolated new store. The operational store path
+  was rebased, local checkpoint `normalize/v1` became active, the original
+  `normalize/blocked` state was retained, bundle lineage was recorded, and the
+  recorded continuation stage was `normalize`.
+- Paired validation checked all 7,381 immutable payload files other than the
+  intentionally rebased `state.json` (469,393,055 bytes): zero files were
+  missing and zero SHA-256 mismatches were found.
+- Added `docs/glp1-cancer-normalization-haoran-20261018-bundle.en.md` as the maintained
+  companion README for this checkpoint. It records the end-to-end data funnel,
+  stage-specific units and dispositions, current Completion Gate status,
+  continuation point, integrity identifiers, import expectations, and
+  full-text sharing notice. An identical ignored copy sits beside the local
+  `.lecp.zip` bundle for handoff.
+
+### 2026-10-18 — CLI checkpoint-bundle workflow
+
+- Added `checkpoint-export`, `checkpoint-bundles`,
+  `checkpoint-bundle-inspect`, and `checkpoint-bundle-import` commands. Each
+  command supports structured JSON output; transfer commands also provide a
+  concise text view for interactive operation.
+- The import command supports a non-mutating `--dry-run`, an explicit new
+  target store, and an optional project name. Validation failures return a
+  nonzero exit status with machine-readable issues.
+- CLI transfer tests: 3 passed. Combined CLI, checkpoint-bundle, and existing
+  checkpoint regression: 24 passed.
+- Real-bundle inspection reproduced 7,382 files and 470,356,357 bytes and
+  recommended `normalize` as the continuation stage. Dry-run completed without
+  creating its target.
+- The formal CLI import created an isolated store containing 109 study records
+  and 1,663 claim records, rebased the operational path, created one audit
+  report, and activated local checkpoint `normalize/v1`. The imported
+  Normalization phase remains `blocked` pending the recorded completion-gate
+  work.
+
+### 2026-10-18 — Interface checkpoint-bundle workflow
+
+- Added a dedicated Import checkpoint card to the project library. The import
+  workflow lists bundles from the configured exchange directory, requires a
+  new project name, previews source identity, phase/version, file and byte
+  counts, phase state, continuation stage, checksum, checkpoint counts, and
+  validation findings, then registers and opens the imported project.
+- Added an Export bundle entry to each project's Checkpoints page. The export
+  workflow selects one recorded phase/version, previews the validated payload,
+  and writes the resulting bundle into the shared exchange directory.
+- Both confirmation actions bind to the checksums shown during preview. A
+  changed checkpoint or bundle requires a fresh preview.
+- Added configurable `--bundles-root` support to the Web application while
+  retaining `checkpoint-bundles/` as the default exchange directory.
+- Added protections for bundle-directory traversal, symbolic-link selection,
+  project-name collision, existing targets, corrupted archives, and changed
+  content between preview and confirmation.
+- Interface transfer tests: 5 passed. Complete Web regression: 86 passed and
+  1 host-dependent test deselected. The deselected setup requires Windows
+  symbolic-link privilege and matches the limitation recorded during UI
+  integration.
+
+### 2026-10-18 — Integrated CLI and Interface acceptance
+
+- Used the same formal
+  `glp1-cancer-normalization-haoran-20261018-bundle.lecp.zip` bundle for both
+  entry points.
+- CLI import created `.pytest-tmp/formal-cli-import`; Interface import created
+  `.pytest-tmp/formal-ui-stores/glp-1-cancer-ui-acceptance`. Both stores contain
+  109 study records and 1,663 claim records, activate local checkpoint
+  `normalize/v1`, retain `normalize/blocked`, and record `normalize` as the
+  next stage.
+- Compared all 7,381 immutable manifest files other than the intentionally
+  rebased `state.json` against the bundle checksum catalog in both imported
+  stores. Missing files: 0. SHA-256 mismatches: 0.
+- Both audit reports retain the same bundle SHA-256
+  `e3e13b5e019d297be9b7e76406cc290f5e589f579bf6e263f21bb035c00d7d63`
+  and aggregate scientific-content SHA-256
+  `b98d6b746743b426088da6f2001d0be390670fc427cb6fd4d4886e3d516eab2a`.
+- CLI and Interface show the same Completion Gate: blocked by 9
+  protocol-specific claims without required PICO codes and 425
+  protocol-specific claims awaiting semantic-proposal adjudication.
+- The first real Interface readback exposed an integration inconsistency: the
+  imported ledger preserved a historical `find=pending` value, so the project
+  Overview initially recommended Find despite the validated import lineage
+  recording Normalize. Continuation guidance now reads the latest import
+  lineage while preserving the historical ledger. Project library, Overview,
+  CLI status, bundle inspection, and import reports now agree on Normalize.
+- The imported Interface project opens its Normalize page successfully and
+  displays its Completion Gate context. This confirms that the registered
+  store can enter the recorded continuation stage.
+- Focused transfer regression after the continuation fix: 39 passed.
+- Final repository regression after embedded-instruction support: 1,015 passed,
+  1 skipped, and 1 host-dependent
+  Windows symbolic-link test deselected. One Starlette deprecation warning is
+  present in the existing test environment.
+
+### 2026-10-18 — Delivery naming and English documentation
+
+- Renamed the formal artifact to
+  `glp1-cancer-normalization-haoran-20261018-bundle.lecp.zip`, making the scope,
+  stage, owner, and bundle date explicit.
+- The final archive SHA-256 after instruction integration is
+  `fc856534775df1f43a7509fed2dc327d1089c1cb33de0ec88d77ed7ce9b34d56`.
+- Added the English bundle guide
+  `glp1-cancer-normalization-haoran-20261018-bundle.en.md`.
+- Placed an English README copy beside the local bundle for controlled-storage
+  delivery. The final delivery contains English instructions only.
+
+### 2026-10-18 — Manifest-validated embedded instruction
+
+- Extended the exporter to generate a root-level
+  `<bundle-name>-instruction.md` for every new bundle. The summary records the
+  protocol scope, stage/version, owner, creation time, continuation stage,
+  Completion Gate, key checkpoint counts, payload integrity, import commands,
+  and access notice.
+- Added owner entry points to CLI (`checkpoint-export --owner`) and Interface
+  export. Scope is read from the frozen protocol in the selected checkpoint.
+- Added the instruction filename, byte count, and SHA-256 to `manifest.json`.
+  Inspection now verifies its path, presence, size, checksum, and UTF-8
+  encoding. Undeclared root files and instruction tampering block import.
+- Preserved read compatibility for version-1 bundles created before embedded
+  instructions were introduced.
+- Regenerated the formal bundle from `normalize/v8` with owner `Haoran` and
+  embedded instruction
+  `glp1-cancer-normalization-haoran-20261018-bundle-instruction.md`.
+- The payload aggregate SHA-256 remains
+  `b98d6b746743b426088da6f2001d0be390670fc427cb6fd4d4886e3d516eab2a`.
+  The final archive SHA-256 is
+  `fc856534775df1f43a7509fed2dc327d1089c1cb33de0ec88d77ed7ce9b34d56`.
+
+### 2026-10-18 — Operator handoff guide
+
+- Added `docs/checkpoint-transfer-user-guide.md` as the English operating manual
+  for the CLI and Web Interface entry points.
+- Documented setup, checkpoint selection, export, inspection, dry-run import,
+  formal import, post-import verification, Interface navigation, expected files,
+  troubleshooting, handoff requirements, and access controls.
+- Linked the guide from the repository README and the formal GLP-1 cancer bundle
+  handoff document.
+- Revised the manual for its direct user audience: import precedes export, each
+  operation includes Interface and CLI instructions, and recipient-oriented
+  troubleshooting and handoff checklists were removed.
+- Clarified the one-time application setup, including the required code branch,
+  Python version, isolated environment, user dependencies, environment
+  activation, command verification, and later-session startup.

@@ -26,6 +26,8 @@ At any point, `status` reports the phase table, counts, decisions, and the singl
 - `src/living_evidence/tools/` — framework-agnostic Python (schema, pipeline, sources, state ledger, CLI). No LLM/HTTP dependency.
 - `src/living_evidence/agent/` — swappable LLM backend (OpenRouter relevance judges now; pi later). The `/living-evidence` skill is the current orchestration layer over this.
 - [`docs/specs/webapp-design.md`](docs/specs/webapp-design.md) — current Webapp architecture, user workflow, route responsibilities, backend integrations, persistence, and local-development notes.
+- [`docs/shuyan-ui-updates-and-user-guide-20261021.md`](docs/shuyan-ui-updates-and-user-guide-20261021.md) — Shuyan change log and user guide, including the local Haoran 8021 / Shuyan 8019 comparison workflow.
+- [`docs/checkpoint-transfer-user-guide.md`](docs/checkpoint-transfer-user-guide.md) — operator instructions for checkpoint-bundle export and import through the CLI and Web Interface. Includes the Review workspace: system-flagged/all-claim views, review reasons, Markdown source evidence, browser drafts, explicit review import, and separate vocabulary edits.
 - `stores/<slug>/` — per-project Markdown data store: `studies/`, `_queue/`, `_rejected/`, `trials/`, and `state.json`. Gitignored (data, not code).
 - `docs/specs/` — design and build specs.
 

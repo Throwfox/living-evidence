@@ -1,5 +1,27 @@
 {% extends "base.html" %}
 {% block content %}
+<style>
+.checkpoint-list{display:grid;gap:14px;min-width:0}
+.checkpoint-entry{border:1px solid var(--line);border-radius:10px;padding:18px;min-width:0;overflow-wrap:anywhere}
+.checkpoint-heading{display:grid;grid-template-columns:minmax(140px,1fr) minmax(160px,1fr) minmax(0,2fr);gap:18px;align-items:start}
+.checkpoint-entry pre{white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%;max-height:360px;overflow:auto;box-sizing:border-box}
+.checkpoint-entry details{min-width:0;margin-top:12px}.checkpoint-entry dl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:8px}
+.checkpoint-entry dd{margin:0;min-width:0}.checkpoint-entry code{white-space:normal;overflow-wrap:anywhere}
+@media(max-width:700px){.checkpoint-heading{grid-template-columns:1fr}.checkpoint-entry dl{grid-template-columns:1fr}}
+</style>
+{% set stage_names = {'canonicalize':'Organize questions','normalize':'Normalize terms','mismatch':'Compare evidence','extract':'Extract evidence','find':'Find & screen','ingest':'Import studies','reviews-import':'Review claims','fidelity':'Check fidelity','dashboard':'Explore evidence'} %}
+{% set metric_keys = {'canonicalize':['questions','included_quantitative_claims','included_narrative_claims','excluded_claims'], 'mismatch':['clusters','conflicting_clusters','pairs'], 'normalize':['claims','coded','provisional'], 'extract':['studies','claims'], 'find':['studies','found'], 'reviews-import':['claims','reviews']} %}
+{% set metric_labels = {'questions':'Research questions','included_quantitative_claims':'Quantitative claims included','included_narrative_claims':'Narrative claims included','excluded_claims':'Claims excluded','clusters':'Evidence groups','conflicting_clusters':'Groups with opposing effects','pairs':'Pairwise comparisons','claims':'Claims','studies':'Studies','coded':'Coded','provisional':'Provisional','found':'Found','reviews':'Reviews'} %}
+
+
+<header class="transfer-page-header">
+  <div>
+    <div class="eyebrow">HISTORY &amp; RECOVERY</div>
+    <h1>Checkpoints</h1>
+    <p class="muted small">Restore local history or package a selected stage for another project.</p>
+  </div>
+  <a class="btn" href="/store/{{ slug }}/checkpoints/export">Export bundle</a>
+</header>
 
 {% if replay_result %}
 <div class="card" style="border-color:var(--green)">
@@ -27,29 +49,46 @@
 {% endif %}
 
 <div class="card">
-  <h3>Checkpoints</h3>
+  <h3>Saved checkpoints</h3>
   <p class="muted small">Every stage run is snapshotted here. Restoring takes a safety-net
     checkpoint of the current state first, so a restore is itself always recoverable.</p>
   {% if checkpoints %}
-  <table>
-    <tr><th>Phase</th><th>Version</th><th>Timestamp</th><th>Config</th><th>Counts</th><th></th></tr>
-    {% for c in checkpoints %}
-    <tr>
-      <td>{{ c.phase }}</td>
-      <td>v{{ c.version }}</td>
-      <td class="small muted">{{ c.timestamp }}</td>
-      <td class="small">{{ c.config }}</td>
-      <td class="small">{{ c.counts }}</td>
-      <td>
-        <form method="post" action="/store/{{ slug }}/checkpoints/restore">
-          <input type="hidden" name="phase" value="{{ c.phase }}">
-          <input type="hidden" name="version" value="{{ c.version }}">
-          <button type="submit" class="secondary">Restore</button>
-        </form>
-      </td>
-    </tr>
-    {% endfor %}
-  </table>
+  <p class="muted small">Summaries use only the statistics recorded with each checkpoint, not current project totals. Missing statistics are not treated as zero. Timestamps retain their recorded timezone offsets.</p>
+  <div class="checkpoint-list">
+  {% for c in checkpoints %}
+  <article class="checkpoint-entry">
+    <div class="checkpoint-heading">
+      <div><strong>{{ stage_names.get(c.phase,c.phase) }} · v{{ c.version }}</strong><br><span class="small muted">{{ c.phase }}</span></div>
+      <div><span class="small muted">Saved at</span><br><time>{{ c.timestamp|string|replace('T',' · ') }}</time></div>
+      <div><span class="small muted">Recorded result summary</span>
+        {% set summary=namespace(shown=0) %}
+        {% for key in metric_keys.get(c.phase,[]) %}
+          {% if key in c.counts and c.counts[key] is number and c.counts[key] is not boolean %}
+          <div><strong>{{ c.counts[key] }}</strong> {{ metric_labels.get(key,key) }}</div>{% set summary.shown=summary.shown+1 %}
+          {% endif %}
+        {% endfor %}
+        {% if not summary.shown %}<div>Summary not recorded{% if c.counts %}; additional statistics available below{% endif %}.</div>{% endif %}
+        {% if c.counts.get('normalization_override') or c.config.get('allow_incomplete') or c.counts.get('watermark') %}<p class="notice"><strong>Incomplete normalization / override recorded</strong><br>Inspect recorded conditions before using this version.</p>{% endif %}
+        {% if c.config.get('reason') == 'pre-restore-safety-net' %}<p class="small">Safety checkpoint before restore</p>{% endif %}
+      </div>
+    </div>
+    <details><summary>View checkpoint details</summary>
+      <h4>Recorded results</h4>
+      {% if c.counts %}<dl>{% for key,value in c.counts.items() %}<dt>{{ metric_labels.get(key,key|replace('_',' ')) }}</dt><dd>{% if value is mapping or (value is sequence and value is not string) %}<pre>{{ value|tojson(indent=2) }}</pre>{% else %}{{ value }}{% endif %}</dd>{% endfor %}</dl>{% else %}<p>Not recorded.</p>{% endif %}
+      <h4>Run settings</h4>
+      {% if c.config %}<dl>{% for key,value in c.config.items() %}<dt>{{ key|replace('_',' ') }}</dt><dd>{% if value is mapping or (value is sequence and value is not string) %}<pre>{{ value|tojson(indent=2) }}</pre>{% else %}{{ value }}{% endif %}</dd>{% endfor %}</dl>{% else %}<p>Not recorded.</p>{% endif %}
+      <details><summary>Technical details (complete recorded JSON)</summary><h4>Counts</h4><pre>{{ c.counts|tojson(indent=2) }}</pre><h4>Config</h4><pre>{{ c.config|tojson(indent=2) }}</pre><p>Original timestamp: {{ c.timestamp }}</p></details>
+    </details>
+    <details><summary>Restore this checkpoint…</summary>
+      <p>Restore <strong>{{ stage_names.get(c.phase,c.phase) }} · v{{ c.version }}</strong>, saved at {{ c.timestamp }}? This replaces working project data. A safety checkpoint of the current state is created first. Downstream stages may need to be rerun.</p>
+      <form method="post" action="/store/{{ slug }}/checkpoints/restore">
+        <input type="hidden" name="phase" value="{{ c.phase }}"><input type="hidden" name="version" value="{{ c.version }}">
+        <button type="submit" class="secondary">Restore {{ c.phase }} v{{ c.version }}</button>
+      </form>
+    </details>
+  </article>
+  {% endfor %}
+  </div>
   {% else %}
   <div class="notice">No checkpoints yet -- run a stage to create one.</div>
   {% endif %}

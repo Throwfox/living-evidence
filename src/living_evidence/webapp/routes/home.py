@@ -13,6 +13,7 @@ from fastapi.responses import RedirectResponse
 
 from living_evidence.tools.state.io import load_state, save_state, state_path
 from living_evidence.tools.state.ledger import new_state
+from living_evidence.tools.state.resume import imported_resume_stage
 
 router = APIRouter()
 
@@ -32,6 +33,15 @@ def _slug_base(project_name: str) -> str:
 def _project_status(state) -> str:
     if state is None or state.protocol is None:
         return "Protocol not set up"
+    resume = imported_resume_stage(state)
+    if resume:
+        labels = {
+            "find": "Find studies", "extract": "Extract claims",
+            "normalize": "Normalize claims", "canonicalize": "Organize evidence",
+            "aggregate": "Organize evidence", "mismatch": "Compare evidence",
+            "fidelity": "Check fidelity", "dashboard": "Build dashboard",
+        }
+        return f"Next: {labels[resume]}"
     phase_status = {name: phase.status.value for name, phase in state.phases.items()}
     if phase_status.get("find") != "done":
         return "Next: Find studies"
@@ -70,8 +80,13 @@ def _projects(root: Path) -> list[dict]:
 @router.get("/")
 def home(request: Request, deleted: str | None = None):
     root = stores_root(request)
+    from living_evidence.tools.state.bundle import list_bundle_paths
+    bundles = list_bundle_paths(request.app.state.bundles_root)
     return request.app.state.templates.TemplateResponse(
-        request, "home.html", {"projects": _projects(root), "deleted_project": deleted})
+        request, "home.html", {
+            "projects": _projects(root), "deleted_project": deleted,
+            "bundle_count": len(bundles),
+        })
 
 
 @router.post("/stores")

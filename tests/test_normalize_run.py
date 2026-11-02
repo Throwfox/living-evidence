@@ -164,3 +164,30 @@ def test_rerun_preserves_extract_reasons(tmp_path):
     assert c.outcome.code == "MACE"
     assert c.needs_review is True
     assert c.review_reasons == ["finding.ci"]
+
+
+def test_saved_human_mapping_reused_only_for_same_claim_and_expression(tmp_path):
+    store,vroot=_store(tmp_path)
+    path=store/'claims/c_human.json'
+    write_node(_claim('c_human','study-specific outcome wording'),path)
+    audit=store/'_audit';audit.mkdir(exist_ok=True)
+    (audit/'terminology.json').write_text(json.dumps({'decisions':{'c_human:outcome':{
+        'status':'changed','content_key':'ck_c_human','expression':'study-specific outcome wording',
+        'code':'MACE','dimension':'outcomes'}}}))
+    run_normalize(store,FakeNormalizer(raise_on={'study-specific outcome wording'}),vocab_root=vroot)
+    assert read_node(path).outcome.code=='MACE'
+    claim=read_node(path)
+    write_node(claim.model_copy(update={'outcome':Facet(label='different meaning')}),path)
+    run_normalize(store,FakeNormalizer(),vocab_root=vroot)
+    assert read_node(path).outcome.code is None
+
+
+def test_uncertain_human_mapping_remains_readiness_task(tmp_path):
+    store,vroot=_store(tmp_path);path=store/'claims/c_unsure.json'
+    write_node(_claim('c_unsure','MACE'),path)
+    audit=store/'_audit';audit.mkdir(exist_ok=True)
+    (audit/'terminology.json').write_text(json.dumps({'decisions':{'c_unsure:outcome':{
+        'status':'uncertain','content_key':'ck_c_unsure','expression':'MACE','code':'MACE'}}}))
+    run_normalize(store,FakeNormalizer(),vocab_root=vroot)
+    report=json.loads((store/'normalization-completion.json').read_text())
+    assert 'outcome' in report['synthesis_readiness']['failures'][0]['semantic_review_required_fields']

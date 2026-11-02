@@ -35,9 +35,17 @@
  .claim h3{font-size:13px;line-height:1.45;margin:0;padding:9px 12px;
  background:var(--card-alt);border-bottom:1px solid var(--line);overflow-wrap:anywhere}
  .claim .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;padding:12px}
- .field{margin:5px 0}.field .q{color:var(--mut);font-size:12px;display:block}
+ .claim .grid>div{min-width:0}
+ .claim .grid>.evidence-column{display:flex;flex-direction:column;contain:size}
+ .field{min-width:0;margin:5px 0}.field .q{color:var(--mut);font-size:12px;display:block}
  .evidence{background:#FBFCFA;border:1px solid var(--line-soft);border-radius:6px;padding:10px;
- max-height:360px;overflow:auto;white-space:pre-wrap;font-size:12px}
+ flex:1;min-height:0;overflow:auto;white-space:normal;font-size:12px}
+ .evidence h1,.evidence h2,.evidence h3,.evidence h4{background:none;border:0;padding:0;margin:16px 0 8px;line-height:1.35}
+ .evidence h1{font-size:19px}.evidence h2{font-size:16px}.evidence h3{font-size:14px}
+ .evidence p{margin:0 0 12px}.evidence table{border-collapse:collapse;display:block;overflow-x:auto;margin:12px 0}
+ .evidence th,.evidence td{border:1px solid var(--line);padding:6px 8px;text-align:left}
+ .evidence th{background:var(--card-alt)}.evidence pre{white-space:pre-wrap;background:var(--card-alt);padding:10px}
+ .evidence blockquote{border-left:3px solid var(--line);margin:12px 0;padding-left:12px;color:var(--mut)}
  .evhdr{font:600 9px var(--mono);color:var(--mut-dim);text-transform:uppercase;
  letter-spacing:.06em;margin-bottom:6px}
  .verdict{border-top:1px solid var(--line-soft);padding:11px 12px;font-size:12px;line-height:2}
@@ -70,11 +78,24 @@
  .vrow{font-size:11px;padding:4px 0;border-bottom:1px solid var(--line-soft)}
  .vrow a{font-size:10px;margin-left:4px}
  .muted{color:var(--mut-dim)}
- .promote{display:inline-flex;gap:4px;align-items:center;font-size:10px;flex-wrap:wrap;
+ .promote{display:flex;width:100%;min-width:0;gap:6px;align-items:center;flex-wrap:wrap;
  margin-top:3px;background:var(--amber-soft);border:1px solid rgba(154,98,0,.22);
  border-radius:5px;padding:3px 6px;color:var(--amber)}
  .promote input[type=checkbox]{margin:0}.promote input.pl{width:100px;padding:3px 5px;font-size:10px}
- .promote select.pm{font-size:10px}
+ .merge-combobox{position:relative;flex:1 1 100%;min-width:0}
+ .merge-combobox::after{content:"▾";position:absolute;right:26px;top:4px;
+ color:var(--mut);pointer-events:none;font-size:12px}
+ .promote input.pm-search{width:100%;padding:5px 30px 5px 8px;font:11px var(--sans);color:var(--ink);
+ background:var(--card);border:1px solid var(--line);border-radius:6px}
+ .pm-options{position:absolute;top:calc(100% + 3px);left:0;right:0;z-index:5;
+ max-height:220px;overflow:auto;background:var(--card);border:1px solid var(--line);
+ border-radius:6px;box-shadow:0 6px 16px rgba(25,42,32,.14)}
+ .pm-options[hidden]{display:none}
+ .pm-option{display:block;width:100%;text-align:left;border:0;border-radius:0;
+ padding:7px 9px;font:11px var(--sans);white-space:normal}
+ .pm-option[aria-selected=true],.pm-option:hover{background:var(--accent-soft)}
+ .pm-empty{padding:7px 9px;color:var(--mut);font-size:11px}
+ select.pm{display:none}
  .grade,.rwe{padding:6px 10px;font-size:11px;border-top:1px solid var(--line-soft)}
  .secondary-text{color:var(--mut)}
  .synthesis{font-size:11px;color:var(--mut);padding:5px 12px}
@@ -92,17 +113,38 @@
    .verdict input[type=text]{width:min(100%,280px)}
    .verdict label{display:inline-flex;align-items:center}
  }
+.queue{max-width:1160px;margin:20px auto 12px;padding:18px;background:var(--card);border:1px solid var(--line);border-radius:10px}
+ .queue h1{font-size:22px;margin:0 0 6px}.queue p{color:var(--mut);margin:6px 0;font-size:12px}
+ .metrics{display:flex;gap:12px;flex-wrap:wrap;margin:16px 0}.metric{flex:1;padding:12px;background:var(--card-alt);border-radius:7px;min-width:130px}.metric strong{display:block;font-size:25px}.metric.attention{background:var(--amber-soft);color:var(--amber)}
+ .filters{display:flex;gap:8px;flex-wrap:wrap}.filters button[aria-pressed=true]{background:var(--accent);color:white;border-color:var(--accent)}
+ .review-reasons{padding:10px 12px;background:var(--amber-soft);font-size:12px}.review-reasons ul{margin:5px 0;padding-left:20px}.review-state{float:right;font-size:11px;color:var(--mut)}
 </style></head><body>
 <header>
  <b>Review: <span id="slug"></span></b>
  <span class="counts" id="counts"></span>
  <input type="text" id="search" placeholder="search claims across all studies…">
  <div id="locator"></div>
- <button id="vocabBtn">Vocab</button>
- <button id="exportVocab">Export vocab edits</button>
+ <a id="manageTerms">Manage terminology (advanced)</a>
+ <button id="vocabBtn" hidden>Vocab</button>
+ <button id="exportVocab" hidden>Export vocab edits</button>
+ <button id="saveProject">Save reviews to project</button><span id="saveStatus" role="status">Browser drafts</span>
  <button id="export">Export reviews</button>
 </header>
 <aside id="vocabPanel" hidden></aside>
+<section class="queue" aria-label="Review queue">
+<h1>Review claims against the source</h1>
+<p>Start with system-flagged claims. All claims remain available for inspection and sampling.</p>
+<div class="metrics" id="metrics"></div>
+<div class="filters" role="group" aria-label="Claim view">
+<button data-view="needs" aria-pressed="true">Needs review</button>
+<button data-view="pending" aria-pressed="false">Awaiting verdict</button>
+<button data-view="flag" aria-pressed="false">Flagged for follow-up</button>
+<button data-view="decided" aria-pressed="false">Verdict recorded</button>
+<button data-view="all" aria-pressed="false">All claims</button>
+</div>
+<p id="view-summary" aria-live="polite"></p>
+<p>Save claim verdicts with Save reviews to project. Field terminology decisions have their own Save button. Shared concept edits belong in advanced terminology management. Export reviews remains available for backup and offline handoff.</p>
+</section>
 <div class="nav">
  <button id="prev">◀ Prev</button>
  <select id="studysel"></select>
@@ -128,16 +170,46 @@ const RESOLVERS = {
 };
 
 // vocab edits state
-const marks = JSON.parse(localStorage.getItem(LS) || '{"studies":{},"claims":{}}');
+const drafts=JSON.parse(localStorage.getItem(LS)||'{}');
+const marks={studies:{...(DATA.saved_reviews?.studies||{}),...(drafts.studies||{})},claims:{...(DATA.saved_reviews?.claims||{}),...(drafts.claims||{})},vocab:drafts.vocab||{}};
+let projectRevision=drafts._base_revision||DATA.terminology?.revision;
+if(drafts._base_revision&&drafts._base_revision!==DATA.terminology?.revision) document.getElementById('saveStatus').textContent='Drafts belong to older project data. Export them before reloading; saving is blocked.';
+const projectBase='/store/'+encodeURIComponent(DATA.slug);
+document.getElementById('manageTerms').href=projectBase+'/terminology';
 marks.vocab = marks.vocab || {};
 
 function promoteControl(dim, code){
   const v=(marks.vocab[dim]||{})[code]||{};
-  const opts=(DATA.vocab[dim]||[]).filter(e=>e.code!==code).map(e=>`<option value="${esc(e.code)}" ${v.merge_into===e.code?'selected':''}>${esc(e.label)} (${esc(e.code)})</option>`).join('');
-  return `<span class="promote" data-dim="${esc(dim)}" data-code="${esc(code)}">`+
+  const entries=sortedVocabEntries((DATA.vocab[dim]||[]).filter(e=>e.code!==code));
+  const opts=sortedVocabEntries((DATA.vocab[dim]||[]).filter(e=>e.code!==code))
+    .map(e=>`<option value="${esc(e.code)}" ${v.merge_into===e.code?'selected':''}>${esc(e.label)} (${esc(e.code)})</option>`).join('');
+  const selected=entries.find(e=>e.code===v.merge_into);
+  const selectedLabel=selected?`${selected.label} (${selected.code})`:'';
+  return `<div class="promote" data-dim="${esc(dim)}" data-code="${esc(code)}" data-merge-into="${esc(v.merge_into||'')}">`+
     `<label><input type="checkbox" class="pp" ${v.promote?'checked':''}> validate</label> `+
     `<input class="pl" placeholder="relabel…" value="${esc(v.label||'')}"> `+
-    `merge→<select class="pm"><option value="">—</option>${opts}</select></span>`;
+    `<span>merge→</span>`+
+    `<div class="merge-combobox">`+
+    `<input class="pm-search" type="search" role="combobox" aria-label="Search and select merge target"`+
+    ` aria-autocomplete="list" aria-expanded="false" placeholder="Search merge targets…" value="${esc(selectedLabel)}">`+
+    `<div class="pm-options" role="listbox" hidden></div>`+
+    `<select class="pm" aria-label="Merge into"><option value="">—</option>${opts}</select></div></div>`;
+}
+
+const VOCAB_COLLATOR=new Intl.Collator('en',{sensitivity:'base',numeric:true,ignorePunctuation:true});
+function compareVocabLabels(a,b){
+  return VOCAB_COLLATOR.compare(String(a.label||''),String(b.label||'')) ||
+    VOCAB_COLLATOR.compare(String(a.code||''),String(b.code||''));
+}
+function sortedVocabEntries(entries, groupByStatus=false){
+  return [...entries].sort((a,b)=>{
+    if(groupByStatus){
+      const rank=e=>e.status==='validated'?0:e.status==='provisional'?1:2;
+      const statusOrder=rank(a)-rank(b);
+      if(statusOrder) return statusOrder;
+    }
+    return compareVocabLabels(a,b);
+  });
 }
 
 function codeChip(f, dim){
@@ -160,31 +232,50 @@ function codeChip(f, dim){
       : isProvisional
         ? ` <span class="badge warn">⚠provisional</span>`
         : '';
-  const promote = (isProvisional && dim) ? promoteControl(dim, f.code) : '';
-  return `<span class="codechip"><span class="muted">code:</span> ${esc(f.code)}${badge}${links}</span>${promote}`;
+  const promote = '';
+  return `<span class="codechip"><span class="muted">Standard term:</span> ${esc(meta?.label||f.code)}${badge}${links}</span>${promote}`;
 }
 
 let active = 0;
 document.getElementById('slug').textContent = DATA.slug;
 
-function save(){localStorage.setItem(LS, JSON.stringify(marks)); renderCounts();}
-function renderCounts(){
-  const c = Object.values(marks.claims);
-  const n = v => c.filter(x=>x.verdict===v).length;
-  const claims = DATA.studies.reduce((a,s)=>a+s.claims.length,0);
-  const reviewed = DATA.studies.reduce((a,s)=>a+s.claims.filter(cl=>marks.claims[cl.content_key]&&marks.claims[cl.content_key].verdict).length,0);
-  document.getElementById('counts').textContent =
-    `${DATA.studies.length} studies · ${reviewed}/${claims} claims reviewed · ${n('approve')} approved · ${n('reject')} rejected · ${n('flag')} flagged`;
+function save(){localStorage.setItem(LS, JSON.stringify({...marks,_base_revision:projectRevision})); document.getElementById('saveStatus').textContent='Unsaved browser drafts'; renderCounts();}
+let view='needs';
+const allClaims=DATA.studies.flatMap(s=>s.claims);
+function verdict(c){return (marks.claims[c.content_key]||{}).verdict||'';}
+function matches(c){
+ const v=verdict(c);
+ return view==='all'||(view==='needs'&&c.needs_review)||
+ (view==='pending'&&c.needs_review&&!v)||(view==='flag'&&v==='flag')||
+ (view==='decided'&&['approve','reject'].includes(v));
 }
-function studyDone(s){return s.claims.every(cl=>marks.claims[cl.content_key]&&marks.claims[cl.content_key].verdict);}
+function visibleStudies(){return DATA.studies.map((s,i)=>i).filter(i=>DATA.studies[i].claims.some(matches));}
+function renderCounts(){
+ const flagged=allClaims.filter(c=>c.needs_review);
+ const pending=flagged.filter(c=>!verdict(c)).length;
+ const follow=allClaims.filter(c=>verdict(c)==='flag').length;
+ const decided=allClaims.filter(c=>['approve','reject'].includes(verdict(c))).length;
+ document.getElementById('metrics').innerHTML=[['All claims',allClaims.length,''],['System needs review',flagged.length,'attention'],['Awaiting verdict',pending,'attention'],['Flagged for follow-up',follow,''],['Verdict recorded',decided,'']].map(([label,n,cls])=>`<div class="metric ${cls}"><strong>${n.toLocaleString()}</strong>${label}</div>`).join('');
+ document.getElementById('counts').textContent=`${decided} verdicts recorded (saved plus drafts) · ${follow} flagged`;
+ const shown=allClaims.filter(matches).length;
+ document.getElementById('view-summary').textContent=`Showing ${shown.toLocaleString()} of ${allClaims.length.toLocaleString()} claims across ${visibleStudies().length} studies. System flags remain visible after a verdict; the awaiting-verdict count tracks saved judgments plus current drafts.`;
+ document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===view)));
+}
+function studyDone(s){return s.claims.every(cl=>['approve','reject'].includes(verdict(cl)));}
 function renderNav(){
-  const sel=document.getElementById('studysel'); sel.innerHTML='';
-  DATA.studies.forEach((s,i)=>{
-    const o=document.createElement('option'); o.value=i;
-    const done=studyDone(s)?'✓ ':''; o.textContent=`${done}${i+1}. ${s.title||s.content_key} (${s.claims.length})`;
-    if(i===active) o.selected=true; sel.appendChild(o);
-  });
-  document.getElementById('pos').textContent=`study ${active+1} of ${DATA.studies.length}`;
+ const ids=visibleStudies();
+ if(!ids.includes(active)) active=ids[0]??-1;
+ const sel=document.getElementById('studysel'); sel.innerHTML='';
+ ids.forEach(i=>{
+  const s=DATA.studies[i], o=document.createElement('option');o.value=i;
+  o.textContent=`${studyDone(s)?'✓ ':''}${s.title||s.content_key} (${s.claims.filter(matches).length}/${s.claims.length} claims)`;
+  o.selected=i===active;sel.appendChild(o);
+ });
+ const pos=ids.indexOf(active);
+ document.getElementById('pos').textContent=ids.length?`study ${pos+1} of ${ids.length}`:'No studies in this view';
+ document.getElementById('prev').disabled=pos<=0;
+ document.getElementById('next').disabled=pos<0||pos>=ids.length-1;
+ renderCounts();
 }
 function hl(text, quotes){
   let out = esc(text);
@@ -195,12 +286,69 @@ function hl(text, quotes){
   });
   return out;
 }
+function sourceEvidence(study, quotes){
+  if(!study.fulltext_html) return hl(study.fulltext||'(no full text — open the source links)',quotes);
+  const box=document.createElement('div');
+  box.innerHTML=study.fulltext_html;
+  const walker=document.createTreeWalker(box,NodeFilter.SHOW_TEXT);
+  const nodes=[];while(walker.nextNode()) nodes.push(walker.currentNode);
+  for(const node of nodes){
+    if(node.parentElement.closest('a,code,pre')) continue;
+    const text=node.textContent, lower=text.toLowerCase();
+    const ranges=[];
+    for(const q of (quotes||[]).filter(Boolean)){
+      const i=lower.indexOf(q.toLowerCase());
+      if(i>=0) ranges.push([i,i+q.length]);
+    }
+    ranges.sort((a,b)=>a[0]-b[0]);
+    if(!ranges.length) continue;
+    const fragment=document.createDocumentFragment();let end=0;
+    for(const [a,b] of ranges){
+      if(a<end) continue;
+      fragment.append(document.createTextNode(text.slice(end,a)));
+      const mark=document.createElement('mark');mark.textContent=text.slice(a,b);fragment.append(mark);end=b;
+    }
+    fragment.append(document.createTextNode(text.slice(end)));node.replaceWith(fragment);
+  }
+  return box.innerHTML;
+}
 function field(label, f, facetName, dim){
   const chip = facetName ? ' '+codeChip(f, dim) : '';
   if(!f) return `<div class="field"><b>${esc(label)}:</b> —${chip}</div>`;
   const q = f.quote ? `<span class="q">"${esc(f.quote)}"</span>` : '';
   return `<div class="field"><b>${esc(label)}:</b> ${esc(f.label ?? '')} ${f.confidence!=null?`(conf ${esc(String(f.confidence))})`:''}${chip}${q}</div>`;
 }
+async function postJSON(url,body){
+ const response=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+ const value=await response.json();if(!response.ok)throw Error(value.detail||'Save failed');return value;
+}
+function inspectTerm(c,field){
+ const dims={population:'populations',intervention:'interventions',comparator:'comparators',outcome:'outcomes'};
+ const facet=c[field];
+ if(!facet){alert('The extracted field is missing. Review the extraction before assigning a term.');return;}
+ const dim=dims[field];const entries=DATA.terminology?.entries||{};
+ const current=entries[dim+':'+facet.code];
+ const prior=DATA.terminology?.decisions?.[c.claim_id+':'+field];
+ const dialog=document.createElement('dialog');dialog.style.cssText='max-width:650px;width:90%;max-height:85vh;overflow:auto;border:1px solid #ddd;border-radius:12px;padding:24px';
+ dialog.innerHTML=`<h2>Check terminology for this field</h2><p><b>Original expression:</b> ${esc(facet.label)}</p><blockquote>${esc(facet.quote||'No field quote recorded; compare the source panel.')}</blockquote><p><b>Current standard term:</b> ${esc(current?.label||facet.code||'Uncoded')}<br>Definition: ${esc(current?.definition||'Not available')}<br>Code: ${esc(facet.code||'None')}</p><p>Applies only to this claim's ${esc(field)}. Shared vocabulary definitions are unchanged.</p><p>${esc(prior?'Saved decision: '+prior.status:'No mapping decision saved yet')}</p><label>Decision <select id="mappingStatus"><option value="">Choose a decision…</option><option value="confirmed">This term accurately expresses the source</option><option value="changed">Choose a different existing term</option><option value="uncertain">Not sure — leave for follow-up</option></select></label><p><label id="mappingReplacement" hidden>Replacement standard term<input type="text" id="mappingTarget" list="mappingTargets" placeholder="Search standard names or codes"></label></p><datalist id="mappingTargets">${Object.entries(entries).filter(([k,e])=>e.dimension===dim&&!e.merged_into).map(([k,e])=>`<option value="${esc(k)}">${esc(e.label)}</option>`).join('')}</datalist><p><label>Note <input type="text" id="mappingNote" style="width:100%"></label></p><p id="mappingFeedback" role="status"></p><button id="mappingSave">Save field decision to project</button> <button id="mappingClose">Close</button><p><a href="${projectBase}/terminology" target="_blank">Shared terminology management (advanced)</a></p>`;
+ document.body.append(dialog);dialog.querySelector('#mappingStatus').onchange=()=>{dialog.querySelector('#mappingReplacement').hidden=dialog.querySelector('#mappingStatus').value!=='changed';};if(prior?.status) dialog.querySelector('#mappingStatus').value=prior.status;dialog.querySelector('#mappingStatus').onchange();dialog.showModal();dialog.querySelector('#mappingClose').onclick=()=>dialog.remove();
+ dialog.querySelector('#mappingSave').onclick=async()=>{
+ const b={revision:projectRevision,action:'mapping',claim_id:c.claim_id,field,status:dialog.querySelector('#mappingStatus').value,target:dialog.querySelector('#mappingTarget').value,note:dialog.querySelector('#mappingNote').value};
+ const feedback=dialog.querySelector('#mappingFeedback');
+ try{
+ const d=await postJSON(projectBase+'/terminology/save',b);projectRevision=d.revision;
+ if(b.status==='changed'){facet.code=entries[b.target].code;facet.code_meta=entries[b.target];}
+ DATA.terminology.decisions[c.claim_id+':'+field]={status:b.status};
+ feedback.textContent=d.message;dialog.querySelector('#mappingSave').disabled=true;render();
+ }catch(e){feedback.textContent=e.message;}
+ };
+}
+document.getElementById('saveProject').onclick=async()=>{
+ const button=document.getElementById('saveProject');button.disabled=true;
+ try{const d=await postJSON(projectBase+'/review/save',{revision:projectRevision,reviews:buildExport()});projectRevision=d.revision;document.getElementById('saveStatus').textContent='Saved to project';localStorage.removeItem(LS);}
+ catch(e){document.getElementById('saveStatus').textContent='Not saved: '+e.message;}
+ finally{button.disabled=false;}
+};
 function findingStr(fn){
   if(!fn) return '—';
   return esc(`${fn.effect||''} ${fn.value??''} ${fn.ci?JSON.stringify(fn.ci):''}`.trim() || '—');
@@ -209,7 +357,7 @@ function render(){
   renderNav();
   const app=document.getElementById('app'); app.innerHTML='';
   const s=DATA.studies[active];
-  if(!s){app.innerHTML='<p class="hint">No studies with extracted claims.</p>'; return;}
+  if(!s){app.innerHTML='<p class="hint">No claims in this view. Choose All claims to explore the complete evidence.</p>'; return;}
   const sm=marks.studies[s.content_key]||{};
   const div=document.createElement('div'); div.className='study';
   div.innerHTML=`<h2>${esc(s.title||'')} <small>· ${esc(s.study_type||'')} · <code>${esc(s.study_id||'')}</code></small></h2>
@@ -220,22 +368,24 @@ function render(){
         <option ${sm.verdict==='approve'?'selected':''}>approve</option>
         <option ${sm.verdict==='reject'?'selected':''}>reject</option></select></div>`;
   s.claims.forEach((c,idx)=>{
+    if(!matches(c)) return;
     const cm=marks.claims[c.content_key]||{};
-    const ev=hl(s.fulltext||'(no full text — open the source links)', [c.outcome&&c.outcome.quote, c.intervention&&c.intervention.quote, c.finding&&c.finding.quote]);
+    const ev=sourceEvidence(s, [c.outcome&&c.outcome.quote, c.intervention&&c.intervention.quote, c.finding&&c.finding.quote]);
     const head=`Claim ${idx+1}: ${esc((c.intervention&&c.intervention.label)||'?')} → ${esc((c.outcome&&c.outcome.label)||'?')}  ·  ${findingStr(c.finding)}`;
     const cl=document.createElement('div'); cl.className='claim'+(cm.verdict==='flag'?' flagged':'')+(cm.verdict?' done':'');
     cl.id='claim-'+c.claim_id;
-    cl.innerHTML=`<h3>${head}</h3>
+    cl.innerHTML=`<h3>${head}<span class="review-state">${esc(verdict(c)||'No verdict yet')}</span></h3>
+      ${c.needs_review?`<div class="review-reasons"><b>System marked this claim for review</b><ul>${(c.review_reasons||[]).map(r=>`<li>${esc(r)}</li>`).join('')||'<li>No detailed reason recorded.</li>'}</ul></div>`:'<div class="synthesis">No system review flag — available for inspection.</div>'}
       <div class="grid">
         <div>
           <div class="evhdr">Extracted — does this match the source?</div>
           ${field('Population', c.population, 'population', 'populations')}${field('Intervention', c.intervention, 'intervention', 'interventions')}${field('Comparator', c.comparator, 'comparator', 'comparators')}${field('Outcome', c.outcome, 'outcome', 'outcomes')}
           <div class="field"><b>Finding:</b> ${findingStr(c.finding)}<span class="q">"${esc((c.finding&&c.finding.quote)||'')}"</span></div>
         </div>
-        <div><div class="evhdr">Source evidence (quotes highlighted)</div><div class="evidence">${ev}</div></div>
+        <div class="evidence-column"><div class="evhdr">Source evidence (quotes highlighted)</div><div class="evidence">${ev}</div></div>
       </div>
       <div class="verdict">
-        verdict:
+        <b>Claim extraction verdict:</b>
         <label><input type="radio" name="v_${c.content_key}" value="approve" ${cm.verdict==='approve'?'checked':''}> approve</label>
         <label><input type="radio" name="v_${c.content_key}" value="reject" ${cm.verdict==='reject'?'checked':''}> reject</label>
         <label><input type="radio" name="v_${c.content_key}" value="flag" ${cm.verdict==='flag'?'checked':''}> flag</label>
@@ -249,6 +399,11 @@ function render(){
         &nbsp; correct finding: <input type="text" class="fc" data-ck="${c.content_key}" placeholder="e.g. 2.50 ci 0.49-12.86 — per Table 3" value="${esc(cm._fc_raw||'')}">
         &nbsp; note: <input type="text" class="nt" data-ck="${c.content_key}" value="${esc(cm.note||'')}">
       </div>`;
+    cl.querySelectorAll('.grid > div:first-child .field').forEach((row,i)=>{
+      const field=['population','intervention','comparator','outcome'][i];
+      if(!field) return;
+      const button=document.createElement('button');button.textContent='Check terminology';button.type='button';button.onclick=()=>inspectTerm(c,field);row.append(button);
+    });
     // --- GRADE (per-outcome certainty) ---
     if (c.grade && c.grade.overall_certainty) {
       const g = c.grade;
@@ -318,6 +473,10 @@ function bind(){
     const pp=span.querySelector('.pp');
     const pl=span.querySelector('.pl');
     const pm=span.querySelector('.pm');
+    const combo=span.querySelector('.merge-combobox');
+    const search=span.querySelector('.pm-search');
+    const options=span.querySelector('.pm-options');
+    let suppressFocusOpen=false;
     function saveVocab(){
       marks.vocab[dim]=marks.vocab[dim]||{};
       marks.vocab[dim][code]={
@@ -325,16 +484,111 @@ function bind(){
         label:pl?pl.value:'',
         merge_into:pm?pm.value:''
       };
+      span.dataset.mergeInto=pm?pm.value:'';
       save();
     }
     if(pp) pp.onchange=saveVocab;
     if(pl) pl.onchange=saveVocab;
     if(pm) pm.onchange=saveVocab;
+    function renderMergeOptions(query=''){
+      const q=query.trim().toLocaleLowerCase();
+      const entries=sortedVocabEntries((DATA.vocab[dim]||[]).filter(e=>e.code!==code))
+        .filter(e=>!q||`${e.label} ${e.code}`.toLocaleLowerCase().includes(q));
+      const clearOption=`<button type="button" class="pm-option" role="option" aria-selected="${pm.value===''}" data-code="">—</button>`;
+      options.innerHTML=clearOption+entries.map(e=>
+        `<button type="button" class="pm-option" role="option" aria-selected="${pm.value===e.code}" data-code="${esc(e.code)}">`+
+        `${esc(e.label)} <span class="muted">(${esc(e.code)})</span></button>`).join('');
+      if(!entries.length)
+        options.innerHTML=
+        clearOption+'<div class="pm-empty">No matching vocabulary items</div>';
+    }
+    function showMergeOptions(query=''){
+      renderMergeOptions(query);
+      options.hidden=false;
+      search.setAttribute('aria-expanded','true');
+    }
+    function hideMergeOptions(){
+      options.hidden=true;
+      search.setAttribute('aria-expanded','false');
+    }
+    function chooseMergeTarget(targetCode){
+      pm.value=targetCode;
+      const target=(DATA.vocab[dim]||[]).find(e=>e.code===targetCode);
+      search.value=target?`${target.label} (${target.code})`:'';
+      saveVocab();
+      hideMergeOptions();
+      suppressFocusOpen=true;
+      search.focus();
+      suppressFocusOpen=false;
+    }
+    if(search){
+      search.onfocus=()=>{
+        if(suppressFocusOpen) return;
+        const current=pm.value;
+        const currentEntry=(DATA.vocab[dim]||[]).find(e=>e.code===current);
+        const selectedLabel=currentEntry?`${currentEntry.label} (${currentEntry.code})`:'';
+        if(search.value===selectedLabel&&selectedLabel) search.select();
+        showMergeOptions(search.value===selectedLabel?'':search.value);
+        };
+        search.oninput=()=>{
+        pm.value='';
+        saveVocab();
+        showMergeOptions(search.value);
+      };
+      search.onkeydown=e=>{
+        if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+          e.preventDefault();
+          if(options.hidden) showMergeOptions(search.value);
+          const items=[...options.querySelectorAll('.pm-option')];
+          if(!items.length) return;
+          const active=items.indexOf(document.activeElement);
+          const next=e.key==='ArrowDown'
+            ? Math.min(active<0?0:active+1,items.length-1)
+            : Math.max(active<0?items.length-1:active-1,0);
+          items[next].focus();
+        }else if(e.key==='Enter'&&!options.hidden){
+          e.preventDefault();
+          const items=[...options.querySelectorAll('.pm-option')];
+          if(!items.length) return;
+          const selected=items.find(item=>item.dataset.code===pm.value);
+          (selected||items[0]).click();
+          search.focus();
+        }else if(e.key==='Escape'){
+          hideMergeOptions();
+          search.blur();
+        }
+      };
+      options.onclick=e=>{
+        const option=e.target.closest('.pm-option');
+        if(option) chooseMergeTarget(option.dataset.code);
+      };
+      options.onkeydown=e=>{
+        if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+          e.preventDefault();
+          const items=[...options.querySelectorAll('.pm-option')];
+          const index=items.indexOf(document.activeElement);
+          const next=e.key==='ArrowDown'?Math.min(index+1,items.length-1):Math.max(index-1,0);
+          items[next]?.focus();
+        }else if(e.key==='Enter'&&e.target.classList.contains('pm-option')){
+          e.preventDefault();
+          e.target.click();
+          search.focus();
+        }else if(e.key==='Escape'){
+          hideMergeOptions();
+          search.focus();
+        }
+      };
+      options.onmousedown=e=>e.preventDefault();
+      combo.onfocusout=e=>{
+        if(!combo.contains(e.relatedTarget)) hideMergeOptions();
+      };
+    };
   });
 }
 document.getElementById('studysel').onchange=e=>go(+e.target.value);
-document.getElementById('prev').onclick=()=>go(active-1);
-document.getElementById('next').onclick=()=>go(active+1);
+document.getElementById('prev').onclick=()=>{const ids=visibleStudies();go(ids[ids.indexOf(active)-1]??active);};
+document.getElementById('next').onclick=()=>{const ids=visibleStudies();go(ids[ids.indexOf(active)+1]??active);};
+document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{view=b.dataset.view;render();});
 // Global claim locator — searches all studies by intervention/outcome label
 // + full text. Debounced (200ms) so a large corpus isn't re-scanned per keystroke;
 // fulltext is lowercased once per study, not once per claim.
@@ -358,7 +612,7 @@ function runLocator(q){
     `${esc((h.c.intervention&&h.c.intervention.label)||'?')} → ${esc((h.c.outcome&&h.c.outcome.label)||'?')}</div>`
   ).join('')||'<div class="muted" style="padding:4px 8px">no match</div>';
   box.querySelectorAll('.hit').forEach(d=>d.onclick=()=>{
-    go(+d.dataset.si); box.style.display='none';
+    view='all'; go(+d.dataset.si); box.style.display='none';
     const el=document.getElementById('claim-'+d.dataset.ck);
     if(el){el.scrollIntoView({behavior:'smooth'}); el.style.outline='3px solid #147D70';}
   });
@@ -374,9 +628,9 @@ function buildExport(){
   const out={studies:{},claims:{}};
   for(const [k,v] of Object.entries(marks.studies)) if(v.verdict) out.studies[k]={verdict:v.verdict,note:v.note||''};
   for(const [k,v] of Object.entries(marks.claims)){
-    const e={}; if(v.verdict) e.verdict=v.verdict; if(v.note) e.note=v.note;
+    const e={}; if(v.field_corrections) e.field_corrections=v.field_corrections; if(v.verdict) e.verdict=v.verdict; if(v.note) e.note=v.note;
     if(v.relevance_disposition){e.relevance_disposition=v.relevance_disposition;e.relevance_reason=v.note||'human adjudication';}
-    if(v._fc_raw && v._fc_raw.trim()) e.field_corrections={'finding.value':{raw:v._fc_raw.trim()}};
+    if(v._fc_raw && v._fc_raw.trim()) e.field_corrections={...(e.field_corrections||{}),'finding.value':{raw:v._fc_raw.trim()}};
     if(Object.keys(e).length) out.claims[k]=e;
   }
   return out;
@@ -392,7 +646,8 @@ function renderVocabPanel(){
   const dims=Object.keys(DATA.vocab||{});
   el.innerHTML=`<div class="vphdr"><b>Canonical vocab</b> <input id="vocabFilter" placeholder="filter…" value="${esc(q)}"></div>`+
     dims.map(d=>`<div class="vpdim"><h4>${esc(d)}</h4>`+
-      (DATA.vocab[d]||[]).filter(e=>!q||`${e.label} ${e.code}`.toLowerCase().includes(q.toLowerCase()))
+      sortedVocabEntries((DATA.vocab[d]||[]).filter(e=>
+        !q||`${e.label} ${e.code}`.toLocaleLowerCase().includes(q.toLocaleLowerCase())),true)
        .map(e=>{
          const grounded=e.crosswalk&&Object.values(e.crosswalk).some(Boolean);
          const links=grounded?' '+Object.entries(e.crosswalk).filter(([,v])=>v).map(([s,id])=>{const u=RESOLVERS[s];return u?`<a href="${esc(u(id))}" target="_blank">${esc(s)}↗</a>`:esc(s+':'+id);}).join(' '):'';
@@ -417,5 +672,11 @@ document.getElementById('exportVocab').onclick=()=>{
   const blob=new Blob([JSON.stringify(buildVocabEdits(),null,2)],{type:'application/json'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='vocab-edits-'+DATA.slug+'.json';a.click();
 };
+const requestedClaim=new URLSearchParams(location.search).get('claim');
+if(requestedClaim){
+ const si=DATA.studies.findIndex(s=>s.claims.some(c=>c.claim_id===requestedClaim));
+ if(si>=0){view='all';active=si;}
+}
 render(); renderCounts();
+if(requestedClaim) document.getElementById('claim-'+requestedClaim)?.scrollIntoView();
 </script></body></html>

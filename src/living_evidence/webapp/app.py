@@ -16,10 +16,12 @@ from fastapi.templating import Jinja2Templates
 TEMPLATES_DIR = Path(__file__).parent / "templates"
 
 
-def create_app(stores_root: str = "stores", config_path: str = "config.json") -> FastAPI:
+def create_app(stores_root: str = "stores", config_path: str = "config.json",
+               bundles_root: str = "checkpoint-bundles") -> FastAPI:
     app = FastAPI(title="Living Evidence")
     app.state.stores_root = Path(stores_root)
     app.state.config_path = Path(config_path)
+    app.state.bundles_root = Path(bundles_root)
     def freshness_context(request):
         slug = request.path_params.get("slug")
         if not slug:
@@ -40,13 +42,15 @@ def create_app(stores_root: str = "stores", config_path: str = "config.json") ->
                                           context_processors=[freshness_context])
 
     from living_evidence.webapp.routes import (
-        checkpoints, home, overview, protocol, stages,
+        checkpoint_transfer, checkpoints, home, overview, protocol, stages, terminology,
     )
     app.include_router(home.router)
     app.include_router(overview.router)
     app.include_router(protocol.router)
     app.include_router(stages.router)
+    app.include_router(terminology.router)
     app.include_router(checkpoints.router)
+    app.include_router(checkpoint_transfer.router)
     return app
 
 
@@ -58,10 +62,12 @@ def run() -> None:
     parser = argparse.ArgumentParser(prog="living-evidence-ui")
     parser.add_argument("--stores-root", default="stores")
     parser.add_argument("--config", default="config.json")
+    parser.add_argument("--bundles-root", default="checkpoint-bundles")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8000)
     args = parser.parse_args()
-    uvicorn.run(create_app(args.stores_root, args.config), host=args.host, port=args.port)
+    uvicorn.run(create_app(args.stores_root, args.config, args.bundles_root),
+                host=args.host, port=args.port)
 
 
 if __name__ == "__main__":

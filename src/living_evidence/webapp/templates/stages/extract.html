@@ -8,7 +8,7 @@
     <div class="actions"><button type="submit">Run extract</button></div>
   </form>
 </div>
-{% include "_version_panel.html" %}
+
 
 {% if ingest_result %}
 <div class="card">
@@ -37,4 +37,5 @@
     <div class="actions"><button type="submit">Ingest &amp; re-run extract</button></div>
   </form>
 </div>
+{% include "_version_controls.html" %}
 {% endblock %}

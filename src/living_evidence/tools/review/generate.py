@@ -4,6 +4,7 @@ template owns all layout/CSS/JS; this only injects data."""
 from __future__ import annotations
 
 import json
+from markdown_it import MarkdownIt
 from pathlib import Path
 
 from living_evidence.tools.normalize.vocab import Vocab, VOCAB_ROOT
@@ -12,6 +13,8 @@ from living_evidence.tools.pipeline.extract_run import (
     fulltext_source_expected, local_fulltext,
 )
 from living_evidence.tools.schema.mdio import read_node
+
+_SOURCE_MARKDOWN = MarkdownIt("commonmark", {"html": False}).enable("table")
 
 _TEMPLATE = Path(__file__).with_name("template.html")
 
@@ -38,7 +41,7 @@ def _load_vocabs(root: Path) -> tuple[dict, dict]:
     rows: dict = {}
     for dim in _FACET_DIM.values():
         v = Vocab.load(dim, root=root)
-        meta[dim] = {c: {"status": e.status, "crosswalk": dict(e.crosswalk)}
+        meta[dim] = {c: {"label": e.label, "definition": e.definition, "status": e.status, "crosswalk": dict(e.crosswalk)}
                      for c, e in v.entries.items()}
         rows[dim] = [{"code": e.code, "label": e.label, "status": e.status,
                       "crosswalk": dict(e.crosswalk)}
@@ -130,6 +133,7 @@ def _claim_payload(c, meta_by_dim: dict | None = None) -> dict:
         "extraction_check": (c.extraction_check.model_dump(mode="json")
                              if c.extraction_check else None),
         "needs_review": c.needs_review,
+        "review_reasons": c.review_reasons,
     }
 
 
@@ -143,6 +147,16 @@ def generate_review_html(store_dir: str | Path, slug: str,
         c = read_node(cf)
         claims_by_study.setdefault(c.study_id, []).append(c)
 
+    from living_evidence.tools.review.terminology import catalog
+    term_catalog = catalog(store, vocab_root=Path(vocab_root) if vocab_root else VOCAB_ROOT)
+    for key, entry in term_catalog['entries'].items():
+        dim = entry['dimension']
+        if not entry.get('merged_into') and entry.get('status') != 'unknown' and dim in meta_by_dim:
+            meta_by_dim[dim][entry['code']] = entry
+    for dim in vocab_rows:
+        vocab_rows[dim] = [e for e in term_catalog['entries'].values() if e['dimension'] == dim and e.get('status') != 'unknown' and not e.get('merged_into')]
+    from living_evidence.tools.review.reviews_io import reviews_path
+    saved_reviews = json.loads(reviews_path(store, slug).read_text()) if reviews_path(store, slug).exists() else {'claims': {}, 'studies': {}}
     studies = []
     for sf in sorted((store / "studies").glob("s_*.json")):
         s = read_node(sf)
@@ -165,6 +179,7 @@ def generate_review_html(store_dir: str | Path, slug: str,
             "study_class": s.study_class, "study_design": s.study_design,
             "links": _links(s.identifiers),
             "fulltext": fulltext, "fulltext_status": fulltext_status,
+            "fulltext_html": _SOURCE_MARKDOWN.render(fulltext),
             "synthesis": (s.synthesis.model_dump() if s.synthesis else None),
             "claims": [_claim_payload(c, meta_by_dim) for c in claims_by_study.get(s.study_id, [])],
         })
@@ -172,7 +187,7 @@ def generate_review_html(store_dir: str | Path, slug: str,
     # Review is claim-by-claim: only studies with extracted claims belong in the
     # UI (studies still awaiting full text have nothing to verify).
     studies = [s for s in studies if s["claims"]]
-    payload = json.dumps({"slug": slug, "studies": studies, "vocab": vocab_rows},
+    payload = json.dumps({"slug": slug, "studies": studies, "vocab": vocab_rows, "terminology": term_catalog, "saved_reviews": saved_reviews},
                          ensure_ascii=False)
     payload = payload.replace("</", "<\\/")
     html = _TEMPLATE.read_text(encoding="utf-8").replace("__DATA__", payload)
