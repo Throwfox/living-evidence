@@ -137,11 +137,19 @@ def assemble_payload(store_dir, *, claim_nodes=None) -> dict:
         for cluster in (mismatch or {}).get("clusters", [])
         for question_id in (cluster.get("question_ids") or [])
     }
+    comparison_clusters = [
+        cluster for cluster in (mismatch or {}).get("clusters", [])
+        if cluster.get("comparison")
+    ]
+    empty_comparison_clusters = (
+        len((mismatch or {}).get("clusters", [])) - len(comparison_clusters)
+    )
     excluded_rows = (mismatch or {}).get("excluded_questions", [])
     counts = {
         "claims": len(claims),
         "questions": len(questions),
-        "clusters": len((mismatch or {}).get("clusters", [])),
+        "clusters": len(comparison_clusters),
+        "empty_comparison_clusters": empty_comparison_clusters,
         "pairs": len((mismatch or {}).get("pairs", [])),
         "eligible_questions": int((mismatch or {}).get(
             "eligible_questions") or len(eligible_from_clusters)),

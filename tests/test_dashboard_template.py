@@ -10,6 +10,8 @@ def test_template_has_four_tabs_and_markers_and_no_external_refs():
         assert tab in html
     assert "Study fidelity" not in html
     assert "tabFidelity" not in html
+    assert "Eligible questions without comparison rows" in html
+    assert "eligible questions currently have no comparison rows" in html
     # self-contained: no external resource loads
     assert "http://" not in html and "https://" not in html
     assert 'src="//' not in html and "@import" not in html

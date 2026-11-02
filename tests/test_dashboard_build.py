@@ -52,6 +52,25 @@ def test_assemble_resolves_null_titles_via_store(tmp_path):
     assert p["counts"]["excluded_questions"] == 1
 
 
+def test_empty_comparison_clusters_are_reported_separately(tmp_path):
+    store = _store(tmp_path)
+    path = store / "mismatch" / "map.json"
+    mismatch = json.loads(path.read_text(encoding="utf-8"))
+    mismatch["clusters"].append({
+        "cluster_id": 1, "question_ids": ["q_empty"], "size": 1,
+        "comparison": [],
+        "agreement": {"verdict": "concordant", "directions": {},
+                      "n_studies": 0, "n_claims": 0},
+    })
+    mismatch["eligible_questions"] = 2
+    path.write_text(json.dumps(mismatch), encoding="utf-8")
+
+    payload = assemble_payload(store)
+    assert payload["counts"]["eligible_questions"] == 2
+    assert payload["counts"]["clusters"] == 1
+    assert payload["counts"]["empty_comparison_clusters"] == 1
+
+
 def test_headline_join_flags_overclaim_on_concordant(tmp_path):
     store = _store(tmp_path)        # cluster s_1 concordant; fidelity s_1 = overclaim
     p = assemble_payload(store)
