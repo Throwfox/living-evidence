@@ -11,13 +11,15 @@
 </nav>
 <div class="stage-layout"><div class="stage-main">
   <section class="card"><div class="find-result-stats">
-    <a><strong>{{ proposal_count }}</strong><span>Active proposal records</span></a>
-    <a><strong>{{ unique_term_role_count }}</strong><span>Distinct review groups by term and PICO role</span></a>
-    <a><strong>{{ affected_claim_count }}</strong><span>Active claims using candidates</span></a>
-    <a><strong>{{ proposal_references }}</strong><span>Claim-field uses</span></a>
-    <a><strong>{{ missing_records }}</strong><span>Missing audit records</span></a>
-    <a><strong>{{ draft_decision_count }}</strong><span>Draft decisions</span></a>
-  </div><p class="muted small">Proposal records are auditable system outputs. The human-facing workload consolidates identical readable terms within the same PICO role; further semantic deduplication may reduce it again. Review remains optional for the current synthesis run, and published decisions improve reuse in later normalization runs.</p></section>
+    <a href="?decision=expert_priority"><strong>{{ expert_review_count }}</strong><span>Expert-priority terms</span></a>
+    <a href="?decision=automatic"><strong>{{ automatic_count }}</strong><span>Automatically resolved or merged</span></a>
+    <a href="?decision=internal"><strong>{{ internal_action_count }}</strong><span>Internal pipeline actions</span></a>
+    <a href="?decision=provisional_run_local"><strong>{{ deferred_count }}</strong><span>Low-frequency terms deferred</span></a>
+    <a href="?decision=data_source_registry"><strong>{{ data_source_review_count }}</strong><span>Data-source registry review</span></a>
+  </div><p class="muted small">Deterministic triage routes every active proposal to one operational queue. The default page shows frequent unresolved terms that benefit from expert judgment. Exact vocabulary reuse, duplicate consolidation, structured reprocessing, and low-frequency run-local terms follow recorded rules and remain available for audit.</p>
+    <form method="post" action="/store/{{ slug }}/vocabulary/triage"><button type="submit">Apply deterministic triage</button></form>
+    {% if automatic_triage %}<details open><summary class="small">Automatic triage receipt</summary><pre>{{ automatic_triage|tojson(indent=2) }}</pre></details>{% endif %}
+  </section>
   <section class="card"><div class="find-section-heading"><div><h2>Proposal review queue</h2>
     <p class="muted small">Human-readable candidate terms appear first, ordered by use frequency. Technical proposal IDs remain available under provenance.</p></div></div>
     {% if missing_records %}<div class="find-warning" role="alert"><strong>Restore review records before recording decisions.</strong> {{ missing_records }} proposal IDs currently rely on {{ missing_record_references }} claim-field references from the imported checkpoint. Their readable terms are reconstructed below from active claim fields. Use <em>Restore proposal lineage</em> to create the auditable review records.</div>{% endif %}
@@ -25,13 +27,15 @@
       <div class="claim-filter-heading"><div><h3>Filter candidates</h3><p class="muted small">Search readable terms, suggested codes, PICO roles, and technical IDs.</p></div><button type="submit">Search</button></div>
       <div class="find-options"><label>Search<input name="q" value="{{ vocab_q }}" placeholder="Candidate term or suggested code"></label>
         <label>Dimension<select name="dimension"><option value="all">All dimensions</option>{% for value in dimensions %}<option value="{{ value }}" {{ 'selected' if vocab_dimension == value else '' }}>{{ value|title }}</option>{% endfor %}</select></label>
-        <label>Decision<select name="decision"><option value="all">All decisions</option>{% for value in ['undecided','publish','reject','map_existing','add_alias','merge','correct_dimension','split','quarantine','defer'] %}<option value="{{ value }}" {{ 'selected' if vocab_decision == value else '' }}>{{ value|replace('_',' ')|title }}</option>{% endfor %}</select></label>
+        <label>Queue<select name="decision"><option value="all">All queues</option>{% for value,label in [('expert_priority','Expert priority'),('automatic','Automatically resolved or merged'),('internal','Internal pipeline actions'),('auto_resolved','Automatically resolved'),('auto_merge_duplicate','Automatic duplicate merge'),('structured_reprocess','Structured reprocessing'),('pipeline_remediation','Pipeline remediation'),('data_source_registry','Data-source registry'),('provisional_run_local','Low-frequency run-local'),('undecided','Undecided drafts'),('publish','Draft: publish'),('reject','Draft: reject'),('defer','Draft: defer')] %}<option value="{{ value }}" {{ 'selected' if vocab_decision == value else '' }}>{{ label }}</option>{% endfor %}</select></label>
       </div>
     </form>
-    <p class="small muted">Showing {{ page_data.total }} matching candidate decisions{% if page_data.total != proposal_count %} from {{ proposal_count }} total{% endif %}.</p>
+    <p class="small muted">Showing {{ page_data.total }} review items{% if page_data.total != proposal_count %} from {{ proposal_count }} active proposal records{% endif %}.</p>
     <div class="find-study-list">{% for row in page_data["items"] %}{% set draft = row.draft_decision or {} %}{% set draft_entry = draft.get('entry') or {} %}<article class="find-study-card">
       <div class="find-study-title"><h3>{{ row.label }}</h3><span class="badge">{{ row.dimension|replace('_',' ')|title }}</span></div>
       <p class="small"><strong>{{ row.occurrences }}</strong> claim-field uses across <strong>{{ row.affected_claim_count }}</strong> claims · {{ row.status|replace('_',' ') }}{% if row.code %} · suggested code <code>{{ row.code }}</code>{% endif %}</p>
+      <p class="small"><span class="badge b-running">{{ row.triage_category|replace('_',' ')|title }}</span> {{ row.triage_basis }}</p>
+      {% if row.recommended_action %}<p class="muted small"><strong>Planned handling:</strong> {{ row.recommended_action }}</p>{% endif %}
       {% if row.source_labels %}<p class="muted small"><strong>Source wording:</strong> {{ row.source_labels[:5]|join('; ') }}{% if row.source_labels|length > 5 %} · {{ row.source_labels|length - 5 }} more{% endif %}</p>{% endif %}
       {% if draft %}<p><span class="badge b-running">Draft: {{ (draft.get('action') or 'undecided')|replace('_',' ') }}</span> <span class="small muted">{{ draft.get('reviewer') or '' }}{% if draft.get('reviewed_at') %} · {{ draft.get('reviewed_at') }}{% endif %}</span></p>{% endif %}
       {% if row.record_available %}<details><summary class="small">Record a review decision</summary>
@@ -50,6 +54,7 @@
   </section>
 </div><aside class="stage-rail">
   {% include "_version_panel.html" %}
+  <section class="card rail-card"><h3>Audit inventory</h3><p><strong>{{ proposal_count }}</strong><br><span class="muted small">Active proposal IDs</span></p><p><strong>{{ unique_term_role_count }}</strong><br><span class="muted small">Distinct term-and-role groups</span></p><p><strong>{{ proposal_references }}</strong><br><span class="muted small">Active claim-field uses</span></p><p><strong>{{ affected_claim_count }}</strong><br><span class="muted small">Affected active claims</span></p></section>
   {% if missing_records %}<section class="card rail-card"><h3>Restore proposal lineage</h3><p class="muted small">Reconstruct the missing review records from the active claim fields. Scientific claim content remains unchanged, and the operation writes an audit receipt.</p>
     <form method="post" action="/store/{{ slug }}/vocabulary/recover"><button type="submit">Restore review records</button></form>
     {% if recovery %}<details open><summary class="small">Restoration receipt</summary><pre>{{ recovery|tojson(indent=2) }}</pre></details>{% endif %}

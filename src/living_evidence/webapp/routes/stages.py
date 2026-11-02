@@ -1316,6 +1316,7 @@ def _vocabulary_inventory(store: Path, *, q: str = "", dimension: str = "all",
         load_proposal_records, vocabulary_identity,
     )
     from living_evidence.tools.normalize.vocab import VOCAB_ROOT
+    from living_evidence.tools.normalize.vocab_review_triage import triage_records
 
     references: dict[str, int] = {}
     claim_references: dict[str, set[str]] = {}
@@ -1350,6 +1351,7 @@ def _vocabulary_inventory(store: Path, *, q: str = "", dimension: str = "all",
     known = load_proposal_records(store)
     drafts = _load_vocabulary_drafts(store)
     rows = []
+    triage_inputs = []
     for proposal_id, count in sorted(references.items(), key=lambda item: (-item[1], item[0])):
         record = known.get(proposal_id) or {}
         entry = record.get("entry") or {}
@@ -1362,7 +1364,7 @@ def _vocabulary_inventory(store: Path, *, q: str = "", dimension: str = "all",
                          (derived.get("codes") or Counter()).most_common()]
         source_labels = record.get("source_labels") or derived_labels
         draft = drafts.get(proposal_id) or {}
-        rows.append({
+        row = {
             "proposal_id": proposal_id,
             "dimension": record.get("dimension") or (
                 derived_dimensions[0] if derived_dimensions else "unknown"),
@@ -1378,7 +1380,41 @@ def _vocabulary_inventory(store: Path, *, q: str = "", dimension: str = "all",
                             (derived.get("field_paths") or Counter()).most_common()],
             "decision_identity": record.get("decision_identity") or {},
             "draft_decision": draft,
+        }
+        rows.append(row)
+        triage_inputs.append({
+            **record,
+            "proposal_id": proposal_id,
+            "status": record.get("status") or "missing_record",
+            "dimension": row["dimension"],
+            "entry": {
+                **entry,
+                "code": row["code"] or "",
+                "label": row["label"],
+            },
+            # Historical proposal pools retain every occurrence.  Review
+            # priority follows references that remain active in this store.
+            "occurrence_count": count,
         })
+    triage_by_id = {
+        item["proposal_id"]: item
+        for item in triage_records(triage_inputs, {}, publication_frequency=5)
+    }
+    for row in rows:
+        triage = triage_by_id.get(row["proposal_id"]) or {}
+        row["triage_category"] = (
+            "pipeline_remediation" if not row["record_available"]
+            else triage.get("category") or "expert_priority"
+        )
+        row["triage_basis"] = (
+            "The active proposal reference is missing its auditable source record."
+            if not row["record_available"] else triage.get("triage_basis") or ""
+        )
+        row["recommended_action"] = (
+            "Restore proposal lineage before semantic review."
+            if not row["record_available"]
+            else triage.get("recommended_action") or ""
+        )
     try:
         identity = vocabulary_identity(VOCAB_ROOT)
     except (OSError, ValueError):
@@ -1392,13 +1428,27 @@ def _vocabulary_inventory(store: Path, *, q: str = "", dimension: str = "all",
         ]).casefold()]
     if dimension != "all":
         rows = [row for row in rows if row["dimension"] == dimension]
-    if decision != "all":
+    triage_categories = {
+        "expert_priority", "auto_resolved", "auto_merge_duplicate",
+        "structured_reprocess", "pipeline_remediation", "data_source_registry",
+        "provisional_run_local",
+    }
+    if decision == "automatic":
+        rows = [row for row in rows if row["triage_category"] in {
+            "auto_resolved", "auto_merge_duplicate"}]
+    elif decision == "internal":
+        rows = [row for row in rows if row["triage_category"] in {
+            "structured_reprocess", "pipeline_remediation"}]
+    elif decision in triage_categories:
+        rows = [row for row in rows if row["triage_category"] == decision]
+    elif decision != "all":
         rows = [row for row in rows
                 if (row["draft_decision"].get("action") or "undecided") == decision]
     page_data = _page(
         rows, page, page_size, path=f"/store/{slug}/vocabulary",
         query={"q": q, "dimension": dimension, "decision": decision},
     )
+    triage_counts = Counter(row["triage_category"] for row in all_rows)
     return {
         "vocabulary_identity": identity, "proposals": rows,
         "proposal_count": len(all_rows), "proposal_references": sum(references.values()),
@@ -1413,6 +1463,18 @@ def _vocabulary_inventory(store: Path, *, q: str = "", dimension: str = "all",
             row["occurrences"] for row in all_rows
             if row["status"] == "missing_record"),
         "draft_decision_count": len(drafts),
+        "triage_counts": dict(triage_counts),
+        "expert_review_count": triage_counts.get("expert_priority", 0),
+        "automatic_count": (
+            triage_counts.get("auto_resolved", 0)
+            + triage_counts.get("auto_merge_duplicate", 0)
+        ),
+        "internal_action_count": (
+            triage_counts.get("structured_reprocess", 0)
+            + triage_counts.get("pipeline_remediation", 0)
+        ),
+        "deferred_count": triage_counts.get("provisional_run_local", 0),
+        "data_source_review_count": triage_counts.get("data_source_registry", 0),
         "dimensions": sorted({row["dimension"] for row in all_rows}),
         "vocab_q": q, "vocab_dimension": dimension, "vocab_decision": decision,
     }
@@ -1420,7 +1482,8 @@ def _vocabulary_inventory(store: Path, *, q: str = "", dimension: str = "all",
 
 @router.get("/store/{slug}/vocabulary")
 def vocabulary_page(request: Request, slug: str, warning: str | None = None,
-                    q: str = "", dimension: str = "all", decision: str = "all",
+                    q: str = "", dimension: str = "all",
+                    decision: str = "expert_priority",
                     page: int = 1, page_size: int = 50):
     store = _store_dir(request, slug)
     state = load_state(store)
@@ -1429,6 +1492,42 @@ def vocabulary_page(request: Request, slug: str, warning: str | None = None,
             store, q=q, dimension=dimension, decision=decision,
             page=page, page_size=page_size, slug=slug),
         "warning": warning, "prepared": None, "publication": None,
+        "phase": state.phases.get("normalize"),
+        "version_rows": _versions(state, [("Normalize (upstream)", "normalize")]),
+    })
+
+
+@router.post("/store/{slug}/vocabulary/triage")
+def vocabulary_triage(request: Request, slug: str):
+    """Apply deterministic, provenance-preserving vocabulary reductions."""
+    from living_evidence.tools.normalize.merge_duplicate_proposals import (
+        merge_duplicate_proposals,
+    )
+    from living_evidence.tools.normalize.reconcile_existing_vocab import (
+        reconcile_existing_vocabulary,
+    )
+    from living_evidence.tools.normalize.vocab import VOCAB_ROOT
+
+    store = _store_dir(request, slug)
+    user = getattr(request.state, "user", None) or {}
+    if request.app.state.auth_enabled and user.get("role") != "admin":
+        raise HTTPException(403, "an administrator must apply automatic vocabulary triage")
+    state = load_state(store)
+    warning = None
+    automatic_triage = None
+    try:
+        exact = reconcile_existing_vocabulary(store, VOCAB_ROOT, apply=True)
+        duplicates = merge_duplicate_proposals(store, VOCAB_ROOT, apply=True)
+        automatic_triage = {
+            "exact_vocabulary_reconciliation": exact,
+            "duplicate_proposal_merge": duplicates,
+        }
+    except (OSError, RuntimeError, ValueError) as exc:
+        warning = f"Automatic vocabulary triage needs follow-up: {exc}"
+    return _render(request, slug, "normalize", "stages/vocabulary.html", {
+        **_vocabulary_inventory(store, decision="expert_priority", slug=slug),
+        "warning": warning, "prepared": None, "publication": None,
+        "automatic_triage": automatic_triage,
         "phase": state.phases.get("normalize"),
         "version_rows": _versions(state, [("Normalize (upstream)", "normalize")]),
     })
@@ -1623,6 +1722,14 @@ def _synthesis_inventory(store: Path) -> dict:
     questions = payload["questions"]
     _decorate_question_labels(questions)
     mismatch = payload["mismatch"]
+    question_by_id = {question["question_id"]: question for question in questions}
+    for cluster in mismatch.get("clusters", []):
+        for comparison in cluster.get("comparison", []):
+            question = question_by_id.get(comparison.get("question_id")) or {}
+            comparison["question_label"] = question.get("label") or comparison.get(
+                "question_id")
+            comparison["question_label_parts"] = _question_display_parts(
+                comparison["question_label"])
     status_counts: dict[str, int] = {}
     for question in questions:
         status = question.get("status") or "unknown"
@@ -1760,8 +1867,6 @@ def canonicalize_run(request: Request, slug: str, hierarchical: bool = Form(Fals
         return _render(request, slug, "canonicalize", "stages/canonicalize.html",
                        _synthesis_context(
                            store, state, result=replay,
-                           next_stage={"message": "Saved canonical questions are loaded. Continue to Compare evidence.",
-                                       "links": [("Compare evidence", f"/store/{slug}/mismatch")]},
                        ))
     state, result = _run_canonicalize(
         request, store, hierarchical=hierarchical, roles=roles,
@@ -1769,8 +1874,6 @@ def canonicalize_run(request: Request, slug: str, hierarchical: bool = Form(Fals
     return _render(request, slug, "canonicalize", "stages/canonicalize.html",
                    _synthesis_context(
                        store, state, result=result,
-                       next_stage={"message": "Questions are organized. Continue to Compare evidence.",
-                                   "links": [("Compare evidence", f"/store/{slug}/mismatch")]},
                    ))
 
 

@@ -4,6 +4,7 @@ normalize, fidelity) monkeypatch the underlying run_* function exactly the
 way tests/test_cli_state.py does for the CLI, since neither this page nor
 that one should need real network/LLM access to prove the wiring works."""
 import json
+from pathlib import Path
 
 from tests.webapp.conftest import seed_store
 from living_evidence.tools.state.io import load_state, save_state
@@ -51,6 +52,7 @@ def test_mismatch_page_get_and_post(app_client):
     assert r.status_code == 200 and "Compare evidence" in r.text
     assert 'id="compare"' in r.text
     assert 'id="organize"' not in r.text
+    assert "Saved canonical questions are loaded" not in r.text
 
     r = client.post("/store/demo/mismatch", data={"threshold": "0.25"})
     assert r.status_code == 200
@@ -59,6 +61,17 @@ def test_mismatch_page_get_and_post(app_client):
     assert (store / "mismatch" / "map.json").exists()
     assert _state(store)["phases"]["mismatch"]["status"] == "done"
     assert len(_state(store)["checkpoints"]) == 1
+
+
+def test_mismatch_page_presents_cluster_results_as_a_readable_table():
+    source = (Path(__file__).parents[2] / "src" / "living_evidence" / "webapp"
+              / "templates" / "stages" / "canonicalize.html").read_text(
+                  encoding="utf-8")
+    assert "Contributing results" not in source
+    assert "Effect result" in source
+    assert "95% CI" in source
+    assert "Technical provenance" in source
+    assert "cluster.comparison|tojson" in source
 
 
 def test_canonicalize_page_get_and_post(app_client):

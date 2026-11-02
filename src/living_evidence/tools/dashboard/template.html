@@ -136,6 +136,12 @@ function tabOverview(root){
      const row=el("div","row");row.appendChild(el("strong",null,String(n??0)));
      row.appendChild(el("span","muted",label));metrics.appendChild(row);});
   root.appendChild(metrics);
+  const eligibility=el("div","card");
+  eligibility.appendChild(el("h3",null,"Comparison eligibility"));
+  eligibility.appendChild(el("div","kv",
+    String(D.counts.eligible_questions??0)+" formally eligible questions contribute to clusters; "+
+    String(D.counts.excluded_questions??0)+" questions remain outside formal comparison until their recorded eligibility reasons are resolved."));
+  root.appendChild(eligibility);
   if((D.synthesis_status||{}).incomplete){const gate=el("div","card");
     gate.appendChild(el("h3",null,"Completion gate"));
     gate.appendChild(el("div","fnote",D.synthesis_status.watermark||"Incomplete normalization"));
@@ -147,6 +153,10 @@ function tabClusters(root){
   if(!D.present.mismatch){root.appendChild(el("div","notice",
     "Mismatch map not built yet — run `mismatch --store …`."));return;}
   root.appendChild(roleFilterControl(()=>{root.innerHTML="";tabClusters(root);}));
+  root.appendChild(el("div","notice",
+    String(D.counts.clusters??0)+" clusters are built from "+
+    String(D.counts.eligible_questions??0)+" formally eligible Canonical Questions. "+
+    String(D.counts.excluded_questions??0)+" questions are retained with exclusion reasons and do not enter this comparison view."));
   const cl=(D.mismatch.clusters||[]).slice()
     .sort((a,b)=>(b.size||1)-(a.size||1)||(a.cluster_id-b.cluster_id));
   if(!cl.length){root.appendChild(el("div","notice","No clusters."));return;}

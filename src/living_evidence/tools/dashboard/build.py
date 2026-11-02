@@ -1,6 +1,6 @@
 """Build the self-contained static dashboard.html from a store.
 
-NO model involvement: read the store + the mismatch/fidelity artifacts,
+NO model involvement: read the store and synthesis artifacts,
 assemble a JSON payload, splice it into the committed template's __DATA__ token.
 Fail-soft: a missing artifact disables its tab (present=false), never raises.
 """
@@ -132,23 +132,33 @@ def assemble_payload(store_dir, *, claim_nodes=None) -> dict:
     labels = _study_labels(store)
     if mismatch is not None and fidelity is not None:
         _join_headlines(mismatch, fidelity)        # cross-study headline join
+    eligible_from_clusters = {
+        question_id
+        for cluster in (mismatch or {}).get("clusters", [])
+        for question_id in (cluster.get("question_ids") or [])
+    }
+    excluded_rows = (mismatch or {}).get("excluded_questions", [])
     counts = {
         "claims": len(claims),
         "questions": len(questions),
         "clusters": len((mismatch or {}).get("clusters", [])),
         "pairs": len((mismatch or {}).get("pairs", [])),
-        "fidelity_studies": len((fidelity or {}).get("studies", [])),
+        "eligible_questions": int((mismatch or {}).get(
+            "eligible_questions") or len(eligible_from_clusters)),
+        "excluded_questions": (
+            len(excluded_rows) if isinstance(excluded_rows, list)
+            else int(excluded_rows or 0)
+        ),
     }
     return {
         "store": store.name,
         "generated_label": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
         "mismatch": mismatch or {"pairs": [], "clusters": [], "threshold": None},
-        "fidelity": fidelity or {"studies": [], "counts": {}},
         "questions": questions,
         "claims": claims,
         "study_labels": labels,
         "counts": counts,
-        "present": {"mismatch": mismatch is not None, "fidelity": fidelity is not None},
+        "present": {"mismatch": mismatch is not None},
         "synthesis_status": synthesis_status,
     }
 
@@ -208,12 +218,12 @@ def build_dashboard(store_dir, out_path=None) -> dict:
     from living_evidence.tools.state.io import load_state, save_state, state_path
     if out.resolve() == (store / "dashboard.html").resolve() and state_path(store).exists():
         state = load_state(store)
-        required = ("find", "extract", "normalize", "aggregate", "mismatch", "fidelity")
+        required = ("find", "extract", "normalize", "aggregate", "mismatch")
         if state.protocol and all(state.phases.get(name) and
                 state.phases[name].status.value == "done" for name in required):
             state.dashboard_protocol_version = state.protocol.version
             save_state(state, store)
-    result = {"path": str(out), "tabs": ["overview", "comparisons", "questions", "fidelity", "distance"],
+    result = {"path": str(out), "tabs": ["overview", "comparisons", "questions", "distance"],
               "counts": payload["counts"]}
     if payload["synthesis_status"].get("incomplete"):
         result["watermark"] = payload["synthesis_status"].get("watermark")

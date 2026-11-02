@@ -31,7 +31,8 @@ def _store(tmp_path):
                                                     "direction": "lower", "code_status": "provisional"}],
                                     "agreement": {"verdict": "concordant",
                                                   "directions": {}, "n_studies": 1, "n_claims": 1}}],
-         "threshold": 0.25}))
+         "threshold": 0.25, "eligible_questions": 1,
+         "excluded_questions": [{"question_id": "q_excluded", "reasons": ["provisional code"]}]}))
     (tmp_path / "fidelity" / "map.json").write_text(json.dumps(
         {"studies": [{"study_id": "s_1", "title": "Real Title", "verdict": "overclaim",
                       "headline_claims": []}], "counts": {"overclaim": 1}}))
@@ -42,9 +43,13 @@ def test_assemble_resolves_null_titles_via_store(tmp_path):
     store = _store(tmp_path)
     p = assemble_payload(store)
     assert p["study_labels"]["s_1"] == "Real Title"
-    assert p["present"]["mismatch"] and p["present"]["fidelity"]
+    assert p["present"]["mismatch"]
+    assert "fidelity" not in p["present"]
+    assert "fidelity" not in p
     assert p["questions"][0]["label"] == "GLP-1 vs cancer"
     assert p["questions"][0]["n_claims"] == 1
+    assert p["counts"]["eligible_questions"] == 1
+    assert p["counts"]["excluded_questions"] == 1
 
 
 def test_headline_join_flags_overclaim_on_concordant(tmp_path):
@@ -84,6 +89,8 @@ def test_build_writes_self_contained_html(tmp_path):
     assert res["counts"]["questions"] == 1
     assert "--bg:#F7F7F4" in html
     assert "Evidence Dashboard" in html
+    assert "formally eligible questions contribute to clusters" in html
+    assert res["tabs"] == ["overview", "comparisons", "questions", "distance"]
 
 
 def test_build_escapes_script_break_out(tmp_path):
@@ -108,4 +115,4 @@ def test_build_failsoft_when_artifacts_missing(tmp_path):
     assert "dashboard.html" in res["path"]
     data = json.loads(html.split("__DATA_START__-->")[1].split("<!--__DATA_END__")[0])
     assert data["present"]["mismatch"] is False
-    assert data["present"]["fidelity"] is False
+    assert "fidelity" not in data["present"]

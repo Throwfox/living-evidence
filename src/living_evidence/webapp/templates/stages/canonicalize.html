@@ -59,7 +59,14 @@
   {% if clusters or pairs %}<div class="find-result-stats"><a><strong>{{ pairs|length }}</strong><span>Comparable pairs</span></a><a><strong>{{ clusters|length }}</strong><span>Clusters</span></a>
     {% for verdict,count in agreement_counts.items() %}<a><strong>{{ count }}</strong><span>{{ verdict|title }}</span></a>{% endfor %}</div>
   <div class="find-study-list">{% for cluster in clusters %}<article class="find-study-card"><div class="find-study-title"><h3>Cluster {{ cluster.cluster_id }}</h3><span class="badge">{{ (cluster.agreement or {}).verdict or 'unknown' }}</span></div>
-    <p class="small">{{ cluster.size or (cluster.question_ids|length) }} questions · {{ (cluster.comparison or [])|length }} comparison rows</p><details><summary class="small">Contributing results</summary><pre>{{ cluster.comparison|tojson(indent=2) }}</pre></details></article>{% endfor %}</div>{% endif %}
+    <p class="small">{{ cluster.size or (cluster.question_ids|length) }} questions · {{ (cluster.comparison or [])|length }} contributing results · {{ (cluster.agreement or {}).n_studies or 0 }} studies</p>
+    {% if cluster.comparison %}<div class="comparison-results-table"><table><thead><tr><th>Study</th><th>Canonical Question</th><th>Effect result</th><th>Direction</th><th>Code status</th></tr></thead><tbody>
+      {% for row in cluster.comparison %}<tr><td><strong>{{ row.study_title or row.study_id }}</strong><br><span class="muted small">{{ row.study_type or 'Study type unavailable' }} · {{ row.study_id }}</span></td>
+        <td><span class="question-display-label">{% for part in row.question_label_parts %}{{ ' ' if not loop.first else '' }}{% if part.emphasis %}<strong class="question-operator">{{ part.text }}</strong>{% else %}{{ part.text }}{% endif %}{% endfor %}</span></td>
+        <td>{% if row.effect %}<strong>{{ row.effect }}</strong>{% endif %}{% if row.value is not none %} {{ row.value }}{% endif %}{% if row.ci %}<br><span class="muted small">95% CI {{ row.ci[0] }} to {{ row.ci[1] }}</span>{% endif %}{% if not row.effect and row.value is none %}<span class="muted">No numeric estimate</span>{% endif %}</td>
+        <td><span class="badge">{{ (row.derived_direction or row.direction or 'unknown')|replace('_',' ')|title }}</span></td><td>{{ (row.code_status or 'unknown')|replace('_',' ')|title }}</td></tr>{% endfor %}
+    </tbody></table></div>{% else %}<p class="muted small">This cluster has no quantitative comparison rows.</p>{% endif %}
+    <details><summary class="small">Technical provenance</summary><p class="small muted">Question IDs: {{ cluster.question_ids|join(', ') }}</p><pre>{{ cluster.comparison|tojson(indent=2) }}</pre></details></article>{% endfor %}</div>{% endif %}
   {% if mismatch_result %}<details><summary class="small">Latest comparison receipt</summary><pre>{{ mismatch_result|tojson(indent=2) }}</pre></details>{% endif %}
 </section>
 {% endif %}

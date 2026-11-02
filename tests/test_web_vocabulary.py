@@ -75,13 +75,14 @@ def test_vocabulary_review_records_reviewer_and_previews_release(tmp_path):
     }}}), encoding="utf-8")
     legacy_page = stages.vocabulary_page(
         _request(app, "/store/project/vocabulary", user=user, method="GET"),
-        "project",
+        "project", decision="all",
     )
     assert legacy_page.status_code == 200
     legacy_html = legacy_page.body.decode("utf-8")
     assert "Legacy reviewer" in legacy_html
-    assert "Active proposal records" in legacy_html
-    assert "Distinct review groups by term and PICO role" in legacy_html
+    assert "Active proposal IDs" in legacy_html
+    assert "Distinct term-and-role groups" in legacy_html
+    assert "Apply deterministic triage" in legacy_html
     assert "Unit test Web vocabulary outcome" in legacy_html
     assert "Proposal ID:" in legacy_html
     assert "Optional governance" in legacy_html
@@ -130,7 +131,8 @@ def test_vocabulary_missing_record_uses_readable_claim_field_and_blocks_decision
     assert inventory["missing_records"] == 1
 
     page = stages.vocabulary_page(
-        _request(app, "/store/project/vocabulary", method="GET"), "project")
+        _request(app, "/store/project/vocabulary", method="GET"), "project",
+        decision="all")
     html = page.body.decode("utf-8")
     assert "Readable source outcome" in html
     assert "Restore review records before recording decisions" in html
@@ -142,3 +144,56 @@ def test_vocabulary_missing_record_uses_readable_claim_field_and_blocks_decision
             proposal_id=proposal_id, action="defer", code="", label="",
             synonyms="", rationale="Wait")
     assert exc.value.status_code == 409
+
+
+def test_vocabulary_page_defaults_to_small_expert_priority_queue(tmp_path):
+    stores = tmp_path / "stores"
+    store = stores / "project"
+    (store / "claims").mkdir(parents=True)
+    save_state(new_state(str(store), now="2026-10-27T00:00:00+00:00"), store)
+    frequent_id = "p_frequent_expert_term"
+    rare_id = "p_rare_run_local_term"
+    for index in range(5):
+        write_node(Claim(
+            claim_id=f"c{index}", study_id=f"s{index}", frame="PICO",
+            population=Facet(label="Adults"), intervention=Facet(label="GLP-1 RA"),
+            outcome=Facet(label="Frequent unresolved outcome", code="frequent-code"),
+            finding=Finding(direction="increase"),
+            proposal_refs={"outcome": frequent_id},
+        ), store / "claims" / f"c_{index}.json")
+    write_node(Claim(
+        claim_id="c_rare", study_id="s_rare", frame="PICO",
+        population=Facet(label="Adults"), intervention=Facet(label="GLP-1 RA"),
+        outcome=Facet(label="Rare unresolved outcome", code="rare-code"),
+        finding=Finding(direction="increase"), proposal_refs={"outcome": rare_id},
+    ), store / "claims" / "c_rare.json")
+    pool_dir = store / "_audit" / "proposal-pools"
+    pool_dir.mkdir(parents=True)
+    pool_dir.joinpath("source.json").write_text(json.dumps({
+        "schema_version": 1, "pool_id": "source",
+        "base_vocabulary": vocabulary_identity(VOCAB_ROOT),
+        "records": {
+            frequent_id: {"proposal_id": frequent_id, "status": "review_pending",
+                          "dimension": "outcomes", "source_labels": ["Frequent unresolved outcome"],
+                          "entry": {"code": "frequent-code", "label": "Frequent unresolved outcome",
+                                    "synonyms": [], "status": "provisional"}},
+            rare_id: {"proposal_id": rare_id, "status": "review_pending",
+                      "dimension": "outcomes", "source_labels": ["Rare unresolved outcome"],
+                      "entry": {"code": "rare-code", "label": "Rare unresolved outcome",
+                                "synonyms": [], "status": "provisional"}},
+        },
+    }), encoding="utf-8")
+    app = create_app(str(stores), str(tmp_path / "config.json"),
+                     str(tmp_path / "bundles"), auth_enabled=False)
+
+    inventory = stages._vocabulary_inventory(store)
+    assert inventory["proposal_count"] == 2
+    assert inventory["expert_review_count"] == 1
+    assert inventory["deferred_count"] == 1
+
+    page = stages.vocabulary_page(
+        _request(app, "/store/project/vocabulary", method="GET"), "project")
+    html = page.body.decode("utf-8")
+    assert "Frequent unresolved outcome" in html
+    assert "Rare unresolved outcome" not in html
+    assert "Expert-priority terms" in html
