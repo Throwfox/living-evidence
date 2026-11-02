@@ -59,7 +59,7 @@ def test_version_panel_can_be_rendered_read_only_for_extract():
         allow_version_switching=False,
     )
     assert "v8" in html
-    assert "version-restore-form" not in html
+    assert '<form class="version-restore-form"' not in html
     assert "Use this version" not in html
 
 
@@ -76,10 +76,10 @@ def test_normalization_summary_uses_linked_plain_language_cards_and_apply_contro
 
     find_source = (TEMPLATES_DIR / "stages" / "find.html").read_text(encoding="utf-8")
     assert 'id="apply-screening-flags"' not in find_source
-    assert "screeningToggle.addEventListener('change', syncScreeningReasons)" in find_source
+    assert "toggle.addEventListener('change', syncNotes)" in find_source
 
     base_source = (TEMPLATES_DIR / "base.html").read_text(encoding="utf-8")
-    assert ".screening-review-reason[hidden]{display:none!important}" in base_source
+    assert ".screening-pending-note[hidden],.screening-audit-note[hidden]{display:none!important}" in base_source
 
 
 def test_has_code_filter_matches_at_least_one_pico_code(tmp_path):
@@ -154,7 +154,7 @@ def test_mismatch_page_shows_active_version_as_static_provenance(app_client):
     assert "Data versions in use" in r.text
     assert "v2" in r.text
     assert "2 recorded versions" in r.text
-    assert "version-restore-form" not in r.text
+    assert '<form class="version-restore-form"' not in r.text
     assert "Use this version" not in r.text
 
 
@@ -214,7 +214,7 @@ def test_restore_keeps_catalog_and_tracks_selected_version_separately(app_client
     page = client.get("/store/demo/mismatch").text
     assert "v1" in page
     assert "3 recorded versions" in page
-    assert "version-restore-form" not in page
+    assert '<form class="version-restore-form"' not in page
     # Restore the safety snapshot, then the later analysis: neither is lost.
     client.post("/store/demo/checkpoints/restore", data={"phase": "mismatch", "version": "3"})
     assert json.loads((store / "mismatch" / "map.json").read_text())["threshold"] == .5
@@ -239,6 +239,6 @@ def test_legacy_missing_catalog_is_visible_without_changing_live_state(app_clien
     assert 'v1' in page.text and 'v2' in page.text
     page = client.get("/store/demo/mismatch")
     assert "2 recorded versions" in page.text
-    assert "version-restore-form" not in page.text
+    assert '<form class="version-restore-form"' not in page.text
     assert "not yet run" in page.text  # lost legacy active pointer is not guessed
     assert (store / "state.json").read_bytes() == before

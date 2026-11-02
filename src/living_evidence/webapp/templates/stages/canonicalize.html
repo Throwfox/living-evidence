@@ -1,11 +1,19 @@
 {% extends "base.html" %}
 {% block content %}
+{% macro question_label(question) -%}
+<span class="question-display-label">{% for part in question.display_label_parts %}{{ ' ' if not loop.first else '' }}{% if part.emphasis %}<strong class="question-operator">{{ part.text }}</strong>{% else %}{{ part.text }}{% endif %}{% endfor %}</span>
+{%- endmacro %}
 {% set organize_status = aggregate_phase.status.value if aggregate_phase and aggregate_phase.status.value is defined else (aggregate_phase.status if aggregate_phase else 'pending') %}
 {% set compare_status = mismatch_phase.status.value if mismatch_phase and mismatch_phase.status.value is defined else (mismatch_phase.status if mismatch_phase else 'pending') %}
 {% if warning %}<div class="find-warning">{{ warning }}</div>{% endif %}
 <header class="stage-header"><div><span class="muted small">STEP 6 · EVIDENCE SYNTHESIS</span><h1>Synthesize evidence</h1>
   <p class="muted">Organize normalized claims into Canonical Questions, then compare studies that answer compatible questions.</p></div></header>
+<nav class="stage-workspace-tabs" aria-label="Synthesis workspace">
+  <a class="btn normalization-subpage-tab {{ 'active' if synthesis_tab == 'organize' else '' }}" {% if synthesis_tab == 'organize' %}aria-current="page"{% endif %} href="/store/{{ slug }}/canonicalize">Organize questions <span class="muted">(Canonicalization)</span></a>
+  <a class="btn normalization-subpage-tab {{ 'active' if synthesis_tab == 'compare' else '' }}" {% if synthesis_tab == 'compare' %}aria-current="page"{% endif %} href="/store/{{ slug }}/mismatch">Compare evidence <span class="muted">(Mismatch analysis)</span></a>
+</nav>
 <div class="stage-layout"><div class="stage-main">
+{% if synthesis_tab == 'organize' %}
 <section class="card" id="organize"><div class="find-section-heading"><div><h2>Organize questions <span class="muted">(Canonicalization)</span></h2><p class="muted small">{{ description }}</p></div>
   <span class="badge b-{{ organize_status }}">{% if organize_status == 'done' %}Complete{% elif organize_status == 'running' %}In progress{% elif organize_status == 'blocked' %}Blocked{% else %}Not started{% endif %}</span></div>
   <div class="find-result-stats"><a><strong>{{ active_claim_count }}</strong><span>Active input claims</span></a>{% if questions %}<a><strong>{{ questions|length }}</strong><span>Canonical Questions</span></a>{% endif %}</div>
@@ -19,13 +27,13 @@
     <div class="actions"><button type="submit">Organize questions</button></div>
     {% if demo_kind == "checkpoint_replay" %}<p class="find-demo-action-note">In demo mode, this button loads the saved Canonical Questions.</p>{% endif %}
   </form>
-  {% if questions %}<div class="find-result-stats">
-    {% for status, count in question_status_counts.items() %}<a><strong>{{ count }}</strong><span>{{ status|replace('_',' ')|title }}</span></a>{% endfor %}</div>
-  <details><summary class="small">Browse Canonical Questions</summary><table><tr><th>Question</th><th>P</th><th>I</th><th>C</th><th>O</th><th>Studies</th><th>Claims</th></tr>
-    {% for q in questions %}<tr><td>{{ q.label }}</td><td>{{ q.key.population or '—' }}</td><td>{{ q.key.intervention or '—' }}</td><td>{{ q.key.comparator or '—' }}</td><td>{{ q.key.outcome or '—' }}</td><td>{{ q.n_studies }}</td><td>{{ q.n_claims }}</td></tr>{% endfor %}</table></details>{% endif %}
+  {% if questions %}<details><summary class="small">Browse Canonical Questions</summary><table><tr><th>Question</th><th>P</th><th>I</th><th>C</th><th>O</th><th>Studies</th><th>Claims</th></tr>
+    {% for q in questions %}<tr><td>{{ question_label(q) }}</td><td>{{ q.key.population or '—' }}</td><td>{{ q.key.intervention or '—' }}</td><td>{{ q.key.comparator or '—' }}</td><td>{{ q.key.outcome or '—' }}</td><td>{{ q.n_studies }}</td><td>{{ q.n_claims }}</td></tr>{% endfor %}</table></details>{% endif %}
   {% if result %}<details><summary class="small">Latest organization receipt</summary><pre>{{ result|tojson(indent=2) }}</pre></details>{% endif %}
 </section>
+{% endif %}
 
+{% if synthesis_tab == 'compare' %}
 <section class="card" id="compare"><div class="find-section-heading"><div><h2>Compare evidence <span class="muted">(Mismatch analysis)</span></h2><p class="muted small">{{ mismatch_description }}</p></div>
   <span class="badge b-{{ compare_status }}">{% if compare_status == 'done' %}Complete{% elif compare_status == 'running' %}In progress{% elif compare_status == 'blocked' %}Blocked{% else %}Not started{% endif %}</span></div>
   {% if questions %}<form method="post" action="/store/{{ slug }}/mismatch">
@@ -45,7 +53,7 @@
   </details>{% endif %}
   {% else %}<div class="notice">Organize questions before running evidence comparison.</div>{% endif %}
   {% if filter_result %}<section class="claim-preview"><h3>Filtered questions <span class="muted small">{{ filter_result.total_questions }} match{% if filter_result.total_questions != 1 %}es{% endif %}</span></h3>
-    {% if filter_result.questions %}<table><tr><th>Question</th><th>P</th><th>I</th><th>C</th><th>O</th><th>Claims</th></tr>{% for question in filter_result.questions %}<tr><td>{{ question.label }}</td><td>{{ question.key.population or '—' }}</td><td>{{ question.key.intervention or '—' }}</td><td>{{ question.key.comparator or '—' }}</td><td>{{ question.key.outcome or '—' }}</td><td>{{ question.n_claims }}</td></tr>{% endfor %}</table>
+    {% if filter_result.questions %}<table><tr><th>Question</th><th>P</th><th>I</th><th>C</th><th>O</th><th>Claims</th></tr>{% for question in filter_result.questions %}<tr><td>{{ question_label(question) }}</td><td>{{ question.key.population or '—' }}</td><td>{{ question.key.intervention or '—' }}</td><td>{{ question.key.comparator or '—' }}</td><td>{{ question.key.outcome or '—' }}</td><td>{{ question.n_claims }}</td></tr>{% endfor %}</table>
     {% else %}<div class="notice">Nothing matched that combination of criteria.</div>{% endif %}
   </section>{% endif %}
   {% if clusters or pairs %}<div class="find-result-stats"><a><strong>{{ pairs|length }}</strong><span>Comparable pairs</span></a><a><strong>{{ clusters|length }}</strong><span>Clusters</span></a>
@@ -54,8 +62,10 @@
     <p class="small">{{ cluster.size or (cluster.question_ids|length) }} questions · {{ (cluster.comparison or [])|length }} comparison rows</p><details><summary class="small">Contributing results</summary><pre>{{ cluster.comparison|tojson(indent=2) }}</pre></details></article>{% endfor %}</div>{% endif %}
   {% if mismatch_result %}<details><summary class="small">Latest comparison receipt</summary><pre>{{ mismatch_result|tojson(indent=2) }}</pre></details>{% endif %}
 </section>
+{% endif %}
 {% if next_stage %}{% include "_next_stage.html" %}{% endif %}
 </div><aside class="stage-rail">{% include "_version_panel.html" %}
+  <section class="card rail-card"><h3>Question review</h3><p class="small">The question review workspace is under development.</p></section>
   <section class="card rail-card"><h3>Completion gate</h3>{% if synthesis_status.incomplete %}<span class="badge b-blocked">Incomplete</span><p class="small">{{ synthesis_status.watermark }}</p>{% else %}<span class="badge b-done">Ready</span>{% endif %}</section>
   <section class="card rail-card"><h3>Effective settings</h3><p class="small">Threshold: {{ mismatch_threshold or '—' }}</p><p class="small">Role selection and advanced settings are recorded in the stage checkpoint.</p></section>
 </aside></div>

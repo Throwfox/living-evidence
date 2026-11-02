@@ -7,6 +7,7 @@ a checkpoint afterward via the same `checkpoint_after` helper the CLI uses.
 from __future__ import annotations
 
 import json
+import re
 from collections import Counter
 from datetime import datetime, timezone
 from functools import lru_cache
@@ -1589,12 +1590,38 @@ CANONICALIZE_DESCRIPTION = (
     "synthesis may combine Estimates only within one compatibility group.")
 
 
+def _question_display_parts(label: str | None) -> list[dict[str, object]]:
+    """Prepare a question label for readable, presentation-only emphasis."""
+    clean = re.sub(r"\s*\[human\]\s*$", "", str(label or ""), flags=re.IGNORECASE).strip()
+    parts: list[dict[str, object]] = []
+    for part in re.split(r"(\s+vs\s+|\s*→\s*|\s+in\s+)", clean, flags=re.IGNORECASE):
+        text = part.strip()
+        if not text:
+            continue
+        operator = text.casefold()
+        if operator == "vs":
+            parts.append({"text": "VS", "emphasis": True})
+        elif operator == "in":
+            parts.append({"text": "IN", "emphasis": True})
+        elif text == "→":
+            parts.append({"text": "→", "emphasis": True})
+        else:
+            parts.append({"text": text, "emphasis": False})
+    return parts
+
+
+def _decorate_question_labels(questions: list[dict] | None) -> None:
+    for question in questions or []:
+        question["display_label_parts"] = _question_display_parts(question.get("label"))
+
+
 def _synthesis_inventory(store: Path) -> dict:
     from living_evidence.tools.dashboard.build import assemble_payload
     from living_evidence.tools.claims.role import ROLES, claim_role
     claims, _ = _claim_inventory(store)
     payload = assemble_payload(store, claim_nodes=claims)
     questions = payload["questions"]
+    _decorate_question_labels(questions)
     mismatch = payload["mismatch"]
     status_counts: dict[str, int] = {}
     for question in questions:
@@ -1623,7 +1650,8 @@ def _synthesis_inventory(store: Path) -> dict:
 
 def _synthesis_context(store: Path, state, *, result=None, mismatch_result=None,
                        filter_result=None, warning=None, next_stage=None,
-                       form_config: dict | None = None) -> dict:
+                       form_config: dict | None = None,
+                       synthesis_tab: str = "organize") -> dict:
     canonical_expected = (_replay_stage_inputs(store, "canonicalize")
                           if state.demo_kind == "checkpoint_replay" else {})
     mismatch_expected = (_replay_stage_inputs(store, "mismatch")
@@ -1637,12 +1665,15 @@ def _synthesis_context(store: Path, state, *, result=None, mismatch_result=None,
         "mode": mismatch_expected.get("mode", "cluster"),
     }
     config.update(form_config or {})
+    if filter_result:
+        _decorate_question_labels(filter_result.get("questions"))
     return {
         "aggregate_phase": state.phases.get("aggregate"),
         "mismatch_phase": state.phases.get("mismatch"),
         "result": result, "mismatch_result": mismatch_result,
         "filter_result": filter_result, "warning": warning,
         "next_stage": next_stage,
+        "synthesis_tab": synthesis_tab,
         "description": CANONICALIZE_DESCRIPTION,
         "mismatch_description": MISMATCH_DESCRIPTION,
         "form_config": config,
@@ -1730,7 +1761,7 @@ def canonicalize_run(request: Request, slug: str, hierarchical: bool = Form(Fals
                        _synthesis_context(
                            store, state, result=replay,
                            next_stage={"message": "Saved canonical questions are loaded. Continue to Compare evidence.",
-                                       "links": [("Compare evidence", f"/store/{slug}/canonicalize#compare")]},
+                                       "links": [("Compare evidence", f"/store/{slug}/mismatch")]},
                        ))
     state, result = _run_canonicalize(
         request, store, hierarchical=hierarchical, roles=roles,
@@ -1739,7 +1770,7 @@ def canonicalize_run(request: Request, slug: str, hierarchical: bool = Form(Fals
                    _synthesis_context(
                        store, state, result=result,
                        next_stage={"message": "Questions are organized. Continue to Compare evidence.",
-                                   "links": [("Compare evidence", f"/store/{slug}/canonicalize#compare")]},
+                                   "links": [("Compare evidence", f"/store/{slug}/mismatch")]},
                    ))
 
 
@@ -1757,7 +1788,11 @@ def _picos_options(store: Path) -> dict:
 
 @router.get("/store/{slug}/mismatch")
 def mismatch_page(request: Request, slug: str, warning: str | None = None):
-    return RedirectResponse(f"/store/{slug}/canonicalize#compare", status_code=303)
+    store = _store_dir(request, slug)
+    state = load_state(store)
+    return _render(request, slug, "mismatch", "stages/canonicalize.html",
+                   _synthesis_context(store, state, warning=warning,
+                                      synthesis_tab="compare"))
 
 
 def _run_mismatch(request: Request, store: Path, threshold: float = 0.25):
@@ -1836,7 +1871,8 @@ def mismatch_run(request: Request, slug: str, threshold: float = Form(0.25), mod
                            store, state,
                            warning=_replay_configuration_warning(
                                "evidence-comparison", mismatches),
-                           form_config={"threshold": threshold, "mode": mode}))
+                           form_config={"threshold": threshold, "mode": mode},
+                           synthesis_tab="compare"))
 
     replay = _load_demo_replay_stage(request, store, "mismatch")
     if replay is not None:
@@ -1846,6 +1882,7 @@ def mismatch_run(request: Request, slug: str, threshold: float = Form(0.25), mod
                            store, state, mismatch_result=replay,
                            next_stage={"message": "Saved comparison results are loaded. Continue to the Evidence Dashboard.",
                                        "links": [("Evidence Dashboard", f"/store/{slug}/dashboard")]},
+                           synthesis_tab="compare",
                        ))
 
     if mode == "filter":
@@ -1853,7 +1890,8 @@ def mismatch_run(request: Request, slug: str, threshold: float = Form(0.25), mod
                    "comparator": picos_comparator, "outcome": picos_outcome}
         state, filter_result = _run_picos_filter(request, store, criteria)
         return _render(request, slug, "mismatch", "stages/canonicalize.html",
-                       _synthesis_context(store, state, filter_result=filter_result))
+                       _synthesis_context(store, state, filter_result=filter_result,
+                                          synthesis_tab="compare"))
 
     state, result = _run_mismatch(request, store, threshold=threshold)
     return _render(request, slug, "mismatch", "stages/canonicalize.html",
@@ -1861,6 +1899,7 @@ def mismatch_run(request: Request, slug: str, threshold: float = Form(0.25), mod
                        store, state, mismatch_result=result,
                        next_stage={"message": "Evidence comparison is complete. Continue to the Evidence Dashboard.",
                                    "links": [("Evidence Dashboard", f"/store/{slug}/dashboard")]},
+                       synthesis_tab="compare",
                    ))
 
 

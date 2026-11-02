@@ -11,7 +11,8 @@ from living_evidence.tools.state.ledger import (
     Checkpoint, LineageEvent, PhaseState, PhaseStatus, Picos, Protocol,
 )
 from living_evidence.webapp.routes.stages import (
-    _extract_next_stage, _papers, _save_unique_upload, _screening_reason_display,
+    _extract_next_stage, _papers, _question_display_parts, _save_unique_upload,
+    _screening_reason_display,
 )
 
 
@@ -48,6 +49,8 @@ def test_mismatch_page_get_and_post(app_client):
 
     r = client.get("/store/demo/mismatch")
     assert r.status_code == 200 and "Compare evidence" in r.text
+    assert 'id="compare"' in r.text
+    assert 'id="organize"' not in r.text
 
     r = client.post("/store/demo/mismatch", data={"threshold": "0.25"})
     assert r.status_code == 200
@@ -64,11 +67,35 @@ def test_canonicalize_page_get_and_post(app_client):
 
     r = client.get("/store/demo/canonicalize")
     assert r.status_code == 200
+    assert 'id="organize"' in r.text
+    assert 'id="compare"' not in r.text
 
     r = client.post("/store/demo/canonicalize", data={
         "allow_incomplete": "true", "override_reason": "unit test fixture"})
     assert r.status_code == 200
     assert _state(store)["phases"]["aggregate"]["status"] == "done"
+
+
+def test_question_display_parts_emphasize_operators_and_hide_human_suffix():
+    parts = _question_display_parts(
+        "glp1-ra-use vs non-glp1-ra-users → oral-cancer in adults-t2dm [human]")
+    assert [part["text"] for part in parts if part["emphasis"]] == ["VS", "→", "IN"]
+    assert "[human]" not in " ".join(str(part["text"]) for part in parts)
+
+
+def test_synthesis_get_pages_render_as_separate_tabs(app_client):
+    client, stores_root, _ = app_client
+    _seed(stores_root)
+
+    organize = client.get("/store/demo/canonicalize")
+    assert organize.status_code == 200
+    assert 'id="organize"' in organize.text
+    assert 'id="compare"' not in organize.text
+
+    compare = client.get("/store/demo/mismatch")
+    assert compare.status_code == 200
+    assert 'id="compare"' in compare.text
+    assert 'id="organize"' not in compare.text
 
 
 def test_canonicalize_web_blocks_without_normalization_completion(app_client):

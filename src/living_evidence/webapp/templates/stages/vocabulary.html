@@ -16,7 +16,6 @@
     <a><strong>{{ affected_claim_count }}</strong><span>Active claims using candidates</span></a>
     <a><strong>{{ proposal_references }}</strong><span>Claim-field uses</span></a>
     <a><strong>{{ missing_records }}</strong><span>Missing audit records</span></a>
-    <a><strong>{{ vocabulary_identity.version or 'Current' }}</strong><span>Vocabulary release</span></a>
     <a><strong>{{ draft_decision_count }}</strong><span>Draft decisions</span></a>
   </div><p class="muted small">Proposal records are auditable system outputs. The human-facing workload consolidates identical readable terms within the same PICO role; further semantic deduplication may reduce it again. Review remains optional for the current synthesis run, and published decisions improve reuse in later normalization runs.</p></section>
   <section class="card"><div class="find-section-heading"><div><h2>Proposal review queue</h2>
@@ -59,7 +58,7 @@
     <form method="post" action="/store/{{ slug }}/vocabulary/prepare"><div class="actions"><button type="submit">Prepare review package</button></div></form>
     {% if prepared %}<p class="small"><strong>{{ prepared.active_proposal_ids }}</strong> proposal IDs and <strong>{{ prepared.active_proposal_references }}</strong> references were frozen.</p><details><summary class="small">Package receipt</summary><pre>{{ prepared|tojson(indent=2) }}</pre></details>{% endif %}
   </section>
-  <section class="card rail-card"><h3>Optional vocabulary release</h3><p class="muted small">Expert decisions, collision checks, a versioned vocabulary diff, and an audit receipt are required before a vocabulary release is published. The current synthesis workflow can continue with provisional mappings.</p></section>
+  <section class="card rail-card"><h3>Optional vocabulary release</h3><p><strong>{{ vocabulary_identity.version or 'Current' }}</strong><br><span class="muted small">Current vocabulary version</span></p><p class="muted small">Expert decisions, collision checks, a versioned vocabulary diff, and an audit receipt are required before a vocabulary release is published. The current synthesis workflow can continue with provisional mappings.</p></section>
   <section class="card rail-card"><h3>Release controls</h3><p class="muted small">Preview runs all release and collision checks. Publication activates one atomic version and refreshes the Completion Gate.</p>
     <p class="muted small">Publish and Reject decisions enter the automated release. Mapping, alias, merge, dimension, split, quarantine, and defer decisions remain in the expert-review record for the next governed edit.</p>
     <form method="post" action="/store/{{ slug }}/vocabulary/publish"><button type="submit" name="mode" value="preview" class="secondary">Preview release</button><button type="submit" name="mode" value="apply">Publish reviewed release</button></form>
