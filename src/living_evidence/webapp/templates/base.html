@@ -61,8 +61,13 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 .sidebar-account-name{display:grid;gap:1px;min-width:0}.sidebar-account-name strong{font-size:12px;overflow-wrap:anywhere}
 .sidebar-account-name span{font-size:10px;color:var(--mut);overflow-wrap:anywhere}
 .sidebar-account-actions{display:flex;gap:6px;flex-wrap:wrap}.sidebar-account-actions a,.sidebar-account-actions button{font-size:10px;min-height:29px;padding:5px 9px}
-.home-account{position:fixed;top:15px;right:20px;z-index:2;display:flex;align-items:center;gap:9px;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
-.home-account span{font-size:11px;color:var(--mut)}.home-account a,.home-account button{font-size:10px;padding:5px 9px}
+.home-account{position:fixed;top:15px;right:20px;z-index:2;display:grid;gap:6px;
+  width:240px;max-width:calc(100vw - 40px);padding:9px 10px;border:1px solid var(--line);
+  border-radius:8px;background:var(--card)}
+.home-account-name{font-size:11px;line-height:1.35;color:var(--mut);font-weight:600;
+  overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.home-account-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.home-account a,.home-account button{font-size:10px;padding:5px 9px}
 /* ---- content ---------------------------------------------------------- */
 main.content{flex:1;overflow-y:auto;padding:36px 44px;max-width:1320px;width:100%}
 main.content.home{max-width:1160px;margin:0 auto;padding:56px 40px}
@@ -72,12 +77,18 @@ main.content.home{max-width:1160px;margin:0 auto;padding:56px 40px}
   background:var(--accent);color:var(--accent-ink);font:700 15px var(--mono);flex-shrink:0}
 .home-header h1{font-size:32px;line-height:1.2;letter-spacing:-.035em;margin:0}
 .home-header p{margin:0 0 0 56px;max-width:600px;line-height:1.6}
-.home-sections{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(270px,.9fr);gap:16px;align-items:start}
-.home-sections .card{padding:20px}
-.project-actions-column{display:grid;gap:16px}
-.project-library-column{display:grid;gap:16px}
-.project-actions-column .card{margin:0}
-.project-library-column .card{margin:0}
+.home-sections{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  grid-template-rows:repeat(2,minmax(0,1fr));
+  grid-template-areas:"library create" "import demo";gap:16px;align-items:stretch;
+  height:calc(100vh - 222px);min-height:640px}
+.project-actions-column,.project-library-column{display:contents}
+.project-library{grid-area:library;display:flex;flex-direction:column}
+.import-project{grid-area:import}
+.create-project{grid-area:create}
+.demo-project{grid-area:demo}
+.home-sections .card{padding:20px;margin:0;height:100%;min-width:0;overflow:auto}
+.project-library .project-list{flex:1;overflow-y:auto;padding-right:2px}
+.project-library .empty-projects{flex:1}
 .primary-home-action{padding:26px!important;box-shadow:0 10px 30px rgba(20,48,42,.08)}
 .primary-home-action h2{font-size:20px}
 .primary-home-action button{min-height:44px;padding-inline:24px;font-size:15px}
@@ -128,7 +139,9 @@ main.content.home{max-width:1160px;margin:0 auto;padding:56px 40px}
 .conflict-links a{font-weight:600}
 @media(max-width:760px){
   main.content.home{padding:32px 20px}
-  .home-sections{grid-template-columns:1fr}
+  .home-sections{grid-template-columns:1fr;grid-template-rows:none;
+    grid-template-areas:"library" "import" "create" "demo";height:auto;min-height:0}
+  .home-sections .card{height:auto;overflow:visible}
   .home-header h1{font-size:28px}
   .home-header p{margin-left:0}
 }
@@ -196,7 +209,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .actions{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
 .compact{padding:5px 9px;min-height:29px;font-size:10px}.inline-form{display:inline;margin:0}
 .account-page{max-width:900px;margin:0 auto}.account-back{margin-bottom:16px}.account-form{max-width:720px}.account-fields{display:grid;grid-template-columns:1fr 1fr .65fr;gap:12px}.account-table{overflow-x:auto}.account-table select{min-width:118px}.account-table form{display:flex;gap:5px;align-items:center;margin:0}.account-actions{display:flex;gap:5px;flex-wrap:wrap}.temporary-password{font:650 17px var(--mono);user-select:all}
-@media(max-width:760px){.account-fields{grid-template-columns:1fr}.home-account{position:static;margin:10px}.sidebar-account{padding:10px}}
+@media(max-width:760px){.account-fields{grid-template-columns:1fr}.home-account{position:static;margin:10px;width:auto;max-width:none}.sidebar-account{padding:10px}}
 
 pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:11px 13px;
   overflow:auto;font-size:12px;color:var(--ink);font-family:var(--mono)}
@@ -557,10 +570,11 @@ ul.plain li{padding:4px 0}
   </div>{% endif %}
 </aside>
 {% endif %}
-{% if current_user and not slug %}<div class="home-account"><span>{{ current_user.name }}</span>
-  {% if current_user.role == 'admin' %}<a class="btn secondary" href="/admin/users">Users</a>{% endif %}
-  <a class="btn secondary" href="/account/password">Password</a>
-  <form class="inline-form" method="post" action="/logout"><button class="secondary" type="submit">Sign out</button></form>
+{% if current_user and not slug %}<div class="home-account"><span class="home-account-name">{{ current_user.name }}</span>
+  <div class="home-account-actions">{% if current_user.role == 'admin' %}<a class="btn secondary" href="/admin/users">Users</a>{% endif %}
+    <a class="btn secondary" href="/account/password">Password</a>
+    <form class="inline-form" method="post" action="/logout"><button class="secondary" type="submit">Sign out</button></form>
+  </div>
 </div>{% endif %}
 <main class="content{{ '' if slug else ' home' }}">
 {% if demo_mode %}<div class="card demo-mode-banner" role="status">
