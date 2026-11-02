@@ -247,10 +247,13 @@ def test_replay_configuration_guards_and_direct_route_sequence(tmp_path):
     assert "1 / 1" in after_extract
     assert read_node(target / "curated_claims" / "c_real_1.json").outcome.code is None
 
+    stages.fidelity_run(request("/store/replay/fidelity"), "replay")
+    assert load_state(target).demo_replay_stage == "fidelity"
+
     warning = stages.normalize_run(
         request("/store/replay/normalize"), "replay", bioportal=False)
     assert "Recorded BioPortal setting" in warning.body.decode("utf-8")
-    assert load_state(target).demo_replay_stage == "extract"
+    assert load_state(target).demo_replay_stage == "fidelity"
     stages.normalize_run(
         request("/store/replay/normalize"), "replay", bioportal=True)
     assert read_node(target / "curated_claims" / "c_real_1.json").outcome.code == "cancer-incidence"
@@ -274,7 +277,6 @@ def test_replay_configuration_guards_and_direct_route_sequence(tmp_path):
         request("/store/replay/mismatch"), "replay", threshold=0.25,
         mode="cluster", picos_population=[], picos_intervention=[],
         picos_comparator=[], picos_outcome=[])
-    stages.fidelity_run(request("/store/replay/fidelity"), "replay")
     stages.dashboard_run(request("/store/replay/dashboard"), "replay")
     assert load_state(target).demo_replay_stage == "dashboard"
 
@@ -316,10 +318,14 @@ def test_full_demo_route_replays_real_data_one_stage_at_a_time(tmp_path):
     assert (store / "claims").is_dir()
     extracted_claim = read_node(store / "claims" / "c_real_1.json")
     assert extracted_claim.outcome.code is None
+    normalize_before_fidelity = client.post(f"/store/{slug}/normalize")
+    assert normalize_before_fidelity.status_code == 409
+    assert client.post(f"/store/{slug}/fidelity").status_code == 200
+    assert (store / "fidelity" / "map.json").is_file()
     normalize_mismatch = client.post(f"/store/{slug}/normalize")
     assert normalize_mismatch.status_code == 200
     assert "Recorded BioPortal setting" in normalize_mismatch.text
-    assert load_state(store).demo_replay_stage == "extract"
+    assert load_state(store).demo_replay_stage == "fidelity"
     assert client.post(f"/store/{slug}/normalize", data={"bioportal": "true"}).status_code == 200
     assert (store / "normalization-completion.json").is_file()
     normalized_claim = read_node(store / "claims" / "c_real_1.json")
@@ -340,8 +346,6 @@ def test_full_demo_route_replays_real_data_one_stage_at_a_time(tmp_path):
         f"/store/{slug}/mismatch", data={"threshold": "0.25", "mode": "cluster"}
     ).status_code == 200
     assert (store / "mismatch" / "map.json").is_file()
-    assert client.post(f"/store/{slug}/fidelity").status_code == 200
-    assert (store / "fidelity" / "map.json").is_file()
     assert client.post(f"/store/{slug}/dashboard").status_code == 200
     assert (store / "dashboard.html").is_file()
 

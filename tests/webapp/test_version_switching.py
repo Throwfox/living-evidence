@@ -113,8 +113,8 @@ def test_extract_workspace_has_tabs_and_back_to_top_control():
     assert "content.scrollTo({ top: 0, behavior: 'smooth' })" in source
     assert "Search / Apply Filter" in source
     assert 'class="find-options extract-study-filters"' in source
-    assert "Required first: Compare evidence." in source
-    assert '/canonicalize#compare' in source
+    assert "Required first: Extract evidence." in source
+    assert '/extract#extract' in source
 
 
 def test_extract_workspace_shows_separate_extract_and_review_statuses():

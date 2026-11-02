@@ -1,8 +1,6 @@
 """Restore-and-replay: after restoring a phase to a prior version, chain the
 downstream stage runners under current settings (mirrors pipeline/refresh.py's
 chaining), reusing the same _run_* helpers the individual stage pages call."""
-import json
-
 from tests.webapp.conftest import seed_store
 
 
@@ -23,7 +21,8 @@ def test_restore_offers_downstream_replay(app_client):
                     follow_redirects=True)
     assert r.status_code == 200
     assert "Replay downstream from here" in r.text
-    assert "fidelity" in r.text and "dashboard" in r.text
+    assert "dashboard" in r.text
+    assert "fidelity" not in r.text
 
 
 def test_replay_runs_downstream_chain_and_reports_each_stage(app_client):
@@ -36,13 +35,8 @@ def test_replay_runs_downstream_chain_and_reports_each_stage(app_client):
     r = client.post("/store/demo/checkpoints/replay", data={"phase": "mismatch"})
     assert r.status_code == 200
     assert "Replay from mismatch" in r.text
-    assert "fidelity" in r.text
     assert "dashboard" in r.text
     assert (store / "dashboard.html").exists()
-
-    state = json.loads((store / "state.json").read_text(encoding="utf-8"))
-    fidelity_versions = [c["version"] for c in state["checkpoints"] if c["phase"] == "fidelity"]
-    assert fidelity_versions  # fidelity actually ran and got checkpointed as part of the replay
 
 
 def test_replay_stops_on_first_failure_and_reports_it(app_client, monkeypatch):
@@ -54,14 +48,20 @@ def test_replay_stops_on_first_failure_and_reports_it(app_client, monkeypatch):
 
     def _boom(request, store):
         raise RuntimeError("boom")
-    monkeypatch.setattr(stages_mod, "_run_fidelity", _boom)
+    monkeypatch.setattr(stages_mod, "_run_dashboard", _boom)
 
     r = client.post("/store/demo/checkpoints/replay", data={"phase": "mismatch"})
     assert r.status_code == 200
     assert "error" in r.text
     assert "boom" in r.text
-    # dashboard is downstream of fidelity in the chain -- must not have run
+    # The failed dashboard stage must not leave a generated artifact.
     assert not (store / "dashboard.html").exists()
+
+
+def test_extract_replay_runs_fidelity_before_normalization():
+    from living_evidence.webapp.routes.checkpoints import DOWNSTREAM_CHAIN
+
+    assert DOWNSTREAM_CHAIN["extract"][:2] == ["fidelity", "normalize"]
 
 
 def test_replay_empty_chain_for_dashboard_phase(app_client):

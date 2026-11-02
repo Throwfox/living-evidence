@@ -71,7 +71,7 @@ REPLAY_DEMO_DESCRIPTION = (
     "recorded result for that stage without external requests or model calls."
 )
 REPLAY_STAGES = (
-    "find", "extract", "normalize", "canonicalize", "mismatch", "fidelity", "dashboard",
+    "find", "extract", "fidelity", "normalize", "canonicalize", "mismatch", "dashboard",
 )
 
 

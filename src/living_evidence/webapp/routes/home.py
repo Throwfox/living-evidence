@@ -68,6 +68,8 @@ def _project_status(state, store: Path | None = None) -> str:
         return "Next: Find studies"
     if phase_status.get("extract") != "done":
         return "Next: Extract claims"
+    if phase_status.get("fidelity") != "done":
+        return "Next: Complete the fidelity quality check"
     normalize_phase = (effective_phase(state, store, "normalize", facts)
                        if store is not None else state.phases.get("normalize"))
     normalize_complete = bool(
@@ -83,8 +85,6 @@ def _project_status(state, store: Path | None = None) -> str:
         return "Next: Organize evidence"
     if phase_status.get("mismatch") != "done":
         return "Next: Compare evidence"
-    if phase_status.get("fidelity") != "done":
-        return "Next: Complete the fidelity quality check"
     if (not facts or not facts.get("dashboard")) and state.dashboard_protocol_version != state.protocol.version:
         return "Next: Open the Evidence Dashboard"
     return "Synthesis complete"

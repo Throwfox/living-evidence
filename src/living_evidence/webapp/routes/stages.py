@@ -950,7 +950,9 @@ def _extract_context(store: Path, state, slug: str, *, q: str = "", status: str 
         "fidelity": _fidelity_inventory(store),
         "replay_fidelity_ready": (
             state.demo_kind != "checkpoint_replay"
-            or state.demo_replay_stage in {"mismatch", "fidelity", "dashboard"}
+            or state.demo_replay_stage in {
+                "extract", "fidelity", "normalize", "canonicalize", "mismatch", "dashboard"
+            }
         ),
         **_review_workload_inventory(store),
         **_extract_inventory(
@@ -1029,12 +1031,12 @@ def _extract_next_stage(slug: str, result: dict) -> dict:
                 "links": [("Review available claims", f"/store/{slug}/extract#review")]}
     if result.get("needs_fulltext"):
         return {"message": (f"{len(result['needs_fulltext'])} studies need full text -- drop PDFs "
-                            "below, or move on and come back later."),
+                            "below, or run fidelity on the available extracted evidence."),
                 "links": [("Review available claims", f"/store/{slug}/extract#review"),
-                         ("Normalize", f"/store/{slug}/normalize")]}
-    return {"message": "Extraction is complete. Resolve the scientific-review queue and continue to Normalize.",
+                         ("Run fidelity check", f"/store/{slug}/extract#fidelity")]}
+    return {"message": "Extraction is complete. Run the fidelity check and resolve the scientific-review queue.",
            "links": [("Review claims", f"/store/{slug}/extract#review"),
-                     ("Normalize", f"/store/{slug}/normalize")]}
+                     ("Run fidelity check", f"/store/{slug}/extract#fidelity")]}
 
 
 @router.post("/store/{slug}/extract")
@@ -1045,8 +1047,8 @@ def extract_run(request: Request, slug: str):
         state = load_state(store)
         return _render(request, slug, "extract", "stages/extract.html", _extract_context(
             store, state, slug, result=replay,
-            next_stage={"message": "Saved extraction results are loaded. Continue to Normalize.",
-                        "links": [("Normalize", f"/store/{slug}/normalize")]},
+            next_stage={"message": "Saved extraction results are loaded. Continue to the fidelity check.",
+                        "links": [("Fidelity check", f"/store/{slug}/extract#fidelity")]},
         ))
     state, result = _run_extract(request, store)
     return _render(request, slug, "extract", "stages/extract.html",
@@ -1728,8 +1730,8 @@ def mismatch_run(request: Request, slug: str, threshold: float = Form(0.25), mod
         return _render(request, slug, "mismatch", "stages/canonicalize.html",
                        _synthesis_context(
                            store, state, mismatch_result=replay,
-                           next_stage={"message": "Saved comparison results are loaded. Continue to the fidelity check.",
-                                       "links": [("Fidelity check", f"/store/{slug}/extract#fidelity")]},
+                           next_stage={"message": "Saved comparison results are loaded. Continue to the Evidence Dashboard.",
+                                       "links": [("Evidence Dashboard", f"/store/{slug}/dashboard")]},
                        ))
 
     if mode == "filter":
@@ -1743,8 +1745,8 @@ def mismatch_run(request: Request, slug: str, threshold: float = Form(0.25), mod
     return _render(request, slug, "mismatch", "stages/canonicalize.html",
                    _synthesis_context(
                        store, state, mismatch_result=result,
-                       next_stage={"message": "Evidence comparison is complete. Continue to the fidelity check.",
-                                   "links": [("Fidelity check", f"/store/{slug}/extract#fidelity")]},
+                       next_stage={"message": "Evidence comparison is complete. Continue to the Evidence Dashboard.",
+                                   "links": [("Evidence Dashboard", f"/store/{slug}/dashboard")]},
                    ))
 
 
@@ -1795,14 +1797,14 @@ def fidelity_run(request: Request, slug: str):
         state = load_state(store)
         return _render(request, slug, "extract", "stages/extract.html", _extract_context(
             store, state, slug, fidelity_result=replay,
-            next_stage={"message": "Saved fidelity results are loaded. Continue to the Evidence Dashboard.",
-                        "links": [("Evidence Dashboard", f"/store/{slug}/dashboard")]},
+            next_stage={"message": "Saved fidelity results are loaded. Continue to Normalize.",
+                        "links": [("Normalize", f"/store/{slug}/normalize")]},
         ))
     state, result = _run_fidelity(request, store)
     return _render(request, slug, "extract", "stages/extract.html", _extract_context(
         store, state, slug, fidelity_result=result,
-        next_stage={"message": "Fidelity is complete. Continue to the Evidence Dashboard.",
-                    "links": [("Evidence Dashboard", f"/store/{slug}/dashboard")]},
+        next_stage={"message": "Fidelity is complete. Continue to Normalize.",
+                    "links": [("Normalize", f"/store/{slug}/normalize")]},
     ))
 
 

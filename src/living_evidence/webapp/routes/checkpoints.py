@@ -24,14 +24,14 @@ router = APIRouter()
 # to resupply) -- restoring `find` still offers a downstream replay starting
 # at `extract`, since nothing after find needs new input to re-run.
 DOWNSTREAM_CHAIN: dict[str, list[str]] = {
-    "find": ["extract", "normalize", "canonicalize", "mismatch", "fidelity", "dashboard"],
-    "ingest": ["extract", "normalize", "canonicalize", "mismatch", "fidelity", "dashboard"],
-    "extract": ["normalize", "canonicalize", "mismatch", "fidelity", "dashboard"],
-    "reviews-import": ["normalize", "canonicalize", "mismatch", "fidelity", "dashboard"],
-    "normalize": ["canonicalize", "mismatch", "fidelity", "dashboard"],
-    "canonicalize": ["mismatch", "fidelity", "dashboard"],
-    "mismatch": ["fidelity", "dashboard"],
-    "fidelity": ["dashboard"],
+    "find": ["extract", "fidelity", "normalize", "canonicalize", "mismatch", "dashboard"],
+    "ingest": ["extract", "fidelity", "normalize", "canonicalize", "mismatch", "dashboard"],
+    "extract": ["fidelity", "normalize", "canonicalize", "mismatch", "dashboard"],
+    "reviews-import": ["fidelity", "normalize", "canonicalize", "mismatch", "dashboard"],
+    "fidelity": ["normalize", "canonicalize", "mismatch", "dashboard"],
+    "normalize": ["canonicalize", "mismatch", "dashboard"],
+    "canonicalize": ["mismatch", "dashboard"],
+    "mismatch": ["dashboard"],
 }
 
 

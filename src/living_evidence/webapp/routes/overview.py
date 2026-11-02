@@ -46,11 +46,12 @@ def _workflow(state, has_dashboard: bool, resume_stage: str | None = None,
               facts: dict | None = None) -> list[dict[str, str]]:
     protocol_ready = state.protocol is not None
     resume_order = {
-        "find": 1, "extract": 2, "normalize": 3, "normalize_review": 3, "canonicalize": 4,
-        "aggregate": 4, "mismatch": 5, "fidelity": 6, "dashboard": 7,
+        "find": 1, "extract": 2, "fidelity": 3, "normalize": 4, "normalize_review": 4,
+        "canonicalize": 5, "aggregate": 5, "mismatch": 6, "dashboard": 7,
     }.get(resume_stage or "", 0)
     find_done = _phase_status(state, "find", store, facts) == "done" or resume_order >= 2
     extract_done = _phase_status(state, "extract", store, facts) == "done" or resume_order >= 3
+    fidelity_done = _phase_status(state, "fidelity", store, facts) == "done"
     normalize_phase = (effective_phase(state, store, "normalize", facts)
                        if store is not None else state.phases.get("normalize"))
     normalize_complete = bool(
@@ -80,8 +81,10 @@ def _workflow(state, has_dashboard: bool, resume_stage: str | None = None,
     review_done = _phase_status(state, "review", store, facts) == "done" or not human_review_required
     if extract_done and human_review_required:
         extract_status, extract_detail = "current", f"Extraction complete; {human_review_required} claims await scientific review"
+    elif extract_done and not fidelity_done:
+        extract_status, extract_detail = "current", "Extraction complete; headline-to-evidence fidelity check is ready"
     elif extract_done and review_done:
-        extract_status, extract_detail = "complete", "Extraction and required claim review complete"
+        extract_status, extract_detail = "complete", "Extraction, required claim review, and fidelity check complete"
 
     if normalize_complete:
         normalize_status, normalize_detail = "complete", "Terminology normalization run is available"
@@ -199,6 +202,13 @@ def _next_step(state, slug: str, has_dashboard: bool,
             "description": "Claims are extracted from usable full-text sources; studies without full text remain visible for follow-up.",
             "button": "Review studies & extract",
             "href": f"/store/{slug}/extract",
+        }
+    if _phase_status(state, "fidelity", store, facts) != "done":
+        return {
+            "title": "Check headline-to-evidence fidelity",
+            "description": "Compare each study headline with the claims supported by its extracted full text.",
+            "button": "Run fidelity check",
+            "href": f"/store/{slug}/extract#fidelity",
         }
     normalize_phase = (effective_phase(state, store, "normalize", facts)
                        if store is not None else state.phases.get("normalize"))

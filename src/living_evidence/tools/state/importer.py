@@ -55,25 +55,25 @@ _PHASE_TO_STATE: dict[str, str | None] = {
 _NEXT_STAGE = {
     "protocol": "find",
     "find": "extract",
-    "extract": "normalize",
-    "ingest": "normalize",
-    "review": "normalize",
-    "reviews-import": "normalize",
+    "extract": "fidelity",
+    "ingest": "fidelity",
+    "review": "fidelity",
+    "reviews-import": "fidelity",
     "normalize": "canonicalize",
     "canonicalize": "mismatch",
     "aggregate": "mismatch",
-    "mismatch": "fidelity",
-    "fidelity": "dashboard",
+    "mismatch": "dashboard",
+    "fidelity": "normalize",
 }
 
 _STATE_STAGE_ORDER = {
     "find": 1,
     "extract": 2,
     "review": 2,
-    "normalize": 3,
-    "aggregate": 4,
-    "mismatch": 5,
-    "fidelity": 6,
+    "fidelity": 3,
+    "normalize": 4,
+    "aggregate": 5,
+    "mismatch": 6,
 }
 
 

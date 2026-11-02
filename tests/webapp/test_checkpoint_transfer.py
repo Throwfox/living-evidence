@@ -155,7 +155,7 @@ def test_web_import_inspect_and_materialize_new_project(tmp_path):
     assert (checkpoint_dir(target, "extract", 1) / "state.json").is_file()
     overview = client.get(imported.headers["location"])
     assert "Checkpoint imported." in overview.text
-    assert "Normalize study terminology" in overview.text
+    assert "Check headline-to-evidence fidelity" in overview.text
 
 
 def test_web_import_rejects_name_conflict_and_path_traversal(tmp_path):

@@ -105,7 +105,7 @@ def test_export_creates_valid_portable_bundle(tmp_path):
     assert report.manifest.source_project_name == "Portable GLP-1 evidence"
     assert report.manifest.source_phase == "extract"
     assert report.manifest.source_version == 4
-    assert report.manifest.next_stage == "normalize"
+    assert report.manifest.next_stage == "fidelity"
     assert report.manifest.contains_fulltext is True
     assert report.manifest.code_revision == "test-revision"
     assert report.manifest.owner == "Haoran"
@@ -168,7 +168,7 @@ def test_bundle_import_creates_rebased_store_and_bundle_lineage(tmp_path):
     dry_run = inspect_checkpoint_bundle(exported.bundle_path, target)
     assert dry_run.compatible is True
     assert dry_run.source_kind == "bundle"
-    assert dry_run.next_stage == "normalize"
+    assert dry_run.next_stage == "fidelity"
     assert dry_run.bundle_sha256 == exported.bundle_sha256
 
     imported = import_checkpoint_bundle(

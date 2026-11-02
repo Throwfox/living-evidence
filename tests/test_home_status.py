@@ -17,6 +17,7 @@ def test_home_status_accepts_technical_normalization_completion():
     )
     state.phases["find"] = PhaseState(status=PhaseStatus.done)
     state.phases["extract"] = PhaseState(status=PhaseStatus.done)
+    state.phases["fidelity"] = PhaseState(status=PhaseStatus.done)
     state.phases["normalize"] = PhaseState(
         status=PhaseStatus.blocked,
         counts={"technical_complete": True, "completion_gate_passed": False},
