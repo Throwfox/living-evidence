@@ -43,7 +43,7 @@
     </div>
     {% if summary.read_errors %}<p class="find-warning">{{ summary.read_errors }} claim files could not be read.</p>{% endif %}
     <form method="get" action="/store/{{ slug }}/extract">
-      <div class="find-options">
+      <div class="find-options extract-study-filters">
         <label>Search studies<input name="q" value="{{ q }}" placeholder="Title, PMID, DOI, or study ID"></label>
         <label>Study view<select name="status">
           <option value="all" {{ "selected" if status_filter == "all" else "" }}>All studies</option>
@@ -51,7 +51,8 @@
           <option value="without_claims" {{ "selected" if status_filter == "without_claims" else "" }}>Without claims</option>
           <option value="human_review" {{ "selected" if status_filter == "human_review" else "" }}>Requires human review</option>
         </select></label>
-      </div><div class="actions"><button type="submit" class="secondary">Search</button></div>
+        <div class="extract-study-filter-submit"><button type="submit" class="secondary">Search / Apply Filter</button></div>
+      </div>
     </form>
     <div class="find-study-list">
       {% for study in page_data["items"] %}
@@ -109,7 +110,7 @@
     <span class="badge b-{{ fidelity_status }}">{% if fidelity_status == 'done' %}Complete{% elif fidelity_status == 'running' %}In progress{% elif fidelity_status == 'blocked' %}Blocked{% else %}Not started{% endif %}</span></div>
     <form method="post" action="/store/{{ slug }}/fidelity"><div class="actions"><button type="submit" {% if not replay_fidelity_ready %}disabled{% endif %}>Run fidelity check</button></div>
       {% if demo_kind == "checkpoint_replay" %}<p class="find-demo-action-note">In demo mode, this button loads the saved fidelity results.</p>{% else %}<p class="field-help">This quality check can invoke the configured model and incur usage cost.</p>{% endif %}</form>
-    {% if not replay_fidelity_ready %}<p class="find-warning">Continue the replay through Compare evidence before loading the saved fidelity result.</p>{% endif %}
+    {% if not replay_fidelity_ready %}<div class="find-warning"><strong>Required first: Compare evidence.</strong> Replay loads stages in order: Normalize terms → Review vocabulary → Organize questions → Compare evidence → Fidelity. <a href="/store/{{ slug }}/canonicalize#compare">Go to Compare evidence</a>.</div>{% endif %}
     {% if fidelity.available %}<div class="fidelity-counts">{% for verdict, count in fidelity.counts.items() %}<span class="badge">{{ verdict|replace('_',' ') }}: {{ count }}</span>{% endfor %}</div>{% endif %}
     {% if fidelity.available %}<div class="find-study-list">{% for study in fidelity.studies %}<details class="find-study-card"><summary><strong>{{ study.title or study.study_id }}</strong> · {{ study.verdict or 'unjudged' }}</summary>
       <div class="study-identifiers">{% if study.pmid %}<a href="https://pubmed.ncbi.nlm.nih.gov/{{ study.pmid }}/" target="_blank" rel="noopener">PMID {{ study.pmid }}</a>{% endif %}{% if study.doi %}<a href="https://doi.org/{{ study.doi }}" target="_blank" rel="noopener">DOI</a>{% endif %}</div>

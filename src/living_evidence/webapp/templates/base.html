@@ -403,6 +403,9 @@ ul.plain li{padding:4px 0}
 .find-search-panel textarea{min-height:86px;background:#FBFCFA}
 .find-options{display:grid;grid-template-columns:minmax(150px,.55fr) minmax(220px,1fr);gap:14px}
 .find-options input,.find-options select{background:#FBFCFA}
+.extract-study-filters{grid-template-columns:minmax(260px,1.25fr) minmax(220px,.8fr) auto;align-items:end}
+.extract-study-filter-submit{display:flex;align-items:flex-end}
+.extract-study-filter-submit button{min-height:42px;white-space:nowrap}
 .field-help{display:block;margin-top:5px;color:var(--mut);font-size:10px;line-height:1.45;font-weight:400}
 .claim-source-identifiers{display:flex;gap:7px;align-items:baseline;flex-wrap:wrap;margin:7px 0 10px}
 .claim-source-identifiers a{color:var(--accent);overflow-wrap:anywhere}
@@ -512,6 +515,8 @@ ul.plain li{padding:4px 0}
   .find-header>.badge{margin-top:0}
   .find-search-panel,.find-result-panel,.find-study-section{padding:15px}
   .find-options,.find-result-stats{grid-template-columns:1fr 1fr}
+  .extract-study-filters{grid-template-columns:1fr}
+  .extract-study-filter-submit button{width:100%}
   .claim-filter-heading{flex-direction:column}
   .claim-filter-heading button{width:100%}
   .claim-detail-table th:first-child,.claim-detail-table td:first-child{width:28%}
