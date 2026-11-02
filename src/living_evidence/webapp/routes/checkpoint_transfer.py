@@ -5,7 +5,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 from fastapi import APIRouter, Form, HTTPException, Request
-from fastapi.responses import RedirectResponse
+from fastapi.responses import FileResponse, RedirectResponse
 
 from living_evidence.tools.state.bundle import (
     CheckpointBundleError,
@@ -85,6 +85,16 @@ def _render_import(request: Request, *, status_code: int = 200, **context):
 @router.get("/checkpoint-bundles/import")
 def import_page(request: Request):
     return _render_import(request)
+
+
+@router.get("/checkpoint-bundles/{bundle_name}/download")
+def download_bundle(request: Request, bundle_name: str):
+    bundle = _bundle_path(request, bundle_name)
+    return FileResponse(
+        path=bundle,
+        filename=bundle.name,
+        media_type="application/zip",
+    )
 
 
 @router.post("/checkpoint-bundles/import/inspect")
@@ -219,4 +229,5 @@ def export_bundle(request: Request, slug: str, checkpoint: str = Form(...),
     return _render_export(
         request, slug, selected_phase=phase, selected_version=version,
         inspection=inspection, owner=owner.strip(), export_report=report,
+        export_bundle_name=Path(report.bundle_path).name,
     )

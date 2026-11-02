@@ -108,6 +108,11 @@
       <div><dt>Instruction</dt><dd>{{ export_report.manifest.instruction.path }}</dd></div>
     </dl>
     <p class="muted small">{{ export_report.manifest.license_notice }}</p>
+    <div class="actions">
+      <a class="btn" href="/checkpoint-bundles/{{ export_bundle_name | urlencode }}/download">
+        Download bundle
+      </a>
+    </div>
   </section>
   {% endif %}
 </div>

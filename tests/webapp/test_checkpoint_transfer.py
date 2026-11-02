@@ -110,6 +110,11 @@ def test_web_export_preview_and_create_bundle(tmp_path):
     assert "Bundle created" in created.text
     bundles = list(bundles_root.glob(f"*{BUNDLE_EXTENSION}"))
     assert len(bundles) == 1
+    assert f'/checkpoint-bundles/{bundles[0].name}/download' in created.text
+    downloaded = client.get(f"/checkpoint-bundles/{bundles[0].name}/download")
+    assert downloaded.status_code == 200
+    assert downloaded.content == bundles[0].read_bytes()
+    assert "attachment" in downloaded.headers["content-disposition"]
     with zipfile.ZipFile(bundles[0], "r") as archive:
         instruction_names = [name for name in archive.namelist()
                              if name.endswith("-instruction.md")]
