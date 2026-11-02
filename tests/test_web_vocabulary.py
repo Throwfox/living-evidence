@@ -1,5 +1,7 @@
 import json
 
+import pytest
+from fastapi import HTTPException
 from starlette.requests import Request
 
 from living_evidence.tools.normalize.governance import vocabulary_identity
@@ -100,3 +102,43 @@ def test_vocabulary_review_records_reviewer_and_previews_release(tmp_path):
     assert "Release preview" in body
     assert '"published": 1' in body
     assert vocabulary_identity(VOCAB_ROOT) == before_identity
+
+
+def test_vocabulary_missing_record_uses_readable_claim_field_and_blocks_decision(tmp_path):
+    stores = tmp_path / "stores"
+    store = stores / "project"
+    (store / "claims").mkdir(parents=True)
+    save_state(new_state(str(store), now="2026-10-27T00:00:00+00:00"), store)
+    proposal_id = "p_missing_audit_record"
+    write_node(Claim(
+        claim_id="c1", study_id="s1", frame="PICO",
+        population=Facet(label="Adults"), intervention=Facet(label="GLP-1 RA"),
+        outcome=Facet(label="Readable source outcome", code="temporary-outcome-code"),
+        finding=Finding(direction="increase"),
+        proposal_refs={"outcome": proposal_id},
+    ), store / "claims" / "c_1.json")
+    app = create_app(
+        str(stores), str(tmp_path / "config.json"), str(tmp_path / "bundles"),
+        auth_enabled=False)
+
+    inventory = stages._vocabulary_inventory(store)
+    row = inventory["proposals"][0]
+    assert row["label"] == "Readable source outcome"
+    assert row["dimension"] == "outcomes"
+    assert row["code"] == "temporary-outcome-code"
+    assert row["record_available"] is False
+    assert inventory["missing_records"] == 1
+
+    page = stages.vocabulary_page(
+        _request(app, "/store/project/vocabulary", method="GET"), "project")
+    html = page.body.decode("utf-8")
+    assert "Readable source outcome" in html
+    assert "Restore review records before recording decisions" in html
+    assert "Lineage restoration required" in html
+
+    with pytest.raises(HTTPException) as exc:
+        stages.vocabulary_decision(
+            _request(app, "/store/project/vocabulary/decision"), "project",
+            proposal_id=proposal_id, action="defer", code="", label="",
+            synonyms="", rationale="Wait")
+    assert exc.value.status_code == 409

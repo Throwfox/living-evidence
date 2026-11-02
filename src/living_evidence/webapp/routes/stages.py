@@ -7,6 +7,7 @@ a checkpoint afterward via the same `checkpoint_after` helper the CLI uses.
 from __future__ import annotations
 
 import json
+from collections import Counter
 from datetime import datetime, timezone
 from functools import lru_cache
 from pathlib import Path
@@ -1318,16 +1319,31 @@ def _vocabulary_inventory(store: Path, *, q: str = "", dimension: str = "all",
     references: dict[str, int] = {}
     claim_references: dict[str, set[str]] = {}
     affected_claims: set[str] = set()
+    derived_details: dict[str, dict[str, Counter]] = {}
+    from living_evidence.tools.normalize.reconcile_existing_vocab import _field_data
     for path in active_claim_paths(store):
         try:
             claim = read_node(path)
         except (OSError, ValueError):
             continue
+        claim_payload = claim.model_dump(mode="json")
         proposal_ids = set(claim.proposal_refs.values())
         if proposal_ids:
             affected_claims.add(claim.claim_id)
-        for proposal_id in claim.proposal_refs.values():
+        for field_path, proposal_id in claim.proposal_refs.items():
             references[proposal_id] = references.get(proposal_id, 0) + 1
+            detail = derived_details.setdefault(proposal_id, {
+                "dimensions": Counter(), "labels": Counter(),
+                "codes": Counter(), "field_paths": Counter(),
+            })
+            derived_dimension, derived_code, derived_label = _field_data(
+                claim_payload, field_path)
+            detail["dimensions"][derived_dimension] += 1
+            if derived_label:
+                detail["labels"][derived_label] += 1
+            if derived_code:
+                detail["codes"][derived_code] += 1
+            detail["field_paths"][field_path] += 1
         for proposal_id in proposal_ids:
             claim_references.setdefault(proposal_id, set()).add(claim.claim_id)
     known = load_proposal_records(store)
@@ -1336,17 +1352,29 @@ def _vocabulary_inventory(store: Path, *, q: str = "", dimension: str = "all",
     for proposal_id, count in sorted(references.items(), key=lambda item: (-item[1], item[0])):
         record = known.get(proposal_id) or {}
         entry = record.get("entry") or {}
-        source_labels = record.get("source_labels") or []
+        derived = derived_details.get(proposal_id) or {}
+        derived_labels = [value for value, _ in
+                          (derived.get("labels") or Counter()).most_common()]
+        derived_dimensions = [value for value, _ in
+                              (derived.get("dimensions") or Counter()).most_common()]
+        derived_codes = [value for value, _ in
+                         (derived.get("codes") or Counter()).most_common()]
+        source_labels = record.get("source_labels") or derived_labels
         draft = drafts.get(proposal_id) or {}
         rows.append({
             "proposal_id": proposal_id,
-            "dimension": record.get("dimension") or "unknown",
-            "label": entry.get("label") or (source_labels[0] if source_labels else proposal_id),
-            "code": entry.get("code"),
+            "dimension": record.get("dimension") or (
+                derived_dimensions[0] if derived_dimensions else "unknown"),
+            "label": entry.get("label") or (
+                source_labels[0] if source_labels else "Source term unavailable"),
+            "code": entry.get("code") or (derived_codes[0] if derived_codes else None),
             "status": record.get("status") or "missing_record",
+            "record_available": bool(record),
             "occurrences": count,
             "affected_claim_count": len(claim_references.get(proposal_id, set())),
             "source_labels": source_labels,
+            "field_paths": [value for value, _ in
+                            (derived.get("field_paths") or Counter()).most_common()],
             "decision_identity": record.get("decision_identity") or {},
             "draft_decision": draft,
         })
@@ -1380,6 +1408,9 @@ def _vocabulary_inventory(store: Path, *, q: str = "", dimension: str = "all",
         "unique_term_count": len({row["label"].strip().casefold() for row in all_rows}),
         "filtered_proposal_count": len(rows), "page_data": page_data,
         "missing_records": sum(row["status"] == "missing_record" for row in all_rows),
+        "missing_record_references": sum(
+            row["occurrences"] for row in all_rows
+            if row["status"] == "missing_record"),
         "draft_decision_count": len(drafts),
         "dimensions": sorted({row["dimension"] for row in all_rows}),
         "vocab_q": q, "vocab_dimension": dimension, "vocab_decision": decision,
@@ -1397,6 +1428,29 @@ def vocabulary_page(request: Request, slug: str, warning: str | None = None,
             store, q=q, dimension=dimension, decision=decision,
             page=page, page_size=page_size, slug=slug),
         "warning": warning, "prepared": None, "publication": None,
+        "phase": state.phases.get("normalize"),
+        "version_rows": _versions(state, [("Normalize (upstream)", "normalize")]),
+    })
+
+
+@router.post("/store/{slug}/vocabulary/recover")
+def vocabulary_recover(request: Request, slug: str):
+    from living_evidence.tools.normalize.recover_lineage import recover_proposal_lineage
+    from living_evidence.tools.normalize.vocab import VOCAB_ROOT
+
+    store = _store_dir(request, slug)
+    state = load_state(store)
+    warning = None
+    recovery = None
+    try:
+        recovery = recover_proposal_lineage(
+            store, VOCAB_ROOT, apply=True, allow_reconstruct=True)
+    except (OSError, RuntimeError, ValueError) as exc:
+        warning = f"Proposal lineage restoration failed: {exc}"
+    return _render(request, slug, "normalize", "stages/vocabulary.html", {
+        **_vocabulary_inventory(store, slug=slug),
+        "warning": warning, "prepared": None, "publication": None,
+        "recovery": recovery,
         "phase": state.phases.get("normalize"),
         "version_rows": _versions(state, [("Normalize (upstream)", "normalize")]),
     })
@@ -1436,8 +1490,12 @@ def vocabulary_decision(
         raise HTTPException(400, "unsupported vocabulary decision")
     store = _store_dir(request, slug)
     inventory = _vocabulary_inventory(store)
-    if proposal_id not in {row["proposal_id"] for row in inventory["proposals"]}:
+    active_rows = {row["proposal_id"]: row for row in inventory["proposals"]}
+    if proposal_id not in active_rows:
         raise HTTPException(404, "proposal is not active in this project")
+    if not active_rows[proposal_id]["record_available"]:
+        raise HTTPException(
+            409, "restore the proposal lineage record before reviewing this candidate")
     drafts = _load_vocabulary_drafts(store)
     user = getattr(request.state, "user", None) or {}
     drafts[proposal_id] = {

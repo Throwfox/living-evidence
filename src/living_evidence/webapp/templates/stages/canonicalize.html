@@ -3,7 +3,7 @@
 {% set organize_status = aggregate_phase.status.value if aggregate_phase and aggregate_phase.status.value is defined else (aggregate_phase.status if aggregate_phase else 'pending') %}
 {% set compare_status = mismatch_phase.status.value if mismatch_phase and mismatch_phase.status.value is defined else (mismatch_phase.status if mismatch_phase else 'pending') %}
 {% if warning %}<div class="find-warning">{{ warning }}</div>{% endif %}
-<header class="stage-header"><div><span class="muted small">STEPS 6–7 · EVIDENCE SYNTHESIS</span><h1>Synthesize evidence</h1>
+<header class="stage-header"><div><span class="muted small">STEP 6 · EVIDENCE SYNTHESIS</span><h1>Synthesize evidence</h1>
   <p class="muted">Organize normalized claims into Canonical Questions, then compare studies that answer compatible questions.</p></div></header>
 <div class="stage-layout"><div class="stage-main">
 <section class="card" id="organize"><div class="find-section-heading"><div><h2>Organize questions <span class="muted">(Canonicalization)</span></h2><p class="muted small">{{ description }}</p></div>
