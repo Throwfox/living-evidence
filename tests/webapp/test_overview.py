@@ -30,7 +30,6 @@ def test_overview_guides_new_project_to_protocol(app_client):
     assert "History &amp; recovery" in response.text
     assert "Define the question" in response.text
     assert "Extract &amp; review evidence" in response.text
-    assert "Review vocabulary" in response.text
     assert "Evidence Dashboard" in response.text
     assert "Normalize terms" in response.text
     assert "Organize questions" in response.text
@@ -40,8 +39,7 @@ def test_overview_guides_new_project_to_protocol(app_client):
     for number, label in (
         ("1", "Define the question"), ("2", "Find &amp; screen"),
         ("3", "Extract &amp; review evidence"), ("4", "Normalize terms"),
-        ("5", "Review vocabulary"), ("6", "Synthesize evidence"),
-        ("7", "Evidence Dashboard"),
+        ("5", "Synthesize evidence"), ("6", "Evidence Dashboard"),
     ):
         assert f'<span class="ic">{number}</span>{label}' in response.text
     for phase in ("find", "digest", "gate", "judge", "extract", "fidelity",
@@ -87,7 +85,7 @@ def test_overview_groups_system_phases_under_user_workflow_tasks(app_client):
         assert label in find_group
 
     assert "Normalize terminology" in phase_table.split(
-        "Normalize terms", 1)[1].split("Review vocabulary", 1)[0]
+        "Normalize terms", 1)[1].split("Organize questions", 1)[0]
     assert "Organize canonical questions" in phase_table.split(
         "Organize questions", 1)[1].split("Compare evidence", 1)[0]
     assert "Compare questions and evidence" in phase_table.split(

@@ -6,6 +6,10 @@
   <div><span class="muted small">STEP 4 · TERMINOLOGY NORMALIZATION</span><h1>Normalize terms</h1><p class="muted">Map extracted terms to the project vocabulary while preserving original labels and provenance.</p></div>
   <span class="badge b-{{ phase_value }} stage-status">{% if phase_value == "done" %}Complete{% elif phase_value == "running" %}In progress{% elif phase_value == "blocked" %}Blocked{% else %}Not started{% endif %}</span>
 </header>
+<nav class="stage-workspace-tabs" aria-label="Normalization workspace">
+  <a class="btn normalization-subpage-tab active" aria-current="page" href="/store/{{ slug }}/normalize">Normalization results</a>
+  <a class="btn normalization-subpage-tab" href="/store/{{ slug }}/vocabulary">Vocabulary review <span class="badge">Optional</span></a>
+</nav>
 <div class="stage-layout">
 <div class="stage-main">
   <section class="card">
@@ -33,6 +37,7 @@
   {% if summary.technical_complete %}<p><span class="badge b-done">technical run complete</span></p>{% endif %}
   {% if summary.completion_gate_passed %}<p><span class="badge b-done">Completion gate passed</span></p>
   {% elif summary.completion_gate_reasons %}<div class="find-warning"><strong>Completion gate needs review</strong><ul>{% for reason in summary.completion_gate_reasons %}<li>{{ reason }}</li>{% endfor %}</ul></div>{% endif %}
+  {% if summary.vocabulary_advisories %}<div class="card-alt"><strong>Optional vocabulary governance</strong><p class="small muted">Provisional mappings can continue into the current synthesis. Expert review can publish reusable vocabulary decisions for later runs.</p><ul>{% for reason in summary.vocabulary_advisories %}<li class="small">{{ reason }}</li>{% endfor %}</ul><a href="/store/{{ slug }}/vocabulary">Open vocabulary review</a></div>{% endif %}
   {% if summary.read_errors %}<p class="find-warning">{{ summary.read_errors }} claim files could not be read.</p>{% endif %}
 
   <form method="get" action="/store/{{ slug }}/normalize" class="claim-filter-panel">

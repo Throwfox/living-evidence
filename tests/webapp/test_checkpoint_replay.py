@@ -22,7 +22,7 @@ def test_restore_offers_downstream_replay(app_client):
     assert r.status_code == 200
     assert "Replay downstream from here" in r.text
     assert "dashboard" in r.text
-    assert "fidelity" not in r.text
+    assert 'value="fidelity"' not in r.text
 
 
 def test_replay_runs_downstream_chain_and_reports_each_stage(app_client):

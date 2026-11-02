@@ -478,6 +478,10 @@ ul.plain li{padding:4px 0}
 .stage-workspace-tabs button[aria-selected="true"]{position:relative;background:var(--card);color:var(--accent);
   border-bottom-color:var(--card);box-shadow:0 -1px 2px rgba(25,42,32,.035)}
 .stage-workspace-tabs .badge{font-size:9px;padding:2px 7px}
+.stage-workspace-tabs .normalization-subpage-tab{min-width:190px;margin-bottom:-1px;padding:11px 18px;border:1px solid var(--line);
+  border-radius:9px 9px 0 0;background:var(--card-alt);color:var(--mut);box-shadow:none;text-align:center}
+.stage-workspace-tabs .normalization-subpage-tab.active{position:relative;background:var(--card);color:var(--accent);
+  border-bottom-color:var(--card);box-shadow:0 -1px 2px rgba(25,42,32,.035)}
 .stage-tab-panel[hidden],.stage-tab-rail-panel[hidden]{display:none!important}
 .back-to-top{position:fixed;right:24px;bottom:24px;z-index:30;padding:10px 15px;box-shadow:0 5px 18px rgba(25,42,32,.2)}
 .back-to-top[hidden]{display:none}
@@ -559,11 +563,10 @@ ul.plain li{padding:4px 0}
     <a href="/store/{{ slug }}/find" class="{{ 'on' if active == 'find' else '' }}"><span class="ic">2</span>Find &amp; screen</a>
     <a href="/store/{{ slug }}/extract" class="{{ 'on' if active in ['extract', 'review', 'fidelity'] else '' }}"><span class="ic">3</span>Extract &amp; review evidence</a>
     <div class="nav-group-label">Synthesize evidence</div>
-    <a href="/store/{{ slug }}/normalize" class="{{ 'on' if active == 'normalize' else '' }}"><span class="ic">4</span>Normalize terms</a>
-    <a href="/store/{{ slug }}/vocabulary" class="{{ 'on' if active == 'vocabulary' else '' }}"><span class="ic">5</span>Review vocabulary</a>
-    <a href="/store/{{ slug }}/canonicalize" class="{{ 'on' if active in ['canonicalize', 'mismatch'] else '' }}"><span class="ic">6</span>Synthesize evidence</a>
+    <a href="/store/{{ slug }}/normalize" class="{{ 'on' if active in ['normalize', 'vocabulary'] else '' }}"><span class="ic">4</span>Normalize terms</a>
+    <a href="/store/{{ slug }}/canonicalize" class="{{ 'on' if active in ['canonicalize', 'mismatch'] else '' }}"><span class="ic">5</span>Synthesize evidence</a>
     <div class="nav-group-label">Evidence quality &amp; results</div>
-    <a href="/store/{{ slug }}/dashboard" class="{{ 'on' if active == 'dashboard' else '' }}"><span class="ic">7</span>Evidence Dashboard</a>
+    <a href="/store/{{ slug }}/dashboard" class="{{ 'on' if active == 'dashboard' else '' }}"><span class="ic">6</span>Evidence Dashboard</a>
     <div class="nav-group-label">History &amp; recovery</div>
     <a href="/store/{{ slug }}/checkpoints" class="{{ 'on' if active == 'checkpoints' else '' }}"><span class="ic">&#9099;</span>Checkpoints</a>
   </nav>

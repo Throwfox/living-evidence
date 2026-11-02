@@ -207,7 +207,10 @@ def test_code_collision_is_quarantined_without_overwrite(tmp_path):
     assert (root / "outcomes.json").read_bytes() == before
     assert {row["status"] for row in pool["records"].values()} == {"quarantined"}
     assert result["by_dimension"]["outcomes"]["proposal_quarantined"] == 1
-    assert result["completion_gate_passed"] is False
+    assert result["completion_gate_passed"] is True
+    completion = json.loads((store / "normalization-completion.json").read_text())
+    assert completion["vocabulary_governance"]["required_for_current_synthesis"] is False
+    assert completion["vocabulary_governance"]["pending_claims"] == 1
 
 
 def test_conflicting_pool_proposals_keep_isolated_codes_and_block_synthesis(tmp_path):
@@ -231,9 +234,10 @@ def test_conflicting_pool_proposals_keep_isolated_codes_and_block_synthesis(tmp_
     assert result["quarantined_claims_isolated"] == 2
     assert result["proposal_integrity"]["passed"] is True
     assert result["technical_complete"] is True
-    assert "require semantic proposal adjudication" in " ".join(
-        result["completion_gate_reasons"])
-    assert result["completion_gate_passed"] is False
+    assert result["completion_gate_reasons"] == []
+    assert result["completion_gate_passed"] is True
+    completion = json.loads((store / "normalization-completion.json").read_text())
+    assert completion["vocabulary_governance"]["pending_claims"] == 2
 
 
 def test_same_code_with_explicit_alias_reuses_one_run_local_proposal(tmp_path):
@@ -284,7 +288,7 @@ def test_run_local_provisional_synonym_overlay_avoids_second_model_call(tmp_path
     assert first.outcome.code == second.outcome.code == "overall-survival"
     assert first.proposal_refs["outcome"] == second.proposal_refs["outcome"]
     assert row["occurrence_count"] == 2
-    assert result["completion_gate_passed"] is False
+    assert result["completion_gate_passed"] is True
     assert before == after
 
 

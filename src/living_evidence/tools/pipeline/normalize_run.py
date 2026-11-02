@@ -145,6 +145,7 @@ def _completion_report(store: Path, run_id: str, field_records: list[dict[str, A
                 coverage.get("coverage_status") == "partial"):
             partial_studies[study.study_id] = coverage
     eligible = ready = provisional_ready = 0
+    vocabulary_governance_claims = vocabulary_governance_fields = 0
     for path in active_claim_paths(store):
         claim = read_node(path)
         if claim.relevance.disposition != "protocol_specific":
@@ -162,6 +163,9 @@ def _completion_report(store: Path, run_id: str, field_records: list[dict[str, A
             name for name in ("population", "intervention", "outcome", "comparator")
             if claim.proposal_refs.get(name) in quarantined_proposal_ids
         ]
+        if semantic_review:
+            vocabulary_governance_claims += 1
+            vocabulary_governance_fields += len(semantic_review)
         partial_coverage = partial_studies.get(claim.study_id)
         invalid_evidence_fields = sorted({span.field for span in claim.evidence
                                           if not span.valid})
@@ -169,8 +173,7 @@ def _completion_report(store: Path, run_id: str, field_records: list[dict[str, A
         evidence_missing = ([] if not evidence_required or any(
             span.valid and span.field == "finding" for span in claim.evidence)
             else ["finding"])
-        if (missing or semantic_review or partial_coverage or invalid_evidence_fields
-                or evidence_missing):
+        if (missing or partial_coverage or invalid_evidence_fields or evidence_missing):
             failure = {
                 "claim_id": claim.claim_id, "content_key": claim.content_key,
                 "required_fields_not_coded": missing,
@@ -188,7 +191,7 @@ def _completion_report(store: Path, run_id: str, field_records: list[dict[str, A
             readiness_failures.append(failure)
         else:
             ready += 1
-            if claim.code_status == "provisional":
+            if claim.code_status == "provisional" or semantic_review:
                 provisional_ready += 1
     technical_complete = not incomplete and persistence_failures == 0
     synthesis_ready = not readiness_failures
@@ -202,8 +205,6 @@ def _completion_report(store: Path, run_id: str, field_records: list[dict[str, A
                                for f in readiness_failures)
         missing_evidence = sum(bool(f["required_evidence_missing"])
                                for f in readiness_failures)
-        semantic_review = sum(bool(f["semantic_review_required_fields"])
-                              for f in readiness_failures)
         if uncoded:
             reasons.append(f"{uncoded} protocol-specific claims lack required PICO codes")
         if partial:
@@ -215,9 +216,6 @@ def _completion_report(store: Path, run_id: str, field_records: list[dict[str, A
         if missing_evidence:
             reasons.append(
                 f"{missing_evidence} protocol-specific claims lack exact finding evidence")
-        if semantic_review:
-            reasons.append(
-                f"{semantic_review} protocol-specific claims require semantic proposal adjudication")
     return {
         "schema_version": 1, "run_id": run_id, "written_at": utc_now(),
         "claims_fingerprint": claims_fingerprint(store),
@@ -235,6 +233,11 @@ def _completion_report(store: Path, run_id: str, field_records: list[dict[str, A
             "ready_claims": ready, "provisional_ready_claims": provisional_ready,
             "not_ready_claims": len(readiness_failures),
             "failures": readiness_failures, "tier2_blocks_core_pico": False,
+        },
+        "vocabulary_governance": {
+            "required_for_current_synthesis": False,
+            "pending_claims": vocabulary_governance_claims,
+            "pending_core_pico_fields": vocabulary_governance_fields,
         },
         "completion_gate": {
             "passed": technical_complete and synthesis_ready, "reasons": reasons,

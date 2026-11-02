@@ -222,8 +222,7 @@ def test_replay_configuration_guards_and_direct_route_sequence(tmp_path):
     for number, label in (
         ("1", "Define the question"), ("2", "Find &amp; screen"),
         ("3", "Extract &amp; review evidence"), ("4", "Normalize terms"),
-            ("5", "Review vocabulary"), ("6", "Synthesize evidence"),
-            ("7", "Evidence Dashboard"),
+                ("5", "Synthesize evidence"), ("6", "Evidence Dashboard"),
     ):
         assert f'<span class="ic">{number}</span>{label}' in overview_html
 
@@ -316,12 +315,14 @@ def test_full_demo_route_replays_real_data_one_stage_at_a_time(tmp_path):
 
     assert client.post(f"/store/{slug}/extract").status_code == 200
     assert (store / "claims").is_dir()
+    assert (store / "fidelity" / "map.json").is_file()
+    assert load_state(store).demo_replay_stage == "fidelity"
     extracted_claim = read_node(store / "claims" / "c_real_1.json")
     assert extracted_claim.outcome.code is None
     normalize_before_fidelity = client.post(f"/store/{slug}/normalize")
-    assert normalize_before_fidelity.status_code == 409
+    assert normalize_before_fidelity.status_code == 200
+    assert "Recorded BioPortal setting" in normalize_before_fidelity.text
     assert client.post(f"/store/{slug}/fidelity").status_code == 200
-    assert (store / "fidelity" / "map.json").is_file()
     normalize_mismatch = client.post(f"/store/{slug}/normalize")
     assert normalize_mismatch.status_code == 200
     assert "Recorded BioPortal setting" in normalize_mismatch.text

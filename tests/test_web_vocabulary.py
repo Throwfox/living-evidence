@@ -62,6 +62,8 @@ def test_vocabulary_review_records_reviewer_and_previews_release(tmp_path):
     inventory = stages._vocabulary_inventory(store)
     assert inventory["proposal_count"] == 1
     assert inventory["proposal_references"] == 1
+    assert inventory["affected_claim_count"] == 1
+    assert inventory["unique_term_role_count"] == 1
 
     legacy_draft = stages._vocabulary_draft_path(store)
     legacy_draft.parent.mkdir(parents=True, exist_ok=True)
@@ -74,7 +76,13 @@ def test_vocabulary_review_records_reviewer_and_previews_release(tmp_path):
         "project",
     )
     assert legacy_page.status_code == 200
-    assert "Legacy reviewer" in legacy_page.body.decode("utf-8")
+    legacy_html = legacy_page.body.decode("utf-8")
+    assert "Legacy reviewer" in legacy_html
+    assert "Active proposal records" in legacy_html
+    assert "Distinct review groups by term and PICO role" in legacy_html
+    assert "Unit test Web vocabulary outcome" in legacy_html
+    assert "Proposal ID:" in legacy_html
+    assert "Optional governance" in legacy_html
 
     response = stages.vocabulary_decision(
         _request(app, "/store/project/vocabulary/decision", user=user), "project",

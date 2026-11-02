@@ -51,6 +51,8 @@ def test_mismatch_page_get_and_post(app_client):
 
     r = client.post("/store/demo/mismatch", data={"threshold": "0.25"})
     assert r.status_code == 200
+    assert "Continue to the Evidence Dashboard" in r.text
+    assert "Continue to Fidelity" not in r.text
     assert (store / "mismatch" / "map.json").exists()
     assert _state(store)["phases"]["mismatch"]["status"] == "done"
     assert len(_state(store)["checkpoints"]) == 1
@@ -162,6 +164,8 @@ def test_extract_page_get_and_post(app_client, monkeypatch):
     r = client.post("/store/demo/extract", data={})
     assert r.status_code == 200
     assert _state(store)["phases"]["extract"]["counts"]["claims"] == 2
+    assert _state(store)["phases"]["fidelity"]["status"] == "done"
+    assert "automatic fidelity check" in r.text
 
 
 def test_normalize_page_get_and_post(app_client, monkeypatch):
@@ -211,7 +215,7 @@ def test_normalize_page_get_and_post(app_client, monkeypatch):
 
     has_code = client.get("/store/demo/normalize?status=has_code")
     assert has_code.status_code == 200
-    assert "1 claims" in has_code.text
+    assert "0 claims" in has_code.text
 
     r = client.post("/store/demo/normalize", data={})
     assert r.status_code == 200
@@ -321,12 +325,15 @@ def test_imported_extract_and_normalize_results_are_browseable(app_client):
     normalize = client.get("/store/demo/normalize")
 
     assert overview.status_code == extract.status_code == normalize.status_code == 200
-    assert "Review normalization results" in overview.text
+    # The fixture already contains materialized Canonical Questions, so the
+    # imported normalized store resumes at evidence comparison.
+    assert "Compare evidence across studies" in overview.text
     assert "Studies in imported checkpoint" in overview.text
     assert "Imported extraction results" in extract.text
     assert "1 stored claims" not in extract.text
     assert "Normalization results" in normalize.text
     assert "technical run complete" in normalize.text
+    assert "Optional vocabulary governance" in normalize.text
     assert "1 claim requires proposal adjudication" in normalize.text
     assert "proposal-1" not in normalize.text
     assert "P:1" in normalize.text

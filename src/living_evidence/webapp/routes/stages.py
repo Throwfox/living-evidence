@@ -555,6 +555,12 @@ def _normalize_inventory(store: Path, state, *, q: str, status: str, page: int,
     phase = state.phases.get("normalize")
     if phase and phase.counts:
         counts.update(phase.counts)
+    from living_evidence.tools.normalize.resilience import split_completion_gate_reasons
+    recorded_gate_reasons = list(counts.get("completion_gate_reasons") or [])
+    blocking_gate_reasons, vocabulary_advisories = split_completion_gate_reasons(
+        recorded_gate_reasons)
+    effective_gate_passed = bool(counts.get("completion_gate_passed")) or bool(
+        recorded_gate_reasons and not blocking_gate_reasons)
     return {
         "summary": {
             "claims": len(claims), "claims_coded": counts.get("claims_coded"),
@@ -569,8 +575,9 @@ def _normalize_inventory(store: Path, state, *, q: str, status: str, page: int,
             "excluded_resolved": workload[EXCLUDED_RESOLVED],
             "informational_resolved": workload[INFORMATIONAL_RESOLVED],
             "technical_complete": counts.get("technical_complete"),
-            "completion_gate_passed": counts.get("completion_gate_passed"),
-            "completion_gate_reasons": list(counts.get("completion_gate_reasons") or []),
+            "completion_gate_passed": effective_gate_passed,
+            "completion_gate_reasons": blocking_gate_reasons,
+            "vocabulary_advisories": vocabulary_advisories,
             "read_errors": read_errors + candidate_read_errors,
         },
         "q": q, "status_filter": status,
@@ -1031,12 +1038,29 @@ def _extract_next_stage(slug: str, result: dict) -> dict:
                 "links": [("Review available claims", f"/store/{slug}/extract#review")]}
     if result.get("needs_fulltext"):
         return {"message": (f"{len(result['needs_fulltext'])} studies need full text -- drop PDFs "
-                            "below, or run fidelity on the available extracted evidence."),
+                            "below. Fidelity has run on the available extracted evidence."),
                 "links": [("Review available claims", f"/store/{slug}/extract#review"),
-                         ("Run fidelity check", f"/store/{slug}/extract#fidelity")]}
-    return {"message": "Extraction is complete. Run the fidelity check and resolve the scientific-review queue.",
+                         ("View fidelity results", f"/store/{slug}/extract#fidelity")]}
+    return {"message": "Extraction and its automatic fidelity check are complete. Resolve any scientific-review items, then continue to Normalize.",
            "links": [("Review claims", f"/store/{slug}/extract#review"),
-                     ("Run fidelity check", f"/store/{slug}/extract#fidelity")]}
+                     ("View fidelity results", f"/store/{slug}/extract#fidelity"),
+                     ("Normalize", f"/store/{slug}/normalize")]}
+
+
+def _run_fidelity_after_extract(request: Request, store: Path) -> tuple[object, dict | None, str | None]:
+    """Run the extraction quality check while preserving a completed Extract run.
+
+    Fidelity has its own phase and checkpoint.  A transient fidelity failure is
+    therefore retryable from the Fidelity tab without discarding extraction.
+    """
+    try:
+        state, result = _run_fidelity(request, store)
+        return state, result, None
+    except Exception as exc:  # the configured remote judge can raise backend-specific errors
+        return load_state(store), None, (
+            "Extraction completed. The automatic fidelity check needs a retry: "
+            f"{type(exc).__name__}: {exc}"
+        )
 
 
 @router.post("/store/{slug}/extract")
@@ -1044,15 +1068,21 @@ def extract_run(request: Request, slug: str):
     store = _store_dir(request, slug)
     replay = _load_demo_replay_stage(request, store, "extract")
     if replay is not None:
+        fidelity_replay = _load_demo_replay_stage(request, store, "fidelity")
         state = load_state(store)
         return _render(request, slug, "extract", "stages/extract.html", _extract_context(
-            store, state, slug, result=replay,
-            next_stage={"message": "Saved extraction results are loaded. Continue to the fidelity check.",
-                        "links": [("Fidelity check", f"/store/{slug}/extract#fidelity")]},
+            store, state, slug, result=replay, fidelity_result=fidelity_replay,
+            next_stage={"message": "Saved extraction and fidelity results are loaded. Continue to Normalize.",
+                        "links": [("View fidelity results", f"/store/{slug}/extract#fidelity"),
+                                  ("Normalize", f"/store/{slug}/normalize")]},
         ))
     state, result = _run_extract(request, store)
+    state, fidelity_result, fidelity_warning = _run_fidelity_after_extract(
+        request, store)
     return _render(request, slug, "extract", "stages/extract.html",
                    _extract_context(store, state, slug, result=result,
+                                    fidelity_result=fidelity_result,
+                                    warning=fidelity_warning,
                                     next_stage=_extract_next_stage(slug, result)))
 
 
@@ -1076,9 +1106,13 @@ async def extract_ingest_and_rerun(request: Request, slug: str, files: list[Uplo
                      now=_now())
 
     state, extract_result = _run_extract(request, store)
+    state, fidelity_result, fidelity_warning = _run_fidelity_after_extract(
+        request, store)
     return _render(request, slug, "extract", "stages/extract.html",
                    _extract_context(
                        store, state, slug, result=extract_result,
+                       fidelity_result=fidelity_result,
+                       warning=fidelity_warning,
                        ingest_result=ingest_result,
                        next_stage=_extract_next_stage(slug, extract_result)))
 
@@ -1274,20 +1308,28 @@ def _load_vocabulary_drafts(store: Path) -> dict:
 
 
 def _vocabulary_inventory(store: Path, *, q: str = "", dimension: str = "all",
-                          decision: str = "all") -> dict:
+                          decision: str = "all", page: int = 1,
+                          page_size: int = 50, slug: str = "") -> dict:
     from living_evidence.tools.normalize.governance import (
         load_proposal_records, vocabulary_identity,
     )
     from living_evidence.tools.normalize.vocab import VOCAB_ROOT
 
     references: dict[str, int] = {}
+    claim_references: dict[str, set[str]] = {}
+    affected_claims: set[str] = set()
     for path in active_claim_paths(store):
         try:
             claim = read_node(path)
         except (OSError, ValueError):
             continue
+        proposal_ids = set(claim.proposal_refs.values())
+        if proposal_ids:
+            affected_claims.add(claim.claim_id)
         for proposal_id in claim.proposal_refs.values():
             references[proposal_id] = references.get(proposal_id, 0) + 1
+        for proposal_id in proposal_ids:
+            claim_references.setdefault(proposal_id, set()).add(claim.claim_id)
     known = load_proposal_records(store)
     drafts = _load_vocabulary_drafts(store)
     rows = []
@@ -1303,6 +1345,7 @@ def _vocabulary_inventory(store: Path, *, q: str = "", dimension: str = "all",
             "code": entry.get("code"),
             "status": record.get("status") or "missing_record",
             "occurrences": count,
+            "affected_claim_count": len(claim_references.get(proposal_id, set())),
             "source_labels": source_labels,
             "decision_identity": record.get("decision_identity") or {},
             "draft_decision": draft,
@@ -1323,9 +1366,19 @@ def _vocabulary_inventory(store: Path, *, q: str = "", dimension: str = "all",
     if decision != "all":
         rows = [row for row in rows
                 if (row["draft_decision"].get("action") or "undecided") == decision]
+    page_data = _page(
+        rows, page, page_size, path=f"/store/{slug}/vocabulary",
+        query={"q": q, "dimension": dimension, "decision": decision},
+    )
     return {
         "vocabulary_identity": identity, "proposals": rows,
         "proposal_count": len(all_rows), "proposal_references": sum(references.values()),
+        "affected_claim_count": len(affected_claims),
+        "unique_term_role_count": len({
+            (row["dimension"], row["label"].strip().casefold()) for row in all_rows
+        }),
+        "unique_term_count": len({row["label"].strip().casefold() for row in all_rows}),
+        "filtered_proposal_count": len(rows), "page_data": page_data,
         "missing_records": sum(row["status"] == "missing_record" for row in all_rows),
         "draft_decision_count": len(drafts),
         "dimensions": sorted({row["dimension"] for row in all_rows}),
@@ -1335,11 +1388,14 @@ def _vocabulary_inventory(store: Path, *, q: str = "", dimension: str = "all",
 
 @router.get("/store/{slug}/vocabulary")
 def vocabulary_page(request: Request, slug: str, warning: str | None = None,
-                    q: str = "", dimension: str = "all", decision: str = "all"):
+                    q: str = "", dimension: str = "all", decision: str = "all",
+                    page: int = 1, page_size: int = 50):
     store = _store_dir(request, slug)
     state = load_state(store)
-    return _render(request, slug, "vocabulary", "stages/vocabulary.html", {
-        **_vocabulary_inventory(store, q=q, dimension=dimension, decision=decision),
+    return _render(request, slug, "normalize", "stages/vocabulary.html", {
+        **_vocabulary_inventory(
+            store, q=q, dimension=dimension, decision=decision,
+            page=page, page_size=page_size, slug=slug),
         "warning": warning, "prepared": None, "publication": None,
         "phase": state.phases.get("normalize"),
         "version_rows": _versions(state, [("Normalize (upstream)", "normalize")]),
@@ -1359,8 +1415,8 @@ def vocabulary_prepare(request: Request, slug: str):
     except (OSError, ValueError) as exc:
         prepared = None
         warning = f"Vocabulary review package preparation failed: {exc}"
-    return _render(request, slug, "vocabulary", "stages/vocabulary.html", {
-        **_vocabulary_inventory(store), "warning": warning, "prepared": prepared,
+    return _render(request, slug, "normalize", "stages/vocabulary.html", {
+        **_vocabulary_inventory(store, slug=slug), "warning": warning, "prepared": prepared,
         "publication": None,
         "phase": state.phases.get("normalize"),
         "version_rows": _versions(state, [("Normalize (upstream)", "normalize")]),
@@ -1462,8 +1518,8 @@ def vocabulary_publish(request: Request, slug: str, mode: str = Form("preview"))
         prepared = None
         publication = None
         warning = f"Vocabulary publication failed: {exc}"
-    return _render(request, slug, "vocabulary", "stages/vocabulary.html", {
-        **_vocabulary_inventory(store), "warning": warning, "prepared": prepared,
+    return _render(request, slug, "normalize", "stages/vocabulary.html", {
+        **_vocabulary_inventory(store, slug=slug), "warning": warning, "prepared": prepared,
         "publication": publication, "phase": state.phases.get("normalize"),
         "version_rows": _versions(state, [("Normalize (upstream)", "normalize")]),
     })

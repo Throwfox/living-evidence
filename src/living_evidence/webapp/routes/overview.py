@@ -51,7 +51,6 @@ def _workflow(state, has_dashboard: bool, resume_stage: str | None = None,
     }.get(resume_stage or "", 0)
     find_done = _phase_status(state, "find", store, facts) == "done" or resume_order >= 2
     extract_done = _phase_status(state, "extract", store, facts) == "done" or resume_order >= 3
-    fidelity_done = _phase_status(state, "fidelity", store, facts) == "done"
     normalize_phase = (effective_phase(state, store, "normalize", facts)
                        if store is not None else state.phases.get("normalize"))
     normalize_complete = bool(
@@ -81,10 +80,8 @@ def _workflow(state, has_dashboard: bool, resume_stage: str | None = None,
     review_done = _phase_status(state, "review", store, facts) == "done" or not human_review_required
     if extract_done and human_review_required:
         extract_status, extract_detail = "current", f"Extraction complete; {human_review_required} claims await scientific review"
-    elif extract_done and not fidelity_done:
-        extract_status, extract_detail = "current", "Extraction complete; headline-to-evidence fidelity check is ready"
     elif extract_done and review_done:
-        extract_status, extract_detail = "complete", "Extraction, required claim review, and fidelity check complete"
+        extract_status, extract_detail = "complete", "Extraction and required claim review are complete; fidelity runs with extraction"
 
     if normalize_complete:
         normalize_status, normalize_detail = "complete", "Terminology normalization run is available"
@@ -93,20 +90,13 @@ def _workflow(state, has_dashboard: bool, resume_stage: str | None = None,
     else:
         normalize_status, normalize_detail = "upcoming", "Available after claim extraction"
 
-    if normalize_complete and normalization_governance:
-        vocabulary_status, vocabulary_detail = "current", f"Review {normalization_governance} terminology-governance items"
-    elif normalize_complete:
-        vocabulary_status, vocabulary_detail = "complete", "Vocabulary governance is current"
-    else:
-        vocabulary_status, vocabulary_detail = "upcoming", "Available after normalization"
-
     aggregate_done = _phase_status(state, "aggregate", store, facts) == "done"
     if aggregate_done:
         organize_status, organize_detail = "complete", "Canonical Questions organized"
-    elif normalize_complete and not normalization_governance:
+    elif normalize_complete:
         organize_status, organize_detail = "current", "Organize normalized claims into Canonical Questions"
     else:
-        organize_status, organize_detail = "upcoming", "Available after vocabulary review"
+        organize_status, organize_detail = "upcoming", "Available after normalization"
 
     mismatch_done = _phase_status(state, "mismatch", store, facts) == "done"
     if mismatch_done:
@@ -141,8 +131,6 @@ def _workflow(state, has_dashboard: bool, resume_stage: str | None = None,
          "href": "extract"},
         {"label": "Normalize terms", "status": normalize_status, "detail": normalize_detail,
          "href": "normalize"},
-        {"label": "Review vocabulary", "status": vocabulary_status, "detail": vocabulary_detail,
-         "href": "vocabulary"},
         {"label": "Synthesize evidence", "status": synthesis_status, "detail": synthesis_detail,
          "href": "canonicalize"},
         {"label": "Evidence Dashboard", "status": explore_status, "detail": explore_detail,
@@ -203,13 +191,6 @@ def _next_step(state, slug: str, has_dashboard: bool,
             "button": "Review studies & extract",
             "href": f"/store/{slug}/extract",
         }
-    if _phase_status(state, "fidelity", store, facts) != "done":
-        return {
-            "title": "Check headline-to-evidence fidelity",
-            "description": "Compare each study headline with the claims supported by its extracted full text.",
-            "button": "Run fidelity check",
-            "href": f"/store/{slug}/extract#fidelity",
-        }
     normalize_phase = (effective_phase(state, store, "normalize", facts)
                        if store is not None else state.phases.get("normalize"))
     normalize_complete = bool(
@@ -222,13 +203,6 @@ def _next_step(state, slug: str, has_dashboard: bool,
             "description": "Map extracted terms to the project vocabularies while retaining the original labels.",
             "button": "Normalize claims",
             "href": f"/store/{slug}/normalize",
-        }
-    if normalization_governance:
-        return {
-            "title": "Review vocabulary proposals",
-            "description": f"Resolve {normalization_governance} terminology-governance items before organizing evidence.",
-            "button": "Review vocabulary",
-            "href": f"/store/{slug}/vocabulary",
         }
     for phase, title, description, button, page in (
         ("aggregate", "Organize claims into research questions",
@@ -375,7 +349,6 @@ def _phase_groups(state, slug: str, dashboard_exists: bool,
         ("Find & screen studies", ("find", "digest", "judge", "gate")),
         ("Extract & review evidence", ("extract", "review", "fidelity")),
         ("Normalize terms", ("normalize",)),
-        ("Review vocabulary", ("vocabulary",)),
         ("Organize questions", ("aggregate",)),
         ("Compare evidence", ("mismatch",)),
         ("Evidence Dashboard", ("dashboard",)),
@@ -400,25 +373,6 @@ def _phase_groups(state, slug: str, dashboard_exists: bool,
                 "last_run": "—",
                 "href": f"/store/{slug}/dashboard",
             }
-        if name == "vocabulary":
-            normalize = state.phases.get("normalize")
-            normalize_complete = bool(
-                normalize and (
-                    normalize.status == PhaseStatus.done
-                    or normalize.counts.get("technical_complete")))
-            pending = int((evidence or {}).get("normalization_governance") or 0)
-            status = ("done" if normalize_complete and not pending else
-                      "blocked" if normalize_complete else "pending")
-            return {
-                "name": "vocabulary",
-                "label": "Terminology governance",
-                "status": status,
-                "status_label": status,
-                "counts": f"{pending} pending decisions" if pending else "—",
-                "last_run": "—",
-                "href": f"/store/{slug}/vocabulary",
-            }
-
         phase = (effective_phase(state, store, name, facts)
                  if store is not None else state.phases.get(name))
         if phase is None:

@@ -68,8 +68,6 @@ def _project_status(state, store: Path | None = None) -> str:
         return "Next: Find studies"
     if phase_status.get("extract") != "done":
         return "Next: Extract claims"
-    if phase_status.get("fidelity") != "done":
-        return "Next: Complete the fidelity quality check"
     normalize_phase = (effective_phase(state, store, "normalize", facts)
                        if store is not None else state.phases.get("normalize"))
     normalize_complete = bool(

@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import json
 
+from living_evidence.tools.normalize.resilience import split_completion_gate_reasons
+
 
 _STAGE_PHASE = {
     "find": "find",
@@ -66,6 +68,11 @@ def imported_checkpoint_context(state) -> dict | None:
     if imported_checkpoint is None:
         imported_checkpoint = current_checkpoint
     counts = dict(current_checkpoint.counts) if current_checkpoint else {}
+    gate_reasons = list(counts.get("completion_gate_reasons") or [])
+    blocking_gate_reasons, vocabulary_advisories = split_completion_gate_reasons(
+        gate_reasons)
+    effective_gate_passed = bool(counts.get("completion_gate_passed")) or bool(
+        gate_reasons and not blocking_gate_reasons)
     return {
         "source_phase": source_phase,
         "source_version": detail.get("source_version"),
@@ -78,8 +85,9 @@ def imported_checkpoint_context(state) -> dict | None:
             and imported_checkpoint.version == current_checkpoint.version),
         "counts": counts,
         "technical_complete": bool(counts.get("technical_complete")),
-        "completion_gate_passed": bool(counts.get("completion_gate_passed")),
-        "completion_gate_reasons": list(counts.get("completion_gate_reasons") or []),
+        "completion_gate_passed": effective_gate_passed,
+        "completion_gate_reasons": blocking_gate_reasons,
+        "vocabulary_advisories": vocabulary_advisories,
     }
 
 
@@ -94,6 +102,9 @@ def imported_resume_stage(state) -> str | None:
     if (stage == "normalize" and context["technical_complete"]
             and not context["completion_gate_passed"]):
         return "normalize_review"
+    if (stage == "normalize" and context["technical_complete"]
+            and context["completion_gate_passed"]):
+        stage = "canonicalize"
     phase = _STAGE_PHASE[stage]
     if phase is None:
         return stage

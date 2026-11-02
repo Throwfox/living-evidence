@@ -408,6 +408,25 @@ def load_completion(store: str | Path) -> dict[str, Any] | None:
     return value if isinstance(value, dict) else None
 
 
+def split_completion_gate_reasons(reasons: list[str] | tuple[str, ...] | None
+                                  ) -> tuple[list[str], list[str]]:
+    """Separate synthesis blockers from optional vocabulary governance work.
+
+    Historical completion artifacts described unresolved vocabulary proposals
+    as semantic-adjudication blockers.  Provisional codes remain usable for the
+    current synthesis, while expert review improves later vocabulary releases.
+    """
+    blocking: list[str] = []
+    advisory: list[str] = []
+    for reason in reasons or ():
+        text = str(reason)
+        if "proposal adjudication" in text.casefold():
+            advisory.append(text)
+        else:
+            blocking.append(text)
+    return blocking, advisory
+
+
 def require_normalization_completion(store: str | Path, *, allow_incomplete: bool = False,
                                      override_reason: str | None = None) -> dict[str, Any]:
     root = Path(store)
@@ -419,8 +438,10 @@ def require_normalization_completion(store: str | Path, *, allow_incomplete: boo
         if report.get("claims_fingerprint") != claims_fingerprint(root):
             reasons.append("claims changed after Normalize; rerun Normalize")
         if not report.get("completion_gate", {}).get("passed", False):
-            reasons.extend(report.get("completion_gate", {}).get("reasons", []) or
-                           ["normalization completion gate did not pass"])
+            blocking, _ = split_completion_gate_reasons(
+                report.get("completion_gate", {}).get("reasons", []))
+            reasons.extend(blocking or ([] if report.get("completion_gate", {}).get(
+                "reasons") else ["normalization completion gate did not pass"]))
     if not reasons:
         return report or {}
     if not allow_incomplete:
