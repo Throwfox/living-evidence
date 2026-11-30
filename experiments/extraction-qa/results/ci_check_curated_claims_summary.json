@@ -1,0 +1,10 @@
+{
+ "claims_with_ci": 982,
+ "by_status": {
+  "ok_pair_in_quote": 969,
+  "pair_only_in_fulltext": 6,
+  "pair_only_in_fulltext_pdf": 4,
+  "ok_pair_in_quote_value_not_adjacent": 1,
+  "ok_pair_in_evidence": 2
+ }
+}

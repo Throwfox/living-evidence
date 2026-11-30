@@ -1,0 +1,38 @@
+[
+  {
+    "arm": "baseline",
+    "pmid": "42389160",
+    "rendered_characters": 30034,
+    "rendered_sha256": "9d0142720e8691fc53d3837f8d4c00b031b8485dccefee068d798a2c01195d60"
+  },
+  {
+    "arm": "baseline",
+    "pmid": "39796706",
+    "rendered_characters": 28468,
+    "rendered_sha256": "c18487748e40f2dde493e33c53832d170fa39e76eb6bd2c760061eeb953c2567"
+  },
+  {
+    "arm": "baseline",
+    "pmid": "41257737",
+    "rendered_characters": 40692,
+    "rendered_sha256": "4d37293e7129ff5baf176057b70e50e22295f01fa145f9daf708b5ab73a188bb"
+  },
+  {
+    "arm": "candidate",
+    "pmid": "42389160",
+    "rendered_characters": 30034,
+    "rendered_sha256": "9d0142720e8691fc53d3837f8d4c00b031b8485dccefee068d798a2c01195d60"
+  },
+  {
+    "arm": "candidate",
+    "pmid": "39796706",
+    "rendered_characters": 44024,
+    "rendered_sha256": "b5d769801fad3d5e2682bbc6051c65240f0f2d754a5d26c29cf52532ab74bdff"
+  },
+  {
+    "arm": "candidate",
+    "pmid": "41257737",
+    "rendered_characters": 40692,
+    "rendered_sha256": "4d37293e7129ff5baf176057b70e50e22295f01fa145f9daf708b5ab73a188bb"
+  }
+]

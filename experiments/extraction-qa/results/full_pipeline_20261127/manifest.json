@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "prepared_at": "2026-11-27T22:36:14.599727+00:00",
+  "payload": "~/living-evidence-work/fidelity-v3-20261027/payload",
+  "scope": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+  "config": {
+    "extractor_a_model": "anthropic/claude-haiku-4.5",
+    "extractor_b_model": "google/gemini-3-flash-preview",
+    "judge_model": "anthropic/claude-sonnet-4.6",
+    "max_chunk_chars": 12000,
+    "overlap_chars": 1200,
+    "max_chunks": 64,
+    "max_attempts": 2,
+    "extract_max_tokens": 64000,
+    "reconcile_max_tokens": 64000,
+    "verify_max_tokens": 2000,
+    "timeout_seconds": 600,
+    "curation_roles": [
+      "primary",
+      "secondary",
+      "subgroup"
+    ]
+  },
+  "arms": {
+    "baseline": "~/living-evidence-work/code-unified-20261027/living-evidence-extract-review-unified-workspace-20261027",
+    "candidate": "<repo>/experiments/extraction-qa/results/full_pipeline_20261127/code/candidate"
+  },
+  "pmids": [
+    "42389160",
+    "39796706",
+    "41257737"
+  ],
+  "sources": {
+    "42389160": {
+      "study_id": "s_033df06171",
+      "path": "~/living-evidence-work/fidelity-v3-20261027/payload/fulltext/versions/s_033df06171/extract-20261001T112437Z-8e338f1d.xml",
+      "sha256": "92b4ae8da44ddc7a0c3a62bb3a2bba4e64063c6dd00cbb7d1ae162d47ceb3c44",
+      "study_json_sha256": "e5f046cc57a74ee067e73c1c08cd38f2686060b61b1f665366d060d4abcca851",
+      "active_path": "versions/s_033df06171/extract-20261001T112437Z-8e338f1d.xml"
+    },
+    "39796706": {
+      "study_id": "s_2d7344f99b",
+      "path": "~/living-evidence-work/fidelity-v3-20261027/payload/fulltext/versions/s_2d7344f99b/extract-20261001T112437Z-8e338f1d.xml",
+      "sha256": "3c6b7d74a3c9b9107d633efbad89481a498e3d07a36f08e34dbd750434cf30a2",
+      "study_json_sha256": "d2598b61efdb88d9110ab7e07b89441bf1b4c384a7eb4dd059a2a9f6fea76914",
+      "active_path": "versions/s_2d7344f99b/extract-20261001T112437Z-8e338f1d.xml"
+    },
+    "41257737": {
+      "study_id": "s_1ede9b32d6",
+      "path": "~/living-evidence-work/fidelity-v3-20261027/payload/fulltext/versions/s_1ede9b32d6/extract-20261001T112437Z-8e338f1d.xml",
+      "sha256": "3ccf02296bf65ff4ecc5a6f775d5055047bea1f31c7590affb7861e1fafa82a8",
+      "study_json_sha256": "123863a364ed5fbed02629bccedd9dab4250c7e2fe38f7707c6c2c20157bb218",
+      "active_path": "versions/s_1ede9b32d6/extract-20261001T112437Z-8e338f1d.xml"
+    }
+  },
+  "comparison": "Complete baseline versus candidate bundle; renderer and prompt changes are not isolated.",
+  "output_limit_policy": "Identical per-stage limits in both arms. Null preserves the production request/provider default; explicit CLI values override both arms.",
+  "evaluation": "Engineering pilot on previously inspected development papers; no strict recall or precision claim.",
+  "working_candidate": "<repo>",
+  "frozen_candidate_sha256": "b8cbe8ab259117bb9305be58be3d59f43b23dd3e3403246f1021e51de4ddc32b"
+}

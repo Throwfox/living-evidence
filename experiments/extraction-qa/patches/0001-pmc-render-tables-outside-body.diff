@@ -1,0 +1,23 @@
+--- a/src/living_evidence/tools/sources/pmc.py
++++ b/src/living_evidence/tools/sources/pmc.py
+@@ -268,6 +268,20 @@
+             elif tag == "fig":
+                 if t := _render_fig(fl):
+                     parts.append(t)
++
++    # PMC often stores tables and figures OUTSIDE <body>, in <floats-group>.
++    # Render those too; otherwise their numbers never reach the extractor.
++    body_ids = {id(el) for el in body.iter()} if body is not None else set()
++    for fl in root.iter():
++        if id(fl) in body_ids:
++            continue
++        tag = _localname(fl.tag)
++        if tag == "table-wrap":
++            if (t := _render_table(fl)) and t not in parts:
++                parts.append(t)
++        elif tag == "fig":
++            if (t := _render_fig(fl)) and t not in parts:
++                parts.append(t)
+ 
+     out: list[str] = []
+     for p in parts:  # drop consecutive duplicates

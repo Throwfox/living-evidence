@@ -1,0 +1,12 @@
+{
+ "claims_with_ci": 1134,
+ "by_status": {
+  "ok_pair_in_quote": 1112,
+  "pair_only_in_fulltext": 11,
+  "pair_only_in_fulltext_pdf": 4,
+  "ok_pair_in_evidence": 3,
+  "SUSPECT_bounds_never_paired": 2,
+  "ok_pair_in_quote_value_not_adjacent": 1,
+  "ok_pair_in_quote|no_point_estimate": 1
+ }
+}

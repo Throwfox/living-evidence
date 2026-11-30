@@ -1,0 +1,1678 @@
+{
+  "snapshot_at": "2026-11-27T23:23:45.150917+00:00",
+  "manifest": {
+    "schema_version": 1,
+    "prepared_at": "2026-11-27T22:36:14.599727+00:00",
+    "payload": "~/living-evidence-work/fidelity-v3-20261027/payload",
+    "scope": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "config": {
+      "extractor_a_model": "anthropic/claude-haiku-4.5",
+      "extractor_b_model": "google/gemini-3-flash-preview",
+      "judge_model": "anthropic/claude-sonnet-4.6",
+      "max_chunk_chars": 12000,
+      "overlap_chars": 1200,
+      "max_chunks": 64,
+      "max_attempts": 2,
+      "extract_max_tokens": 64000,
+      "reconcile_max_tokens": 64000,
+      "verify_max_tokens": 2000,
+      "timeout_seconds": 600,
+      "curation_roles": [
+        "primary",
+        "secondary",
+        "subgroup"
+      ]
+    },
+    "arms": {
+      "baseline": "~/living-evidence-work/code-unified-20261027/living-evidence-extract-review-unified-workspace-20261027",
+      "candidate": "<repo>/experiments/extraction-qa/results/full_pipeline_20261127/code/candidate"
+    },
+    "pmids": [
+      "42389160",
+      "39796706",
+      "41257737"
+    ],
+    "sources": {
+      "42389160": {
+        "study_id": "s_033df06171",
+        "path": "~/living-evidence-work/fidelity-v3-20261027/payload/fulltext/versions/s_033df06171/extract-20261001T112437Z-8e338f1d.xml",
+        "sha256": "92b4ae8da44ddc7a0c3a62bb3a2bba4e64063c6dd00cbb7d1ae162d47ceb3c44",
+        "study_json_sha256": "e5f046cc57a74ee067e73c1c08cd38f2686060b61b1f665366d060d4abcca851",
+        "active_path": "versions/s_033df06171/extract-20261001T112437Z-8e338f1d.xml"
+      },
+      "39796706": {
+        "study_id": "s_2d7344f99b",
+        "path": "~/living-evidence-work/fidelity-v3-20261027/payload/fulltext/versions/s_2d7344f99b/extract-20261001T112437Z-8e338f1d.xml",
+        "sha256": "3c6b7d74a3c9b9107d633efbad89481a498e3d07a36f08e34dbd750434cf30a2",
+        "study_json_sha256": "d2598b61efdb88d9110ab7e07b89441bf1b4c384a7eb4dd059a2a9f6fea76914",
+        "active_path": "versions/s_2d7344f99b/extract-20261001T112437Z-8e338f1d.xml"
+      },
+      "41257737": {
+        "study_id": "s_1ede9b32d6",
+        "path": "~/living-evidence-work/fidelity-v3-20261027/payload/fulltext/versions/s_1ede9b32d6/extract-20261001T112437Z-8e338f1d.xml",
+        "sha256": "3ccf02296bf65ff4ecc5a6f775d5055047bea1f31c7590affb7861e1fafa82a8",
+        "study_json_sha256": "123863a364ed5fbed02629bccedd9dab4250c7e2fe38f7707c6c2c20157bb218",
+        "active_path": "versions/s_1ede9b32d6/extract-20261001T112437Z-8e338f1d.xml"
+      }
+    },
+    "comparison": "Complete baseline versus candidate bundle; renderer and prompt changes are not isolated.",
+    "output_limit_policy": "Identical per-stage limits in both arms. Null preserves the production request/provider default; explicit CLI values override both arms.",
+    "evaluation": "Engineering pilot on previously inspected development papers; no strict recall or precision claim.",
+    "working_candidate": "<repo>",
+    "frozen_candidate_sha256": "b8cbe8ab259117bb9305be58be3d59f43b23dd3e3403246f1021e51de4ddc32b"
+  },
+  "change_manifest": {
+    "baseline": "~/living-evidence-work/code-unified-20261027/living-evidence-extract-review-unified-workspace-20261027",
+    "candidate": "<repo>",
+    "changed_files": [
+      "docs/acquisition-protocol-20261127.md",
+      "src/living_evidence/agent/dual_extractor.py",
+      "src/living_evidence/agent/openrouter_extractor.py",
+      "src/living_evidence/agent/openrouter_fidelity.py",
+      "src/living_evidence/agent/prompts/picos.py",
+      "src/living_evidence/tools/normalize/prompting.py",
+      "src/living_evidence/tools/pipeline/extract_run.py",
+      "src/living_evidence/tools/schema/cli.py",
+      "src/living_evidence/tools/sources/doi_oa.py",
+      "src/living_evidence/tools/sources/fulltext_status.py",
+      "src/living_evidence/tools/sources/openalex_oa.py",
+      "src/living_evidence/tools/sources/pmc.py",
+      "src/living_evidence/tools/state/ledger.py",
+      "src/living_evidence/webapp/routes/stages.py",
+      "src/living_evidence/webapp/templates/stages/extract.html",
+      "src/living_evidence/webapp/templates/stages/normalize.html",
+      "tests/test_demo.py",
+      "tests/test_doi_oa.py",
+      "tests/test_extraction_protocol_scope.py",
+      "tests/test_fulltext_acquire_cli.py",
+      "tests/test_fulltext_acquisition.py",
+      "tests/test_fulltext_source_urls.py",
+      "tests/test_fulltext_status.py",
+      "tests/test_p5_reextract_trigger.py",
+      "tests/test_pmc.py",
+      "tests/test_protocol_neutral_agents.py",
+      "tests/webapp/test_fulltext_acquisition.py"
+    ],
+    "patch": "<repo>/experiments/extraction-qa/patches/0003-acquisition-and-protocol.patch",
+    "offline_validation": {
+      "passed": 1258,
+      "deselected": 3,
+      "known_baseline_failures": [
+        "tests/test_cli_dashboard.py::test_dashboard_cli_writes_file",
+        "tests/webapp/test_checkpoint_transfer.py::test_web_import_inspect_and_materialize_new_project"
+      ],
+      "smoke_excluded": 1,
+      "warnings": 7,
+      "elapsed_seconds": 12.6,
+      "harness_tests_passed": 7
+    },
+    "source_render_validation": {
+      "xml_documents": 51,
+      "changed_documents": 11,
+      "restored_tables": 32
+    },
+    "implementation_scope": "Full-text acquisition entry points, OpenAlex recovery wiring, source dispositions, floats rendering, protocol-neutral prompts and cache isolation. Persistent retry queue, Europe PMC adapter, supplementary ingestion and study-context extraction are not implemented in this iteration.",
+    "working_copy_additions_after_paid_snapshot": [
+      "Per-study fulltext status merge, legacy receipt migration and concurrency protection",
+      "Existing-store recipe/source signature invalidation before extraction skip",
+      "Public source URL validation and invalid_source_url classification",
+      "Implementation and test boundary documentation",
+      "Generic matched intervention/comparator group labels in normalization UI",
+      "Typed PDF links without suffix and final redirect URL / HTML base resolution"
+    ],
+    "working_file_sha256": {
+      "docs/acquisition-protocol-20261127.md": "d51ab3a8f056bf26fd0f33330492f24ced8a39fcc729660fbe89d75b49e7cfd4",
+      "src/living_evidence/agent/dual_extractor.py": "864d71f5a982e84ac6b8a2c7e7e8ce146598992fcca0b4ac97fef12752c01e2a",
+      "src/living_evidence/agent/openrouter_extractor.py": "48afb8acfa75b3791e1ff42233ba7b402744f3a89616a50d74c03672c157adcb",
+      "src/living_evidence/agent/openrouter_fidelity.py": "bf797545a6913287a0f2cf376854fe06fd52064df76510b8d5c9eecdd943fdd3",
+      "src/living_evidence/agent/prompts/picos.py": "0f960779d222866f409a50dd3d81a6e1369f2af220d3ef71442d6a85d8e43dc0",
+      "src/living_evidence/tools/normalize/prompting.py": "e4564bb60d3d4bc61d4e3acdd9aa31228932b37edf199ec9df65b1825ac73266",
+      "src/living_evidence/tools/pipeline/extract_run.py": "f0453d95bda24c4621d34122b75ed7d74a684c1b689467ab48add8f0fcfd304e",
+      "src/living_evidence/tools/schema/cli.py": "c3543253dac4f1144e6852d236e7ecda932a40585c7dcbbd54a1265b0673b378",
+      "src/living_evidence/tools/sources/doi_oa.py": "5a2fe8a8126ee6c78cb71f85d7618992dbaa605133ca76e5d0ceb97cd8972321",
+      "src/living_evidence/tools/sources/fulltext_status.py": "fcd0337df455d5eb42a0e57e00c48e245498dfed164197ae566f8a0ba38ce917",
+      "src/living_evidence/tools/sources/openalex_oa.py": "75ab779430aa3dc303649095995667a5644a458a3ab82dd5337371bc7fbd5cc4",
+      "src/living_evidence/tools/sources/pmc.py": "2e2ea9f2567aed59ba195edccad0ff39e681afed58a5178a7b08a6ccdf340e0f",
+      "src/living_evidence/tools/state/ledger.py": "7b9fc2ba0df155b579c9f7f170df4002b717ddb58c5c438709c8c797c9b16324",
+      "src/living_evidence/webapp/routes/stages.py": "9c77f7df6da0bfabeeb06debb1e7095d1bcc24384692fa4ff3f762e59e2fbebb",
+      "src/living_evidence/webapp/templates/stages/extract.html": "af3cf57f8d4d9885dd9b532e13cf9ccc5a08c967346c7abb8522295f9872626d",
+      "src/living_evidence/webapp/templates/stages/normalize.html": "430d0e1047a3203cf6784fd0b1cf5e65fb3b62cbe8f3bd33d2aef1ce591cce70",
+      "tests/test_demo.py": "fa1a6dc4cf05551c9b27211496541541d4893e8e5c7b43125f8f103628ee38b3",
+      "tests/test_doi_oa.py": "e6ac121f5fb945e21899a4731f7cc04cc5fac1df0aed6b67a6d5792a46e3eff4",
+      "tests/test_extraction_protocol_scope.py": "cb77436239f95765409d2628a78d3e8c8b9f4d1761f917578d630007003d3759",
+      "tests/test_fulltext_acquire_cli.py": "5fa3ce5eb21c1b11b4d4393c4ab10d331bb99dfe8b5023545c665d7fc39f8dde",
+      "tests/test_fulltext_acquisition.py": "227f5df324d16b9773e77060bcc9c1c1ce5371f75c7949672df8942285a7400c",
+      "tests/test_fulltext_source_urls.py": "448fd9f157c66b4aa687d600451ac5910179a3c25425500058e5f5bb760a6b02",
+      "tests/test_fulltext_status.py": "7141a855d6bf90078d9487eb08e0c38681f8ef62f227fe2999436e1510a0c084",
+      "tests/test_p5_reextract_trigger.py": "22188f8fb79d2883ce894ca28f09b4b5ec62d8b548ab4f990358f78a97335bcf",
+      "tests/test_pmc.py": "c8004c1b5796467702d12c08fe01e85dc8b5b4f4db7a675ba07e6408f7094d53",
+      "tests/test_protocol_neutral_agents.py": "9dfcd32c2021ac619a6f98a2157d2fd928814db1770cdd21c38ebd30ee7349aa",
+      "tests/webapp/test_fulltext_acquisition.py": "a5da5ee05fd1d4f14190aba728fea1e6b66a3791ee8cb327b791279ee08d88a2"
+    },
+    "runtime_code_hash_scope": "src/**/*.py; HTML/UI changes are covered by working_file_sha256 and UI regression tests",
+    "patch_sha256": "9c78d9a73f5549980df301203bbea9ed6626022dc114de55e60f15a22e8253b0",
+    "source_recovery_final": "../fulltext_recovery_final_20261127/report.md",
+    "final_working_python_sha256": "183c2dca55da847e01dbcde94a180404d7239936ba7ac3ba8ad43d7ef9945fe8",
+    "cache_only_replay": {
+      "papers": 3,
+      "all_semantics_equal": true,
+      "network_calls": 0,
+      "actual_api_cost_usd": 0,
+      "cache_calls": 643,
+      "report": "../final_working_replay_20261127_final/replay_summary.md"
+    }
+  },
+  "workers": [
+    {
+      "arm": "baseline",
+      "pmid": "42389160",
+      "status": {
+        "started_at": "2026-11-27T22:39:32.041751+00:00",
+        "arm": "baseline",
+        "pmid": "42389160",
+        "budget_threshold_usd": 8.0,
+        "status": "completed",
+        "finished_at": "2026-11-27T22:48:00.480888+00:00",
+        "elapsed_seconds": 508.44,
+        "actual_cost_usd": 1.054511
+      },
+      "snapshot_at": "2026-11-27T23:23:44.771051+00:00",
+      "raw_claims": 17,
+      "curated_claims": 9,
+      "protocol_specific_raw_claims": 12,
+      "protocol_specific_curated_claims": 9,
+      "raw_relevance_dispositions": {
+        "uncertain": 2,
+        "protocol_specific": 12,
+        "out_of_scope": 3
+      },
+      "curated_relevance_dispositions": {
+        "protocol_specific": 9
+      },
+      "verification_statuses": {
+        "verified": 17
+      },
+      "effect_types": {
+        "no significant difference": 2,
+        "modest increase": 6,
+        "reduced risk": 3,
+        "HR": 2,
+        "no increased risk": 3,
+        "no increase": 1
+      },
+      "reconciled_drafts": 17,
+      "trace_output_counts": {
+        "extractor_a": 14,
+        "extractor_b": 8,
+        "judge": 17
+      },
+      "extractor_trace_errors": [],
+      "native_parse_error_attempts": 0,
+      "extraction_coverage": {
+        "coverage_status": "complete",
+        "total_chunks": 3,
+        "successful_chunks": 3,
+        "failed_chunks": [],
+        "successful_chunk_ids": [
+          "ch_f27fd395fb92",
+          "ch_dcbd6372ff60",
+          "ch_eb23d3fdc688"
+        ],
+        "document_sha256": "9d0142720e8691fc53d3837f8d4c00b031b8485dccefee068d798a2c01195d60"
+      },
+      "stage_completion": {
+        "extraction": {
+          "state": "complete",
+          "expected_chunks": 3,
+          "successful_checkpoint_chunks": 3,
+          "failed_checkpoint_chunks": 0
+        },
+        "reconciliation": {
+          "state": "complete",
+          "fallback_or_error_count": 0
+        },
+        "verification": {
+          "state": "complete",
+          "expected_claims": 17,
+          "completed_claims": 17,
+          "statuses": {
+            "verified": 17
+          },
+          "technical_failures": 0,
+          "judge_requirement": "Only verifier disagreements require a judge call; zero judge calls is not a missing stage."
+        },
+        "curation": {
+          "state": "complete",
+          "counts": {
+            "raw_claims": 17,
+            "curated_claims": 9,
+            "reduction": 8,
+            "reduction_percent": 47.06,
+            "dispositions": {
+              "excluded_existing_policy": 8,
+              "retained": 9
+            },
+            "raw_roles": {
+              "primary": 11,
+              "secondary": 6
+            },
+            "curated_roles": {
+              "primary": 8,
+              "secondary": 1
+            }
+          }
+        }
+      },
+      "stages": {
+        "extractor_a": {
+          "api_attempts": 3,
+          "cache_replays": 0,
+          "cost_usd": 0.102565,
+          "cached_replay_reference_cost_usd": 0,
+          "unique_request_reference_cost_usd": 0.102565,
+          "cost_unknown": 0,
+          "cached_reference_cost_unknown": 0,
+          "prompt_tokens": 12470,
+          "completion_tokens": 18019,
+          "cached_replay_prompt_tokens": 0,
+          "cached_replay_completion_tokens": 0,
+          "finish_reasons": {
+            "stop": 3
+          },
+          "observed_max_tokens": [
+            "64000"
+          ],
+          "truncated_responses": 0,
+          "errors": 0
+        },
+        "extractor_b": {
+          "api_attempts": 3,
+          "cache_replays": 0,
+          "cost_usd": 0.021416,
+          "cached_replay_reference_cost_usd": 0,
+          "unique_request_reference_cost_usd": 0.021416,
+          "cost_unknown": 0,
+          "cached_reference_cost_unknown": 0,
+          "prompt_tokens": 11380,
+          "completion_tokens": 5242,
+          "cached_replay_prompt_tokens": 0,
+          "cached_replay_completion_tokens": 0,
+          "finish_reasons": {
+            "stop": 3
+          },
+          "observed_max_tokens": [
+            "64000"
+          ],
+          "truncated_responses": 0,
+          "errors": 0
+        },
+        "reconciliation": {
+          "api_attempts": 3,
+          "cache_replays": 0,
+          "cost_usd": 0.708549,
+          "cached_replay_reference_cost_usd": 0,
+          "unique_request_reference_cost_usd": 0.708549,
+          "cost_unknown": 0,
+          "cached_reference_cost_unknown": 0,
+          "prompt_tokens": 49023,
+          "completion_tokens": 37432,
+          "cached_replay_prompt_tokens": 0,
+          "cached_replay_completion_tokens": 0,
+          "finish_reasons": {
+            "stop": 3
+          },
+          "observed_max_tokens": [
+            "64000"
+          ],
+          "truncated_responses": 0,
+          "errors": 0
+        },
+        "verifier_a": {
+          "api_attempts": 17,
+          "cache_replays": 0,
+          "cost_usd": 0.065038,
+          "cached_replay_reference_cost_usd": 0,
+          "unique_request_reference_cost_usd": 0.065038,
+          "cost_unknown": 0,
+          "cached_reference_cost_unknown": 0,
+          "prompt_tokens": 51518,
+          "completion_tokens": 2704,
+          "cached_replay_prompt_tokens": 0,
+          "cached_replay_completion_tokens": 0,
+          "finish_reasons": {
+            "stop": 17
+          },
+          "observed_max_tokens": [
+            "2000"
+          ],
+          "truncated_responses": 0,
+          "errors": 0
+        },
+        "verifier_b": {
+          "api_attempts": 17,
+          "cache_replays": 0,
+          "cost_usd": 0.026412,
+          "cached_replay_reference_cost_usd": 0,
+          "unique_request_reference_cost_usd": 0.026412,
+          "cost_unknown": 0,
+          "cached_reference_cost_unknown": 0,
+          "prompt_tokens": 44611,
+          "completion_tokens": 1369,
+          "cached_replay_prompt_tokens": 0,
+          "cached_replay_completion_tokens": 0,
+          "finish_reasons": {
+            "stop": 17
+          },
+          "observed_max_tokens": [
+            "2000"
+          ],
+          "truncated_responses": 0,
+          "errors": 0
+        },
+        "verification_judge": {
+          "api_attempts": 12,
+          "cache_replays": 0,
+          "cost_usd": 0.13053,
+          "cached_replay_reference_cost_usd": 0,
+          "unique_request_reference_cost_usd": 0.13053,
+          "cost_unknown": 0,
+          "cached_reference_cost_unknown": 0,
+          "prompt_tokens": 36780,
+          "completion_tokens": 1346,
+          "cached_replay_prompt_tokens": 0,
+          "cached_replay_completion_tokens": 0,
+          "finish_reasons": {
+            "stop": 12
+          },
+          "observed_max_tokens": [
+            "2000"
+          ],
+          "truncated_responses": 0,
+          "errors": 0
+        }
+      },
+      "api_cost_usd": 1.054511,
+      "cached_replay_reference_cost_usd": 0,
+      "invocation_reference_cost_usd": 1.054511,
+      "cost_unknown_count": 0,
+      "source": {
+        "study_id": "s_033df06171",
+        "path": "~/living-evidence-work/fidelity-v3-20261027/payload/fulltext/versions/s_033df06171/extract-20261001T112437Z-8e338f1d.xml",
+        "sha256": "92b4ae8da44ddc7a0c3a62bb3a2bba4e64063c6dd00cbb7d1ae162d47ceb3c44",
+        "study_json_sha256": "e5f046cc57a74ee067e73c1c08cd38f2686060b61b1f665366d060d4abcca851",
+        "active_path": "versions/s_033df06171/extract-20261001T112437Z-8e338f1d.xml"
+      },
+      "code_sha256": "0171762b91c14d368edbc89fd16fefc8fc79876dfc81794c7e198dfe98e4619f",
+      "prompt_versions": {
+        "claim-extraction-v5-effect-measures": 6,
+        "claim-reconciliation-v4-verbatim-evidence": 3
+      },
+      "snapshot_read_issues": [],
+      "metric_note": "Persisted counts are engineering diagnostics, not strict recall/precision. During a running study, zero persisted claims can mean verification has not committed the study yet. API totals include completed calls only; cached reference costs are not charges."
+    },
+    {
+      "arm": "baseline",
+      "pmid": "39796706",
+      "status": {
+        "started_at": "2026-11-27T22:37:52.229155+00:00",
+        "arm": "baseline",
+        "pmid": "39796706",
+        "budget_threshold_usd": 8.0,
+        "status": "completed_with_issues",
+        "finished_at": "2026-11-27T22:59:13.080274+00:00",
+        "elapsed_seconds": 1280.76,
+        "actual_cost_usd": 2.765099
+      },
+      "snapshot_at": "2026-11-27T23:23:44.833244+00:00",
+      "raw_claims": 70,
+      "curated_claims": 69,
+      "protocol_specific_raw_claims": 70,
+      "protocol_specific_curated_claims": 69,
+      "raw_relevance_dispositions": {
+        "protocol_specific": 70
+      },
+      "curated_relevance_dispositions": {
+        "protocol_specific": 69
+      },
+      "verification_statuses": {
+        "verified": 70
+      },
+      "effect_types": {
+        "protective": 5,
+        "HR": 63,
+        "more pronounced protective effect in males": 1,
+        "increased risk": 1
+      },
+      "reconciled_drafts": 70,
+      "trace_output_counts": {
+        "extractor_a": 70,
+        "extractor_b": 17,
+        "judge": 16
+      },
+      "extractor_trace_errors": [
+        {
+          "role": "judge",
+          "error": "Incomplete API response: finish_reason=length; raw response retained",
+          "chunk": {
+            "chunk_id": "ch_7c813a74fa44",
+            "ordinal": 2,
+            "start_char": 9874,
+            "end_char": 21874,
+            "core_start_char": 10826,
+            "core_end_char": 21874,
+            "section": "## 3.2. GLP-1RA Use and Cancer Risk over Time",
+            "block_start": 28,
+            "block_end": 45,
+            "document_sha256": "c18487748e40f2dde493e33c53832d170fa39e76eb6bd2c760061eeb953c2567",
+            "characters": 12000,
+            "sha256": "c3bb9148d218099580a6002800a345cfec20e34cdd2fdf66fa9587dfc4f82501"
+          }
+        }
+      ],
+      "native_parse_error_attempts": 0,
+      "extraction_coverage": {
+        "coverage_status": "complete",
+        "total_chunks": 3,
+        "successful_chunks": 3,
+        "failed_chunks": [],
+        "successful_chunk_ids": [
+          "ch_d129c66113f0",
+          "ch_7c813a74fa44",
+          "ch_d35494e53271"
+        ],
+        "document_sha256": "c18487748e40f2dde493e33c53832d170fa39e76eb6bd2c760061eeb953c2567"
+      },
+      "stage_completion": {
+        "extraction": {
+          "state": "complete",
+          "expected_chunks": 3,
+          "successful_checkpoint_chunks": 3,
+          "failed_checkpoint_chunks": 0
+        },
+        "reconciliation": {
+          "state": "fallback_or_error",
+          "fallback_or_error_count": 1
+        },
+        "verification": {
+          "state": "complete",
+          "expected_claims": 70,
+          "completed_claims": 70,
+          "statuses": {
+            "verified": 70
+          },
+          "technical_failures": 0,
+          "judge_requirement": "Only verifier disagreements require a judge call; zero judge calls is not a missing stage."
+        },
+        "curation": {
+          "state": "complete",
+          "counts": {
+            "raw_claims": 70,
+            "curated_claims": 69,
+            "reduction": 1,
+            "reduction_percent": 1.43,
+            "dispositions": {
+              "excluded_existing_policy": 1,
+              "retained": 69
+            },
+            "raw_roles": {
+              "primary": 8,
+              "secondary": 62
+            },
+            "curated_roles": {
+              "primary": 8,
+              "secondary": 61
+            }
+          }
+        }
+      },
+      "stages": {
+        "extractor_a": {
+          "api_attempts": 3,
+          "cache_replays": 0,
+          "cost_usd": 0.366295,
+          "cached_replay_reference_cost_usd": 0,
+          "unique_request_reference_cost_usd": 0.366295,
+          "cost_unknown": 0,
+          "cached_reference_cost_unknown": 0,
+          "prompt_tokens": 11955,
+          "completion_tokens": 70868,
+          "cached_replay_prompt_tokens": 0,
+          "cached_replay_completion_tokens": 0,
+          "finish_reasons": {
+            "stop": 3
+          },
+          "observed_max_tokens": [
+            "64000"
+          ],
+          "truncated_responses": 0,
+          "errors": 0
+        },
+        "extractor_b": {
+          "api_attempts": 3,
+          "cache_replays": 0,
+          "cost_usd": 0.026585,
+          "cached_replay_reference_cost_usd": 0,
+          "unique_request_reference_cost_usd": 0.026585,
+          "cost_unknown": 0,
+          "cached_reference_cost_unknown": 0,
+          "prompt_tokens": 11375,
+          "completion_tokens": 6966,
+          "cached_replay_prompt_tokens": 0,
+          "cached_replay_completion_tokens": 0,
+          "finish_reasons": {
+            "stop": 3
+          },
+          "observed_max_tokens": [
+            "64000"
+          ],
+          "truncated_responses": 0,
+          "errors": 0
+        },
+        "reconciliation": {
+          "api_attempts": 3,
+          "cache_replays": 0,
+          "cost_usd": 1.880253,
+          "cached_replay_reference_cost_usd": 0,
+          "unique_request_reference_cost_usd": 1.880253,
+          "cost_unknown": 0,
+          "cached_reference_cost_unknown": 0,
+          "prompt_tokens": 146336,
+          "completion_tokens": 96083,
+          "cached_replay_prompt_tokens": 0,
+          "cached_replay_completion_tokens": 0,
+          "finish_reasons": {
+            "stop": 2,
+            "length": 1
+          },
+          "observed_max_tokens": [
+            "64000"
+          ],
+          "truncated_responses": 1,
+          "errors": 0
+        },
+        "verifier_a": {
+          "api_attempts": 70,
+          "cache_replays": 0,
+          "cost_usd": 0.277228,
+          "cached_replay_reference_cost_usd": 0,
+          "unique_request_reference_cost_usd": 0.277228,
+          "cost_unknown": 0,
+          "cached_reference_cost_unknown": 0,
+          "prompt_tokens": 217028,
+          "completion_tokens": 12040,
+          "cached_replay_prompt_tokens": 0,
+          "cached_replay_completion_tokens": 0,
+          "finish_reasons": {
+            "stop": 70
+          },
+          "observed_max_tokens": [
+            "2000"
+          ],
+          "truncated_responses": 0,
+          "errors": 0
+        },
+        "verifier_b": {
+          "api_attempts": 70,
+          "cache_replays": 0,
+          "cost_usd": 0.120849,
+          "cached_replay_reference_cost_usd": 0,
+          "unique_request_reference_cost_usd": 0.120849,
+          "cost_unknown": 0,
+          "cached_reference_cost_unknown": 0,
+          "prompt_tokens": 202765,
+          "completion_tokens": 6489,
+          "cached_replay_prompt_tokens": 0,
+          "cached_replay_completion_tokens": 0,
+          "finish_reasons": {
+            "stop": 70
+          },
+          "observed_max_tokens": [
+            "2000"
+          ],
+          "truncated_responses": 0,
+          "errors": 0
+        },
+        "verification_judge": {
+          "api_attempts": 10,
+          "cache_replays": 0,
+          "cost_usd": 0.093888,
+          "cached_replay_reference_cost_usd": 0,
+          "unique_request_reference_cost_usd": 0.093888,
+          "cost_unknown": 0,
+          "cached_reference_cost_unknown": 0,
+          "prompt_tokens": 25141,
+          "completion_tokens": 1231,
+          "cached_replay_prompt_tokens": 0,
+          "cached_replay_completion_tokens": 0,
+          "finish_reasons": {
+            "stop": 10
+          },
+          "observed_max_tokens": [
+            "2000"
+          ],
+          "truncated_responses": 0,
+          "errors": 0
+        }
+      },
+      "api_cost_usd": 2.765099,
+      "cached_replay_reference_cost_usd": 0,
+      "invocation_reference_cost_usd": 2.765099,
+      "cost_unknown_count": 0,
+      "source": {
+        "study_id": "s_2d7344f99b",
+        "path": "~/living-evidence-work/fidelity-v3-20261027/payload/fulltext/versions/s_2d7344f99b/extract-20261001T112437Z-8e338f1d.xml",
+        "sha256": "3c6b7d74a3c9b9107d633efbad89481a498e3d07a36f08e34dbd750434cf30a2",
+        "study_json_sha256": "d2598b61efdb88d9110ab7e07b89441bf1b4c384a7eb4dd059a2a9f6fea76914",
+        "active_path": "versions/s_2d7344f99b/extract-20261001T112437Z-8e338f1d.xml"
+      },
+      "code_sha256": "0171762b91c14d368edbc89fd16fefc8fc79876dfc81794c7e198dfe98e4619f",
+      "prompt_versions": {
+        "claim-extraction-v5-effect-measures": 6,
+        "claim-reconciliation-v4-verbatim-evidence": 3
+      },
+      "snapshot_read_issues": [],
+      "metric_note": "Persisted counts are engineering diagnostics, not strict recall/precision. During a running study, zero persisted claims can mean verification has not committed the study yet. API totals include completed calls only; cached reference costs are not charges."
+    },
+    {
+      "arm": "baseline",
+      "pmid": "41257737",
+      "status": {
+        "started_at": "2026-11-27T22:36:29.075637+00:00",
+        "arm": "baseline",
+        "pmid": "41257737",
+        "budget_threshold_usd": 8.0,
+        "status": "completed",
+        "finished_at": "2026-11-27T22:56:48.331839+00:00",
+        "elapsed_seconds": 1219.16,
+        "actual_cost_usd": 2.661942
+      },
+      "snapshot_at": "2026-11-27T23:23:44.886000+00:00",
+      "raw_claims": 46,
+      "curated_claims": 43,
+      "protocol_specific_raw_claims": 46,
+      "protocol_specific_curated_claims": 43,
+      "raw_relevance_dispositions": {
+        "protocol_specific": 46
+      },
+      "curated_relevance_dispositions": {
+        "protocol_specific": 43
+      },
+      "verification_statuses": {
+        "verified": 44,
+        "unsupported": 2
+      },
+      "effect_types": {
+        "HR": 28,
+        "qualitative": 9,
+        "interaction": 1,
+        "greater reduction": 2,
+        "increased risk": 2,
+        "reduction": 1,
+        "more pronounced reduction": 1,
+        "increased risk most pronounced during first 6 months": 1,
+        "no significant difference": 1
+      },
+      "reconciled_drafts": 46,
+      "trace_output_counts": {
+        "extractor_a": 45,
+        "extractor_b": 17,
+        "judge": 46
+      },
+      "extractor_trace_errors": [],
+      "native_parse_error_attempts": 0,
+      "extraction_coverage": {
+        "coverage_status": "complete",
+        "total_chunks": 4,
+        "successful_chunks": 4,
+        "failed_chunks": [],
+        "successful_chunk_ids": [
+          "ch_3dbd53610b2d",
+          "ch_fa5bbcb249cd",
+          "ch_ceb33b29af5d",
+          "ch_26ff081b1a8f"
+        ],
+        "document_sha256": "4d37293e7129ff5baf176057b70e50e22295f01fa145f9daf708b5ab73a188bb"
+      },
+      "stage_completion": {
+        "extraction": {
+          "state": "complete",
+          "expected_chunks": 4,
+          "successful_checkpoint_chunks": 4,
+          "failed_checkpoint_chunks": 0
+        },
+        "reconciliation": {
+          "state": "complete",
+          "fallback_or_error_count": 0
+        },
+        "verification": {
+          "state": "complete",
+          "expected_claims": 46,
+          "completed_claims": 46,
+          "statuses": {
+            "verified": 44,
+            "unsupported": 2
+          },
+          "technical_failures": 0,
+          "judge_requirement": "Only verifier disagreements require a judge call; zero judge calls is not a missing stage."
+        },
+        "curation": {
+          "state": "complete",
+          "counts": {
+            "raw_claims": 46,
+            "curated_claims": 43,
+            "reduction": 3,
+            "reduction_percent": 6.52,
+            "dispositions": {
+              "excluded_existing_policy": 2,
+              "excluded_pre_matching_estimate": 1,
+              "retained": 43
+            },
+            "raw_roles": {
+              "primary": 16,
+              "secondary": 24,
+              "subgroup": 6
+            },
+            "curated_roles": {
+              "primary": 16,
+              "secondary": 23,
+              "subgroup": 4
+            }
+          }
+        }
+      },
+      "stages": {
+        "extractor_a": {
+          "api_attempts": 4,
+          "cache_replays": 0,
+          "cost_usd": 0.312724,
+          "cached_replay_reference_cost_usd": 0,
+          "unique_request_reference_cost_usd": 0.312724,
+          "cost_unknown": 0,
+          "cached_reference_cost_unknown": 0,
+          "prompt_tokens": 17964,
+          "completion_tokens": 58952,
+          "cached_replay_prompt_tokens": 0,
+          "cached_replay_completion_tokens": 0,
+          "finish_reasons": {
+            "stop": 4
+          },
+          "observed_max_tokens": [
+            "64000"
+          ],
+          "truncated_responses": 0,
+          "errors": 0
+        },
+        "extractor_b": {
+          "api_attempts": 4,
+          "cache_replays": 0,
+          "cost_usd": 0.035094,
+          "cached_replay_reference_cost_usd": 0,
+          "unique_request_reference_cost_usd": 0.035094,
+          "cost_unknown": 0,
+          "cached_reference_cost_unknown": 0,
+          "prompt_tokens": 17232,
+          "completion_tokens": 8826,
+          "cached_replay_prompt_tokens": 0,
+          "cached_replay_completion_tokens": 0,
+          "finish_reasons": {
+            "stop": 4
+          },
+          "observed_max_tokens": [
+            "64000"
+          ],
+          "truncated_responses": 0,
+          "errors": 0
+        },
+        "reconciliation": {
+          "api_attempts": 4,
+          "cache_replays": 0,
+          "cost_usd": 1.823688,
+          "cached_replay_reference_cost_usd": 0,
+          "unique_request_reference_cost_usd": 1.823688,
+          "cost_unknown": 0,
+          "cached_reference_cost_unknown": 0,
+          "prompt_tokens": 127016,
+          "completion_tokens": 96176,
+          "cached_replay_prompt_tokens": 0,
+          "cached_replay_completion_tokens": 0,
+          "finish_reasons": {
+            "stop": 4
+          },
+          "observed_max_tokens": [
+            "64000"
+          ],
+          "truncated_responses": 0,
+          "errors": 0
+        },
+        "verifier_a": {
+          "api_attempts": 46,
+          "cache_replays": 0,
+          "cost_usd": 0.199267,
+          "cached_replay_reference_cost_usd": 0,
+          "unique_request_reference_cost_usd": 0.199267,
+          "cost_unknown": 0,
+          "cached_reference_cost_unknown": 0,
+          "prompt_tokens": 163677,
+          "completion_tokens": 7118,
+          "cached_replay_prompt_tokens": 0,
+          "cached_replay_completion_tokens": 0,
+          "finish_reasons": {
+            "stop": 46
+          },
+          "observed_max_tokens": [
+            "2000"
+          ],
+          "truncated_responses": 0,
+          "errors": 0
+        },
+        "verifier_b": {
+          "api_attempts": 46,
+          "cache_replays": 0,
+          "cost_usd": 0.08743,
+          "cached_replay_reference_cost_usd": 0,
+          "unique_request_reference_cost_usd": 0.08743,
+          "cost_unknown": 0,
+          "cached_reference_cost_unknown": 0,
+          "prompt_tokens": 151832,
+          "completion_tokens": 3838,
+          "cached_replay_prompt_tokens": 0,
+          "cached_replay_completion_tokens": 0,
+          "finish_reasons": {
+            "stop": 46
+          },
+          "observed_max_tokens": [
+            "2000"
+          ],
+          "truncated_responses": 0,
+          "errors": 0
+        },
+        "verification_judge": {
+          "api_attempts": 16,
+          "cache_replays": 0,
+          "cost_usd": 0.203739,
+          "cached_replay_reference_cost_usd": 0,
+          "unique_request_reference_cost_usd": 0.203739,
+          "cost_unknown": 0,
+          "cached_reference_cost_unknown": 0,
+          "prompt_tokens": 58448,
+          "completion_tokens": 1893,
+          "cached_replay_prompt_tokens": 0,
+          "cached_replay_completion_tokens": 0,
+          "finish_reasons": {
+            "stop": 16
+          },
+          "observed_max_tokens": [
+            "2000"
+          ],
+          "truncated_responses": 0,
+          "errors": 0
+        }
+      },
+      "api_cost_usd": 2.661942,
+      "cached_replay_reference_cost_usd": 0,
+      "invocation_reference_cost_usd": 2.661942,
+      "cost_unknown_count": 0,
+      "source": null,
+      "code_sha256": "0171762b91c14d368edbc89fd16fefc8fc79876dfc81794c7e198dfe98e4619f",
+      "prompt_versions": {
+        "claim-extraction-v5-effect-measures": 8,
+        "claim-reconciliation-v4-verbatim-evidence": 4
+      },
+      "snapshot_read_issues": [],
+      "metric_note": "Persisted counts are engineering diagnostics, not strict recall/precision. During a running study, zero persisted claims can mean verification has not committed the study yet. API totals include completed calls only; cached reference costs are not charges."
+    },
+    {
+      "arm": "candidate",
+      "pmid": "42389160",
+      "status": {
+        "started_at": "2026-11-27T22:39:31.718483+00:00",
+        "arm": "candidate",
+        "pmid": "42389160",
+        "budget_threshold_usd": 8.0,
+        "status": "completed",
+        "finished_at": "2026-11-27T22:53:39.042435+00:00",
+        "elapsed_seconds": 847.32,
+        "actual_cost_usd": 1.825666
+      },
+      "snapshot_at": "2026-11-27T23:23:44.926553+00:00",
+      "raw_claims": 38,
+      "curated_claims": 37,
+      "protocol_specific_raw_claims": 38,
+      "protocol_specific_curated_claims": 37,
+      "raw_relevance_dispositions": {
+        "protocol_specific": 38
+      },
+      "curated_relevance_dispositions": {
+        "protocol_specific": 37
+      },
+      "verification_statuses": {
+        "verified": 37,
+        "unsupported": 1
+      },
+      "effect_types": {
+        "no increased risk": 1,
+        "HR": 23,
+        "modest increase": 4,
+        "reduced risk": 3,
+        "missing": 6,
+        "no increase": 1
+      },
+      "reconciled_drafts": 38,
+      "trace_output_counts": {
+        "extractor_a": 38,
+        "extractor_b": 10,
+        "judge": 38
+      },
+      "extractor_trace_errors": [],
+      "native_parse_error_attempts": 0,
+      "extraction_coverage": {
+        "coverage_status": "complete",
+        "total_chunks": 3,
+        "successful_chunks": 3,
+        "failed_chunks": [],
+        "successful_chunk_ids": [
+          "ch_f27fd395fb92",
+          "ch_dcbd6372ff60",
+          "ch_eb23d3fdc688"
+        ],
+        "document_sha256": "9d0142720e8691fc53d3837f8d4c00b031b8485dccefee068d798a2c01195d60"
+      },
+      "stage_completion": {
+        "extraction": {
+          "state": "complete",
+          "expected_chunks": 3,
+          "successful_checkpoint_chunks": 3,
+          "failed_checkpoint_chunks": 0
+        },
+        "reconciliation": {
+          "state": "complete",
+          "fallback_or_error_count": 0
+        },
+        "verification": {
+          "state": "complete",
+          "expected_claims": 38,
+          "completed_claims": 38,
+          "statuses": {
+            "verified": 37,
+            "unsupported": 1
+          },
+          "technical_failures": 0,
+          "judge_requirement": "Only verifier disagreements require a judge call; zero judge calls is not a missing stage."
+        },
+        "curation": {
+          "state": "complete",
+          "counts": {
+            "raw_claims": 38,
+            "curated_claims": 37,
+            "reduction": 1,
+            "reduction_percent": 2.63,
+            "dispositions": {
+              "excluded_existing_policy": 1,
+              "retained": 37
+            },
+            "raw_roles": {
+              "primary": 7,
+              "secondary": 31
+            },
+            "curated_roles": {
+              "primary": 7,
+              "secondary": 30
+            }
+          }
+        }
+      },
+      "stages": {
+        "extractor_a": {
+          "api_attempts": 3,
+          "cache_replays": 0,
+          "cost_usd": 0.245348,
+          "cached_replay_reference_cost_usd": 0,
+          "unique_request_reference_cost_usd": 0.245348,
+          "cost_unknown": 0,
+          "cached_reference_cost_unknown": 0,
+          "prompt_tokens": 12638,
+          "completion_tokens": 46542,
+          "cached_replay_prompt_tokens": 0,
+          "cached_replay_completion_tokens": 0,
+          "finish_reasons": {
+            "stop": 3
+          },
+          "observed_max_tokens": [
+            "64000"
+          ],
+          "truncated_responses": 0,
+          "errors": 0
+        },
+        "extractor_b": {
+          "api_attempts": 3,
+          "cache_replays": 0,
+          "cost_usd": 0.024785,
+          "cached_replay_reference_cost_usd": 0,
+          "unique_request_reference_cost_usd": 0.024785,
+          "cost_unknown": 0,
+          "cached_reference_cost_unknown": 0,
+          "prompt_tokens": 11548,
+          "completion_tokens": 6337,
+          "cached_replay_prompt_tokens": 0,
+          "cached_replay_completion_tokens": 0,
+          "finish_reasons": {
+            "stop": 3
+          },
+          "observed_max_tokens": [
+            "64000"
+          ],
+          "truncated_responses": 0,
+          "errors": 0
+        },
+        "reconciliation": {
+          "api_attempts": 3,
+          "cache_replays": 0,
+          "cost_usd": 1.164042,
+          "cached_replay_reference_cost_usd": 0,
+          "unique_request_reference_cost_usd": 1.164042,
+          "cost_unknown": 0,
+          "cached_reference_cost_unknown": 0,
+          "prompt_tokens": 94734,
+          "completion_tokens": 58656,
+          "cached_replay_prompt_tokens": 0,
+          "cached_replay_completion_tokens": 0,
+          "finish_reasons": {
+            "stop": 3
+          },
+          "observed_max_tokens": [
+            "64000"
+          ],
+          "truncated_responses": 0,
+          "errors": 0
+        },
+        "verifier_a": {
+          "api_attempts": 38,
+          "cache_replays": 0,
+          "cost_usd": 0.157732,
+          "cached_replay_reference_cost_usd": 0,
+          "unique_request_reference_cost_usd": 0.157732,
+          "cost_unknown": 0,
+          "cached_reference_cost_unknown": 0,
+          "prompt_tokens": 122622,
+          "completion_tokens": 7022,
+          "cached_replay_prompt_tokens": 0,
+          "cached_replay_completion_tokens": 0,
+          "finish_reasons": {
+            "stop": 38
+          },
+          "observed_max_tokens": [
+            "2000"
+          ],
+          "truncated_responses": 0,
+          "errors": 0
+        },
+        "verifier_b": {
+          "api_attempts": 38,
+          "cache_replays": 0,
+          "cost_usd": 0.064256,
+          "cached_replay_reference_cost_usd": 0,
+          "unique_request_reference_cost_usd": 0.064256,
+          "cost_unknown": 0,
+          "cached_reference_cost_unknown": 0,
+          "prompt_tokens": 108232,
+          "completion_tokens": 3380,
+          "cached_replay_prompt_tokens": 0,
+          "cached_replay_completion_tokens": 0,
+          "finish_reasons": {
+            "stop": 38
+          },
+          "observed_max_tokens": [
+            "2000"
+          ],
+          "truncated_responses": 0,
+          "errors": 0
+        },
+        "verification_judge": {
+          "api_attempts": 15,
+          "cache_replays": 0,
+          "cost_usd": 0.169503,
+          "cached_replay_reference_cost_usd": 0,
+          "unique_request_reference_cost_usd": 0.169503,
+          "cost_unknown": 0,
+          "cached_reference_cost_unknown": 0,
+          "prompt_tokens": 47291,
+          "completion_tokens": 1842,
+          "cached_replay_prompt_tokens": 0,
+          "cached_replay_completion_tokens": 0,
+          "finish_reasons": {
+            "stop": 15
+          },
+          "observed_max_tokens": [
+            "2000"
+          ],
+          "truncated_responses": 0,
+          "errors": 0
+        }
+      },
+      "api_cost_usd": 1.825666,
+      "cached_replay_reference_cost_usd": 0,
+      "invocation_reference_cost_usd": 1.825666,
+      "cost_unknown_count": 0,
+      "source": {
+        "study_id": "s_033df06171",
+        "path": "~/living-evidence-work/fidelity-v3-20261027/payload/fulltext/versions/s_033df06171/extract-20261001T112437Z-8e338f1d.xml",
+        "sha256": "92b4ae8da44ddc7a0c3a62bb3a2bba4e64063c6dd00cbb7d1ae162d47ceb3c44",
+        "study_json_sha256": "e5f046cc57a74ee067e73c1c08cd38f2686060b61b1f665366d060d4abcca851",
+        "active_path": "versions/s_033df06171/extract-20261001T112437Z-8e338f1d.xml"
+      },
+      "code_sha256": "b8cbe8ab259117bb9305be58be3d59f43b23dd3e3403246f1021e51de4ddc32b",
+      "prompt_versions": {
+        "claim-extraction-v6-protocol-scope": 6,
+        "claim-reconciliation-v5-protocol-scope": 3
+      },
+      "snapshot_read_issues": [],
+      "metric_note": "Persisted counts are engineering diagnostics, not strict recall/precision. During a running study, zero persisted claims can mean verification has not committed the study yet. API totals include completed calls only; cached reference costs are not charges."
+    },
+    {
+      "arm": "candidate",
+      "pmid": "39796706",
+      "status": {
+        "started_at": "2026-11-27T22:38:39.949250+00:00",
+        "arm": "candidate",
+        "pmid": "39796706",
+        "budget_threshold_usd": 8.0,
+        "status": "completed",
+        "finished_at": "2026-11-27T23:20:16.893022+00:00",
+        "elapsed_seconds": 2496.78,
+        "actual_cost_usd": 5.891996
+      },
+      "snapshot_at": "2026-11-27T23:23:45.078438+00:00",
+      "raw_claims": 175,
+      "curated_claims": 137,
+      "protocol_specific_raw_claims": 175,
+      "protocol_specific_curated_claims": 137,
+      "raw_relevance_dispositions": {
+        "protocol_specific": 175
+      },
+      "curated_relevance_dispositions": {
+        "protocol_specific": 137
+      },
+      "verification_statuses": {
+        "verified": 166,
+        "unsupported": 2,
+        "mismatch": 7
+      },
+      "effect_types": {
+        "HR": 166,
+        "Hazard ratio": 8,
+        "missing": 1
+      },
+      "reconciled_drafts": 175,
+      "trace_output_counts": {
+        "extractor_a": 173,
+        "extractor_b": 34,
+        "judge": 175
+      },
+      "extractor_trace_errors": [],
+      "native_parse_error_attempts": 0,
+      "extraction_coverage": {
+        "coverage_status": "complete",
+        "total_chunks": 5,
+        "successful_chunks": 5,
+        "failed_chunks": [],
+        "successful_chunk_ids": [
+          "ch_6faa663488e3",
+          "ch_1053dede7f4d",
+          "ch_7eb1989598e6",
+          "ch_2adc0284942c",
+          "ch_1fb53b6080b0"
+        ],
+        "document_sha256": "b5d769801fad3d5e2682bbc6051c65240f0f2d754a5d26c29cf52532ab74bdff"
+      },
+      "stage_completion": {
+        "extraction": {
+          "state": "complete",
+          "expected_chunks": 5,
+          "successful_checkpoint_chunks": 5,
+          "failed_checkpoint_chunks": 0
+        },
+        "reconciliation": {
+          "state": "complete",
+          "fallback_or_error_count": 0
+        },
+        "verification": {
+          "state": "complete",
+          "expected_claims": 175,
+          "completed_claims": 175,
+          "statuses": {
+            "verified": 166,
+            "unsupported": 2,
+            "mismatch": 7
+          },
+          "technical_failures": 0,
+          "judge_requirement": "Only verifier disagreements require a judge call; zero judge calls is not a missing stage."
+        },
+        "curation": {
+          "state": "complete",
+          "counts": {
+            "raw_claims": 175,
+            "curated_claims": 137,
+            "reduction": 38,
+            "reduction_percent": 21.71,
+            "dispositions": {
+              "excluded_existing_policy": 38,
+              "retained": 137
+            },
+            "raw_roles": {
+              "primary": 13,
+              "secondary": 162
+            },
+            "curated_roles": {
+              "primary": 13,
+              "secondary": 124
+            }
+          }
+        }
+      },
+      "stages": {
+        "extractor_a": {
+          "api_attempts": 5,
+          "cache_replays": 0,
+          "cost_usd": 0.733853,
+          "cached_replay_reference_cost_usd": 0,
+          "unique_request_reference_cost_usd": 0.733853,
+          "cost_unknown": 0,
+          "cached_reference_cost_unknown": 0,
+          "prompt_tokens": 26063,
+          "completion_tokens": 141558,
+          "cached_replay_prompt_tokens": 0,
+          "cached_replay_completion_tokens": 0,
+          "finish_reasons": {
+            "stop": 5
+          },
+          "observed_max_tokens": [
+            "64000"
+          ],
+          "truncated_responses": 0,
+          "errors": 0
+        },
+        "extractor_b": {
+          "api_attempts": 5,
+          "cache_replays": 0,
+          "cost_usd": 0.055479,
+          "cached_replay_reference_cost_usd": 0,
+          "unique_request_reference_cost_usd": 0.055479,
+          "cost_unknown": 0,
+          "cached_reference_cost_unknown": 0,
+          "prompt_tokens": 26969,
+          "completion_tokens": 13998,
+          "cached_replay_prompt_tokens": 0,
+          "cached_replay_completion_tokens": 0,
+          "finish_reasons": {
+            "stop": 5
+          },
+          "observed_max_tokens": [
+            "64000"
+          ],
+          "truncated_responses": 0,
+          "errors": 0
+        },
+        "reconciliation": {
+          "api_attempts": 5,
+          "cache_replays": 0,
+          "cost_usd": 3.512472,
+          "cached_replay_reference_cost_usd": 0,
+          "unique_request_reference_cost_usd": 3.512472,
+          "cost_unknown": 0,
+          "cached_reference_cost_unknown": 0,
+          "prompt_tokens": 305369,
+          "completion_tokens": 173091,
+          "cached_replay_prompt_tokens": 0,
+          "cached_replay_completion_tokens": 0,
+          "finish_reasons": {
+            "stop": 5
+          },
+          "observed_max_tokens": [
+            "64000"
+          ],
+          "truncated_responses": 0,
+          "errors": 0
+        },
+        "verifier_a": {
+          "api_attempts": 175,
+          "cache_replays": 0,
+          "cost_usd": 0.892584,
+          "cached_replay_reference_cost_usd": 0,
+          "unique_request_reference_cost_usd": 0.892584,
+          "cost_unknown": 0,
+          "cached_reference_cost_unknown": 0,
+          "prompt_tokens": 763054,
+          "completion_tokens": 25906,
+          "cached_replay_prompt_tokens": 0,
+          "cached_replay_completion_tokens": 0,
+          "finish_reasons": {
+            "stop": 175
+          },
+          "observed_max_tokens": [
+            "2000"
+          ],
+          "truncated_responses": 0,
+          "errors": 0
+        },
+        "verifier_b": {
+          "api_attempts": 175,
+          "cache_replays": 0,
+          "cost_usd": 0.447321,
+          "cached_replay_reference_cost_usd": 0,
+          "unique_request_reference_cost_usd": 0.447321,
+          "cost_unknown": 0,
+          "cached_reference_cost_unknown": 0,
+          "prompt_tokens": 800988,
+          "completion_tokens": 15609,
+          "cached_replay_prompt_tokens": 0,
+          "cached_replay_completion_tokens": 0,
+          "finish_reasons": {
+            "stop": 175
+          },
+          "observed_max_tokens": [
+            "2000"
+          ],
+          "truncated_responses": 0,
+          "errors": 0
+        },
+        "verification_judge": {
+          "api_attempts": 18,
+          "cache_replays": 0,
+          "cost_usd": 0.250287,
+          "cached_replay_reference_cost_usd": 0,
+          "unique_request_reference_cost_usd": 0.250287,
+          "cost_unknown": 0,
+          "cached_reference_cost_unknown": 0,
+          "prompt_tokens": 71074,
+          "completion_tokens": 2471,
+          "cached_replay_prompt_tokens": 0,
+          "cached_replay_completion_tokens": 0,
+          "finish_reasons": {
+            "stop": 18
+          },
+          "observed_max_tokens": [
+            "2000"
+          ],
+          "truncated_responses": 0,
+          "errors": 0
+        }
+      },
+      "api_cost_usd": 5.891996,
+      "cached_replay_reference_cost_usd": 0,
+      "invocation_reference_cost_usd": 5.891996,
+      "cost_unknown_count": 0,
+      "source": {
+        "study_id": "s_2d7344f99b",
+        "path": "~/living-evidence-work/fidelity-v3-20261027/payload/fulltext/versions/s_2d7344f99b/extract-20261001T112437Z-8e338f1d.xml",
+        "sha256": "3c6b7d74a3c9b9107d633efbad89481a498e3d07a36f08e34dbd750434cf30a2",
+        "study_json_sha256": "d2598b61efdb88d9110ab7e07b89441bf1b4c384a7eb4dd059a2a9f6fea76914",
+        "active_path": "versions/s_2d7344f99b/extract-20261001T112437Z-8e338f1d.xml"
+      },
+      "code_sha256": "b8cbe8ab259117bb9305be58be3d59f43b23dd3e3403246f1021e51de4ddc32b",
+      "prompt_versions": {
+        "claim-extraction-v6-protocol-scope": 10,
+        "claim-reconciliation-v5-protocol-scope": 5
+      },
+      "snapshot_read_issues": [],
+      "metric_note": "Persisted counts are engineering diagnostics, not strict recall/precision. During a running study, zero persisted claims can mean verification has not committed the study yet. API totals include completed calls only; cached reference costs are not charges."
+    },
+    {
+      "arm": "candidate",
+      "pmid": "41257737",
+      "status": {
+        "started_at": "2026-11-27T22:38:38.738212+00:00",
+        "arm": "candidate",
+        "pmid": "41257737",
+        "budget_threshold_usd": 8.0,
+        "status": "completed",
+        "finished_at": "2026-11-27T23:01:55.903026+00:00",
+        "elapsed_seconds": 1397.07,
+        "actual_cost_usd": 3.187453
+      },
+      "snapshot_at": "2026-11-27T23:23:45.149236+00:00",
+      "raw_claims": 60,
+      "curated_claims": 57,
+      "protocol_specific_raw_claims": 60,
+      "protocol_specific_curated_claims": 57,
+      "raw_relevance_dispositions": {
+        "protocol_specific": 60
+      },
+      "curated_relevance_dispositions": {
+        "protocol_specific": 57
+      },
+      "verification_statuses": {
+        "verified": 57,
+        "unsupported": 1,
+        "mismatch": 2
+      },
+      "effect_types": {
+        "HR": 36,
+        "more pronounced reduction": 1,
+        "missing": 15,
+        "significant reduction": 1,
+        "greater magnitude during early phase": 1,
+        "amplified survival benefit": 1,
+        "greater reduction": 1,
+        "increased risk": 2,
+        "no significant difference": 1,
+        "weak statistical significance": 1
+      },
+      "reconciled_drafts": 60,
+      "trace_output_counts": {
+        "extractor_a": 59,
+        "extractor_b": 18,
+        "judge": 60
+      },
+      "extractor_trace_errors": [],
+      "native_parse_error_attempts": 0,
+      "extraction_coverage": {
+        "coverage_status": "complete",
+        "total_chunks": 4,
+        "successful_chunks": 4,
+        "failed_chunks": [],
+        "successful_chunk_ids": [
+          "ch_3dbd53610b2d",
+          "ch_fa5bbcb249cd",
+          "ch_ceb33b29af5d",
+          "ch_26ff081b1a8f"
+        ],
+        "document_sha256": "4d37293e7129ff5baf176057b70e50e22295f01fa145f9daf708b5ab73a188bb"
+      },
+      "stage_completion": {
+        "extraction": {
+          "state": "complete",
+          "expected_chunks": 4,
+          "successful_checkpoint_chunks": 4,
+          "failed_checkpoint_chunks": 0
+        },
+        "reconciliation": {
+          "state": "complete",
+          "fallback_or_error_count": 0
+        },
+        "verification": {
+          "state": "complete",
+          "expected_claims": 60,
+          "completed_claims": 60,
+          "statuses": {
+            "verified": 57,
+            "unsupported": 1,
+            "mismatch": 2
+          },
+          "technical_failures": 0,
+          "judge_requirement": "Only verifier disagreements require a judge call; zero judge calls is not a missing stage."
+        },
+        "curation": {
+          "state": "complete",
+          "counts": {
+            "raw_claims": 60,
+            "curated_claims": 57,
+            "reduction": 3,
+            "reduction_percent": 5.0,
+            "dispositions": {
+              "excluded_existing_policy": 3,
+              "retained": 57
+            },
+            "raw_roles": {
+              "primary": 33,
+              "secondary": 27
+            },
+            "curated_roles": {
+              "primary": 31,
+              "secondary": 26
+            }
+          }
+        }
+      },
+      "stages": {
+        "extractor_a": {
+          "api_attempts": 4,
+          "cache_replays": 0,
+          "cost_usd": 0.400248,
+          "cached_replay_reference_cost_usd": 0,
+          "unique_request_reference_cost_usd": 0.400248,
+          "cost_unknown": 0,
+          "cached_reference_cost_unknown": 0,
+          "prompt_tokens": 18188,
+          "completion_tokens": 76412,
+          "cached_replay_prompt_tokens": 0,
+          "cached_replay_completion_tokens": 0,
+          "finish_reasons": {
+            "stop": 4
+          },
+          "observed_max_tokens": [
+            "64000"
+          ],
+          "truncated_responses": 0,
+          "errors": 0
+        },
+        "extractor_b": {
+          "api_attempts": 4,
+          "cache_replays": 0,
+          "cost_usd": 0.03712,
+          "cached_replay_reference_cost_usd": 0,
+          "unique_request_reference_cost_usd": 0.03712,
+          "cost_unknown": 0,
+          "cached_reference_cost_unknown": 0,
+          "prompt_tokens": 17456,
+          "completion_tokens": 9464,
+          "cached_replay_prompt_tokens": 0,
+          "cached_replay_completion_tokens": 0,
+          "finish_reasons": {
+            "stop": 4
+          },
+          "observed_max_tokens": [
+            "64000"
+          ],
+          "truncated_responses": 0,
+          "errors": 0
+        },
+        "reconciliation": {
+          "api_attempts": 4,
+          "cache_replays": 0,
+          "cost_usd": 2.016876,
+          "cached_replay_reference_cost_usd": 0,
+          "unique_request_reference_cost_usd": 2.016876,
+          "cost_unknown": 0,
+          "cached_reference_cost_unknown": 0,
+          "prompt_tokens": 153787,
+          "completion_tokens": 103701,
+          "cached_replay_prompt_tokens": 0,
+          "cached_replay_completion_tokens": 0,
+          "finish_reasons": {
+            "stop": 4
+          },
+          "observed_max_tokens": [
+            "64000"
+          ],
+          "truncated_responses": 0,
+          "errors": 0
+        },
+        "verifier_a": {
+          "api_attempts": 60,
+          "cache_replays": 0,
+          "cost_usd": 0.264371,
+          "cached_replay_reference_cost_usd": 0,
+          "unique_request_reference_cost_usd": 0.264371,
+          "cost_unknown": 0,
+          "cached_reference_cost_unknown": 0,
+          "prompt_tokens": 214591,
+          "completion_tokens": 9956,
+          "cached_replay_prompt_tokens": 0,
+          "cached_replay_completion_tokens": 0,
+          "finish_reasons": {
+            "stop": 60
+          },
+          "observed_max_tokens": [
+            "2000"
+          ],
+          "truncated_responses": 0,
+          "errors": 0
+        },
+        "verifier_b": {
+          "api_attempts": 60,
+          "cache_replays": 0,
+          "cost_usd": 0.115123,
+          "cached_replay_reference_cost_usd": 0,
+          "unique_request_reference_cost_usd": 0.115123,
+          "cost_unknown": 0,
+          "cached_reference_cost_unknown": 0,
+          "prompt_tokens": 199064,
+          "completion_tokens": 5197,
+          "cached_replay_prompt_tokens": 0,
+          "cached_replay_completion_tokens": 0,
+          "finish_reasons": {
+            "stop": 60
+          },
+          "observed_max_tokens": [
+            "2000"
+          ],
+          "truncated_responses": 0,
+          "errors": 0
+        },
+        "verification_judge": {
+          "api_attempts": 28,
+          "cache_replays": 0,
+          "cost_usd": 0.353715,
+          "cached_replay_reference_cost_usd": 0,
+          "unique_request_reference_cost_usd": 0.353715,
+          "cost_unknown": 0,
+          "cached_reference_cost_unknown": 0,
+          "prompt_tokens": 99880,
+          "completion_tokens": 3605,
+          "cached_replay_prompt_tokens": 0,
+          "cached_replay_completion_tokens": 0,
+          "finish_reasons": {
+            "stop": 28
+          },
+          "observed_max_tokens": [
+            "2000"
+          ],
+          "truncated_responses": 0,
+          "errors": 0
+        }
+      },
+      "api_cost_usd": 3.187453,
+      "cached_replay_reference_cost_usd": 0,
+      "invocation_reference_cost_usd": 3.187453,
+      "cost_unknown_count": 0,
+      "source": {
+        "study_id": "s_1ede9b32d6",
+        "path": "~/living-evidence-work/fidelity-v3-20261027/payload/fulltext/versions/s_1ede9b32d6/extract-20261001T112437Z-8e338f1d.xml",
+        "sha256": "3ccf02296bf65ff4ecc5a6f775d5055047bea1f31c7590affb7861e1fafa82a8",
+        "study_json_sha256": "123863a364ed5fbed02629bccedd9dab4250c7e2fe38f7707c6c2c20157bb218",
+        "active_path": "versions/s_1ede9b32d6/extract-20261001T112437Z-8e338f1d.xml"
+      },
+      "code_sha256": "b8cbe8ab259117bb9305be58be3d59f43b23dd3e3403246f1021e51de4ddc32b",
+      "prompt_versions": {
+        "claim-extraction-v6-protocol-scope": 8,
+        "claim-reconciliation-v5-protocol-scope": 4
+      },
+      "snapshot_read_issues": [],
+      "metric_note": "Persisted counts are engineering diagnostics, not strict recall/precision. During a running study, zero persisted claims can mean verification has not committed the study yet. API totals include completed calls only; cached reference costs are not charges."
+    }
+  ],
+  "actual_api_cost_usd": 17.386667,
+  "cached_replay_reference_cost_usd": 0,
+  "invocation_reference_cost_usd": 17.386667,
+  "cost_note": "Actual cost is charged completed API calls. Cached reference cost sums the original usage.cost of replayed invocations and is not an additional charge or a quote for a fresh run."
+}
