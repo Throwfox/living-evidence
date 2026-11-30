@@ -23,6 +23,31 @@
 <div class="stage-layout" data-stage-workspace>
 <div class="stage-main">
   <div id="extract" class="stage-tab-panel" role="tabpanel" aria-labelledby="extract-tab" data-stage-tab-panel="extract">
+  {% if demo_kind != "checkpoint_replay" and fulltext is defined %}
+  <section class="card" id="fulltext">
+    <h2>Full-text sources</h2>
+    <p class="muted small">Find and check available full text before extracting claims. This step runs without an extraction model.</p>
+    <div class="find-result-stats">
+      <a><strong>{{ fulltext.available }} / {{ fulltext.studies }}</strong><span>Full text available</span></a>
+      <a href="#fulltext-missing"><strong>{{ fulltext.missing }}</strong><span>Awaiting a usable source</span></a>
+      <a><strong>{{ fulltext.pending_extraction }}</strong><span>New sources awaiting extraction</span></a>
+    </div>
+    <form method="post" action="/store/{{ slug }}/extract/acquire"><div class="actions"><button type="submit" class="secondary">Find full text</button></div></form>
+    {% if fulltext.has_saved_status %}<p class="muted small">Each study shows its latest saved source check, including checks made during extraction.</p>{% endif %}
+    {% if fulltext.selected_studies_only %}<p class="muted small">The latest retrieval checked {{ fulltext.checked_studies }} of {{ fulltext.studies }} studies. Other rows use saved source information.</p>{% endif %}
+    {% for message in fulltext.warnings %}<p class="find-warning">{{ message }}</p>{% endfor %}
+    {% if fulltext.missing_studies %}
+    <details id="fulltext-missing"><summary>Unresolved sources ({{ fulltext.missing }})</summary>
+      <table class="claim-detail-table"><thead><tr><th>Study</th><th>Source status</th><th>Results by source</th></tr></thead><tbody>
+      {% for study in fulltext.missing_studies %}<tr>
+        <td><strong>{{ study.title }}</strong><br><span class="small muted">{% if study.pmid %}PMID {{ study.pmid }}{% elif study.doi %}DOI {{ study.doi }}{% else %}{{ study.study_id }}{% endif %}</span></td>
+        <td>{{ study.reasons|join('; ') }}{% if study.checked_at %}<br><span class="small muted">Checked {{ study.checked_at }}</span>{% endif %}</td>
+        <td>{% for source in study.source_outcomes %}<div>{{ source.source }}: {{ source.outcomes }}</div>{% else %}<span class="muted">No saved results by source</span>{% endfor %}</td>
+      </tr>{% endfor %}</tbody></table>
+    </details>{% endif %}
+    {% if acquisition_result %}<details><summary class="small">Latest full-text receipt</summary><pre>{{ acquisition_result|tojson(indent=2) }}</pre></details>{% endif %}
+  </section>
+  {% endif %}
   <section class="card">
     <h2>Extract evidence</h2>
     <form method="post" action="/store/{{ slug }}/extract">
@@ -90,7 +115,7 @@
       {% if page_data.next_url %}<a class="btn secondary" href="{{ page_data.next_url }}">Next</a>{% endif %}</div>
   </section>
   {% else %}
-  <section class="card"><h2>Extraction readiness</h2><p class="muted">{{ summary.studies }} accepted studies are ready. Study and claim results will appear after extraction is run or loaded.</p></section>
+  <section class="card"><h2>Extraction readiness</h2><p class="muted">Accepted studies: {{ summary.studies }}. {% if demo_kind == "checkpoint_replay" %}Use Run extract to load the saved claims.{% else %}Check full-text availability above, then run extraction to create claims.{% endif %}</p></section>
   {% endif %}
 
   {% if ingest_result %}<section class="card"><h2>PDF ingest result</h2><pre>{{ ingest_result|tojson(indent=2) }}</pre></section>{% endif %}
@@ -125,7 +150,7 @@
 <aside class="stage-rail">
   {% set allow_version_switching = false %}
   {% include "_version_panel.html" %}
-  <div class="stage-tab-rail-panel" data-stage-tab-panel="extract">{% if demo_kind != "checkpoint_replay" %}<section class="card rail-card"><h3>Recover full text</h3><p class="muted small">Upload PDFs for studies awaiting a usable source.</p>
+  <div class="stage-tab-rail-panel" data-stage-tab-panel="extract">{% if demo_kind != "checkpoint_replay" %}<section class="card rail-card"><h3>Upload an available PDF</h3><p class="muted small">Use a copy you have when automatic retrieval cannot find usable full text. Ingest &amp; rerun also starts claim extraction and its fidelity check.</p>
     <form method="post" action="/store/{{ slug }}/extract/ingest" enctype="multipart/form-data"><input type="file" name="files" multiple accept="application/pdf" required><div class="actions"><button type="submit">Ingest &amp; rerun</button></div></form></section>{% endif %}
   </div>
   <div class="stage-tab-rail-panel" data-stage-tab-panel="review" hidden><section class="card rail-card" id="imported-review"><h3>Import human decisions</h3><form method="post" action="/store/{{ slug }}/review/import" enctype="multipart/form-data"><input type="file" name="file" accept="application/json" required><div class="actions"><button type="submit">Import decisions</button></div></form></section></div>

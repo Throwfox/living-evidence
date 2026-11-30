@@ -76,8 +76,8 @@
         <tr><td>Case group</td><td>{{ claim.details.case_group }}</td><td>—</td></tr>
         <tr><td>Control group</td><td>{{ claim.details.control_group }}</td><td>—</td></tr>
         <tr><td>Matched analysis cohort size</td><td>{{ claim.details.matched_analysis_cohort_size }}</td><td>—</td></tr>
-        <tr><td>Matched GLP-1RA users</td><td>{{ claim.details.matched_glp1ra_users }}</td><td>—</td></tr>
-        <tr><td>Matched non-users</td><td>{{ claim.details.matched_non_users }}</td><td>—</td></tr>
+        <tr><td>Matched intervention group size</td><td>{{ claim.details.matched_glp1ra_users }}</td><td>—</td></tr>
+        <tr><td>Matched comparator group size</td><td>{{ claim.details.matched_non_users }}</td><td>—</td></tr>
         <tr><td>Intervention</td><td>{{ claim.facets.intervention.label }}</td><td>{{ claim.facets.intervention.code or "—" }}</td></tr>
         <tr><td>Comparator</td><td>{{ claim.facets.comparator.label }}</td><td>{{ claim.facets.comparator.code or "—" }}</td></tr>
         <tr><td>Outcome</td><td>{{ claim.facets.outcome.label }}</td><td>{{ claim.facets.outcome.code or "—" }}</td></tr>

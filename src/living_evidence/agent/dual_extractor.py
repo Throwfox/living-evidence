@@ -33,7 +33,8 @@ from living_evidence.tools.extract.extractor import ExtractorUnreachable
 
 _JUDGE_SYSTEM = (
     "You are adjudicating two independent extractions (A and B) of claims from a "
-    "paper on GLP-1 receptor agonists and cancer. Produce the FINAL reconciled "
+    "paper for the evidence-synthesis protocol specified in Scope. Do not assume "
+    "a disease area or treatment beyond that protocol. Produce the FINAL reconciled "
     "list of claims (grain = one atomic, contrast-specific estimate). Match A's "
     "and B's claims only when population, intervention, comparator, outcome, "
     "time frame, outcome measure, analysis population, and analysis/arm identity "
@@ -55,11 +56,13 @@ _JUDGE_SYSTEM = (
     "observation. Respond with ONLY a JSON array of the reconciled claim objects, "
     "each including `_review` (possibly empty). Preserve or adjudicate each "
     "claim_relevance object independently against Scope; never infer claim scope "
-    "only from whole-study eligibility. Every quote must be one single, contiguous, "
+    "only from whole-study eligibility. Preserve outcome.is_primary as the paper's "
+    "own designation, independently of protocol relevance or priority. "
+    "Every quote must be one single, contiguous, "
     "verbatim substring of Paper text. Never paraphrase, join passages with ellipses, "
     "or copy wording only from Scope/Title; use null when no exact span exists."
 )
-_JUDGE_PROMPT_VERSION = "claim-reconciliation-v4-verbatim-evidence"
+_JUDGE_PROMPT_VERSION = "claim-reconciliation-v5-protocol-scope"
 
 
 class DualExtractorReconciler:
@@ -91,6 +94,7 @@ class DualExtractorReconciler:
         self.last_chunk_completion: dict[str, Any] | None = None
         self._checkpoint_dir: Path | None = None
         self._checkpoint_study_id: str | None = None
+        self._checkpoint_inputs: dict[str, str | None] = {}
 
     def set_checkpoint_context(self, directory: str | Path,
                                study_id: str) -> None:
@@ -98,13 +102,34 @@ class DualExtractorReconciler:
         self._checkpoint_dir = Path(directory)
         self._checkpoint_study_id = study_id
 
-    def _checkpoint_signature(self) -> str:
-        payload = {
-            "extractor_a_model": self._a._model,
-            "extractor_b_model": self._b._model,
+    def extraction_signature(self, scope: str | None, title: str | None,
+                             study_type: str | None = None) -> str:
+        """Identify both extraction recipes and reconciliation, before any call."""
+        recipe = {
+            "signature_version": 1,
+            "backend": "openrouter-dual-reconciled",
+            "extractor_a": self._a.extraction_signature(scope, title, study_type),
+            "extractor_b": self._b.extraction_signature(scope, title, study_type),
             "judge_model": self._judge_model,
             "extractor_prompt_version": _EXTRACTOR_PROMPT_VERSION,
             "judge_prompt_version": _JUDGE_PROMPT_VERSION,
+            "judge_system": _JUDGE_SYSTEM,
+            "chunking": {
+                "max_chars": self._max_chunk_chars,
+                "overlap_chars": self._overlap_chars,
+                "max_chunks": self._max_chunks,
+            },
+        }
+        return hashlib.sha256(json.dumps(
+            recipe, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+    def _checkpoint_signature(self) -> str:
+        payload = {
+            "extraction_signature": self.extraction_signature(
+                self._checkpoint_inputs.get("scope"),
+                self._checkpoint_inputs.get("title"),
+                self._checkpoint_inputs.get("study_type")),
+            "study_id": self._checkpoint_study_id,
         }
         return hashlib.sha256(json.dumps(
             payload, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
@@ -165,6 +190,12 @@ class DualExtractorReconciler:
                 title: str | None, study_type: str | None = None) -> list[dict[str, Any]]:
         self.last_trace = []
         self.last_chunk_completion = None
+        # Source text alone does not identify an extraction: Scope changes
+        # relevance and study_type changes the extraction contract. Include the
+        # supplied inputs even when callers reuse the same checkpoint directory.
+        self._checkpoint_inputs = {
+            "scope": scope, "title": title, "study_type": study_type,
+        }
         try:
             plan = plan_chunks(
                 full_text, max_chars=self._max_chunk_chars,

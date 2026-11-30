@@ -237,7 +237,10 @@ def test_replay_configuration_guards_and_direct_route_sequence(tmp_path):
         retmax=25, focus="", mode="live")
     before_extract = stages.extract_page(
         request("/store/replay/extract", "GET"), "replay").body.decode("utf-8")
-    assert "1 accepted studies are ready" in before_extract
+    assert "Accepted studies: 1." in before_extract
+    assert "Use Run extract to load the saved claims." in before_extract
+    assert "Extraction readiness" in before_extract
+    assert not list((target / "curated_claims").glob("*.json"))
     assert "Real GLP-1 cancer cohort" not in before_extract
     stages.extract_run(request("/store/replay/extract"), "replay")
     after_extract = stages.extract_page(

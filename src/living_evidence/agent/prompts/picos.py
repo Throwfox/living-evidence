@@ -28,8 +28,9 @@ PICOS components a screening protocol must pin down:
 
 A component is too vague when it is a bare generic noun ("patients", "adults",
 "a drug", "treatment", "outcomes") carrying no specific condition, agent, or
-endpoint. Sharpen a generic population like "patients" into something operational,
-e.g. "adults with type 2 diabetes or obesity eligible for GLP-1 RA therapy"."""
+endpoint. Sharpen a generic population like "patients" into something operational
+using the condition, eligibility and setting stated in the research question.
+Do not introduce a disease or treatment that the research question did not imply."""
 
 # System prompt for the refine call. Output contract is strict JSON so the
 # tools-layer orchestrator can consume it without heuristics.

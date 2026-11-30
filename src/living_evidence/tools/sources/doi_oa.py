@@ -1,8 +1,10 @@
 """DOI-based open-access discovery through the Unpaywall v2 API."""
 from __future__ import annotations
 
+import ipaddress
 import json
 import re
+import socket
 import time
 import urllib.parse
 import urllib.error
@@ -28,6 +30,85 @@ class DoiOaAccessDenied(RuntimeError):
     """The publisher permanently refused this automated document request."""
 
 
+class DoiOaInvalidSourceUrl(RuntimeError):
+    """A source URL is malformed or targets a non-public resource; do not retry."""
+
+
+def _public_address(value: str) -> bool:
+    address = ipaddress.ip_address(value)
+    if isinstance(address, ipaddress.IPv6Address) and address.ipv4_mapped is not None:
+        address = address.ipv4_mapped
+    return address.is_global and not address.is_multicast
+
+
+def validate_source_url(url: str, *, resolve_dns: bool = False) -> None:
+    """Reject non-public HTTP targets without rewriting an advertised URL.
+
+    The static check runs even for injected fetchers, without DNS or network.
+    The production transport also checks resolved addresses and every redirect.
+    An injected bytes-only fetcher must enforce its own redirect policy.
+    """
+    if not isinstance(url, str) or not url or any(
+            ch.isspace() or ord(ch) < 32 or ord(ch) == 127 for ch in url) or "\\" in url:
+        raise DoiOaInvalidSourceUrl("malformed source URL")
+    try:
+        parsed = urllib.parse.urlsplit(url)
+        host = (parsed.hostname or "").rstrip(".").lower()
+        port = parsed.port
+    except ValueError as exc:
+        raise DoiOaInvalidSourceUrl("malformed source URL") from exc
+    if parsed.scheme.lower() not in {"http", "https"}:
+        raise DoiOaInvalidSourceUrl("source URL must use HTTP(S)")
+    if not host or parsed.username is not None or parsed.password is not None or port == 0:
+        raise DoiOaInvalidSourceUrl("source URL has an invalid host, port, or credentials")
+    if "%" in host:
+        raise DoiOaInvalidSourceUrl("escaped or scoped source host is not allowed")
+    try:
+        host = host.encode("idna").decode("ascii").rstrip(".")
+    except UnicodeError as exc:
+        raise DoiOaInvalidSourceUrl("invalid source host") from exc
+    try:
+        public = _public_address(host)
+    except ValueError:
+        # libc accepts integer, abbreviated, octal, and hexadecimal IPv4 forms.
+        # Reject these ambiguous spellings instead of treating them as DNS names.
+        try:
+            socket.inet_aton(host)
+        except OSError:
+            pass
+        else:
+            raise DoiOaInvalidSourceUrl("non-standard numeric source host is not allowed")
+        if ("." not in host or any(host == name or host.endswith("." + name) for name in (
+                "localhost", "local", "localdomain", "internal", "home", "home.arpa", "lan")) or
+                not all(re.fullmatch(r"[a-z0-9](?:[a-z0-9-]*[a-z0-9])?", label)
+                        for label in host.split("."))):
+            raise DoiOaInvalidSourceUrl("source host is not a public DNS name")
+    else:
+        if not public:
+            raise DoiOaInvalidSourceUrl("source address is not public")
+    if resolve_dns:
+        addresses = socket.getaddrinfo(host, port or (443 if parsed.scheme == "https" else 80),
+                                       type=socket.SOCK_STREAM)
+        if not addresses or any(not _public_address(item[4][0]) for item in addresses):
+            raise DoiOaInvalidSourceUrl("source host resolves to a non-public address")
+
+
+class _PublicSourceRedirectHandler(urllib.request.HTTPRedirectHandler):
+    def http_error_302(self, req, fp, code, msg, headers):
+        # urllib rejects some schemes before redirect_request, using a generic
+        # HTTPError. Classify those as invalid sources rather than retrying 302.
+        location = headers.get("location") or headers.get("uri")
+        if location:
+            validate_source_url(urllib.parse.urljoin(req.full_url, location))
+        return super().http_error_302(req, fp, code, msg, headers)
+
+    http_error_301 = http_error_303 = http_error_307 = http_error_308 = http_error_302
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        validate_source_url(newurl, resolve_dns=True)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
 def _parse_metadata(raw: bytes) -> dict[str, Any]:
     value = json.loads(raw)
     if not isinstance(value, dict):
@@ -46,50 +127,93 @@ def _parse_metadata(raw: bytes) -> dict[str, Any]:
     return value
 
 
+class FetchedBytes(bytes):
+    """Bytes-compatible response retaining the verified final redirect URL."""
+
+    def __new__(cls, data: bytes, *, final_url: str):
+        response = super().__new__(cls, data)
+        response.final_url = final_url
+        return response
+
+
 def _default_fetch(url: str) -> bytes:
+    validate_source_url(url, resolve_dns=True)
     request = urllib.request.Request(  # noqa: S310
         url, headers={
             "User-Agent": "LivingEvidence/1.0 (research full-text resolver)",
             "Accept": "text/html,application/pdf;q=0.9,*/*;q=0.8",
         })
-    with urllib.request.urlopen(request, timeout=30) as response:  # noqa: S310
-        return response.read()
+    opener = urllib.request.build_opener(_PublicSourceRedirectHandler())
+    with opener.open(request, timeout=30) as response:  # noqa: S310
+        final_url = response.geturl()
+        validate_source_url(final_url, resolve_dns=True)
+        return FetchedBytes(response.read(), final_url=final_url)
 
 
 class _LandingPdfParser(HTMLParser):
     def __init__(self) -> None:
         super().__init__()
         self.links: list[str] = []
+        self.typed_pdf_links: list[str] = []
+        self.base_href: str | None = None
 
     def handle_starttag(self, tag: str, attrs) -> None:
         values = {str(key).lower(): value for key, value in attrs if value is not None}
+        if tag.lower() == "base" and self.base_href is None and "href" in values:
+            self.base_href = values["href"]
         if tag.lower() == "meta" and values.get("name", "").lower() == "citation_pdf_url":
             if values.get("content"):
                 self.links.append(values["content"])
-        if tag.lower() == "link" and (
-                values.get("type", "").lower() == "application/pdf" or
-                "alternate" in values.get("rel", "").lower()):
-            if values.get("href", "").lower().split("?")[0].endswith(".pdf"):
+        if tag.lower() == "link" and values.get("href"):
+            if values.get("type", "").split(";", 1)[0].strip().lower() == "application/pdf":
+                # Repository bitstream/download URLs often have no extension.
+                # The explicit MIME declaration is stronger than a suffix hint.
+                self.typed_pdf_links.append(values["href"])
+            elif ("alternate" in values.get("rel", "").lower() and
+                  values["href"].lower().split("?")[0].endswith(".pdf")):
                 self.links.append(values["href"])
         if tag.lower() == "a" and values.get("href", "").lower().split("?")[0].endswith(".pdf"):
             self.links.append(values["href"])
 
 
-def pdf_urls_from_landing(raw: bytes, landing_url: str) -> list[str]:
-    """Extract auditable HTTP(S) PDF links from licensed repository HTML."""
+def pdf_urls_from_landing(raw: bytes, landing_url: str, *,
+                          rejected: list[dict] | None = None) -> list[str]:
+    """Extract public HTTP(S) PDF links; optionally collect rejected URL reasons."""
     parser = _LandingPdfParser()
     parser.feed(raw.decode("utf-8", "replace"))
+    document_url = getattr(raw, "final_url", None) or landing_url
+    try:
+        validate_source_url(document_url)
+    except DoiOaInvalidSourceUrl as exc:
+        if rejected is not None:
+            rejected.append({"url": document_url, "error": str(exc)})
+        return []
+    try:
+        base_url = (urllib.parse.urljoin(document_url, parser.base_href)
+                    if parser.base_href is not None else document_url)
+    except ValueError as exc:
+        if rejected is not None:
+            rejected.append({"url": parser.base_href, "error": str(exc)})
+        return []
     result: list[str] = []
-    for value in parser.links:
-        resolved = urllib.parse.urljoin(landing_url, value)
-        if (urllib.parse.urlparse(resolved).scheme.lower() in {"http", "https"} and
-                resolved not in result):
+    for value in [*parser.typed_pdf_links, *parser.links]:
+        resolved = None
+        try:
+            resolved = urllib.parse.urljoin(base_url, value)
+            validate_source_url(resolved)
+        except (DoiOaInvalidSourceUrl, ValueError) as exc:
+            record = {"url": resolved if resolved is not None else value, "error": str(exc)}
+            if rejected is not None and record not in rejected:
+                rejected.append(record)
+            continue
+        if resolved not in result:
             result.append(resolved)
     return result[:32]
 
 
 def _retry(fetch: Callable[[str], bytes], url: str, *, attempts: int,
            sleep: Callable[[float], None], parse=None):
+    validate_source_url(url)
     last: Exception | None = None
     for index in range(attempts):
         try:
@@ -160,6 +284,7 @@ def discover(doi: str, email: str, *, fetch: Callable[[str], bytes] = _default_f
     landing_candidates: list[dict[str, Any]] = []
     saw_ambiguous_license = False
     saw_invalid_url = False
+    invalid_source_urls: list[dict] = []
     seen_pdf_urls: set[str] = set()
     seen_landing_urls: set[str] = set()
     for location in locations:
@@ -172,10 +297,15 @@ def discover(doi: str, email: str, *, fetch: Callable[[str], bytes] = _default_f
             pdf_url = location.get("url")
         landing_url = location.get("url_for_landing_page")
         if not pdf_url:
-            if (landing_url and
-                    urllib.parse.urlparse(str(landing_url)).scheme.lower()
-                    in {"http", "https"} and
-                    str(landing_url) not in seen_landing_urls):
+            if not landing_url:
+                continue
+            try:
+                validate_source_url(str(landing_url))
+            except DoiOaInvalidSourceUrl as exc:
+                saw_invalid_url = True
+                invalid_source_urls.append({"url": str(landing_url), "error": str(exc)})
+                continue
+            if str(landing_url) not in seen_landing_urls:
                 seen_landing_urls.add(str(landing_url))
                 landing_candidates.append({
                     "landing_url": str(landing_url),
@@ -184,8 +314,11 @@ def discover(doi: str, email: str, *, fetch: Callable[[str], bytes] = _default_f
                     "version": location.get("version"),
                 })
             continue
-        if urllib.parse.urlparse(str(pdf_url)).scheme.lower() not in {"http", "https"}:
+        try:
+            validate_source_url(str(pdf_url))
+        except DoiOaInvalidSourceUrl as exc:
             saw_invalid_url = True
+            invalid_source_urls.append({"url": str(pdf_url), "error": str(exc)})
             continue
         pdf_url = str(pdf_url)
         if pdf_url in seen_pdf_urls:
@@ -198,6 +331,8 @@ def discover(doi: str, email: str, *, fetch: Callable[[str], bytes] = _default_f
             "host_type": location.get("host_type"),
             "version": location.get("version"),
         })
+    if invalid_source_urls:
+        base["invalid_source_urls"] = invalid_source_urls
     if candidates:
         # Retain the historical top-level candidate fields for callers and
         # audit readers while exposing every safe alternative to the resolver.

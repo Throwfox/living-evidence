@@ -1,3 +1,9 @@
+import hashlib
+import json
+
+import pytest
+
+from living_evidence.agent.openrouter_extractor import OpenRouterClaimExtractor
 from living_evidence.tools.schema.models import (
     Study, VenueType, Provenance)
 from living_evidence.tools.schema.mdio import write_node, read_node
@@ -89,3 +95,64 @@ def test_protocol_change_reextracts_current_studies_in_new_chunk_namespace(tmp_p
     result = run_extract(tmp_path, extractor, scope="new", sleep=lambda *args: None)
     assert result["skipped"] == 0 and result["studies_extracted"] == 1
     assert extractor.checkpoint_path.name == "protocol-v2"
+
+
+def _recording_extractor(calls, *, model="m1"):
+    def post(_url, _headers, body):
+        calls.append(json.loads(body))
+        return json.dumps({"choices": [{"message": {"content": json.dumps(_drafts())}}]}).encode()
+
+    return OpenRouterClaimExtractor("offline-test-key", model, post=post)
+
+
+def test_real_extractor_migrates_missing_signature_then_skips_unchanged_source(tmp_path):
+    _seed(tmp_path, claims=["c_old"], extracted_schema_version=SCHEMA_VERSION,
+          provenance=Provenance(fetched="full-text"))
+    calls = []
+    extractor = _recording_extractor(calls)
+    first = run_extract(tmp_path, extractor, scope="kidney outcomes")
+    assert first["studies_extracted"] == 1 and len(calls) == 1
+    saved = read_node(tmp_path / "studies/s_1.json")
+    assert saved.extraction_coverage["extraction_signature"] == extractor.extraction_signature(
+        "kidney outcomes", "T", None)
+    assert saved.extraction_coverage["source_text_sha256"] == hashlib.sha256(b"text").hexdigest()
+    second = run_extract(tmp_path, extractor, scope="kidney outcomes")
+    assert second["skipped"] == 1 and len(calls) == 1
+
+
+@pytest.mark.parametrize("change", ["scope", "model", "source"])
+def test_real_extractor_reextracts_when_recipe_or_rendered_source_changes(tmp_path, change):
+    _seed(tmp_path)
+    calls = []
+    extractor = _recording_extractor(calls)
+    run_extract(tmp_path, extractor, scope="kidney outcomes")
+    previous = read_node(tmp_path / "studies/s_1.json").extraction_coverage
+    scope = "kidney outcomes"
+    if change == "scope":
+        scope = "cardiovascular outcomes"
+    elif change == "model":
+        extractor = _recording_extractor(calls, model="m2")
+    else:
+        (tmp_path / "fulltext/s_1.txt").write_text("text with newly rendered table")
+    result = run_extract(tmp_path, extractor, scope=scope)
+    assert result["studies_extracted"] == 1 and len(calls) == 2
+    saved = read_node(tmp_path / "studies/s_1.json").extraction_coverage
+    changed_key = "source_text_sha256" if change == "source" else "extraction_signature"
+    assert saved[changed_key] != previous[changed_key]
+
+
+def test_failed_new_recipe_does_not_stamp_old_claims_as_current(tmp_path):
+    _seed(tmp_path)
+    calls = []
+    run_extract(tmp_path, _recording_extractor(calls), scope="kidney outcomes")
+    previous = read_node(tmp_path / "studies/s_1.json")
+
+    def unavailable(*_args):
+        raise OSError("offline simulated model outage")
+
+    extractor = OpenRouterClaimExtractor("offline-test-key", "changed-model", post=unavailable)
+    result = run_extract(tmp_path, extractor, scope="kidney outcomes")
+    assert result["extractor_unreachable"] == 1
+    saved = read_node(tmp_path / "studies/s_1.json")
+    assert saved.claims == previous.claims
+    assert saved.extraction_coverage == previous.extraction_coverage

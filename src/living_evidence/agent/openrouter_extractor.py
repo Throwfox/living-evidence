@@ -1,6 +1,7 @@
 """OpenRouter-backed, source-linked full-document claim extractor."""
 from __future__ import annotations
 
+import hashlib
 import json
 import time
 from collections.abc import Callable
@@ -15,7 +16,7 @@ from living_evidence.tools.extract.chunks import (
 from living_evidence.tools.extract.extractor import ExtractorUnreachable
 
 _ENDPOINT = "https://openrouter.ai/api/v1/chat/completions"
-PROMPT_VERSION = "claim-extraction-v5-effect-measures"
+PROMPT_VERSION = "claim-extraction-v6-protocol-scope"
 _MAX_RAW_RESPONSE_CHARS = 2000
 
 # A compatibility name imported by older modules.  It now means a per-call
@@ -26,8 +27,10 @@ _MAX_TEXT_CHARS = DEFAULT_MAX_CHARS
 # literature. A per-tier block is spliced in between head and tail by
 # _system_for(study_type).
 _BASE_HEAD = (
-    "You are a structured data extractor for a living evidence synthesis on GLP-1 "
-    "receptor agonists and cancer. Extract ONLY findings THIS study itself "
+    "You are a structured data extractor for a living evidence synthesis. "
+    "The supplied Scope defines the current protocol's population, interventions, "
+    "comparators, outcomes, and eligible study designs; do not assume a disease "
+    "area or treatment from another project. Extract ONLY findings THIS study itself "
     "produced — its own data, analyses, or observations. Do NOT extract effect "
     "estimates, odds/hazard ratios, or results that the paper attributes to OTHER "
     "studies it cites in its introduction, background, or discussion — those "
@@ -90,13 +93,15 @@ _BASE_TAIL = (
     '  "claim_relevance": {"disposition": "protocol_specific"|"out_of_scope"|'
     '"uncertain", "reason": str}. Judge EACH claim independently against the '
     'provided Scope. A study may be eligible while one of its findings is out of '
-    'scope. Use uncertain when the scope or evidence is insufficient;\n'
+    'scope. Protocol relevance is independent of whether the paper calls an '
+    'outcome primary or secondary. Use uncertain when the scope or evidence is insufficient;\n'
     '  "frame": one of "PICO", "PICO+estimand", "ICO";\n'
     '  "population","intervention","comparator","outcome": each an object '
     '{"label": str, "quote": <verbatim span>, "confidence": 0..1, '
     '"code_list": [str]|omit, "validation": str|null}; comparator may be null; '
     '"outcome" may also carry "level": "clinical"|"surrogate" and "is_primary": true '
-    "for the study's primary outcome. Use \"code_list\" for "
+    "only when the paper identifies it as the study's primary outcome, never "
+    "because it is a priority in Scope. Use \"code_list\" for "
     'any ICD/CPT/Read codes that operationalize the concept and "validation" for a '
     'stated algorithm validation / positive predictive value (especially the outcome);\n'
     '  "finding": {"effect": str|null, "value": number|null, '
@@ -201,6 +206,31 @@ class OpenRouterClaimExtractor:
         self.last_trace: list[dict[str, Any]] = []
         self.last_chunk_plan: dict[str, Any] | None = None
         self.last_metadata_conflicts: list[str] = []
+
+    def extraction_signature(self, scope: str | None, title: str | None,
+                             study_type: str | None = None) -> str:
+        """Identify the extraction recipe without credentials or source text.
+
+        The pipeline combines this with its source identity to decide whether
+        stored claims are current. This does not depend on a prior extract call.
+        """
+        recipe = {
+            "signature_version": 1,
+            "backend": "openrouter-single",
+            "model": self._model,
+            "prompt_version": PROMPT_VERSION,
+            "system": _system_for(study_type),
+            "scope": scope,
+            "title": title,
+            "study_type": study_type,
+            "chunking": {
+                "max_chars": self._max_chunk_chars,
+                "overlap_chars": self._overlap_chars,
+                "max_chunks": self._max_chunks,
+            },
+        }
+        return hashlib.sha256(json.dumps(
+            recipe, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
     def extract(self, full_text: str | None, scope: str | None,
                 title: str | None, study_type: str | None = None) -> list[dict[str, Any]]:

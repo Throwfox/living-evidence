@@ -182,6 +182,23 @@ def record_run(state: ProjectState, result: dict, now: str) -> None:
     state.updated = now
 
 
+def record_fulltext_acquisition(state: ProjectState, result: dict, now: str) -> None:
+    """Record source recovery without marking extraction or review complete."""
+    phase = state.phases.setdefault("extract", PhaseState())
+    if result.get("selected_study_ids") is None:
+        phase.counts.update({
+            "fulltext_verified": result.get("fulltext_verified", 0),
+            "fulltext_pending_extraction": result.get("pending_extraction", 0),
+            "needs_fulltext": len(result.get("needs_fulltext", [])),
+            "fulltext_errors": len(result.get("fulltext_errors", [])),
+            "fulltext_tdm_only": result.get("fulltext_recovery_disposition_counts", {}).get("tdm_only", 0),
+        })
+    state.lineage.append(LineageEvent(date=now, kind="fulltext_acquisition", detail=json.dumps(
+        {k: v for k, v in result.items() if k not in (
+            "needs_fulltext", "fulltext_errors", "fulltext_resolutions")})))
+    state.updated = now
+
+
 def record_extract(state: ProjectState, result: dict, now: str) -> None:
     """Map a run_extract result onto the extract phase (unblocks it)."""
     dispositions = result.get("fulltext_disposition_counts", {})
@@ -210,7 +227,7 @@ def record_extract(state: ProjectState, result: dict, now: str) -> None:
                 "fulltext_identity_mismatch": dispositions.get("identity_mismatch", 0),
                 "fulltext_identity_ambiguous": dispositions.get("identity_ambiguous", 0),
                 "fulltext_license_ambiguous": dispositions.get("license_ambiguous", 0),
-                "fulltext_tdm_only": dispositions.get("tdm_only", 0),
+                "fulltext_tdm_only": result.get("fulltext_recovery_disposition_counts", dispositions).get("tdm_only", 0),
                 "fulltext_access_denied": dispositions.get("access_denied", 0),
                 "fulltext_oa_landing_only": dispositions.get("oa_landing_only", 0),
                 "fulltext_closed_access": dispositions.get("closed_access", 0),

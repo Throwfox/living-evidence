@@ -215,8 +215,9 @@ def _render_fig(fig) -> str:
 
 def jats_to_text(xml_bytes: bytes) -> str:
     """Render PMC JATS XML to text for the extractor: article title, abstract,
-    and body — INCLUDING table contents (label/caption/rows) and figure
-    captions. Figures-as-images are external files and unrecoverable; their
+    and body — INCLUDING table contents (label/caption/rows), figure
+    captions, and floats stored outside the body. Figures-as-images are external
+    files and unrecoverable; their
     captions are kept. The raw XML is the lossless artifact persisted to disk;
     this rendering is what fits the prompt token budget.
     """
@@ -268,6 +269,20 @@ def jats_to_text(xml_bytes: bytes) -> str:
             elif tag == "fig":
                 if t := _render_fig(fl):
                     parts.append(t)
+
+    # JATS commonly stores floats after <body>. They are part of the source,
+    # even though the body walk above cannot reach them.
+    body_ids = {id(el) for el in body.iter()} if body is not None else set()
+    for fl in root.iter():
+        if id(fl) in body_ids:
+            continue
+        tag = _localname(fl.tag)
+        if tag == "table-wrap":
+            if (t := _render_table(fl)) and t not in parts:
+                parts.append(t)
+        elif tag == "fig":
+            if (t := _render_fig(fl)) and t not in parts:
+                parts.append(t)
 
     out: list[str] = []
     for p in parts:  # drop consecutive duplicates

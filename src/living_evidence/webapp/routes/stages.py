@@ -937,6 +937,151 @@ EXTRACT_DESCRIPTION = ("Reads every accepted study and pulls out its individual 
                       "verifies each claim against the source text.")
 
 
+_SOURCE_DISPOSITION_LABELS = {
+    "tdm_only": "TDM-only source",
+    "transient_error": "Temporary retrieval failure",
+    "access_denied": "Automated access denied",
+    "not_found": "No available source found",
+    "identity_mismatch": "Source belongs to a different study",
+    "identity_ambiguous": "Source identity needs review",
+    "invalid_fulltext": "Source has no usable full text",
+    "license_unknown": "Source license needs review",
+    "not_open_access": "No open-access copy found",
+    "closed_access": "No open-access copy found",
+    "license_ambiguous": "Source license needs review",
+    "oa_landing_only": "Repository page found; no usable document",
+    "doi_oa_not_configured": "Unpaywall contact email not configured",
+    "invalid_source_url": "Source link is invalid",
+    "not_checked": "No saved source check",
+    "source_file_missing": "Previously recorded source file is missing",
+    "index_unreadable": "Saved source index could not be read",
+}
+
+
+def _fulltext_inventory(store: Path, *, receipt_override: dict | None = None) -> dict:
+    """Summarize saved source checks without fetching or parsing documents."""
+    fulltext_dir = store / "fulltext"
+    warnings = []
+
+    def read_object(name):
+        path = fulltext_dir / name
+        if not path.exists():
+            return {}
+        try:
+            value = json.loads(path.read_text(encoding="utf-8"))
+            if not isinstance(value, dict):
+                raise ValueError("expected an object")
+            return value
+        except (OSError, ValueError):
+            warnings.append(f"Saved full-text {name} could not be read. Run Find full text to refresh it.")
+            return {}
+
+    index = read_object("index.json")
+    index_unreadable = bool(warnings)
+
+    def receipt_records(receipt):
+        records = {r["study_id"]: r for r in receipt.get("fulltext_resolutions", [])
+                   if isinstance(r, dict) and r.get("study_id")}
+        # Older receipts may contain only unresolved-study summaries.
+        for r in [*receipt.get("needs_fulltext", []), *receipt.get("fulltext_errors", [])]:
+            if isinstance(r, dict) and r.get("study_id"):
+                records.setdefault(r["study_id"], {**r, "extraction_allowed": False})
+        return records
+
+    def checked_time(record):
+        try:
+            value = datetime.fromisoformat(record["checked_at"].replace("Z", "+00:00"))
+            return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value
+        except (KeyError, TypeError, ValueError, AttributeError):
+            return None
+
+    # Acquisition receipts describe one run, which may cover only a subset.
+    # The durable status map also includes later checks during extraction.
+    has_status = (fulltext_dir / "status.json").exists()
+    if has_status:
+        saved_status = read_object("status.json")
+        saved_records = saved_status.get("studies") or {}
+        records = {sid: record for sid, record in saved_records.items()
+                   if isinstance(record, dict)} if isinstance(saved_records, dict) else {}
+        receipt = receipt_override or {}
+        for sid, record in receipt_records(receipt).items():
+            current = records.get(sid)
+            incoming_time, current_time = checked_time(record), checked_time(current or {})
+            if current is None or (incoming_time is not None and
+                                   (current_time is None or incoming_time > current_time)):
+                records[sid] = record
+    else:
+        receipt = receipt_override if receipt_override is not None else read_object("acquisition.json")
+        records = receipt_records(receipt)
+    available = pending = 0
+    missing = []
+    studies = _papers(store, "studies")
+    root = fulltext_dir.resolve()
+
+    def source_exists(raw_path):
+        if not isinstance(raw_path, str) or not raw_path:
+            return False
+        try:
+            candidate = (fulltext_dir / raw_path).resolve()
+            return candidate.is_relative_to(root) and candidate.is_file()
+        except (OSError, RuntimeError):
+            return False
+
+    def disposition_label(value):
+        return _SOURCE_DISPOSITION_LABELS.get(value, value.replace("_", " ").capitalize())
+
+    for study in studies:
+        sid = study["study_id"]
+        record = records.get(sid, {})
+        entry = index.get(sid) if isinstance(index.get(sid), dict) else {}
+        identity = entry.get("identity") if isinstance(entry.get("identity"), dict) else {}
+        indexed_available = (source_exists(entry.get("active_path"))
+                             and identity.get("extraction_allowed") is True)
+        recorded_available = (record.get("extraction_allowed") is True
+                              and source_exists(record.get("source_path")))
+        checked_unavailable = record.get("extraction_allowed") is False
+        usable = not index_unreadable and not checked_unavailable and (
+            indexed_available or recorded_available)
+        if usable:
+            available += 1
+            pending += int(bool(entry.get("extraction_pending", record.get("requires_reextract"))))
+            continue
+        observed = {value for value in record.get("observed_dispositions", []) if isinstance(value, str)}
+        sources = record.get("source_dispositions") or {}
+        if not isinstance(sources, dict):
+            sources = {}
+        source_outcomes = []
+        for source, values in sorted(sources.items()):
+            if isinstance(values, list):
+                values = [v for v in values if isinstance(v, str)]
+                observed.update(values)
+                source_outcomes.append({"source": source.replace("_", " "),
+                                        "outcomes": "; ".join(disposition_label(v) for v in values)})
+        if isinstance(record.get("disposition"), str):
+            observed.add(record["disposition"])
+        if index_unreadable:
+            observed.add("index_unreadable")
+        elif record.get("extraction_allowed") is True or entry:
+            if not source_exists(entry.get("active_path") or record.get("source_path")):
+                observed.add("source_file_missing")
+            elif not observed:
+                observed.add("identity_ambiguous")
+        if not observed:
+            observed.add("not_checked")
+        checked_at = checked_time(record)
+        missing.append({**study, "reasons": [disposition_label(v) for v in sorted(observed)],
+                        "source_outcomes": source_outcomes,
+                        "checked_at": (checked_at.astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+                                       if checked_at else None)})
+    return {"studies": len(studies), "available": available,
+            "missing": len(missing), "pending_extraction": pending,
+            "missing_studies": missing, "warnings": warnings,
+            "run_id": receipt.get("run_id"),
+            "checked_studies": len(receipt_records(receipt)),
+            "has_saved_status": has_status,
+            "selected_studies_only": receipt.get("selected_study_ids") is not None}
+
+
 def _extract_context(store: Path, state, slug: str, *, q: str = "", status: str = "all",
                      page: int = 1, page_size: int = 25, **extra) -> dict:
     from living_evidence.tools.review.generate import ensure_review_html_current
@@ -950,6 +1095,7 @@ def _extract_context(store: Path, state, slug: str, *, q: str = "", status: str 
     facts = materialized_facts(store)
     return {
         "phase": effective_phase(state, store, "extract", facts),
+        "demo_kind": state.demo_kind,
         "imported_results": bool(imported_checkpoint_context(state)),
         "review_phase": state.phases.get("review"),
         "fidelity_phase": state.phases.get("fidelity"),
@@ -957,6 +1103,8 @@ def _extract_context(store: Path, state, slug: str, *, q: str = "", status: str 
         "description": EXTRACT_DESCRIPTION,
         "fidelity_description": FIDELITY_DESCRIPTION,
         "fidelity": _fidelity_inventory(store),
+        "fulltext": _fulltext_inventory(
+            store, receipt_override=extra.get("acquisition_result") or extra.get("result")),
         "replay_fidelity_ready": (
             state.demo_kind != "checkpoint_replay"
             or state.demo_replay_stage in {
@@ -985,7 +1133,7 @@ def extract_page(request: Request, slug: str, warning: str | None = None,
 
 def _run_extract(request: Request, store: Path):
     from living_evidence.tools.pipeline.extract_run import run_extract
-    from living_evidence.tools.sources import pmc_cloud, pubmed
+    from living_evidence.tools.sources import doi_oa, pmc_cloud, pubmed
     from living_evidence.tools.state.ledger import record_extract
 
     cfg = _config(request)
@@ -1018,6 +1166,7 @@ def _run_extract(request: Request, store: Path):
 
     result = run_extract(str(store), extractor, scope=scope, fetch=pubmed._default_fetch,
                          api_key=api_key, verifier=verifier,
+                         openalex_fetch=doi_oa._default_fetch,
                          pmc_cloud_fetch=pmc_cloud._default_fetch,
                          unpaywall_email=cfg.get("unpaywall_email"))
     record_extract(state, result, now=_now())
@@ -1032,6 +1181,27 @@ def _run_extract(request: Request, store: Path):
     return state, result
 
 
+@router.post("/store/{slug}/extract/acquire")
+def extract_acquire(request: Request, slug: str):
+    from living_evidence.tools.pipeline.extract_run import run_acquire_fulltext
+    from living_evidence.tools.sources import doi_oa, pmc_cloud, pubmed
+    from living_evidence.tools.state.ledger import record_fulltext_acquisition
+
+    store = _store_dir(request, slug)
+    state = load_state(store)
+    if state.demo_kind == "checkpoint_replay":
+        raise HTTPException(409, "The replay demo uses saved sources. Open a research project to find full text.")
+    cfg = _config(request)
+    result = run_acquire_fulltext(
+        store, fetch=pubmed._default_fetch, api_key=cfg.get("ncbi_api_key"),
+        openalex_fetch=doi_oa._default_fetch, pmc_cloud_fetch=pmc_cloud._default_fetch,
+        unpaywall_email=cfg.get("unpaywall_email"))
+    record_fulltext_acquisition(state, result, now=_now())
+    save_state(state, store)
+    return _render(request, slug, "extract", "stages/extract.html",
+                   _extract_context(store, state, slug, acquisition_result=result))
+
+
 def _extract_next_stage(slug: str, result: dict) -> dict:
     if result.get("fulltext_errors"):
         return {"message": (f"{len(result['fulltext_errors'])} full-text acquisitions failed "
@@ -1039,8 +1209,9 @@ def _extract_next_stage(slug: str, result: dict) -> dict:
                             "stage as complete."),
                 "links": [("Review available claims", f"/store/{slug}/extract#review")]}
     if result.get("needs_fulltext"):
-        return {"message": (f"{len(result['needs_fulltext'])} studies need full text -- drop PDFs "
-                            "below. Fidelity has run on the available extracted evidence."),
+        return {"message": (f"{len(result['needs_fulltext'])} studies still need a usable source. "
+                            "Review source outcomes, retry Find full text, or upload an available copy. "
+                            "Fidelity has run on the available extracted evidence."),
                 "links": [("Review available claims", f"/store/{slug}/extract#review"),
                          ("View fidelity results", f"/store/{slug}/extract#fidelity")]}
     return {"message": "Extraction and its automatic fidelity check are complete. Resolve any scientific-review items, then continue to Normalize.",

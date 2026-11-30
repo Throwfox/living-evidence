@@ -162,6 +162,19 @@ def test_jats_to_text_includes_tables_and_captions():
     assert "Fig 1" in t and "Kaplan-Meier curve." in t  # figure caption kept
 
 
+def test_jats_to_text_preserves_floats_outside_body_without_duplicating_body_tables():
+    external = JATS_TABLE.replace(
+        b"</body>", b'</body><floats-group><table-wrap><label>Table 2</label>'
+        b'<table><tr><th>Outcome</th><th>HR</th></tr>'
+        b'<tr><td>Thyroid</td><td>0.83</td></tr></table></table-wrap>'
+        b'<fig><label>Fig 2</label><caption><p>External curve.</p></caption></fig>'
+        b'</floats-group>')
+    text = jats_to_text(external)
+    assert text.count("Breast | 0.78 | 0.65-0.93") == 1
+    assert text.count("Thyroid | 0.83") == 1
+    assert "Outcome | HR" in text and "Fig 2 External curve." in text
+
+
 def test_fetch_pmc_xml_returns_raw_bytes():
     from living_evidence.tools.sources.pmc import fetch_pmc_xml
     def fetch(url):

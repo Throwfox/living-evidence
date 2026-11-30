@@ -4,7 +4,8 @@ For each accepted study, resolve full text (local, then PMC, then licensed DOI
 open access), verify source identity before extraction, run the extractor, and write the
 resulting Claim nodes to claims/, linking them from the study. Studies with no
 full text are NOT extracted from the abstract — they are returned in
-`needs_fulltext` so the caller can ask the user to download the PDF one by one.
+`needs_fulltext` with auditable recovery routes. Acquisition can also run without
+invoking an extractor through ``run_acquire_fulltext``.
 Extraction is fail-OPEN:
 an ExtractorUnreachable leaves the study unextracted and flagged.
 """
@@ -41,6 +42,7 @@ from living_evidence.tools.sources import doi_oa, openalex_oa, pmc, pmc_cloud
 from living_evidence.tools.sources.fulltext_identity import (
     check_identity, jats_metadata, text_metadata,
 )
+from living_evidence.tools.sources.fulltext_status import update_fulltext_status
 from living_evidence.tools.state.ledger import SCHEMA_VERSION
 
 
@@ -417,6 +419,111 @@ def _final_disposition(attempts: list[dict[str, Any]]) -> str:
     return "not_found"
 
 
+def _pdf_candidates(discovery: dict, *, source: str, fetch, sleep,
+                    attempts: list[dict[str, Any]]) -> list[dict]:
+    """Discover direct PDFs from every licensed location, for either OA index.
+
+    Both indexes use the same landing-page parser and audit shape. Failed
+    landing pages do not discard a usable direct URL or another location.
+    """
+    for invalid in discovery.get("invalid_source_urls") or []:
+        attempts.append({"source": source, "source_url": invalid["url"],
+                         "disposition": "invalid_source_url", "error": invalid["error"],
+                         "extraction_allowed": False})
+    candidates = list(discovery.get("candidates") or [])
+    if not candidates and discovery.get("pdf_url"):
+        candidates = [{key: discovery.get(key) for key in (
+            "pdf_url", "landing_url", "license", "host_type", "host_name",
+            "version", "openalex_location_id")}]
+    for landing in discovery.get("landing_candidates") or []:
+        landing_url = landing.get("landing_url")
+        base = {
+            "source": f"{source}_landing", **landing,
+            "extraction_allowed": False,
+        }
+        try:
+            html = doi_oa._retry(fetch, landing_url, attempts=3, sleep=sleep)
+        except doi_oa.DoiOaInvalidSourceUrl as exc:
+            attempts.append({**base, "disposition": "invalid_source_url", "error": str(exc)})
+            continue
+        except doi_oa.DoiOaNotFound as exc:
+            attempts.append({**base, "disposition": "not_found", "error": str(exc)})
+            continue
+        except doi_oa.DoiOaAccessDenied as exc:
+            attempts.append({**base, "disposition": "access_denied", "error": str(exc)})
+            continue
+        except doi_oa.DoiOaTransientError as exc:
+            attempts.append({**base, "disposition": "transient_error", "error": str(exc)})
+            continue
+        final_landing_url = getattr(html, "final_url", None) or landing_url
+        base["final_landing_url"] = final_landing_url
+        rejected: list[dict] = []
+        pdf_urls = doi_oa.pdf_urls_from_landing(html, landing_url, rejected=rejected)
+        for invalid in rejected:
+            attempts.append({**base, "pdf_url": invalid["url"],
+                             "disposition": "invalid_source_url", "error": invalid["error"]})
+        attempts.append({
+            **base, "disposition": ("landing_pdf_discovered" if pdf_urls
+                                    else "oa_landing_only"),
+            "pdf_urls": pdf_urls,
+        })
+        candidates.extend({
+            **landing, "pdf_url": url, "source_landing_url": landing_url,
+            "final_landing_url": final_landing_url,
+            "discovered_via": "licensed_landing_page",
+        } for url in pdf_urls)
+    unique: dict[str, dict] = {}
+    for candidate in candidates:
+        if candidate.get("pdf_url"):
+            try:
+                doi_oa.validate_source_url(candidate["pdf_url"])
+            except doi_oa.DoiOaInvalidSourceUrl as exc:
+                attempts.append({"source": source, **candidate,
+                                 "disposition": "invalid_source_url", "error": str(exc),
+                                 "extraction_allowed": False})
+                continue
+            unique.setdefault(candidate["pdf_url"], candidate)
+    return list(unique.values())
+
+
+def _resolution_record(study, resolution: FulltextResolution, *,
+                       quarantined_claim_ids: list[str] | None = None,
+                       run_id: str = "adhoc") -> dict:
+    """Keep the headline disposition and all independent source outcomes."""
+    source_dispositions: dict[str, set[str]] = {}
+    for attempt in resolution.attempts:
+        if attempt.get("disposition"):
+            source_dispositions.setdefault(attempt.get("source") or "unknown", set()).add(
+                attempt["disposition"])
+    observed = {resolution.disposition}
+    for values in source_dispositions.values():
+        observed.update(values)
+    return {
+        "study_id": study.study_id, "pmid": study.identifiers.get("pmid"),
+        "doi": study.identifiers.get("doi"), "title": study.title,
+        "disposition": resolution.disposition, "source": resolution.source,
+        "checked_at": datetime.now(timezone.utc).isoformat(), "checked_run_id": run_id,
+        "source_text_sha256": (hashlib.sha256(resolution.text.encode("utf-8")).hexdigest()
+                               if resolution.text is not None else None),
+        "source_path": str(resolution.source_path) if resolution.source_path else None,
+        "extraction_allowed": resolution.text is not None,
+        "newly_acquired": resolution.newly_acquired,
+        "requires_reextract": resolution.requires_reextract,
+        "quarantined_claim_ids": quarantined_claim_ids or [],
+        "observed_dispositions": sorted(observed),
+        "source_dispositions": {key: sorted(values)
+                                for key, values in source_dispositions.items()},
+        "attempts": resolution.attempts,
+    }
+
+
+def _recovery_disposition_counts(records: list[dict]) -> dict[str, int]:
+    """Count each unresolved study once per observed disposition, not per retry."""
+    return dict(Counter(
+        value for record in records if not record["extraction_allowed"]
+        for value in record["observed_dispositions"]))
+
+
 def resolve_fulltext(study, fulltext_dir: Path, fetch, api_key, sleep=None, *,
                      run_dir: Path | None = None, run_id: str = "adhoc",
                      oa_fetch=None, openalex_fetch=None, pmc_cloud_fetch=None,
@@ -566,6 +673,11 @@ def resolve_fulltext(study, fulltext_dir: Path, fetch, api_key, sleep=None, *,
                 "source": "pmc_cloud", "disposition": "access_denied",
                 "error": str(exc), "extraction_allowed": False,
             })
+        except doi_oa.DoiOaInvalidSourceUrl as exc:
+            attempts.append({
+                "source": "pmc_cloud", "disposition": "invalid_source_url",
+                "error": str(exc), "extraction_allowed": False,
+            })
         else:
             base = {"source": "pmc_cloud", **discovery,
                     "extraction_allowed": False}
@@ -586,6 +698,10 @@ def resolve_fulltext(study, fulltext_dir: Path, fetch, api_key, sleep=None, *,
                         raw = doi_oa._retry(
                             pmc_cloud_fetch, location["source_url"], attempts=3,
                             sleep=sleeper)
+                    except doi_oa.DoiOaInvalidSourceUrl as exc:
+                        attempts.append({**candidate_base, "disposition": "invalid_source_url",
+                                         "error": str(exc)})
+                        continue
                     except doi_oa.DoiOaNotFound as exc:
                         attempts.append({
                             **candidate_base, "disposition": "not_found",
@@ -678,55 +794,14 @@ def resolve_fulltext(study, fulltext_dir: Path, fetch, api_key, sleep=None, *,
         except doi_oa.DoiOaTransientError as exc:
             attempts.append({"source": "doi_oa", "disposition": "transient_error",
                              "error": str(exc), "extraction_allowed": False})
+        except doi_oa.DoiOaInvalidSourceUrl as exc:
+            attempts.append({"source": "doi_oa", "disposition": "invalid_source_url",
+                             "error": str(exc), "extraction_allowed": False})
         else:
             base = {"source": "doi_oa", **discovery, "extraction_allowed": False}
-            candidates = (list(discovery.get("candidates") or [])
-                          if discovery.get("disposition") == "doi_oa_candidate"
-                          else [])
-            if (discovery.get("disposition") == "doi_oa_candidate" and
-                    not candidates):
-                candidates = [{
-                    key: discovery.get(key) for key in (
-                        "pdf_url", "landing_url", "license", "host_type", "version")
-                }]
-            for landing in discovery.get("landing_candidates") or []:
-                landing_url = landing.get("landing_url")
-                landing_base = {
-                    "source": "doi_oa_landing", "landing_url": landing_url,
-                    "license": landing.get("license"),
-                    "host_type": landing.get("host_type"),
-                    "version": landing.get("version"),
-                    "extraction_allowed": False,
-                }
-                try:
-                    html = doi_oa._retry(
-                        oa_fetch or doi_oa._default_fetch, landing_url,
-                        attempts=3, sleep=sleeper)
-                except doi_oa.DoiOaNotFound as exc:
-                    attempts.append({**landing_base, "disposition": "not_found",
-                                     "error": str(exc)})
-                    continue
-                except doi_oa.DoiOaAccessDenied as exc:
-                    attempts.append({**landing_base, "disposition": "access_denied",
-                                     "error": str(exc)})
-                    continue
-                except doi_oa.DoiOaTransientError as exc:
-                    attempts.append({**landing_base, "disposition": "transient_error",
-                                     "error": str(exc)})
-                    continue
-                pdf_urls = doi_oa.pdf_urls_from_landing(html, landing_url)
-                attempts.append({
-                    **landing_base,
-                    "disposition": ("landing_pdf_discovered" if pdf_urls
-                                    else "oa_landing_only"),
-                    "pdf_urls": pdf_urls,
-                })
-                for pdf_url in pdf_urls:
-                    candidates.append({
-                        **landing, "pdf_url": pdf_url,
-                        "source_landing_url": landing_url,
-                        "discovered_via": "licensed_landing_page",
-                    })
+            candidates = _pdf_candidates(
+                discovery, source="doi_oa", fetch=oa_fetch or doi_oa._default_fetch,
+                sleep=sleeper, attempts=attempts)
             if not candidates:
                 attempts.append(base)
             else:
@@ -735,7 +810,7 @@ def resolve_fulltext(study, fulltext_dir: Path, fetch, api_key, sleep=None, *,
                         **base,
                         **{key: location.get(key) for key in (
                             "pdf_url", "landing_url", "source_landing_url",
-                            "discovered_via", "license", "host_type", "version")},
+                            "final_landing_url", "discovered_via", "license", "host_type", "version")},
                         "candidate_number": candidate_number,
                         "candidate_count": len(candidates),
                     }
@@ -744,6 +819,10 @@ def resolve_fulltext(study, fulltext_dir: Path, fetch, api_key, sleep=None, *,
                             location["pdf_url"],
                             fetch=oa_fetch or doi_oa._default_fetch,
                             sleep=sleeper)
+                    except doi_oa.DoiOaInvalidSourceUrl as exc:
+                        attempts.append({**candidate_base, "disposition": "invalid_source_url",
+                                         "error": str(exc)})
+                        continue
                     except doi_oa.DoiOaNotFound as exc:
                         attempts.append({**candidate_base, "disposition": "not_found",
                                          "error": str(exc)})
@@ -800,6 +879,7 @@ def resolve_fulltext(study, fulltext_dir: Path, fetch, api_key, sleep=None, *,
                                 "source_url": location.get("pdf_url"),
                                 "source_landing_url": location.get(
                                     "source_landing_url"),
+                                "final_landing_url": location.get("final_landing_url"),
                                 "discovered_via": location.get("discovered_via"),
                                 "license": location.get("license"),
                                 "identity": decision,
@@ -823,15 +903,13 @@ def resolve_fulltext(study, fulltext_dir: Path, fetch, api_key, sleep=None, *,
         # can expose an explicitly licensed location absent from Unpaywall.
         # The same strict DOI, embedded-document identity, and license gates
         # apply before any candidate becomes an active source.
+        # The tools layer only enables OpenAlex with an injected transport.
+        # CLI/UI supply the real client; offline callers never acquire an
+        # implicit network dependency. Unpaywall contact configuration is unrelated.
         openalex_transport = openalex_fetch
-        # Existing callers commonly inject a single Unpaywall test transport.
-        # Production leaves both transports unset and uses the real clients.
-        if (not (unpaywall_email or "").strip() or
-                (oa_fetch is not None and openalex_transport is None)):
-            openalex_transport = False
         try:
-            if openalex_transport is False:
-                raise doi_oa.DoiOaNotFound("OpenAlex test transport not supplied")
+            if openalex_transport is None or openalex_transport is False:
+                raise doi_oa.DoiOaNotFound("OpenAlex transport not configured")
             discovery = openalex_oa.discover(
                 doi, unpaywall_email or "",
                 fetch=openalex_transport or doi_oa._default_fetch,
@@ -845,6 +923,9 @@ def resolve_fulltext(study, fulltext_dir: Path, fetch, api_key, sleep=None, *,
         except doi_oa.DoiOaTransientError as exc:
             attempts.append({"source": "openalex_oa", "disposition": "transient_error",
                              "error": str(exc), "extraction_allowed": False})
+        except doi_oa.DoiOaInvalidSourceUrl as exc:
+            attempts.append({"source": "openalex_oa", "disposition": "invalid_source_url",
+                             "error": str(exc), "extraction_allowed": False})
         else:
             if discovery is None:
                 return FulltextResolution(
@@ -852,22 +933,19 @@ def resolve_fulltext(study, fulltext_dir: Path, fetch, api_key, sleep=None, *,
                     attempts=attempts)
             base = {"source": "openalex_oa", **discovery,
                     "extraction_allowed": False}
-            if discovery.get("disposition") != "openalex_oa_candidate":
+            candidates = _pdf_candidates(
+                discovery, source="openalex_oa", fetch=openalex_transport,
+                sleep=sleeper, attempts=attempts)
+            if not candidates:
                 attempts.append(base)
             else:
-                candidates = discovery.get("candidates")
-                if not isinstance(candidates, list) or not candidates:
-                    candidates = [{
-                        key: discovery.get(key) for key in (
-                            "pdf_url", "landing_url", "license", "host_type",
-                            "host_name", "version", "openalex_location_id")
-                    }]
                 for candidate_number, location in enumerate(candidates, start=1):
                     candidate_base = {
                         **base,
                         **{key: location.get(key) for key in (
                             "pdf_url", "landing_url", "license", "host_type",
-                            "host_name", "version", "openalex_location_id")},
+                            "host_name", "version", "openalex_location_id",
+                            "source_landing_url", "final_landing_url", "discovered_via")},
                         "candidate_number": candidate_number,
                         "candidate_count": len(candidates),
                     }
@@ -876,6 +954,10 @@ def resolve_fulltext(study, fulltext_dir: Path, fetch, api_key, sleep=None, *,
                             location["pdf_url"],
                             fetch=openalex_transport or doi_oa._default_fetch,
                             sleep=sleeper)
+                    except doi_oa.DoiOaInvalidSourceUrl as exc:
+                        attempts.append({**candidate_base, "disposition": "invalid_source_url",
+                                         "error": str(exc)})
+                        continue
                     except doi_oa.DoiOaNotFound as exc:
                         attempts.append({**candidate_base, "disposition": "not_found",
                                          "error": str(exc)})
@@ -929,6 +1011,9 @@ def resolve_fulltext(study, fulltext_dir: Path, fetch, api_key, sleep=None, *,
                                 "source": "openalex_oa",
                                 "doi": discovery.get("doi"),
                                 "source_url": location.get("pdf_url"),
+                                "source_landing_url": location.get("source_landing_url"),
+                                "final_landing_url": location.get("final_landing_url"),
+                                "discovered_via": location.get("discovered_via"),
                                 "license": location.get("license"),
                                 "openalex_id": discovery.get("openalex_id"),
                                 "openalex_location_id": location.get(
@@ -1149,6 +1234,80 @@ def _sync_claim_hierarchy(store: Path) -> dict[str, int]:
     return {"claim_families": len(families), "estimands": len(estimands)}
 
 
+def run_acquire_fulltext(store_dir: str | Path, fetch=None,
+                         api_key: str | None = None, sleep=None, *,
+                         oa_fetch=None, openalex_fetch=None, pmc_cloud_fetch=None,
+                         unpaywall_email: str | None = None,
+                         study_ids: list[str] | None = None,
+                         on_progress: Callable = _noop) -> dict:
+    """Acquire and audit accepted studies' sources without any model calls.
+
+    Existing immutable sources are reused. New sources remain extraction_pending;
+    this operation never modifies Claims or marks extraction as complete. Callers
+    inject the configured OpenAlex/PMC Cloud transports explicitly, independently
+    of whether an Unpaywall contact email is configured.
+    """
+    store = Path(store_dir)
+    all_paths = sorted((store / "studies").glob("s_*.json"))
+    requested = set(study_ids) if study_ids is not None else None
+    if requested is not None:
+        missing = requested - {path.stem for path in all_paths}
+        if missing:
+            raise ValueError(f"unknown study IDs: {', '.join(sorted(missing))}")
+    paths = [path for path in all_paths if requested is None or path.stem in requested]
+    fulltext_dir = store / "fulltext"
+    fulltext_dir.mkdir(parents=True, exist_ok=True)
+    run_id, run_dir = start_run(store, "acquire-fulltext")
+    records: list[dict] = []
+    needs_fulltext, errors = [], []
+    verified = acquired = pending = 0
+    on_progress({"phase": "acquire_fulltext", "i": 0, "n": len(paths)})
+    for ordinal, path in enumerate(paths, 1):
+        study = read_node(path)
+        on_progress({"phase": "acquire_fulltext", "i": ordinal,
+                     "n": len(paths), "item": study.study_id})
+        resolution = resolve_fulltext(
+            study, fulltext_dir, fetch, api_key, sleep=sleep,
+            run_dir=run_dir, run_id=run_id, oa_fetch=oa_fetch,
+            openalex_fetch=openalex_fetch, pmc_cloud_fetch=pmc_cloud_fetch,
+            unpaywall_email=unpaywall_email)
+        record = _resolution_record(study, resolution, run_id=run_id)
+        records.append(record)
+        write_artifact(run_dir / "fulltext-resolution" / f"{study.study_id}.json", record)
+        update_fulltext_status(fulltext_dir, [record])
+        if resolution.text is not None:
+            verified += 1
+            acquired += int(resolution.newly_acquired)
+            pending += int(resolution.requires_reextract or
+                           needs_reextract(study, has_fulltext=True))
+        else:
+            entry = {key: record[key] for key in (
+                "study_id", "pmid", "doi", "title", "disposition",
+                "observed_dispositions", "source_dispositions")}
+            (errors if resolution.disposition == "transient_error"
+             else needs_fulltext).append(entry)
+    result = {
+        "scope": "selected" if requested is not None else "all",
+        "selected_study_ids": sorted(requested) if requested is not None else None,
+        "studies_in_store": len(all_paths),
+        "studies_total": len(paths), "fulltext_verified": verified,
+        "newly_acquired": acquired, "pending_extraction": pending,
+        "needs_fulltext": needs_fulltext, "fulltext_errors": errors,
+        "fulltext_disposition_counts": dict(Counter(r["disposition"] for r in records)),
+        "fulltext_recovery_disposition_counts": _recovery_disposition_counts(records),
+        "fulltext_resolutions": records, "run_id": run_id,
+    }
+    write_artifact(run_dir / "result.json", result)
+    receipt_path = fulltext_dir / "acquisition.json"
+    receipt_tmp = fulltext_dir / f".acquisition-{uuid4().hex}.tmp"
+    try:
+        write_artifact(receipt_tmp, result)
+        receipt_tmp.replace(receipt_path)
+    finally:
+        receipt_tmp.unlink(missing_ok=True)
+    return result
+
+
 def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
                 scope: str | None = None, fetch=None, api_key: str | None = None,
                 sleep=None, verifier: "ClaimVerifier | None" = None,
@@ -1169,6 +1328,8 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
     protocol_cache_namespace = None
     if state_path(store).exists():
         state = load_state(store)
+        if scope is None and state.protocol is not None:
+            scope = state.protocol.scope_string
         if state.protocol_changed_at and state.protocol:
             protocol_cache_namespace = f"protocol-v{state.protocol.version}"
             extraction = state.phases.get("extract")
@@ -1223,20 +1384,12 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
             study, quarantined_claim_ids = _quarantine_prior_claims(
                 study, study_path, claims_dir, run_dir)
             source_identity_quarantined_claims += len(quarantined_claim_ids)
-        resolution_record = {
-            "study_id": study.study_id,
-            "disposition": resolution.disposition,
-            "source": resolution.source,
-            "source_path": str(resolution.source_path) if resolution.source_path else None,
-            "extraction_allowed": resolution.text is not None,
-            "newly_acquired": resolution.newly_acquired,
-            "requires_reextract": resolution.requires_reextract,
-            "quarantined_claim_ids": quarantined_claim_ids,
-            "attempts": resolution.attempts,
-        }
+        resolution_record = _resolution_record(
+            study, resolution, quarantined_claim_ids=quarantined_claim_ids, run_id=run_id)
         fulltext_resolutions.append(resolution_record)
         write_artifact(run_dir / "fulltext-resolution" / f"{study.study_id}.json",
                        resolution_record)
+        update_fulltext_status(fulltext_dir, [resolution_record])
         fulltext_disposition_counts[resolution.disposition] = (
             fulltext_disposition_counts.get(resolution.disposition, 0) + 1)
         text, source, pmcid = resolution.text, resolution.source, resolution.pmcid
@@ -1261,10 +1414,21 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
         # persisted local XML, so a skip costs no network on a second pass.
         # A newly verified source must replace claims derived from a prior bad or
         # absent source even when the schema version itself has not changed.
+        signature_fn = getattr(extractor, "extraction_signature", None)
+        extraction_signature = None
+        signature_changed = False
+        if callable(signature_fn):
+            extraction_signature = signature_fn(scope, study.title, study.study_type)
+            if not isinstance(extraction_signature, str) or not extraction_signature:
+                raise ValueError("extractor extraction_signature must return a non-empty string")
+            previous_coverage = study.extraction_coverage or {}
+            signature_changed = (
+                previous_coverage.get("extraction_signature") != extraction_signature or
+                previous_coverage.get("source_text_sha256") != resolution_record["source_text_sha256"])
         if not needs_reextract(
                 study, has_fulltext=True,
                 force=(force_extract or resolution.newly_acquired or
-                       resolution.requires_reextract)):
+                       resolution.requires_reextract or signature_changed)):
             skipped += 1
             continue
         source_path = resolution.source_path or fulltext_dir / f"{study.study_id}.txt"
@@ -1469,6 +1633,13 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
             not reason.startswith("partial full-document extraction:")
         ]
         coverage_status = (chunk_completion or {}).get("coverage_status", "complete")
+        extraction_coverage = chunk_completion
+        if extraction_signature is not None:
+            extraction_coverage = {
+                **(chunk_completion or {}), "coverage_status": coverage_status,
+                "extraction_signature": extraction_signature,
+                "source_text_sha256": resolution_record["source_text_sha256"],
+            }
         if coverage_status == "partial":
             remaining_reasons.append(
                 "partial full-document extraction: "
@@ -1478,7 +1649,7 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
                "provenance": provenance.model_copy(update={"fetched": "full-text"}),
                "review_reasons": sorted(set(remaining_reasons)),
                "needs_review": bool(remaining_reasons),
-               "extraction_coverage": chunk_completion}
+               "extraction_coverage": extraction_coverage}
         if set(new_ids) != old_claim_ids and not source_identity_reset:
             upd["version"] = study.version + 1
         study = study.model_copy(update=upd)
@@ -1549,6 +1720,7 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
             "llm_completion_tokens": llm_completion_tokens,
             "llm_total_tokens": llm_total_tokens,
             "fulltext_disposition_counts": fulltext_disposition_counts,
+            "fulltext_recovery_disposition_counts": _recovery_disposition_counts(fulltext_resolutions),
             "fulltext_resolutions": fulltext_resolutions,
             "run_id": run_id}
     write_artifact(run_dir / "result.json", result)

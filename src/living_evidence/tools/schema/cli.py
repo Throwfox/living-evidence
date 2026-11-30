@@ -188,6 +188,12 @@ def main(argv: list[str] | None = None) -> int:
     p_extract.add_argument("--config", default="config.json")
     p_extract.add_argument("--quiet", action="store_true", help="suppress stderr progress (heartbeat still written)")
 
+    p_acquire = sub.add_parser("acquire-fulltext", help="recover full text without running LLM extraction")
+    p_acquire.add_argument("--store", required=True)
+    p_acquire.add_argument("--config", default="config.json")
+    p_acquire.add_argument("--study-id", action="append", default=[],
+                           help="recover selected study IDs; repeat to select several studies")
+
     p_normalize = sub.add_parser("normalize", help="assign canonical codes to claim facets")
     p_normalize.add_argument("--store", required=True)
     p_normalize.add_argument("--config", default="config.json")
@@ -751,6 +757,30 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(result))
         return 0
 
+    if args.command == "acquire-fulltext":
+        from living_evidence.tools.pipeline.extract_run import run_acquire_fulltext
+        from living_evidence.tools.sources import doi_oa, pmc_cloud, pubmed
+        from living_evidence.tools.state.io import state_path, load_state, save_state
+        from living_evidence.tools.state.ledger import record_fulltext_acquisition
+
+        cfg_path = Path(args.config)
+        try:
+            cfg = json.loads(cfg_path.read_text(encoding="utf-8")) if cfg_path.exists() else {}
+            state = load_state(args.store) if state_path(args.store).exists() else None
+        except (ValueError, OSError) as exc:
+            print(json.dumps({"error": str(exc)}))
+            return 1
+        result = run_acquire_fulltext(
+            args.store, fetch=pubmed._default_fetch, api_key=cfg.get("ncbi_api_key"),
+            oa_fetch=doi_oa._default_fetch, openalex_fetch=doi_oa._default_fetch,
+            pmc_cloud_fetch=pmc_cloud._default_fetch,
+            unpaywall_email=cfg.get("unpaywall_email"), study_ids=args.study_id or None)
+        if state is not None:
+            record_fulltext_acquisition(state, result, now=_now())
+            save_state(state, args.store)
+        print(json.dumps(result))
+        return 1 if result.get("fulltext_errors") else 0
+
     if args.command == "extract":
         from living_evidence.tools.pipeline.extract_run import run_extract
         from living_evidence.tools.state.io import state_path, load_state, save_state
@@ -809,9 +839,10 @@ def main(argv: list[str] | None = None) -> int:
 
         from living_evidence.tools.progress import make_emitter, finalize_progress
         on_progress = make_emitter(args.store, quiet=args.quiet)
-        from living_evidence.tools.sources import pmc_cloud
+        from living_evidence.tools.sources import doi_oa, pmc_cloud
         result = run_extract(args.store, extractor, scope=scope,
                              fetch=pubmed._default_fetch, api_key=api_key, verifier=verifier,
+                             openalex_fetch=doi_oa._default_fetch,
                              pmc_cloud_fetch=pmc_cloud._default_fetch,
                              unpaywall_email=cfg.get("unpaywall_email"),
                              on_progress=on_progress)
@@ -1186,9 +1217,12 @@ def main(argv: list[str] | None = None) -> int:
                 verifier_a_model=vf.get("verifier_a_model", ex.get("extractor_a_model", "anthropic/claude-haiku-4.5")),
                 verifier_b_model=vf.get("verifier_b_model", ex.get("extractor_b_model", "google/gemini-3-flash-preview")),
                 judge_model=vf.get("judge_model", ex.get("judge_model", "anthropic/claude-sonnet-4.6")))
-            from living_evidence.tools.sources import pmc_cloud
-            res = run_extract(args.store, extractor, scope=None, fetch=pubmed._default_fetch,
+            from living_evidence.tools.sources import doi_oa, pmc_cloud
+            current = _state()
+            extraction_scope = current.protocol.scope_string if current.protocol else None
+            res = run_extract(args.store, extractor, scope=extraction_scope, fetch=pubmed._default_fetch,
                               api_key=ncbi_key, verifier=verifier,
+                              openalex_fetch=doi_oa._default_fetch,
                               pmc_cloud_fetch=pmc_cloud._default_fetch,
                               unpaywall_email=cfg.get("unpaywall_email"),
                               force_extract=args.force_extract, on_progress=on_progress)

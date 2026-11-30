@@ -4,7 +4,7 @@ import urllib.error
 import pytest
 
 from living_evidence.tools.sources.doi_oa import (
-    DoiOaAccessDenied, DoiOaTransientError, discover, download_pdf,
+    DoiOaAccessDenied, DoiOaTransientError, FetchedBytes, discover, download_pdf,
     pdf_urls_from_landing,
 )
 
@@ -58,6 +58,34 @@ def test_landing_page_discovers_meta_and_relative_pdf_links():
         "https://repository.test/full.pdf",
         "https://repository.test/files/accepted.pdf?download=1",
     ]
+
+
+def test_explicit_pdf_download_link_precedes_suffix_hints_without_requiring_extension():
+    raw = (b'<meta name="citation_pdf_url" content="https://repository.test/old.pdf">'
+           b'<link rel="item" type="application/pdf" '
+           b'href="https://repository.test/bitstreams/abc/download">')
+    assert pdf_urls_from_landing(raw, "https://repository.test/article") == [
+        "https://repository.test/bitstreams/abc/download", "https://repository.test/old.pdf"]
+
+
+def test_landing_links_use_final_response_url_and_html_base_with_plain_bytes_fallback():
+    html = (b'<base href="/files/"><base href="https://ignored.test/">'
+            b'<link rel="item" type="Application/PDF; charset=binary" href="abc/download">')
+    start = "https://hdl.handle.net/10347/39848"
+    redirected = FetchedBytes(html, final_url="https://repository.test/entities/publication/one")
+    assert pdf_urls_from_landing(redirected, start) == ["https://repository.test/files/abc/download"]
+    # Existing injected transports returning plain bytes retain the caller's URL.
+    assert pdf_urls_from_landing(html, start) == ["https://hdl.handle.net/files/abc/download"]
+
+
+def test_nonpublic_html_base_is_rejected_without_rewriting_relative_target():
+    rejected = []
+    raw = (b'<base href="http://localhost:4000/">'
+           b'<link type="application/pdf" href="bitstreams/abc/download">'
+           b'<link type="application/pdf" href="https://repository.test/accepted">')
+    assert pdf_urls_from_landing(raw, "https://repository.test/article", rejected=rejected) == [
+        "https://repository.test/accepted"]
+    assert rejected[0]["url"] == "http://localhost:4000/bitstreams/abc/download"
 
 
 def test_discover_keeps_closed_and_ambiguous_license_distinct():

@@ -64,6 +64,7 @@ def discover(doi: str, email: str, *,
     landing_candidates: list[dict[str, Any]] = []
     seen_pdf: set[str] = set()
     seen_landing: set[str] = set()
+    invalid_source_urls: list[dict] = []
     saw_oa = saw_ambiguous = saw_invalid = False
     for location in payload.get("locations") or []:
         if location.get("is_oa") is not True:
@@ -85,22 +86,33 @@ def discover(doi: str, email: str, *,
         landing_url = location.get("landing_page_url")
         if pdf_url:
             pdf_url = str(pdf_url)
-            if urllib.parse.urlparse(pdf_url).scheme.lower() not in {"http", "https"}:
+            try:
+                doi_oa.validate_source_url(pdf_url)
+            except doi_oa.DoiOaInvalidSourceUrl as exc:
                 saw_invalid = True
-            elif pdf_url not in seen_pdf:
+                invalid_source_urls.append({"url": pdf_url, "error": str(exc)})
+                continue
+            if pdf_url not in seen_pdf:
                 seen_pdf.add(pdf_url)
                 candidates.append({
                     **common, "pdf_url": pdf_url,
                     "landing_url": landing_url,
                 })
-        elif (landing_url and
-              urllib.parse.urlparse(str(landing_url)).scheme.lower() in {"http", "https"} and
-              str(landing_url) not in seen_landing):
-            seen_landing.add(str(landing_url))
-            landing_candidates.append({
-                **common, "landing_url": str(landing_url),
-            })
+        elif landing_url:
+            try:
+                doi_oa.validate_source_url(str(landing_url))
+            except doi_oa.DoiOaInvalidSourceUrl as exc:
+                saw_invalid = True
+                invalid_source_urls.append({"url": str(landing_url), "error": str(exc)})
+                continue
+            if str(landing_url) not in seen_landing:
+                seen_landing.add(str(landing_url))
+                landing_candidates.append({
+                    **common, "landing_url": str(landing_url),
+                })
 
+    if invalid_source_urls:
+        base["invalid_source_urls"] = invalid_source_urls
     if candidates:
         return {**base, "disposition": "openalex_oa_candidate",
                 **candidates[0], "candidates": candidates,
