@@ -1,0 +1,70 @@
+{
+ "W0": {
+  "quantitative_claims": 1059,
+  "complete_quant_claims": 901,
+  "groups": 319,
+  "multi_study_groups": 36,
+  "claims_in_multi": 283,
+  "studies_covered": 26,
+  "population_filled": {
+   "inherited from study": 173
+  },
+  "multi_groups_same_drug_class_both_arms": 0,
+  "quant_claims_missing_a_facet": {
+   "outcome: agreed_none": 67,
+   "outcome: judged": 58,
+   "comparator: no label": 15,
+   "comparator: agreed_none": 6,
+   "outcome: unspecified": 6,
+   "population: agreed_none": 6,
+   "intervention: agreed_none": 4,
+   "intervention: unspecified": 2,
+   "comparator: unspecified": 1,
+   "comparator: judged": 1
+  }
+ },
+ "W1": {
+  "quantitative_claims": 1059,
+  "complete_quant_claims": 991,
+  "groups": 328,
+  "multi_study_groups": 37,
+  "claims_in_multi": 302,
+  "studies_covered": 26,
+  "population_filled": {
+   "inherited from study (dominant)": 75,
+   "inherited from study": 52,
+   "study body rule": 38,
+   "left uncoded: mixed study populations": 16
+  },
+  "multi_groups_same_drug_class_both_arms": 0,
+  "quant_claims_missing_a_facet": {
+   "outcome: agreed_none": 16,
+   "comparator: no label": 15,
+   "population: ambiguous": 14,
+   "outcome: negative control": 14,
+   "comparator: agreed_none": 6,
+   "intervention: agreed_none": 4,
+   "intervention: unspecified": 2,
+   "comparator: unspecified": 1,
+   "outcome: judged": 1,
+   "comparator: judged": 1
+  },
+  "population_match_sensitivity": {
+   "exact": {
+    "multi_study_groups": 37,
+    "claims_in_multi": 302,
+    "studies_covered": 26
+   },
+   "drop obesity/overweight modifier": {
+    "multi_study_groups": 39,
+    "claims_in_multi": 331,
+    "studies_covered": 27
+   },
+   "ignore population": {
+    "multi_study_groups": 47,
+    "claims_in_multi": 469,
+    "studies_covered": 37
+   }
+  }
+ }
+}

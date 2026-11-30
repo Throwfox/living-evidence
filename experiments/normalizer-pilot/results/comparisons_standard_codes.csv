@@ -1,0 +1,37 @@
+﻿outcome,population,intervention,comparator,n_studies,n_claims,increase,decrease,uncertain,unknown
+Malignant neoplastic disease,Type 2 diabetes mellitus,Glucagon-like peptide-1 (GLP-1) analogues,Dipeptidyl peptidase 4 (DPP-4) inhibitors,4,29,9,4,16,0
+Malignant neoplasm of liver,Type 2 diabetes mellitus,Glucagon-like peptide-1 (GLP-1) analogues,INSULINS AND ANALOGUES,4,15,0,14,0,1
+Malignant neoplasm of thyroid gland,Type 2 diabetes mellitus,Glucagon-like peptide-1 (GLP-1) analogues,Sodium-glucose co-transporter 2 (SGLT2) inhibitors,4,8,0,0,8,0
+Malignant neoplasm of thyroid gland,Type 2 diabetes mellitus,Glucagon-like peptide-1 (GLP-1) analogues,Dipeptidyl peptidase 4 (DPP-4) inhibitors,3,35,0,0,35,0
+Malignant neoplasm of pancreas,Type 2 diabetes mellitus,Glucagon-like peptide-1 (GLP-1) analogues,INSULINS AND ANALOGUES,3,22,0,8,14,0
+Malignant neoplasm of lung,Type 2 diabetes mellitus,Glucagon-like peptide-1 (GLP-1) analogues,INSULINS AND ANALOGUES,3,10,0,8,1,1
+Malignant neoplasm of pancreas,Type 2 diabetes mellitus,Glucagon-like peptide-1 (GLP-1) analogues,Dipeptidyl peptidase 4 (DPP-4) inhibitors,3,9,6,1,1,1
+Malignant neoplasm of thyroid gland,Type 2 diabetes mellitus,Glucagon-like peptide-1 (GLP-1) analogues,Biguanides,3,4,1,0,3,0
+Malignant neoplasm of large intestine,Type 2 diabetes mellitus,Glucagon-like peptide-1 (GLP-1) analogues,INSULINS AND ANALOGUES,3,4,0,3,1,0
+Malignant neoplasm of breast,Type 2 diabetes mellitus,Glucagon-like peptide-1 (GLP-1) analogues,Dipeptidyl peptidase 4 (DPP-4) inhibitors,2,26,5,2,19,0
+Malignant neoplasm of liver,Type 2 diabetes mellitus,Glucagon-like peptide-1 (GLP-1) analogues,Sulfonylureas,2,10,0,9,1,0
+Malignant neoplasm of liver,Type 2 diabetes mellitus,Glucagon-like peptide-1 (GLP-1) analogues,Dipeptidyl peptidase 4 (DPP-4) inhibitors,2,9,0,7,2,0
+Malignant neoplasm of biliary tract,Type 2 diabetes mellitus,Glucagon-like peptide-1 (GLP-1) analogues,"BLOOD GLUCOSE LOWERING DRUGS, EXCL. INSULINS",2,9,0,3,4,2
+Malignant neoplasm of liver,Type 2 diabetes mellitus,Glucagon-like peptide-1 (GLP-1) analogues,Biguanides,2,8,0,5,3,0
+Malignant neoplasm of biliary tract,Type 2 diabetes mellitus,Dipeptidyl peptidase 4 (DPP-4) inhibitors,"BLOOD GLUCOSE LOWERING DRUGS, EXCL. INSULINS",2,7,1,4,0,2
+Death,Type 2 diabetes mellitus,Glucagon-like peptide-1 (GLP-1) analogues,Dipeptidyl peptidase 4 (DPP-4) inhibitors,2,7,0,7,0,0
+Cirrhosis of liver,Type 2 diabetes mellitus,Glucagon-like peptide-1 (GLP-1) analogues,未使用 Glucagon-like peptide-1 (GLP-1) analogues,2,6,0,0,6,0
+Malignant neoplastic disease,Type 2 diabetes mellitus,Glucagon-like peptide-1 (GLP-1) analogues,INSULINS AND ANALOGUES,2,6,0,3,1,2
+Malignant neoplasm of pancreas,Type 2 diabetes mellitus + Obesity,Glucagon-like peptide-1 (GLP-1) analogues,未使用 Glucagon-like peptide-1 (GLP-1) analogues,2,6,2,1,3,0
+Malignant neoplasm of biliary tract,Type 2 diabetes mellitus,Glucagon-like peptide-1 (GLP-1) analogues,DRUGS USED IN DIABETES,2,5,1,1,0,3
+Malignant neoplasm of pancreas,Type 2 diabetes mellitus,Glucagon-like peptide-1 (GLP-1) analogues,未使用 Glucagon-like peptide-1 (GLP-1) analogues,2,4,0,1,1,2
+Multiple myeloma,Type 2 diabetes mellitus,Glucagon-like peptide-1 (GLP-1) analogues,INSULINS AND ANALOGUES,2,4,0,4,0,0
+Malignant neoplasm of lung,Type 2 diabetes mellitus,Glucagon-like peptide-1 (GLP-1) analogues,Dipeptidyl peptidase 4 (DPP-4) inhibitors,2,4,0,3,1,0
+Malignant neoplasm of thyroid gland,Type 2 diabetes mellitus,Glucagon-like peptide-1 (GLP-1) analogues,Thiazolidinediones,2,3,0,0,3,0
+Malignant neoplasm of uterus,Type 2 diabetes mellitus,Glucagon-like peptide-1 (GLP-1) analogues,INSULINS AND ANALOGUES,2,3,0,2,1,0
+Malignant neoplasm of kidney,Type 2 diabetes mellitus,Glucagon-like peptide-1 (GLP-1) analogues,INSULINS AND ANALOGUES,2,3,0,2,1,0
+Malignant neoplasm of liver,Type 2 diabetes mellitus,Glucagon-like peptide-1 (GLP-1) analogues,未使用 Glucagon-like peptide-1 (GLP-1) analogues,2,3,0,0,3,0
+Malignant neoplasm of ovary,Type 2 diabetes mellitus,Glucagon-like peptide-1 (GLP-1) analogues,INSULINS AND ANALOGUES,2,3,0,2,1,0
+Malignant neoplasm of esophagus,Type 2 diabetes mellitus,Glucagon-like peptide-1 (GLP-1) analogues,INSULINS AND ANALOGUES,2,3,0,2,1,0
+Malignant neoplasm of thyroid gland,Type 2 diabetes mellitus,Glucagon-like peptide-1 (GLP-1) analogues,未使用 Glucagon-like peptide-1 (GLP-1) analogues,2,3,0,0,3,0
+Malignant neoplasm of thyroid gland,Type 2 diabetes mellitus,Glucagon-like peptide-1 (GLP-1) analogues,INSULINS AND ANALOGUES,2,3,0,0,3,0
+Malignant neoplasm of stomach,Type 2 diabetes mellitus,Glucagon-like peptide-1 (GLP-1) analogues,INSULINS AND ANALOGUES,2,3,0,0,3,0
+Malignant neoplasm of biliary tract,Type 2 diabetes mellitus,Glucagon-like peptide-1 (GLP-1) analogues,INSULINS AND ANALOGUES,2,3,0,2,1,0
+Malignant neoplasm of large intestine,Type 2 diabetes mellitus,Glucagon-like peptide-1 (GLP-1) analogues,Dipeptidyl peptidase 4 (DPP-4) inhibitors,2,2,0,1,1,0
+Malignant neoplasm of kidney,Type 2 diabetes mellitus,Glucagon-like peptide-1 (GLP-1) analogues,Dipeptidyl peptidase 4 (DPP-4) inhibitors,2,2,0,1,1,0
+Malignant neoplasm of lung,Type 2 diabetes mellitus,Glucagon-like peptide-1 (GLP-1) analogues,Sodium-glucose co-transporter 2 (SGLT2) inhibitors,2,2,0,0,2,0

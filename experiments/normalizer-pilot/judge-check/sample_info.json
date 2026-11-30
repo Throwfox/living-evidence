@@ -1,0 +1,31 @@
+{
+  "seed": 20261122,
+  "n_items": 20,
+  "source": "~/living-evidence-work/pilot/pick_results.jsonl",
+  "labels_total": 1422,
+  "judged_labels": 125,
+  "judged_both_reviewers_answered": 123,
+  "excluded_one_reviewer_failed": [
+    "Adults aged ≥18 years with type 2 diabetes mellitus and NASH cirrhosis",
+    "Patients eligible for bariatric surgery or GLP-1 RA therapy (obesity/overweight/T2DM), post-matching cohort"
+  ],
+  "distinct_decisions": 69,
+  "distinct_decisions_by_facet": {
+    "population": 15,
+    "comparator": 15,
+    "outcome": 39
+  },
+  "sampled_by_facet": {
+    "population": 5,
+    "comparator": 4,
+    "outcome": 11
+  },
+  "items_with_judge_none": 4,
+  "options_total": 40,
+  "options_per_item": {
+    "2": 12,
+    "3": 4,
+    "1": 4
+  },
+  "labels_covered": 37
+}
