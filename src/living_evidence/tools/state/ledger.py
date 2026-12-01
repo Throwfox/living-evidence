@@ -99,6 +99,10 @@ class ProjectState(BaseModel):
     active_checkpoints: dict[str, int] = Field(default_factory=dict)
     protocol_changed_at: str | None = None
     dashboard_protocol_version: int | None = None
+    # Money: an optional cap on what this project may spend on model calls, and
+    # what command-line runs have spent so far, by command (USD).
+    budget_usd: float | None = None
+    spend_usd: dict[str, float] = Field(default_factory=dict)
     demo_mode: bool = False
     demo_description: str | None = None
     demo_kind: str | None = None

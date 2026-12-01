@@ -16,14 +16,21 @@ from typing import Any
 
 from living_evidence.agent.prompts.picos import REFINE_SYSTEM
 from living_evidence.tools.intent.refine import RefineUnreachable
+from living_evidence.tools.cost.meter import metered_send
 
 _ENDPOINT = "https://openrouter.ai/api/v1/chat/completions"
 
 
-def _default_post(url: str, headers: dict[str, str], body: bytes) -> bytes:
+def _send(url: str, headers: dict[str, str], body: bytes) -> bytes:
     req = urllib.request.Request(url, data=body, headers=headers, method="POST")
     with urllib.request.urlopen(req, timeout=30) as resp:  # noqa: S310
         return resp.read()
+
+
+def _default_post(url: str, headers: dict[str, str], body: bytes) -> bytes:
+    # Every real model call goes through the cost meter when one is active:
+    # it refuses the call once a cap is reached and records what the call cost.
+    return metered_send(_send, url, headers, body)
 
 
 def _strip_fences(text: str) -> str:

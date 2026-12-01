@@ -8,7 +8,7 @@ from living_evidence.tools.schema.models import (
     Study, VenueType, Provenance)
 from living_evidence.tools.schema.mdio import write_node, read_node
 from living_evidence.tools.extract.extractor import FakeExtractor
-from living_evidence.tools.pipeline.extract_run import run_extract, needs_reextract
+from living_evidence.tools.pipeline.extract_run import extraction_decision, run_extract
 from living_evidence.tools.state.ledger import SCHEMA_VERSION
 
 
@@ -18,18 +18,39 @@ def _study(**kw):
     return Study(**base)
 
 
-def test_needs_reextract_predicate():
-    no_claims = _study()
-    assert needs_reextract(no_claims, has_fulltext=True) is True
-    stale = _study(claims=["c_1"], extracted_schema_version=SCHEMA_VERSION - 1)
-    assert needs_reextract(stale, has_fulltext=True) is True
-    current = _study(claims=["c_1"], extracted_schema_version=SCHEMA_VERSION,
-                     provenance=Provenance(fetched="full-text"))
-    assert needs_reextract(current, has_fulltext=True) is False
-    assert needs_reextract(current, has_fulltext=True, force=True) is True
+def _full_text(**kw):
+    return _study(claims=["c_1"], extracted_schema_version=SCHEMA_VERSION,
+                  provenance=Provenance(fetched="full-text"), **kw)
+
+
+def test_extraction_decision_extracts_what_is_new_incomplete_or_changed():
+    assert extraction_decision(_study(), has_fulltext=True) == (True, "not extracted yet")
+    current = _full_text()
+    assert extraction_decision(current, has_fulltext=True) == (False, "up to date")
+    assert extraction_decision(current, has_fulltext=True, force=True) == (True, "forced")
+    assert extraction_decision(current, has_fulltext=True, source_changed=True) == (
+        True, "full text is new or changed")
+    partial = _full_text(extraction_coverage={"coverage_status": "partial"})
+    assert extraction_decision(partial, has_fulltext=True) == (
+        True, "previous extraction incomplete")
     abstract_prior = _study(claims=["c_1"], extracted_schema_version=SCHEMA_VERSION,
                             provenance=Provenance(fetched="abstract"))
-    assert needs_reextract(abstract_prior, has_fulltext=True) is True
+    assert extraction_decision(abstract_prior, has_fulltext=True) == (
+        True, "full text now available")
+
+
+def test_extraction_decision_keeps_work_done_with_an_earlier_version_unless_asked():
+    # A different schema version or recipe (model, prompt, chunking) is never a
+    # reason to pay for extraction again by itself.
+    older_schema = _study(claims=["c_1"], extracted_schema_version=SCHEMA_VERSION - 1,
+                          provenance=Provenance(fetched="full-text"))
+    kept = (False, "kept: extracted with an earlier version or recipe")
+    assert extraction_decision(older_schema, has_fulltext=True) == kept
+    assert extraction_decision(_full_text(), has_fulltext=True, recipe_current=False) == kept
+    redo = (True, "extracted with an earlier version or recipe")
+    assert extraction_decision(older_schema, has_fulltext=True, reextract_outdated=True) == redo
+    assert extraction_decision(_full_text(), has_fulltext=True, recipe_current=False,
+                               reextract_outdated=True) == redo
 
 
 def _seed(tmp_path, **study_kw):
@@ -105,40 +126,70 @@ def _recording_extractor(calls, *, model="m1"):
     return OpenRouterClaimExtractor("offline-test-key", model, post=post)
 
 
-def test_real_extractor_migrates_missing_signature_then_skips_unchanged_source(tmp_path):
+def test_store_extracted_before_recipes_were_recorded_is_not_reextracted(tmp_path):
+    # Stores written before extraction recipes were recorded carry no signature.
+    # Opening one with this version must not pay to extract every study again.
+    _seed(tmp_path, claims=["c_old"], extracted_schema_version=SCHEMA_VERSION,
+          provenance=Provenance(fetched="full-text"))
+    calls = []
+    result = run_extract(tmp_path, _recording_extractor(calls), scope="kidney outcomes")
+    assert calls == []
+    assert result["skipped"] == 1 and result["studies_extracted"] == 0
+    assert result["kept_outdated"] == 1
+    assert read_node(tmp_path / "studies/s_1.json").claims == ["c_old"]
+
+
+def test_asking_for_outdated_studies_reextracts_and_records_the_recipe(tmp_path):
     _seed(tmp_path, claims=["c_old"], extracted_schema_version=SCHEMA_VERSION,
           provenance=Provenance(fetched="full-text"))
     calls = []
     extractor = _recording_extractor(calls)
-    first = run_extract(tmp_path, extractor, scope="kidney outcomes")
+    first = run_extract(tmp_path, extractor, scope="kidney outcomes", reextract_outdated=True)
     assert first["studies_extracted"] == 1 and len(calls) == 1
     saved = read_node(tmp_path / "studies/s_1.json")
     assert saved.extraction_coverage["extraction_signature"] == extractor.extraction_signature(
         "kidney outcomes", "T", None)
     assert saved.extraction_coverage["source_text_sha256"] == hashlib.sha256(b"text").hexdigest()
-    second = run_extract(tmp_path, extractor, scope="kidney outcomes")
-    assert second["skipped"] == 1 and len(calls) == 1
+    second = run_extract(tmp_path, extractor, scope="kidney outcomes", reextract_outdated=True)
+    assert second["skipped"] == 1 and second["kept_outdated"] == 0 and len(calls) == 1
 
 
-@pytest.mark.parametrize("change", ["scope", "model", "source"])
-def test_real_extractor_reextracts_when_recipe_or_rendered_source_changes(tmp_path, change):
+@pytest.mark.parametrize("change", ["scope", "model"])
+def test_a_changed_recipe_alone_does_not_reextract(tmp_path, change):
+    _seed(tmp_path)
+    calls = []
+    extractor = _recording_extractor(calls)
+    run_extract(tmp_path, extractor, scope="kidney outcomes")
+    previous = read_node(tmp_path / "studies/s_1.json")
+    scope = "kidney outcomes"
+    if change == "scope":
+        scope = "cardiovascular outcomes"
+    else:
+        extractor = _recording_extractor(calls, model="m2")
+
+    kept = run_extract(tmp_path, extractor, scope=scope)
+    assert kept["kept_outdated"] == 1 and len(calls) == 1
+    assert read_node(tmp_path / "studies/s_1.json").extraction_coverage == previous.extraction_coverage
+
+    redone = run_extract(tmp_path, extractor, scope=scope, reextract_outdated=True)
+    assert redone["studies_extracted"] == 1 and len(calls) == 2
+    saved = read_node(tmp_path / "studies/s_1.json").extraction_coverage
+    assert saved["extraction_signature"] != previous.extraction_coverage["extraction_signature"]
+
+
+def test_changed_full_text_is_reextracted_without_being_asked(tmp_path):
     _seed(tmp_path)
     calls = []
     extractor = _recording_extractor(calls)
     run_extract(tmp_path, extractor, scope="kidney outcomes")
     previous = read_node(tmp_path / "studies/s_1.json").extraction_coverage
-    scope = "kidney outcomes"
-    if change == "scope":
-        scope = "cardiovascular outcomes"
-    elif change == "model":
-        extractor = _recording_extractor(calls, model="m2")
-    else:
-        (tmp_path / "fulltext/s_1.txt").write_text("text with newly rendered table")
-    result = run_extract(tmp_path, extractor, scope=scope)
+    (tmp_path / "fulltext/s_1.txt").write_text("text with newly rendered table")
+
+    result = run_extract(tmp_path, extractor, scope="kidney outcomes")
+
     assert result["studies_extracted"] == 1 and len(calls) == 2
     saved = read_node(tmp_path / "studies/s_1.json").extraction_coverage
-    changed_key = "source_text_sha256" if change == "source" else "extraction_signature"
-    assert saved[changed_key] != previous[changed_key]
+    assert saved["source_text_sha256"] != previous["source_text_sha256"]
 
 
 def test_failed_new_recipe_does_not_stamp_old_claims_as_current(tmp_path):
@@ -151,7 +202,7 @@ def test_failed_new_recipe_does_not_stamp_old_claims_as_current(tmp_path):
         raise OSError("offline simulated model outage")
 
     extractor = OpenRouterClaimExtractor("offline-test-key", "changed-model", post=unavailable)
-    result = run_extract(tmp_path, extractor, scope="kidney outcomes")
+    result = run_extract(tmp_path, extractor, scope="kidney outcomes", reextract_outdated=True)
     assert result["extractor_unreachable"] == 1
     saved = read_node(tmp_path / "studies/s_1.json")
     assert saved.claims == previous.claims

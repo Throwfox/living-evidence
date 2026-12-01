@@ -120,7 +120,36 @@ def checkpoint_after(state, store_dir, phase: str, config: dict, counts: dict, n
     return checkpoint.version
 
 
+_MAX_COST_HELP = ("stop once model calls in this run have cost this many US dollars "
+                  "(the project budget, if one is set, applies as well)")
+
+
 def main(argv: list[str] | None = None) -> int:
+    """Run one command with cost accounting around it.
+
+    Model calls made by the command are metered. A run stops with exit code 3
+    when its cap (--max-cost, or what is left of the project budget) is
+    reached; work finished before the stop is kept.
+    """
+    from living_evidence.tools.cost.meter import BudgetExceeded
+    from living_evidence.tools.cost.session import CostSession
+    session = CostSession()
+    try:
+        return _main(argv, session)
+    except BudgetExceeded as exc:
+        print(json.dumps({
+            "error": exc.reason,
+            "spent_usd": round(exc.spent_usd, 4),
+            "cap_usd": exc.cap_usd,
+            "note": ("Stopped before the next model call. Work finished before the stop "
+                     "is saved; run the command again with a higher cap to continue."),
+        }))
+        return 3
+    finally:
+        session.end()
+
+
+def _main(argv: list[str] | None, session) -> int:
     parser = argparse.ArgumentParser(prog="living-evidence")
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -155,6 +184,8 @@ def main(argv: list[str] | None = None) -> int:
                         help="topic/scope string the relevance judge screens against")
     p_find.add_argument("--focus", choices=["rwd", "all"], default=None,
                         help="design focus preset (default: config design_screen.focus, else rwd)")
+    p_find.add_argument("--max-cost", type=float, default=None, metavar="USD",
+                        help=_MAX_COST_HELP)
 
     p_init = sub.add_parser("init", help="create a new state.json ledger in the store")
     p_init.add_argument("store")
@@ -187,6 +218,20 @@ def main(argv: list[str] | None = None) -> int:
     p_extract.add_argument("--store", required=True)
     p_extract.add_argument("--config", default="config.json")
     p_extract.add_argument("--quiet", action="store_true", help="suppress stderr progress (heartbeat still written)")
+    p_extract.add_argument("--dry-run", action="store_true",
+                           help="list the model calls a run would make and their estimated "
+                                "cost; calls no model, uses no network, writes nothing")
+    p_extract.add_argument("--reextract-outdated", action="store_true",
+                           help="also redo studies extracted with an earlier version or "
+                                "recipe (they are kept by default)")
+    p_extract.add_argument("--max-cost", type=float, default=None, metavar="USD",
+                           help=_MAX_COST_HELP)
+
+    p_budget = sub.add_parser("budget", help="show or set the project's cap on model spend")
+    p_budget.add_argument("--store", required=True)
+    p_budget.add_argument("--set", type=float, default=None, metavar="USD", dest="set_usd",
+                          help="cap total model spend for this project at this many US dollars")
+    p_budget.add_argument("--clear", action="store_true", help="remove the cap")
 
     p_acquire = sub.add_parser("acquire-fulltext", help="recover full text without running LLM extraction")
     p_acquire.add_argument("--store", required=True)
@@ -197,6 +242,8 @@ def main(argv: list[str] | None = None) -> int:
     p_normalize = sub.add_parser("normalize", help="assign canonical codes to claim facets")
     p_normalize.add_argument("--store", required=True)
     p_normalize.add_argument("--config", default="config.json")
+    p_normalize.add_argument("--max-cost", type=float, default=None, metavar="USD",
+                             help=_MAX_COST_HELP)
     p_normalize.add_argument(
         "--vocab-root", default=None,
         help="active versioned vocabulary directory (default: auto-discover from the app checkout)")
@@ -253,6 +300,7 @@ def main(argv: list[str] | None = None) -> int:
     p_fid.add_argument("--store", required=True)
     p_fid.add_argument("--config", default="config.json")
     p_fid.add_argument("--quiet", action="store_true", help="suppress stderr progress (heartbeat still written)")
+    p_fid.add_argument("--max-cost", type=float, default=None, metavar="USD", help=_MAX_COST_HELP)
 
     p_dash = sub.add_parser("dashboard", help="build the self-contained dashboard.html")
     p_dash.add_argument("--store", required=True)
@@ -266,6 +314,8 @@ def main(argv: list[str] | None = None) -> int:
     p_refresh.add_argument("--since", default=None, help="override mindate (YYYY-MM-DD)")
     p_refresh.add_argument("--full", action="store_true", help="ignore watermark; full pull")
     p_refresh.add_argument("--force-extract", action="store_true", help="re-extract every study")
+    p_refresh.add_argument("--max-cost", type=float, default=None, metavar="USD",
+                           help=_MAX_COST_HELP)
 
     p_rescreen = sub.add_parser("rescreen",
         help="eject stored studies now in a focus-excluded tier + cascade-delete their claims")
@@ -393,6 +443,44 @@ def main(argv: list[str] | None = None) -> int:
     p_auth_reset.add_argument("--email", required=True)
 
     args = parser.parse_args(argv)
+
+    refusal = session.begin(args)
+    if refusal is not None:
+        print(json.dumps(refusal))
+        return 1
+
+    if args.command == "budget":
+        from living_evidence.tools.cost.session import total_spent
+        from living_evidence.tools.state.io import load_state, save_state
+        try:
+            state = load_state(args.store)
+        except FileNotFoundError:
+            print(json.dumps({"error": f"no state.json in {args.store}; run `init` first"}))
+            return 1
+        except ValueError as exc:
+            print(json.dumps({"error": f"corrupt state.json in {args.store}: {exc}"}))
+            return 1
+        if args.set_usd is not None and args.clear:
+            print(json.dumps({"error": "use either --set or --clear, not both"}))
+            return 1
+        if args.set_usd is not None:
+            if args.set_usd < 0:
+                print(json.dumps({"error": "--set must be zero or more"}))
+                return 1
+            state.budget_usd = args.set_usd
+            save_state(state, args.store)
+        elif args.clear:
+            state.budget_usd = None
+            save_state(state, args.store)
+        spent = total_spent(state)
+        print(json.dumps({
+            "budget_usd": state.budget_usd,
+            "spent_usd": round(spent, 4),
+            "remaining_usd": (None if state.budget_usd is None
+                              else round(max(0.0, state.budget_usd - spent), 4)),
+            "spent_by_command": {k: round(v, 4) for k, v in sorted(state.spend_usd.items())},
+        }))
+        return 0
 
     if args.command == "auth":
         from living_evidence.webapp.auth import AuthStore, PasswordRejected
@@ -570,6 +658,11 @@ def main(argv: list[str] | None = None) -> int:
                 except (ValueError, KeyError, TypeError):
                     pass
                 lines.append(f"running: {bits}{ago}")
+        if state.spend_usd or state.budget_usd is not None:
+            spent = sum(state.spend_usd.values())
+            lines.append(f"spend: ${spent:.2f}" + (
+                f" of ${state.budget_usd:.2f} budget" if state.budget_usd is not None
+                else " on model calls (no budget set)"))
         lines.append("phases:")
         for name, ph in state.phases.items():
             counts = ", ".join(f"{k}={v}" for k, v in ph.counts.items())
@@ -789,22 +882,20 @@ def main(argv: list[str] | None = None) -> int:
         return 1 if result.get("fulltext_errors") else 0
 
     if args.command == "extract":
+        from living_evidence.tools.config import load_config
         from living_evidence.tools.pipeline.extract_run import run_extract
         from living_evidence.tools.state.io import state_path, load_state, save_state
         from living_evidence.tools.state.ledger import record_extract
         from living_evidence.tools.sources import pubmed
 
-        cfg = {}
-        cfg_path = Path(args.config)
-        if cfg_path.exists():
-            try:
-                cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
-            except json.JSONDecodeError as exc:
-                print(json.dumps({"error": f"{args.config} is not valid JSON: {exc}"}))
-                return 1
+        try:
+            cfg = load_config(args.config)
+        except ValueError as exc:
+            print(json.dumps({"error": str(exc)}))
+            return 1
         api_key = cfg.get("ncbi_api_key")
         or_key = cfg.get("openrouter_api_key")
-        if not or_key:
+        if not or_key and not args.dry_run:
             print(json.dumps({"error": "openrouter_api_key not set; extraction needs an LLM backend"}))
             return 1
 
@@ -821,27 +912,48 @@ def main(argv: list[str] | None = None) -> int:
 
         from living_evidence.agent.dual_extractor import DualExtractorReconciler
         ex = cfg.get("extract", {})
+        vf = cfg.get("verify", {})
         chunking = ex.get("chunking", {})
+        models = {
+            "extractor_a": ex.get("extractor_a_model", "anthropic/claude-haiku-4.5"),
+            "extractor_b": ex.get("extractor_b_model", "google/gemini-3-flash-preview"),
+            "judge": ex.get("judge_model", "anthropic/claude-sonnet-4.6"),
+        }
+        # Verification is folded into extract (dual verifier + judge); per-key
+        # fallback to the extract trio. Skipped only if explicitly disabled.
+        models.update({
+            "verifier_a": vf.get("verifier_a_model", models["extractor_a"]),
+            "verifier_b": vf.get("verifier_b_model", models["extractor_b"]),
+            "verify_judge": vf.get("judge_model", models["judge"]),
+        })
+        verify_enabled = vf.get("enabled") is not False
         extractor = DualExtractorReconciler(
-            api_key=or_key,
-            a_model=ex.get("extractor_a_model", "anthropic/claude-haiku-4.5"),
-            b_model=ex.get("extractor_b_model", "google/gemini-3-flash-preview"),
-            judge_model=ex.get("judge_model", "anthropic/claude-sonnet-4.6"),
+            api_key=or_key or "dry-run",
+            a_model=models["extractor_a"],
+            b_model=models["extractor_b"],
+            judge_model=models["judge"],
             max_chunk_chars=int(chunking.get("max_chars", 12000)),
             overlap_chars=int(chunking.get("overlap_chars", 1200)),
             max_chunks=int(chunking.get("max_chunks", 64)),
             max_attempts=int(ex.get("max_attempts", 2)),
         )
 
-        # Verification folded into extract (dual verifier + judge); per-key
-        # fallback to the extract trio. Skipped only if explicitly disabled.
+        if args.dry_run:
+            # Works from what is on disk only: no model, no network, no writes.
+            from living_evidence.tools.cost.prices import price_table
+            from living_evidence.tools.pipeline.extract_plan import plan_extract, with_estimate
+            plan = plan_extract(args.store, extractor, scope=scope,
+                                reextract_outdated=args.reextract_outdated)
+            print(json.dumps(with_estimate(plan, models, price_table(cfg),
+                                           verify=verify_enabled)))
+            return 0
+
         from living_evidence.agent.dual_verifier import DualVerifier
-        vf = cfg.get("verify", {})
-        verifier = None if vf.get("enabled") is False else DualVerifier(
+        verifier = None if not verify_enabled else DualVerifier(
             api_key=or_key,
-            verifier_a_model=vf.get("verifier_a_model", ex.get("extractor_a_model", "anthropic/claude-haiku-4.5")),
-            verifier_b_model=vf.get("verifier_b_model", ex.get("extractor_b_model", "google/gemini-3-flash-preview")),
-            judge_model=vf.get("judge_model", ex.get("judge_model", "anthropic/claude-sonnet-4.6")),
+            verifier_a_model=models["verifier_a"],
+            verifier_b_model=models["verifier_b"],
+            judge_model=models["verify_judge"],
         )
 
         from living_evidence.tools.progress import make_emitter, finalize_progress
@@ -852,20 +964,23 @@ def main(argv: list[str] | None = None) -> int:
                              openalex_fetch=doi_oa._default_fetch,
                              pmc_cloud_fetch=pmc_cloud._default_fetch,
                              unpaywall_email=cfg.get("unpaywall_email"),
-                             on_progress=on_progress)
+                             on_progress=on_progress,
+                             reextract_outdated=args.reextract_outdated)
         finalize_progress(args.store, "extract")
 
         if state is not None:
             record_extract(state, result, now=_now())
             save_state(state, args.store)
             checkpoint_after(state, args.store, "extract",
-                             config={"extractor_a_model": ex.get("extractor_a_model", "anthropic/claude-haiku-4.5"),
-                                     "extractor_b_model": ex.get("extractor_b_model", "google/gemini-3-flash-preview"),
-                                     "judge_model": ex.get("judge_model", "anthropic/claude-sonnet-4.6"),
+                             config={"extractor_a_model": models["extractor_a"],
+                                     "extractor_b_model": models["extractor_b"],
+                                     "judge_model": models["judge"],
                                      "chunking": chunking,
-                                     "verify_enabled": vf.get("enabled") is not False},
+                                     "verify_enabled": verify_enabled},
                              counts=result, now=_now())
 
+        if session.meter is not None:
+            result = {**result, "spent_usd": round(session.meter.spent_usd, 4)}
         print(json.dumps(result))
         return 0
 

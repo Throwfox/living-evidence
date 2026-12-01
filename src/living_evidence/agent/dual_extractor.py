@@ -200,6 +200,22 @@ class DualExtractorReconciler:
                        encoding="utf-8")
         tmp.replace(path)
 
+    def chunk_work(self, full_text: str | None, scope: str | None, title: str | None,
+                   study_type: str | None = None) -> list[dict[str, Any]]:
+        """What extract() would send for this document, without calling a model:
+        one entry per chunk, with its size and whether a cached result would be
+        reused instead of a call. Raises ChunkPlanError if it cannot be chunked."""
+        self._checkpoint_inputs = {
+            "scope": scope, "title": title, "study_type": study_type,
+        }
+        plan = plan_chunks(
+            full_text, max_chars=self._max_chunk_chars,
+            overlap_chars=self._overlap_chars, max_chunks=self._max_chunks)
+        return [{"chunk_id": chunk.chunk_id,
+                 "chars": chunk.end_char - chunk.start_char,
+                 "cached": self._load_chunk_checkpoint(chunk) is not None}
+                for chunk in plan.chunks]
+
     def extract(self, full_text: str | None, scope: str | None,
                 title: str | None, study_type: str | None = None) -> list[dict[str, Any]]:
         self.last_trace = []

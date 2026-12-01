@@ -46,23 +46,59 @@ from living_evidence.tools.sources.fulltext_status import update_fulltext_status
 from living_evidence.tools.state.ledger import SCHEMA_VERSION
 
 
-def needs_reextract(study, has_fulltext: bool, force: bool = False) -> bool:
-    """P5 re-extraction trigger. Re-extract a study only when it actually needs
-    it: forced, never extracted (no claims), extracted under an older schema, or
-    full text is now available while the prior extraction was abstract-only.
-    Otherwise skip (already current) to save LLM calls."""
-    if force or not study.claims:
-        return True
+KEPT_OUTDATED = "kept: extracted with an earlier version or recipe"
+
+
+def extraction_decision(study, *, has_fulltext: bool, source_changed: bool = False,
+                        recipe_current: bool = True, force: bool = False,
+                        reextract_outdated: bool = False) -> tuple[bool, str]:
+    """Should this study be extracted now, and why. The real run and the dry
+    run both use this, so a dry run cannot disagree with what a run would do.
+
+    Extraction costs money, so a study is extracted only when there is
+    something new to read or the user asks:
+      - it has never been extracted, or its last extraction was incomplete;
+      - its full text is new or changed, or only the abstract was read before;
+      - `force` (set by the caller, or by a change of protocol).
+    A study whose schema version or recipe (models, prompts, chunking) differs
+    from the current one is kept as it is. Upgrading the software or editing
+    the model settings must never pay for a whole store again by itself;
+    `reextract_outdated` is the explicit way to ask for that.
+    """
+    if force:
+        return True, "forced"
+    if not study.claims:
+        return True, "not extracted yet"
     coverage = getattr(study, "extraction_coverage", None)
     if (isinstance(coverage, dict) and
             coverage.get("coverage_status") in {"partial", "failed"}):
-        return True
-    if study.extracted_schema_version != SCHEMA_VERSION:
-        return True
+        return True, "previous extraction incomplete"
+    if source_changed:
+        return True, "full text is new or changed"
     fetched = study.provenance.fetched if study.provenance else None
     if has_fulltext and fetched != "full-text":
+        return True, "full text now available"
+    if study.extracted_schema_version != SCHEMA_VERSION or not recipe_current:
+        if reextract_outdated:
+            return True, "extracted with an earlier version or recipe"
+        return False, KEPT_OUTDATED
+    return False, "up to date"
+
+
+def source_text_changed(previous_coverage: dict | None, source_text_sha256: str | None) -> bool:
+    """True only when a hash was recorded at the last extraction and differs now.
+    A store written before hashes were recorded gives no evidence of a change."""
+    recorded = (previous_coverage or {}).get("source_text_sha256")
+    return recorded is not None and recorded != source_text_sha256
+
+
+def recipe_is_current(previous_coverage: dict | None, extraction_signature: str | None) -> bool:
+    """True when the study was extracted with the recipe now configured. A study
+    with no recorded recipe (an older store) is not known to be current."""
+    if extraction_signature is None:  # this extractor does not describe its recipe
         return True
-    return False
+    return (previous_coverage or {}).get("extraction_signature") == extraction_signature
+
 
 _FULLTEXT_EXTS = (".xml", ".txt", ".md", ".pdf")
 
@@ -1303,7 +1339,7 @@ def run_acquire_fulltext(store_dir: str | Path, fetch=None,
             verified += 1
             acquired += int(resolution.newly_acquired)
             pending += int(resolution.requires_reextract or
-                           needs_reextract(study, has_fulltext=True))
+                           extraction_decision(study, has_fulltext=True)[0])
         else:
             entry = {key: record[key] for key in (
                 "study_id", "pmid", "doi", "title", "disposition",
@@ -1332,14 +1368,42 @@ def run_acquire_fulltext(store_dir: str | Path, fetch=None,
     return result
 
 
+def protocol_context(store: Path, scope: str | None,
+                     force_extract: bool) -> tuple[str | None, bool, str | None]:
+    """What the project's protocol implies for an extraction: the scope to use
+    when none is given, whether everything must be extracted again, and the
+    cache namespace. A new research plan must not reuse claims or chunk drafts
+    made under the old scope, so a protocol changed since the last extraction
+    forces a full one. Shared by the real run and the dry run.
+    """
+    from living_evidence.tools.state.io import load_state, state_path
+    namespace = None
+    if state_path(store).exists():
+        state = load_state(store)
+        if scope is None and state.protocol is not None:
+            scope = state.protocol.scope_string
+        if state.protocol_changed_at and state.protocol:
+            namespace = f"protocol-v{state.protocol.version}"
+            extraction = state.phases.get("extract")
+            if (not extraction or not extraction.last_run or
+                    extraction.last_run < state.protocol_changed_at):
+                force_extract = True
+    return scope, force_extract, namespace
+
+
 def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
                 scope: str | None = None, fetch=None, api_key: str | None = None,
                 sleep=None, verifier: "ClaimVerifier | None" = None,
                 force_extract: bool = False, *, oa_fetch=None, openalex_fetch=None,
                 pmc_cloud_fetch=None,
                 unpaywall_email: str | None = None,
-                on_progress: Callable = _noop) -> dict:
+                on_progress: Callable = _noop,
+                reextract_outdated: bool = False) -> dict:
     """Extract claims for every accepted study that has full text available.
+
+    Which studies are extracted is decided by `extraction_decision`. Studies
+    extracted with an earlier version or recipe are kept unless
+    `reextract_outdated` is set.
 
     `sleep` (injectable; defaults to the pmc module's time.sleep) paces the PMC
     retry backoff — pass a no-op in tests. If `verifier` is provided, each built
@@ -1347,18 +1411,8 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
     verdict flags it for review (folded into extract; `None` = no verification).
     """
     store = Path(store_dir)
-    # A new research plan must not reuse claims or chunk drafts from the old scope.
-    from living_evidence.tools.state.io import load_state, state_path
-    protocol_cache_namespace = None
-    if state_path(store).exists():
-        state = load_state(store)
-        if scope is None and state.protocol is not None:
-            scope = state.protocol.scope_string
-        if state.protocol_changed_at and state.protocol:
-            protocol_cache_namespace = f"protocol-v{state.protocol.version}"
-            extraction = state.phases.get("extract")
-            if not extraction or not extraction.last_run or extraction.last_run < state.protocol_changed_at:
-                force_extract = True
+    scope, force_extract, protocol_cache_namespace = protocol_context(
+        store, scope, force_extract)
     studies_dir = store / "studies"
     claims_dir = store / "claims"
     fulltext_dir = store / "fulltext"
@@ -1388,6 +1442,7 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
     study_metadata_conflicts = 0
     llm_prompt_tokens = llm_completion_tokens = llm_total_tokens = 0
     invalid_model_output: list[dict] = []
+    kept_outdated = 0
 
     study_paths = sorted(studies_dir.glob("s_*.json"))
     on_progress({"phase": "extract", "i": 0, "n": len(study_paths)})
@@ -1441,20 +1496,21 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
         # absent source even when the schema version itself has not changed.
         signature_fn = getattr(extractor, "extraction_signature", None)
         extraction_signature = None
-        signature_changed = False
         if callable(signature_fn):
             extraction_signature = signature_fn(scope, study.title, study.study_type)
             if not isinstance(extraction_signature, str) or not extraction_signature:
                 raise ValueError("extractor extraction_signature must return a non-empty string")
-            previous_coverage = study.extraction_coverage or {}
-            signature_changed = (
-                previous_coverage.get("extraction_signature") != extraction_signature or
-                previous_coverage.get("source_text_sha256") != resolution_record["source_text_sha256"])
-        if not needs_reextract(
-                study, has_fulltext=True,
-                force=(force_extract or resolution.newly_acquired or
-                       resolution.requires_reextract or signature_changed)):
+        previous_coverage = study.extraction_coverage or {}
+        should_extract, reason = extraction_decision(
+            study, has_fulltext=True,
+            source_changed=(resolution.newly_acquired or resolution.requires_reextract or
+                            source_text_changed(previous_coverage,
+                                                resolution_record["source_text_sha256"])),
+            recipe_current=recipe_is_current(previous_coverage, extraction_signature),
+            force=force_extract, reextract_outdated=reextract_outdated)
+        if not should_extract:
             skipped += 1
+            kept_outdated += int(reason == KEPT_OUTDATED)
             continue
         source_path = resolution.source_path or fulltext_dir / f"{study.study_id}.txt"
         checkpoint_root = None
@@ -1751,6 +1807,9 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
                 if x.get("disposition") == "identical_merged"),
             "store_integrity_errors": len(integrity["errors"]),
             "extractor_unreachable": unreachable, "skipped": skipped,
+            # Skipped studies that were extracted with an earlier version or
+            # recipe; `reextract_outdated` redoes them.
+            "kept_outdated": kept_outdated,
             "invalid_model_output": invalid_model_output,
             "needs_fulltext": needs_fulltext, "pmc_errors": pmc_errors,
             "fulltext_errors": fulltext_errors,
