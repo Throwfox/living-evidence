@@ -3,7 +3,6 @@ name: CI
 on:
   push:
     branches: [main]
-    tags: ["v*"]
   pull_request:
   workflow_dispatch:
 
@@ -52,9 +51,9 @@ jobs:
       - name: Test (offline; live lookups are deselected)
         run: python -m pytest -q
 
-  # Follows the README install from a clean checkout. macOS runs only on main,
-  # tags and manual runs: on a private repo its minutes are billed at ten times
-  # the Linux rate.
+  # Follows the README install from a clean checkout. macOS runs only on main
+  # and manual runs: on a private repo its minutes are billed at ten times the
+  # Linux rate. Release tags are cut from commits already checked on main.
   readme-install:
     name: README install (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
