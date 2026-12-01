@@ -454,6 +454,24 @@ def build_claims(study_id: str, drafts: list[dict[str, Any]],
     return claims
 
 
+def draft_error(draft: Any, study_type: str | None = None) -> str | None:
+    """Why no claim can be built from this model draft, or None when one can.
+
+    A draft is what the extraction model returned for one finding. Checking it
+    here, before it is cached or counted as a success, keeps one malformed
+    response from being reused forever or from stopping a whole run.
+    """
+    if not isinstance(draft, dict):
+        return f"draft is {type(draft).__name__}, expected an object"
+    try:
+        build_claims("s_validation", [draft], study_type=study_type)
+    except (TypeError, ValueError, AttributeError, KeyError) as exc:
+        # pydantic's ValidationError is a ValueError; its first lines name the field.
+        lines = [line.strip() for line in str(exc).splitlines() if line.strip()]
+        return " ".join(lines[:3])[:300] or type(exc).__name__
+    return None
+
+
 def build_synthesis(drafts: list[dict[str, Any]]) -> "Synthesis | None":
     """Pull the study-level synthesis block (PRISMA review-level metadata) from
     the first draft that carries a non-empty `synthesis` dict. Synthesis is a

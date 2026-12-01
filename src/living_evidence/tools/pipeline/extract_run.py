@@ -1039,6 +1039,30 @@ def resolve_fulltext(study, fulltext_dir: Path, fetch, api_key, sleep=None, *,
                               attempts=attempts)
 
 
+def _discard_chunk_checkpoints(checkpoint_root: Path | None, error: str) -> int:
+    """Mark a study's cached chunk results as failed so the next run extracts it again.
+
+    The files are kept (they are the record of what the model returned) but are
+    no longer eligible for reuse. Returns how many were marked.
+    """
+    if checkpoint_root is None or not checkpoint_root.is_dir():
+        return 0
+    marked = 0
+    for path in sorted(checkpoint_root.glob("*.json")):
+        try:
+            payload = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        if not isinstance(payload, dict) or payload.get("status") != "success":
+            continue
+        payload.update({"status": "failure", "error": error})
+        tmp = path.with_suffix(path.suffix + ".tmp")
+        tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+        tmp.replace(path)
+        marked += 1
+    return marked
+
+
 def _verify_claim(claim, source_text, verifier, input_reference: dict | None = None):
     """Run the verifier over a built claim; stamp extraction_check and flag a
     mismatch/unsupported verdict for review. Fail-OPEN: verifier down keeps the
@@ -1363,6 +1387,7 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
     source_evidence_spans = invalid_source_evidence_spans = 0
     study_metadata_conflicts = 0
     llm_prompt_tokens = llm_completion_tokens = llm_total_tokens = 0
+    invalid_model_output: list[dict] = []
 
     study_paths = sorted(studies_dir.glob("s_*.json"))
     on_progress({"phase": "extract", "i": 0, "n": len(study_paths)})
@@ -1432,6 +1457,7 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
             skipped += 1
             continue
         source_path = resolution.source_path or fulltext_dir / f"{study.study_id}.txt"
+        checkpoint_root = None
         set_checkpoint_context = getattr(extractor, "set_checkpoint_context", None)
         if callable(set_checkpoint_context):
             checkpoint_root = store / "_audit" / "chunk-checkpoints" / study.study_id
@@ -1518,16 +1544,36 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
         extractor_backends = sorted({x.get("backend") for x in trace if x.get("backend")})
         extractor_prompt_versions = sorted(
             {x.get("prompt_version") for x in trace if x.get("prompt_version")})
-        claims = build_claims(study.study_id, drafts, fetched="full-text",
-                              study_key=study_content_key(study.identifiers),
-                              study_type=study.study_type, pub_types=study.pub_types,
-                              collision_audit=collision_audit, scope=scope,
-                              input_reference=input_ref,
-                              extractor_backend=" | ".join(extractor_backends) or None,
-                              extractor_model=" | ".join(extractor_models) or None,
-                              relevance_prompt_version=(
-                                  " | ".join(extractor_prompt_versions) or
-                                  "claim-relevance-v1"))
+        try:
+            claims = build_claims(study.study_id, drafts, fetched="full-text",
+                                  study_key=study_content_key(study.identifiers),
+                                  study_type=study.study_type, pub_types=study.pub_types,
+                                  collision_audit=collision_audit, scope=scope,
+                                  input_reference=input_ref,
+                                  extractor_backend=" | ".join(extractor_backends) or None,
+                                  extractor_model=" | ".join(extractor_models) or None,
+                                  relevance_prompt_version=(
+                                      " | ".join(extractor_prompt_versions) or
+                                      "claim-relevance-v1"))
+        except (TypeError, ValueError, AttributeError, KeyError) as exc:
+            # The model returned something no claim can be built from. That is
+            # this study's failure only: keep its previous claims, make sure
+            # nothing cached is reused, and carry on with the other studies.
+            detail = " ".join(line.strip() for line in str(exc).splitlines()[:3])[:300]
+            error = f"invalid model output: {detail or type(exc).__name__}"
+            invalid_model_output.append({
+                "study_id": study.study_id, "pmid": study.identifiers.get("pmid"),
+                "error": error,
+                "cached_chunks_discarded": _discard_chunk_checkpoints(checkpoint_root, error),
+            })
+            write_artifact(run_dir / "calls" / f"extractor-{study.study_id}.json", {
+                "component": "extractor", "study_id": study.study_id,
+                "input_reference": input_ref, "attempt": 1,
+                "latency_ms": round((time.perf_counter() - started) * 1000, 3),
+                "error": error, "output": drafts, "call_trace": trace,
+                "final_node_links": [],
+            })
+            continue
         source_evidence_spans += sum(len(c.evidence) for c in claims)
         invalid_source_evidence_spans += sum(
             not evidence.valid for c in claims for evidence in c.evidence)
@@ -1705,6 +1751,7 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
                 if x.get("disposition") == "identical_merged"),
             "store_integrity_errors": len(integrity["errors"]),
             "extractor_unreachable": unreachable, "skipped": skipped,
+            "invalid_model_output": invalid_model_output,
             "needs_fulltext": needs_fulltext, "pmc_errors": pmc_errors,
             "fulltext_errors": fulltext_errors,
             "source_identity_quarantined_claims": source_identity_quarantined_claims,

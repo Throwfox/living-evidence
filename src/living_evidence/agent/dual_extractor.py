@@ -29,6 +29,7 @@ from living_evidence.tools.extract.chunks import (
     ChunkPlanError, SourceChunk, anchor_draft, consolidate_drafts, plan_chunks,
     repair_draft_evidence,
 )
+from living_evidence.tools.extract.claims import draft_error
 from living_evidence.tools.extract.extractor import ExtractorUnreachable
 
 _JUDGE_SYSTEM = (
@@ -160,7 +161,20 @@ class DualExtractorReconciler:
         drafts = payload.get("drafts")
         if not isinstance(drafts, list) or not all(isinstance(x, dict) for x in drafts):
             return None
+        # Versions before the draft check could cache an unusable response as a
+        # success. Never reuse one: the chunk is extracted again instead.
+        if self._invalid_draft_reason(drafts):
+            return None
         return drafts
+
+    def _invalid_draft_reason(self, drafts: list[dict[str, Any]]) -> str | None:
+        """Name the first draft no claim can be built from, or None if all are usable."""
+        study_type = self._checkpoint_inputs.get("study_type")
+        for index, draft in enumerate(drafts, 1):
+            problem = draft_error(draft, study_type)
+            if problem:
+                return f"draft {index} of {len(drafts)}: {problem}"
+        return None
 
     def _save_chunk_checkpoint(self, chunk: SourceChunk, *, status: str,
                                drafts: list[dict[str, Any]] | None,
@@ -284,6 +298,20 @@ class DualExtractorReconciler:
                         *list(d.get("_review") or []), *_all_field_names(d)]))}
                     for d in drafts_a
                 ]
+            invalid = self._invalid_draft_reason(chunk_drafts)
+            if invalid:
+                # A response no claim can be built from is a failed chunk, not a
+                # success: it is recorded, never cached for reuse, and retried on
+                # the next run. The raw responses stay in the call trace.
+                error = f"invalid model output: {invalid}"
+                self._save_chunk_checkpoint(
+                    chunk, status="failure", drafts=None,
+                    call_trace=self.last_trace[chunk_trace_start:], error=error)
+                failed_chunks.append({
+                    "chunk_id": chunk.chunk_id, "ordinal": chunk.ordinal,
+                    "error": error,
+                })
+                continue
             collected.extend(chunk_drafts)
             successful_chunk_ids.append(chunk.chunk_id)
             self._save_chunk_checkpoint(
