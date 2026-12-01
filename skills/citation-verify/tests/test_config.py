@@ -42,3 +42,11 @@ def test_default_home_is_under_the_current_users_home(monkeypatch):
     """With no override the tool must not point at another person's machine."""
     monkeypatch.delenv("OBSIDIAN_VAULT", raising=False)
     assert config.vault_path() == Path.home() / ".citation-verify"
+
+
+def test_placeholder_key_from_an_example_config_counts_as_unset(monkeypatch, tmp_path):
+    """An unedited example config must not send 'REPLACE_ME' to NCBI as a key."""
+    config.invalidate_cache()
+    (tmp_path / "config.json").write_text(json.dumps({"ncbi_api_key": "REPLACE_ME"}))
+    monkeypatch.setenv("OBSIDIAN_VAULT", str(tmp_path))
+    assert config.get("ncbi_api_key") is None

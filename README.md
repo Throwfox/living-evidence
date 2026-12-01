@@ -46,14 +46,12 @@ Then put your API keys in `config.json` (gitignored). The script is safe to run 
 
 To install by hand instead: `pip install -e ".[dev]"` into a Python 3.11+ environment, then build the citation gate's environment as described below.
 
-`config.json` keys:
+`config.json` keys you will normally set:
 
 ```json
 {
   "ncbi_api_key": "…",
   "openrouter_api_key": "…",
-  "citation_verify_cmd": ["python3", "-m", "living_evidence.tools.digest.cite_gate_launcher"],
-  "cite_verify_home": "./skills/citation-verify",
   "relevance_judge": {
     "reviewer_a_model": "anthropic/claude-haiku-4.5",
     "reviewer_b_model": "google/gemini-3-flash-preview",
@@ -63,60 +61,25 @@ To install by hand instead: `pip install -e ".[dev]"` into a Python 3.11+ enviro
 }
 ```
 
-- `citation_verify_cmd` is mandatory — the gate is fail-closed (see next section).
+- A value left as `REPLACE_ME` counts as not set; it is never sent to a service.
 - `relevance_judge` configures the dual-reviewer judge. If `openrouter_api_key` is absent, `find` runs with judging disabled (nothing is screened out). If the block is omitted, the CLI falls back per-key to the model trio above.
 
-## Citation gate (required dependency)
+## Citation gate (required, on by default)
 
-`find` will not accept a study unless its identifiers verify against authoritative sources — the gate is **fail-closed**: an unverifiable citation is queued, never silently accepted, and the pipeline refuses to run if the gate is unreachable. Verification is delegated to the **`citation-verify`** tool, vendored in this repo at [`skills/citation-verify/`](skills/citation-verify/) (its own self-contained Python package + tests).
+`find` will not accept a study unless its identifiers verify against authoritative sources. The gate is **fail-closed**: an unverifiable citation is queued, never silently accepted. Verification is delegated to the **`citation-verify`** tool, vendored in this repo at [`skills/citation-verify/`](skills/citation-verify/) (its own Python package, environment and tests). The pipeline never imports it; it runs it as a subprocess.
 
-The repo never imports it directly. `citation_verify_cmd` shells out to `cite_gate_launcher`, which resolves the tool's location (via `cite_verify_home` in `config.json`, or `$CITE_VERIFY_HOME`) and pins the tool's **own** virtualenv interpreter so its compiled deps load regardless of which Python invoked the pipeline. One-time setup:
+The gate needs no configuration. `scripts/install.sh` builds the tool's environment, and `find` runs it with the same interpreter that runs `living-evidence`, reading keys from the same `config.json`.
 
-```bash
-# 1. Build the citation-verify tool's own venv (it is a separate package and
-#    needs Python 3.12+). scripts/install.sh has already done this; by hand:
-cd skills/citation-verify
-python3.12 -m venv .venv && .venv/bin/pip install -e .
-cd ../..
+Before it searches or pays for any screening, `find` (and `refresh`) checks that the gate can start. If it cannot, the command stops with `citation gate cannot start: …` and nothing is searched or screened. The usual fix is to run `./scripts/install.sh` again.
 
-# 2. Point the gate at it (already set in config.example.json)
-#    config.json: "cite_verify_home": "./skills/citation-verify"
-
-# 3. The tool reads the NCBI key from <OBSIDIAN_VAULT>/config.json.
-#    With no Obsidian vault, point it at THIS repo (where config.json lives):
-export OBSIDIAN_VAULT="$(pwd)"
-```
-
-**Windows (PowerShell):** the venv puts executables in `Scripts\` (not `bin/`), `&&` is not a valid separator in Windows PowerShell 5.1, and `export` becomes `$env:`:
-
-```powershell
-# 1. Build the citation-verify tool's own venv (it is a separate package)
-cd skills\citation-verify
-python -m venv .venv
-.venv\Scripts\python.exe -m pip install -e .
-cd ..\..
-
-# 2. Point the gate at it (already set in config.example.json)
-#    config.json: "cite_verify_home": "./skills/citation-verify"
-
-# 3. The tool reads the NCBI key from <OBSIDIAN_VAULT>/config.json.
-#    With no Obsidian vault, point it at THIS repo (where config.json lives):
-$env:OBSIDIAN_VAULT = $PWD.Path
-```
-
-Smoke-test the gate standalone:
+Check the gate on its own with a real lookup (uses the network, costs nothing):
 
 ```bash
-skills/citation-verify/.venv/bin/cite-verify "PMID:38564681"
+python -m living_evidence.tools.digest.cite_gate_launcher --self-check
+python -m living_evidence.tools.digest.cite_gate_launcher "PMID:38564681"
 ```
 
-**Windows (PowerShell):**
-
-```powershell
-skills\citation-verify\.venv\Scripts\cite-verify.exe "PMID:38564681"
-```
-
-If you want to run the rest of the pipeline without the gate while developing, you can stub `citation_verify_cmd` to a command that emits a passing JSON verdict — but never ship results produced with the gate stubbed.
+Optional overrides in `config.json`: `cite_verify_home` (a different copy of the tool) and `citation_verify_cmd` (a different gate command altogether, used exactly as given). To build the tool's environment by hand: `cd skills/citation-verify && python3.12 -m venv .venv && .venv/bin/pip install -e .`
 
 The Find page includes a read-only offline preview with synthetic sample records for local UI development. It makes no external service calls and does not save data to the project store. The preview is only for checking the Find page layout; use the normal workflow for actual evidence synthesis.
 

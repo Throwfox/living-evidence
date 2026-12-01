@@ -9,7 +9,11 @@ wrapper from another venv crashes on a C-extension ABI mismatch.
 
 The skill location is resolved (not hardcoded, so the repo stays portable):
   1. ``$CITE_VERIFY_HOME`` environment variable, else
-  2. ``cite_verify_home`` in ``./config.json``.
+  2. ``cite_verify_home`` in ``./config.json``, else
+  3. the copy shipped in this repository, ``skills/citation-verify``.
+
+``--self-check`` in place of an identifier checks that the tool can start
+(its interpreter exists and its command line imports) without any lookup.
 
 Usage (as the gate's ``citation_verify_cmd``):
     ["python3", "-m", "living_evidence.tools.digest.cite_gate_launcher"]
@@ -60,6 +64,12 @@ def _skill_home() -> Path | None:
             if not p.is_absolute():
                 p = cfg.resolve().parent / p
             return p
+    # Default to the copy shipped in this repository. A pinned config names the
+    # sole source of settings, so it gets no default.
+    if not os.environ.get("LIVING_EVIDENCE_CONFIG"):
+        bundled = _REPO_ROOT / "skills" / "citation-verify"
+        if bundled.is_dir():
+            return bundled
     return None
 
 
@@ -86,6 +96,20 @@ def main(argv: list[str]) -> int:
     wrapper = home / "scripts" / "cite-verify"
     if not py.exists() or not wrapper.exists():
         return _fail(f"cite-verify not found under {home}")
+
+    if argv[0] == "--self-check":
+        try:
+            check = subprocess.run(
+                [str(py), str(wrapper), "--help"], capture_output=True, text=True, timeout=45,
+            )
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            return _fail(f"cite-verify under {home} cannot start: {exc}")
+        if check.returncode != 0:
+            lines = (check.stderr or check.stdout).strip().splitlines()
+            detail = lines[-1] if lines else f"exit {check.returncode}"
+            return _fail(f"cite-verify under {home} cannot start: {detail}")
+        print(json.dumps({"status": "ok", "home": str(home)}))
+        return 0
 
     proc = subprocess.run(
         [str(py), str(wrapper), argv[0]], capture_output=True, text=True,

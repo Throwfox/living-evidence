@@ -600,18 +600,18 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.command == "find":
+        from living_evidence.tools.config import load_config
         from living_evidence.tools.sources import pubmed, clinicaltrials
-        from living_evidence.tools.digest.gate import SubprocessGate
+        from living_evidence.tools.digest.gate import (
+            GateUnreachable, SubprocessGate, preflight_gate, resolve_gate)
         from living_evidence.tools.pipeline import find_digest as _find_digest
 
-        cfg = {}
         cfg_path = Path(args.config)
-        if cfg_path.exists():
-            try:
-                cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
-            except json.JSONDecodeError as exc:
-                print(json.dumps({"error": f"{args.config} is not valid JSON: {exc}"}))
-                return 1
+        try:
+            cfg = load_config(cfg_path)
+        except ValueError as exc:
+            print(json.dumps({"error": str(exc)}))
+            return 1
         if args.query and args.query_file:
             print(json.dumps({"error": "provide either query or --query-file, not both"}))
             return 1
@@ -628,9 +628,16 @@ def main(argv: list[str] | None = None) -> int:
             return 1
 
         api_key = cfg.get("ncbi_api_key")
-        gate_cmd = cfg.get("citation_verify_cmd")
-        if not gate_cmd:
-            print(json.dumps({"error": "citation_verify_cmd not set in config.json (gate is mandatory)"}))
+        # The gate is mandatory and fail-closed. Check that it can start before
+        # searching or paying for screening: otherwise every study would be
+        # queued as unverifiable after the screening models had been paid for.
+        gate_setup = resolve_gate(cfg, cfg_path)
+        try:
+            preflight_gate(gate_setup)
+        except GateUnreachable as exc:
+            print(json.dumps({"error": (
+                f"citation gate cannot start: {exc}. "
+                "Nothing was searched or screened.")}))
             return 1
 
         # Resolve screening intent: explicit --scope wins (plain string); else
@@ -716,7 +723,7 @@ def main(argv: list[str] | None = None) -> int:
                                            audit=retrieval_audit)
             trials = (clinicaltrials.search_clinicaltrials(query, page_size=args.retmax)
                       if fetch_trials else [])
-        gate = SubprocessGate(gate_cmd if isinstance(gate_cmd, list) else [gate_cmd])
+        gate = SubprocessGate(gate_setup.cmd, env=gate_setup.env)
 
         judge = None
         or_key = cfg.get("openrouter_api_key")
@@ -1119,8 +1126,10 @@ def main(argv: list[str] | None = None) -> int:
         from living_evidence.tools.mismatch.compute import build_distance_map
         from living_evidence.tools.mismatch.cluster import build_clusters
         from living_evidence.tools.dashboard.build import build_dashboard
+        from living_evidence.tools.config import load_config
         from living_evidence.tools.sources import pubmed, clinicaltrials
-        from living_evidence.tools.digest.gate import SubprocessGate
+        from living_evidence.tools.digest.gate import (
+            GateUnreachable, SubprocessGate, preflight_gate, resolve_gate)
         from living_evidence.tools.find.relevance import ScreeningProtocol
         from living_evidence.tools.sources.design import (
             resolve_excluded_tiers, resolve_focus_name)
@@ -1129,20 +1138,23 @@ def main(argv: list[str] | None = None) -> int:
             record_run, record_extract, record_fidelity, record_normalize,
             record_aggregate, record_mismatch)
 
-        cfg = {}
         cfg_path = Path(args.config)
-        if cfg_path.exists():
-            try:
-                cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
-            except json.JSONDecodeError as exc:
-                print(json.dumps({"error": f"{args.config} is not valid JSON: {exc}"}))
-                return 1
+        try:
+            cfg = load_config(cfg_path)
+        except ValueError as exc:
+            print(json.dumps({"error": str(exc)}))
+            return 1
         if not state_path(args.store).exists():
             print(json.dumps({"error": f"no state.json in {args.store}; run `init`+`intent` first"}))
             return 1
-        gate_cmd = cfg.get("citation_verify_cmd")
-        if not gate_cmd:
-            print(json.dumps({"error": "citation_verify_cmd not set (gate is mandatory)"}))
+        # Same rule as `find`: no search and no paid screening unless the gate can start.
+        gate_setup = resolve_gate(cfg, cfg_path)
+        try:
+            preflight_gate(gate_setup)
+        except GateUnreachable as exc:
+            print(json.dumps({"error": (
+                f"citation gate cannot start: {exc}. "
+                "Nothing was searched or screened.")}))
             return 1
         ncbi_key = cfg.get("ncbi_api_key")
         or_key = cfg.get("openrouter_api_key")
@@ -1174,7 +1186,7 @@ def main(argv: list[str] | None = None) -> int:
                                            mindate=mindate, audit=retrieval_audit)
             trials = (clinicaltrials.search_clinicaltrials(query, page_size=args.retmax)
                       if fetch_trials else [])
-            gate = SubprocessGate(gate_cmd if isinstance(gate_cmd, list) else [gate_cmd])
+            gate = SubprocessGate(gate_setup.cmd, env=gate_setup.env)
             judge = None
             if or_key:
                 from living_evidence.agent.dual_reviewer_judge import DualReviewerRelevanceJudge

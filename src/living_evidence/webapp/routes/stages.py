@@ -838,16 +838,21 @@ def find_run(request: Request, slug: str, query: str = Form(...), retmax: int = 
         raise HTTPException(400, f"unsupported find mode {mode!r}")
 
     from living_evidence.tools.sources import pubmed, clinicaltrials
-    from living_evidence.tools.digest.gate import SubprocessGate
+    from living_evidence.tools.digest.gate import (
+        GateUnreachable, SubprocessGate, preflight_gate, resolve_gate)
     from living_evidence.tools.pipeline import find_digest as _find_digest
     from living_evidence.tools.find.relevance import ScreeningProtocol
     from living_evidence.tools.sources.design import resolve_excluded_tiers, resolve_focus_name
     from living_evidence.tools.state.ledger import record_run
 
     cfg = _config(request)
-    gate_cmd = cfg.get("citation_verify_cmd")
-    if not gate_cmd:
-        raise HTTPException(400, "citation_verify_cmd not set in config.json (gate is mandatory)")
+    # Same rule as the CLI: no search and no paid screening unless the gate can start.
+    gate_setup = resolve_gate(cfg, request.app.state.config_path)
+    try:
+        preflight_gate(gate_setup)
+    except GateUnreachable as exc:
+        raise HTTPException(
+            400, f"citation gate cannot start: {exc}. Nothing was searched or screened.")
 
     state = load_state(store)
     scope = None
@@ -870,7 +875,7 @@ def find_run(request: Request, slug: str, query: str = Form(...), retmax: int = 
     records = pubmed.search_pubmed(query, retmax=retmax, api_key=api_key,
                                    audit=retrieval_audit)
     trials = (clinicaltrials.search_clinicaltrials(query, page_size=retmax) if fetch_trials else [])
-    gate = SubprocessGate(gate_cmd if isinstance(gate_cmd, list) else [gate_cmd])
+    gate = SubprocessGate(gate_setup.cmd, env=gate_setup.env)
 
     judge = None
     or_key = cfg.get("openrouter_api_key")

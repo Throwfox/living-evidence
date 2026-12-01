@@ -2,9 +2,14 @@
 from __future__ import annotations
 
 import json
+import os
 import re
+import shutil
 import subprocess
+import sys
 from collections.abc import Mapping
+from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any, Protocol
 
 from living_evidence.tools.schema.models import LifecycleStatus, Study, Verification
@@ -44,13 +49,15 @@ class FakeGate:
 class SubprocessGate:
     """Shells out to a configured citation_verify command emitting JSON on stdout."""
 
-    def __init__(self, cmd: list[str]):
+    def __init__(self, cmd: list[str], env: Mapping[str, str] | None = None):
         self._cmd = cmd
+        self._env = dict(env or {})
 
     def verify(self, identifier: str) -> dict[str, Any]:
         try:
             proc = subprocess.run(
                 [*self._cmd, identifier], capture_output=True, text=True, timeout=60,
+                env={**os.environ, **self._env} if self._env else None,
             )
         except (OSError, subprocess.TimeoutExpired) as exc:
             raise GateUnreachable(str(exc)) from exc
@@ -61,6 +68,94 @@ class SubprocessGate:
         except json.JSONDecodeError as exc:
             # Malformed gate output must fail closed, not crash the pipeline.
             raise GateUnreachable(f"gate returned malformed JSON: {exc}") from exc
+
+
+LAUNCHER_MODULE = "living_evidence.tools.digest.cite_gate_launcher"
+# src/living_evidence/tools/digest/gate.py -> parents[4] is the repository root.
+_BUNDLED_TOOL = Path(__file__).resolve().parents[4] / "skills" / "citation-verify"
+_INSTALL_HINT = ("run ./scripts/install.sh from the repository root "
+                 "(it builds skills/citation-verify/.venv)")
+_SELF_CHECK = "--self-check"
+
+
+@dataclass(frozen=True)
+class GateSetup:
+    """How to run the citation gate: the command plus the environment it needs."""
+    cmd: list[str]
+    env: dict[str, str] = field(default_factory=dict)
+    bundled: bool = False  # True when cmd runs the launcher shipped in this package
+
+
+def _runs_bundled_launcher(cmd: list[str]) -> bool:
+    return len(cmd) >= 3 and cmd[1] == "-m" and cmd[2] == LAUNCHER_MODULE
+
+
+def resolve_gate(cfg: Mapping[str, Any], config_path: str | Path, *,
+                 environ: Mapping[str, str] | None = None) -> GateSetup:
+    """Work out how to run the gate so that no machine-specific setting is needed.
+
+    The gate is always on. With no `citation_verify_cmd` the bundled launcher is
+    run by the interpreter that is running this process: the only interpreter
+    guaranteed to have this package installed. The long-documented value
+    ["python3", "-m", <launcher>] is treated the same way, because a bare
+    `python3` is usually a different interpreter (the system one on macOS).
+    Any other command is a custom gate and is used exactly as given.
+
+    For the bundled launcher the tool's location and its config directory are
+    passed through the environment, unless the caller's environment already
+    sets them.
+    """
+    environ = os.environ if environ is None else environ
+    raw = cfg.get("citation_verify_cmd")
+    cmd = [str(part) for part in raw] if isinstance(raw, list) else ([str(raw)] if raw else [])
+    if not cmd:
+        cmd = [sys.executable, "-m", LAUNCHER_MODULE]
+    elif _runs_bundled_launcher(cmd) and cmd[0] in {"python", "python3"}:
+        cmd = [sys.executable, *cmd[1:]]
+    if not _runs_bundled_launcher(cmd):
+        return GateSetup(cmd=cmd)
+
+    config_path = Path(config_path).expanduser()
+    env: dict[str, str] = {}
+    if not environ.get("CITE_VERIFY_HOME"):
+        configured = cfg.get("cite_verify_home")
+        if configured:
+            home = Path(str(configured)).expanduser()
+            if not home.is_absolute():
+                home = config_path.resolve().parent / home
+        else:
+            home = _BUNDLED_TOOL
+        env["CITE_VERIFY_HOME"] = str(home)
+    # The tool reads its keys from <OBSIDIAN_VAULT>/config.json and caches under
+    # the same directory; point it at the config this run is using.
+    if not environ.get("OBSIDIAN_VAULT") and config_path.is_file():
+        env["OBSIDIAN_VAULT"] = str(config_path.resolve().parent)
+    return GateSetup(cmd=cmd, env=env, bundled=True)
+
+
+def preflight_gate(setup: GateSetup, *, timeout: float = 60) -> None:
+    """Raise GateUnreachable, saying what to do, unless the gate can start.
+
+    Call this before any search or paid screening: a gate that cannot start
+    would otherwise queue every study after the money has been spent.
+    """
+    if shutil.which(setup.cmd[0]) is None:
+        raise GateUnreachable(f"gate command not found: {setup.cmd[0]}")
+    if not setup.bundled:
+        return
+    try:
+        proc = subprocess.run(
+            [*setup.cmd, _SELF_CHECK], capture_output=True, text=True, timeout=timeout,
+            env={**os.environ, **setup.env},
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise GateUnreachable(f"{exc}; {_INSTALL_HINT}") from exc
+    if proc.returncode != 0:
+        try:
+            note = str(json.loads(proc.stdout).get("note") or "")
+        except (json.JSONDecodeError, AttributeError):
+            note = (proc.stderr or proc.stdout).strip()[-300:]
+        raise GateUnreachable(f"{note or 'self-check failed'}; {_INSTALL_HINT}")
 
 
 def _candidate_identifiers(study: Study) -> list[str]:

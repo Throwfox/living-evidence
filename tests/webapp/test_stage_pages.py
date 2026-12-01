@@ -411,3 +411,23 @@ def test_review_page_generate_and_import(app_client):
     r = client.post("/store/demo/review/generate", follow_redirects=False)
     assert r.status_code == 303
     assert list(store.glob("review-*.html"))
+
+
+def test_find_refuses_to_search_when_the_gate_cannot_start(app_client, monkeypatch, tmp_path):
+    client, stores_root, config_path = app_client
+    _seed(stores_root)
+    config_path.write_text(json.dumps({
+        "cite_verify_home": str(tmp_path / "not-installed"),
+    }), encoding="utf-8")
+    monkeypatch.delenv("CITE_VERIFY_HOME", raising=False)
+
+    import living_evidence.tools.sources.pubmed as pm
+
+    def forbidden(*_args, **_kwargs):
+        raise AssertionError("nothing may run when the gate cannot start")
+
+    monkeypatch.setattr(pm, "search_pubmed", forbidden)
+
+    r = client.post("/store/demo/find", data={"query": "glp-1 cancer", "retmax": "25"})
+    assert r.status_code == 400
+    assert "citation gate cannot start" in r.text

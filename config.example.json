@@ -16,8 +16,6 @@
       "max_backoff_seconds": 1.0
     }
   },
-  "citation_verify_cmd": ["python3", "-m", "living_evidence.tools.digest.cite_gate_launcher"],
-  "cite_verify_home": "./skills/citation-verify",
   "relevance_judge": {
     "reviewer_a_model": "anthropic/claude-haiku-4.5",
     "reviewer_b_model": "google/gemini-3-flash-preview",
