@@ -180,10 +180,15 @@ def _parse_bookdocument(doc) -> Optional[CanonicalRecord]:
     )
 
 
-_SCRAPE_HEADERS = {
-    "User-Agent": "citation-verify/0.1 (mailto:bianji@iu.edu) Python/httpx",
-    "Accept": "text/html,application/xhtml+xml;q=0.9,*/*;q=0.8",
-}
+def _scrape_headers() -> dict:
+    # Contact address comes from config (same key Crossref uses); none is sent
+    # when it is not configured.
+    mailto = config.section("citation_verify").get("crossref_mailto", "")
+    contact = f" (mailto:{mailto})" if mailto else ""
+    return {
+        "User-Agent": f"citation-verify/0.1{contact} Python/httpx",
+        "Accept": "text/html,application/xhtml+xml;q=0.9,*/*;q=0.8",
+    }
 
 
 def _first_meta(tree, name: str) -> str:
@@ -206,7 +211,7 @@ async def _scrape_html(nbk: str) -> Optional[CanonicalRecord]:
         async with _httpx.AsyncClient(
             timeout=30.0,
             follow_redirects=True,
-            headers=_SCRAPE_HEADERS,
+            headers=_scrape_headers(),
         ) as client:
             resp = await client.get(url)
         if resp.status_code != 200:

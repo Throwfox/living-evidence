@@ -135,3 +135,17 @@ async def test_isbn_lookup():
     rec = await bookshelf.lookup(CitationQuery(raw="x", hints={"isbn": "9780309214308"}))
     assert rec is not None
     assert rec.title
+
+
+def test_scrape_user_agent_uses_the_configured_contact(monkeypatch):
+    from citation_verify import config
+    from citation_verify.sources import bookshelf as bs
+    monkeypatch.setattr(config, "section", lambda name: {"crossref_mailto": "team@example.org"})
+    assert "mailto:team@example.org" in bs._scrape_headers()["User-Agent"]
+
+
+def test_scrape_user_agent_has_no_contact_unless_configured(monkeypatch):
+    from citation_verify import config
+    from citation_verify.sources import bookshelf as bs
+    monkeypatch.setattr(config, "section", lambda name: {})
+    assert "mailto" not in bs._scrape_headers()["User-Agent"]

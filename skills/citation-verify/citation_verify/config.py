@@ -1,8 +1,13 @@
-"""Vault config.json access.
+"""Config access for the citation verifier.
 
-Single source of truth for shared keys (NCBI, Crossref mailto, etc.).
-Per vault CLAUDE.md: never hardcode secrets, never fall back to env vars
-for keys themselves — only the vault path.
+Shared keys (NCBI key, Crossref contact address, ...) are read from
+``config.json`` in the tool's home directory, and the lookup cache lives under
+the same directory. The home directory is ``$OBSIDIAN_VAULT`` when that is set
+(the tool began life inside an Obsidian vault, and living-evidence points it at
+its own repo), otherwise ``~/.citation-verify``.
+
+The file is optional: without it, lookups run with no API key and no contact
+address. Keys themselves are never read from environment variables.
 """
 from __future__ import annotations
 
@@ -12,13 +17,10 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-DEFAULT_VAULT = Path(
-    "/Users/bianjiang/Library/Mobile Documents/iCloud~md~obsidian/Documents/ji0ng.bi0n"
-)
-
 
 def vault_path() -> Path:
-    return Path(os.environ.get("OBSIDIAN_VAULT", DEFAULT_VAULT))
+    override = os.environ.get("OBSIDIAN_VAULT")
+    return Path(override) if override else Path.home() / ".citation-verify"
 
 
 @lru_cache(maxsize=1)
@@ -39,8 +41,11 @@ def get(key: str, default: Any = None) -> Any:
 
 
 def section(name: str) -> dict[str, Any]:
-    """Nested section access. Returns {} if missing."""
-    return load_config().get(name, {}) or {}
+    """Nested section access. Returns {} if the section or the file is missing."""
+    try:
+        return load_config().get(name, {}) or {}
+    except FileNotFoundError:
+        return {}
 
 
 def invalidate_cache() -> None:

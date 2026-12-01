@@ -29,3 +29,16 @@ def test_missing_config_raises(monkeypatch, tmp_path):
     monkeypatch.setenv("OBSIDIAN_VAULT", str(tmp_path))
     with pytest.raises(FileNotFoundError):
         config.load_config()
+
+
+def test_section_returns_empty_when_config_missing(monkeypatch, tmp_path):
+    """Optional settings must not crash a lookup when there is no config.json."""
+    config.invalidate_cache()
+    monkeypatch.setenv("OBSIDIAN_VAULT", str(tmp_path))
+    assert config.section("citation_verify") == {}
+
+
+def test_default_home_is_under_the_current_users_home(monkeypatch):
+    """With no override the tool must not point at another person's machine."""
+    monkeypatch.delenv("OBSIDIAN_VAULT", raising=False)
+    assert config.vault_path() == Path.home() / ".citation-verify"
