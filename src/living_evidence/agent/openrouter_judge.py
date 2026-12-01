@@ -15,6 +15,7 @@ from collections.abc import Callable
 from living_evidence.tools.find.relevance import JudgeUnreachable, coerce_protocol
 from living_evidence.tools.schema.models import Relevance
 from living_evidence.tools.sources.design import STUDY_CLASSES, STUDY_DESIGNS
+from living_evidence.tools.cost.meter import metered_send
 
 _ENDPOINT = "https://openrouter.ai/api/v1/chat/completions"
 PROMPT_VERSION = "screening-v1"
@@ -54,10 +55,16 @@ _SYSTEM = (
 )
 
 
-def _default_post(url: str, headers: dict[str, str], body: bytes) -> bytes:
+def _send(url: str, headers: dict[str, str], body: bytes) -> bytes:
     req = urllib.request.Request(url, data=body, headers=headers, method="POST")
     with urllib.request.urlopen(req, timeout=30) as resp:  # noqa: S310
         return resp.read()
+
+
+def _default_post(url: str, headers: dict[str, str], body: bytes) -> bytes:
+    # Every real model call goes through the cost meter when one is active:
+    # it refuses the call once a cap is reached and records what the call cost.
+    return metered_send(_send, url, headers, body)
 
 
 def _strip_fences(text: str) -> str:

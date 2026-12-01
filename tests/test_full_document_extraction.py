@@ -12,7 +12,7 @@ from living_evidence.tools.extract.chunks import (
 )
 from living_evidence.tools.extract.claims import build_claims
 from living_evidence.tools.extract.extractor import ExtractorUnreachable
-from living_evidence.tools.pipeline.extract_run import needs_reextract, run_extract
+from living_evidence.tools.pipeline.extract_run import extraction_decision, run_extract
 from living_evidence.tools.review.identity import study_content_key
 from living_evidence.tools.schema.mdio import read_node, write_node
 from living_evidence.tools.schema.models import Claim, Facet, Study, VenueType
@@ -369,7 +369,7 @@ def test_partial_chunk_results_are_persisted_annotated_and_scheduled_for_resume(
     assert saved.claims
     assert saved.extraction_coverage["successful_chunks"] == 1
     assert any("1/2 chunks successful" in reason for reason in saved.review_reasons)
-    assert needs_reextract(saved, has_fulltext=True) is True
+    assert extraction_decision(saved, has_fulltext=True)[0] is True
 
     # A normal continuation does not skip this current-schema partial study.
     second = run_extract(tmp_path, extractor, fetch=None)

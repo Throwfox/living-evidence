@@ -83,6 +83,16 @@ Optional overrides in `config.json`: `cite_verify_home` (a different copy of the
 
 The Find page includes a read-only offline preview with synthetic sample records for local UI development. It makes no external service calls and does not save data to the project store. The preview is only for checking the Find page layout; use the normal workflow for actual evidence synthesis.
 
+## Cost controls
+
+Model calls cost money, so three things guard them on the command line (the web app does not enforce them yet):
+
+- **Nothing is extracted again just because the software or the model settings changed.** `extract` pays for a study only when it is new, its last extraction was incomplete, or its full text is new or changed. Studies extracted with an earlier version or recipe are kept as they are; `--reextract-outdated` redoes them.
+- **Dry run.** `living-evidence extract --store stores/<slug> --dry-run` lists the studies that would be extracted, the model calls that would be made and the estimated cost. It calls no model, uses no network and writes nothing.
+- **Caps.** `--max-cost USD` on `find`, `extract`, `fidelity`, `normalize` and `refresh` stops a run once its model calls have cost that much. `living-evidence budget --store stores/<slug> --set 50` caps the whole project, and `status` shows what has been spent. A run that reaches a cap exits with code 3 and keeps the work finished before the stop.
+
+Spend is what OpenRouter reports for each call. Estimates use averages recorded on this project's October 2026 extraction runs, so treat them as approximate.
+
 ## Bundled skills
 
 [`skills/`](skills/) holds the Claude Code skills that drive this repo, so a collaborator gets the full workflow, not just the CLI:
