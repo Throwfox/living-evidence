@@ -32,11 +32,19 @@ At any point, `status` reports the phase table, counts, decisions, and the singl
 
 ## Setup
 
+Works on macOS and Linux. You need Python 3.12 or newer (`brew install python@3.12`, or `sudo apt install python3.12 python3.12-venv`).
+
 ```bash
-pip install -e ".[dev]"
-cp config.example.json config.json   # then fill in keys (gitignored)
-pytest                                 # 572 tests, offline (no network)
+git clone https://github.com/Throwfox/living-evidence.git
+cd living-evidence
+./scripts/install.sh          # builds .venv and the citation gate's own venv, creates config.json
+source .venv/bin/activate
+pytest                        # about 1,260 tests, offline, under a minute
 ```
+
+Then put your API keys in `config.json` (gitignored). The script is safe to run again: it reuses the environments and never overwrites `config.json`.
+
+To install by hand instead: `pip install -e ".[dev]"` into a Python 3.11+ environment, then build the citation gate's environment as described below.
 
 `config.json` keys:
 
@@ -65,9 +73,10 @@ pytest                                 # 572 tests, offline (no network)
 The repo never imports it directly. `citation_verify_cmd` shells out to `cite_gate_launcher`, which resolves the tool's location (via `cite_verify_home` in `config.json`, or `$CITE_VERIFY_HOME`) and pins the tool's **own** virtualenv interpreter so its compiled deps load regardless of which Python invoked the pipeline. One-time setup:
 
 ```bash
-# 1. Build the citation-verify tool's own venv (it is a separate package)
+# 1. Build the citation-verify tool's own venv (it is a separate package and
+#    needs Python 3.12+). scripts/install.sh has already done this; by hand:
 cd skills/citation-verify
-python -m venv .venv && .venv/bin/pip install -e .
+python3.12 -m venv .venv && .venv/bin/pip install -e .
 cd ../..
 
 # 2. Point the gate at it (already set in config.example.json)

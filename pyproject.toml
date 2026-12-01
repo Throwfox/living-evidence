@@ -19,7 +19,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8.0", "httpx"]
+# dev carries the ui packages too: the test suite imports the web app.
+dev = ["pytest>=8.0", "httpx", "fastapi", "uvicorn", "jinja2", "python-multipart"]
 ui = ["fastapi", "uvicorn", "jinja2", "python-multipart"]
 
 [project.scripts]
