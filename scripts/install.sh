@@ -65,7 +65,8 @@ echo "Installing living-evidence into .venv"
 
 make_venv skills/citation-verify/.venv
 echo "Installing the citation gate into skills/citation-verify/.venv"
-skills/citation-verify/.venv/bin/python -m pip install --quiet -e skills/citation-verify
+# setuptools prints an informational notice about editable installs here; hide it.
+PYTHONWARNINGS="ignore" skills/citation-verify/.venv/bin/python -m pip install --quiet -e skills/citation-verify
 
 if [ -f config.json ]; then
   echo "Keeping your existing config.json"
