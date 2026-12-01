@@ -1,0 +1,85 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Tests (Python ${{ matrix.python }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: Install
+        run: python -m pip install -e ".[dev]"
+      - name: Test (offline)
+        run: python -m pytest -q
+
+  citation-gate:
+    name: Citation gate tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: skills/citation-verify
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: skills/citation-verify/pyproject.toml
+      - name: Install
+        run: python -m pip install -e ".[dev]"
+      - name: Test (offline; live lookups are deselected)
+        run: python -m pytest -q
+
+  # Follows the README install from a clean checkout. macOS runs only on main,
+  # tags and manual runs: on a private repo its minutes are billed at ten times
+  # the Linux rate.
+  readme-install:
+    name: README install (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        exclude:
+          - os: ${{ github.event_name == 'pull_request' && 'macos-latest' || 'none' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install as the README says
+        run: ./scripts/install.sh
+      - name: Run the tests from the installed environment
+        run: .venv/bin/python -m pytest -q
+      - name: Command-line entry points start
+        run: |
+          .venv/bin/living-evidence --help > /dev/null
+          .venv/bin/python -c "import living_evidence.webapp.app"
+          skills/citation-verify/.venv/bin/cite-verify --help > /dev/null
+      - name: Running the installer again changes nothing
+        run: |
+          echo '{"marker": true}' > config.json
+          ./scripts/install.sh
+          grep -q marker config.json
