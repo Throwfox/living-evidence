@@ -14,6 +14,7 @@ def test_dashboard_cli_writes_file(tmp_path, capsys):
     rc = main(["dashboard", "--store", str(store)])
     assert rc == 0
     out = json.loads(capsys.readouterr().out)
-    assert out["tabs"] == ["overview", "comparisons", "questions", "fidelity", "distance"]
+    # The fidelity tab was removed from the dashboard in 8a386a3 (2026-11-02).
+    assert out["tabs"] == ["overview", "comparisons", "questions", "distance"]
     assert Path(out["path"]).exists()
     assert Path(out["path"]).name == "dashboard.html"

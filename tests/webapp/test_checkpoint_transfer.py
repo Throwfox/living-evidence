@@ -137,7 +137,8 @@ def test_web_import_inspect_and_materialize_new_project(tmp_path):
     assert preview.status_code == 200
     assert "Import preview" in preview.text
     assert "extract v2" in preview.text
-    assert "normalize" in preview.text
+    # After extract the workflow continues at fidelity (144124d, 2026-11-01).
+    assert "<dt>Continue at</dt><dd>fidelity</dd>" in preview.text
     assert exported.bundle_sha256 in preview.text
 
     imported = client.post(
