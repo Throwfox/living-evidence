@@ -70,3 +70,59 @@ def test_repo_root_config_fallback(tmp_path, monkeypatch):
     monkeypatch.setattr(cite_gate_launcher, "_REPO_ROOT", repo)
 
     assert cite_gate_launcher._skill_home() == repo / "vendor" / "citation-vault"
+
+
+def _fake_tool(home, body="import sys\nsys.exit(0)\n"):
+    (home / ".venv" / "bin").mkdir(parents=True)
+    (home / ".venv" / "bin" / "python").symlink_to(sys.executable)
+    (home / "scripts").mkdir()
+    (home / "scripts" / "cite-verify").write_text(body, encoding="utf-8")
+    return home
+
+
+def test_self_check_reports_ok_for_a_working_tool(tmp_path):
+    home = _fake_tool(tmp_path / "gate")
+    env = dict(__import__("os").environ, CITE_VERIFY_HOME=str(home))
+    res = _run(["--self-check"], cwd=tmp_path, env=env)
+    assert res.returncode == 0
+    assert json.loads(res.stdout)["status"] == "ok"
+
+
+def test_self_check_fails_when_the_tool_is_not_installed(tmp_path):
+    env = dict(__import__("os").environ, CITE_VERIFY_HOME=str(tmp_path / "nope"))
+    res = _run(["--self-check"], cwd=tmp_path, env=env)
+    assert res.returncode == 1
+    assert "not found" in json.loads(res.stdout)["note"]
+
+
+def test_self_check_fails_when_the_tool_cannot_start(tmp_path):
+    home = _fake_tool(tmp_path / "gate", body="raise ImportError('missing dependency')\n")
+    env = dict(__import__("os").environ, CITE_VERIFY_HOME=str(home))
+    res = _run(["--self-check"], cwd=tmp_path, env=env)
+    assert res.returncode == 1
+    out = json.loads(res.stdout)
+    assert out["status"] == "unverified"
+    assert "missing dependency" in out["note"]
+
+
+def test_bundled_tool_is_the_default_home(tmp_path, monkeypatch):
+    repo = tmp_path / "repo"
+    (repo / "skills" / "citation-verify").mkdir(parents=True)
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    monkeypatch.chdir(elsewhere)
+    monkeypatch.delenv("CITE_VERIFY_HOME", raising=False)
+    monkeypatch.delenv("LIVING_EVIDENCE_CONFIG", raising=False)
+    monkeypatch.setattr(cite_gate_launcher, "_REPO_ROOT", repo)
+
+    assert cite_gate_launcher._skill_home() == repo / "skills" / "citation-verify"
+
+
+def test_a_pinned_config_disables_the_bundled_default(tmp_path, monkeypatch):
+    repo = tmp_path / "repo"
+    (repo / "skills" / "citation-verify").mkdir(parents=True)
+    monkeypatch.delenv("CITE_VERIFY_HOME", raising=False)
+    monkeypatch.setenv("LIVING_EVIDENCE_CONFIG", str(tmp_path / "missing.json"))
+    monkeypatch.setattr(cite_gate_launcher, "_REPO_ROOT", repo)
+
+    assert cite_gate_launcher._skill_home() is None

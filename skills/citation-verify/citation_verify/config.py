@@ -32,12 +32,19 @@ def load_config() -> dict[str, Any]:
         return json.load(fh)
 
 
+_PLACEHOLDERS = frozenset({"REPLACE_ME"})
+
+
 def get(key: str, default: Any = None) -> Any:
-    """Top-level key access."""
+    """Top-level key access. A placeholder left over from an example config
+    counts as unset, so it is never sent to a service as a real key."""
     try:
-        return load_config().get(key, default)
+        value = load_config().get(key, default)
     except FileNotFoundError:
         return default
+    if isinstance(value, str) and value.strip() in _PLACEHOLDERS:
+        return default
+    return value
 
 
 def section(name: str) -> dict[str, Any]:
