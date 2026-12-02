@@ -42,6 +42,8 @@ def create_app(stores_root: str = "stores", config_path: str = "config.json",
     app.state.auth_cookie_secure = (_env_bool("LE_COOKIE_SECURE", True)
                                     if auth_cookie_secure is None else auth_cookie_secure)
     app.state.auth_store = AuthStore(app.state.auth_db_path) if app.state.auth_enabled else None
+    from living_evidence.webapp.jobs import JobRegistry
+    app.state.jobs = JobRegistry()          # background runs, one per project
 
     @app.middleware("http")
     async def account_gate(request: Request, call_next):
