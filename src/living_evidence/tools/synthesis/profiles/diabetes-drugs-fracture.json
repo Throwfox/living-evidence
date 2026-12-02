@@ -1,0 +1,349 @@
+{
+  "name": "diabetes-drugs-fracture",
+  "title": "Diabetes and obesity drugs and fracture",
+  "index": {
+    "label": "GLP-1 RA",
+    "classes": [
+      "A10BJ",
+      "tirzepatide"
+    ]
+  },
+  "populations": [
+    {
+      "key": "t2d",
+      "label": "Type 2 diabetes",
+      "any_of": [
+        {
+          "vocabulary": "SNOMED",
+          "code": "44054006",
+          "name": "Type 2 diabetes mellitus"
+        }
+      ]
+    },
+    {
+      "key": "obesity",
+      "label": "Obesity or overweight",
+      "any_of": [
+        {
+          "vocabulary": "SNOMED",
+          "code": "414916001",
+          "name": "Obesity"
+        },
+        {
+          "vocabulary": "SNOMED",
+          "code": "238131007",
+          "name": "Overweight"
+        }
+      ]
+    },
+    {
+      "key": "prediabetes",
+      "label": "Prediabetes",
+      "any_of": [
+        {
+          "vocabulary": "SNOMED",
+          "code": "714628002",
+          "name": "Prediabetes"
+        }
+      ]
+    }
+  ],
+  "population_other": {
+    "key": "other",
+    "label": "Mixed or other"
+  },
+  "drugs": {
+    "atc_level": 4,
+    "collapse": [
+      "A10A"
+    ],
+    "own_class": [
+      {
+        "key": "tirzepatide",
+        "label": "Tirzepatide",
+        "ingredient": {
+          "vocabulary": "RxNorm",
+          "code": "2601723",
+          "name": "tirzepatide"
+        },
+        "atc_codes": [
+          "A10BX16"
+        ]
+      }
+    ],
+    "rollups": [
+      {
+        "key": "glp1_incl_tirzepatide",
+        "label": "GLP-1 RA including tirzepatide",
+        "members": [
+          "A10BJ",
+          "tirzepatide"
+        ]
+      }
+    ],
+    "prefer_prefixes": [
+      "A10",
+      "A08"
+    ],
+    "labels": {
+      "A10BJ": "GLP-1 RA",
+      "A10BH": "DPP-4 inhibitors",
+      "A10BK": "SGLT2 inhibitors",
+      "A10A": "Insulins",
+      "A10BA": "Biguanides (metformin)",
+      "A10BB": "Sulfonylureas",
+      "A10BG": "Thiazolidinediones",
+      "A10BF": "Alpha-glucosidase inhibitors",
+      "A10BX": "Other glucose-lowering drugs",
+      "A10B": "Glucose-lowering drugs other than insulin (mixed)",
+      "A10": "Any diabetes drug (mixed)",
+      "A08A": "Anti-obesity drugs"
+    }
+  },
+  "non_drug_comparators": [
+    {
+      "key": "non_use",
+      "label": "Non-use"
+    },
+    {
+      "key": "placebo_usual_care",
+      "label": "Placebo or usual care"
+    },
+    {
+      "key": "bariatric_surgery",
+      "label": "Bariatric surgery",
+      "any_of": [
+        {
+          "vocabulary": "SNOMED",
+          "code": "430715008",
+          "name": "Bariatric operative procedure"
+        },
+        {
+          "vocabulary": "SNOMED",
+          "code": "87604009",
+          "name": "Sleeve resection of stomach"
+        },
+        {
+          "vocabulary": "SNOMED",
+          "code": "173747005",
+          "name": "Roux-en-Y gastrojejunostomy"
+        }
+      ]
+    }
+  ],
+  "comparator_other": {
+    "key": "other",
+    "label": "Other"
+  },
+  "outcomes": {
+    "scope": [
+      {
+        "vocabulary": "SNOMED",
+        "code": "125605004",
+        "name": "Fracture of bone"
+      }
+    ],
+    "near_scope": [
+      {
+        "vocabulary": "SNOMED",
+        "code": "1912002",
+        "name": "Fall"
+      },
+      {
+        "vocabulary": "SNOMED",
+        "code": "64859006",
+        "name": "Osteoporosis"
+      },
+      {
+        "vocabulary": "SNOMED",
+        "code": "312894000",
+        "name": "Osteopenia"
+      },
+      {
+        "vocabulary": "SNOMED",
+        "code": "449781000",
+        "name": "Bone density below reference range"
+      }
+    ],
+    "near_scope_label": "Falls, osteoporosis or low bone density",
+    "any_key": "any_fracture",
+    "any_label": "Any fracture",
+    "death": [
+      {
+        "vocabulary": "SNOMED",
+        "code": "419620001",
+        "name": "Death"
+      }
+    ],
+    "sites": [
+      {
+        "key": "hip",
+        "label": "Hip",
+        "any_of": [
+          {
+            "vocabulary": "SNOMED",
+            "code": "263225007",
+            "name": "Fracture of proximal end of femur"
+          }
+        ]
+      },
+      {
+        "key": "femur",
+        "label": "Femur (not narrowed to hip)",
+        "any_of": [
+          {
+            "vocabulary": "SNOMED",
+            "code": "71620000",
+            "name": "Fracture of femur"
+          }
+        ]
+      },
+      {
+        "key": "vertebral",
+        "label": "Vertebral",
+        "any_of": [
+          {
+            "vocabulary": "SNOMED",
+            "code": "50448004",
+            "name": "Fracture of vertebral column"
+          }
+        ]
+      },
+      {
+        "key": "forearm_wrist",
+        "label": "Forearm or wrist",
+        "any_of": [
+          {
+            "vocabulary": "SNOMED",
+            "code": "65966004",
+            "name": "Fracture of forearm"
+          },
+          {
+            "vocabulary": "SNOMED",
+            "code": "82065001",
+            "name": "Fracture of carpal bone"
+          }
+        ]
+      },
+      {
+        "key": "humerus",
+        "label": "Humerus",
+        "any_of": [
+          {
+            "vocabulary": "SNOMED",
+            "code": "66308002",
+            "name": "Fracture of humerus"
+          }
+        ]
+      },
+      {
+        "key": "pelvis",
+        "label": "Pelvis",
+        "any_of": [
+          {
+            "vocabulary": "SNOMED",
+            "code": "77493009",
+            "name": "Fracture of pelvis"
+          }
+        ]
+      },
+      {
+        "key": "rib",
+        "label": "Rib",
+        "any_of": [
+          {
+            "vocabulary": "SNOMED",
+            "code": "33737001",
+            "name": "Fracture of rib"
+          }
+        ]
+      },
+      {
+        "key": "ankle",
+        "label": "Ankle",
+        "any_of": [
+          {
+            "vocabulary": "SNOMED",
+            "code": "16114001",
+            "name": "Fracture of ankle"
+          }
+        ]
+      },
+      {
+        "key": "skull_face",
+        "label": "Skull or face",
+        "any_of": [
+          {
+            "vocabulary": "SNOMED",
+            "code": "207785000",
+            "name": "Fracture of skull and facial bones"
+          },
+          {
+            "vocabulary": "SNOMED",
+            "code": "71642004",
+            "name": "Fracture of skull"
+          }
+        ]
+      },
+      {
+        "key": "upper_limb",
+        "label": "Upper limb (other or unspecified)",
+        "any_of": [
+          {
+            "vocabulary": "SNOMED",
+            "code": "23406007",
+            "name": "Fracture of upper limb"
+          }
+        ]
+      },
+      {
+        "key": "lower_limb",
+        "label": "Lower limb (other or unspecified)",
+        "any_of": [
+          {
+            "vocabulary": "SNOMED",
+            "code": "46866001",
+            "name": "Fracture of lower limb"
+          }
+        ]
+      },
+      {
+        "key": "osteoporotic",
+        "label": "Osteoporotic or fragility fracture",
+        "any_of": [
+          {
+            "vocabulary": "SNOMED",
+            "code": "443165006",
+            "name": "Osteoporotic fracture"
+          },
+          {
+            "vocabulary": "SNOMED",
+            "code": "306171000000106",
+            "name": "Fragility fracture"
+          }
+        ]
+      }
+    ],
+    "composites": [
+      {
+        "key": "major_osteoporotic_fracture",
+        "label": "Major osteoporotic fracture",
+        "patterns": [
+          "major osteoporotic",
+          "\\bMOFs?\\b"
+        ],
+        "definition": "Usually hip, clinical vertebral, forearm or wrist, and proximal humerus fractures (the FRAX definition); each study's own wording is shown.",
+        "reviewed": false
+      }
+    ],
+    "recurrence_pattern": "re-?fractur|subsequent fracture|second fracture|non-?union|mal-?union",
+    "type_labels": {
+      "new": "new fracture",
+      "cancer_death": "death from fracture",
+      "after_diagnosis:all_cause_death": "after a fracture: death from any cause",
+      "after_diagnosis:cancer_death": "after a fracture: death from the fracture",
+      "after_diagnosis:recurrence": "after a fracture: refracture or non-union",
+      "after_diagnosis:other": "after a fracture: other outcomes"
+    }
+  }
+}

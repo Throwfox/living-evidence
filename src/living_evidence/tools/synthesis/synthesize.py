@@ -195,6 +195,8 @@ def run_synthesis(store_dir: str | Path, profile: Profile,
         estimates[claim.claim_id] = record
 
     labels = _labels(profile, placements)
+    outcome_types = {**_OUTCOME_TYPES, **profile.outcomes.type_labels}
+    labels["outcome_type"] = outcome_types
     context = _Context(estimates, fresh, studies, sources, labels)
     levels = {level: _questions(level, placed, context) for level in LEVELS}
     questions = levels[LEVELS[0]]
@@ -205,7 +207,8 @@ def run_synthesis(store_dir: str | Path, profile: Profile,
         "profile": {"name": profile.name, "title": profile.title, "index": profile.index.label,
                     "rollups": [r.model_dump() for r in profile.drugs.rollups]},
         "vocabulary_release": vocabulary_release,
-        "labels": {**labels, "outcome_type": _OUTCOME_TYPES},
+        "labels": {**labels, "bins": ({"benign_or_precursor": profile.outcomes.near_scope_label}
+                                      if profile.outcomes.near_scope_label else {})},
         "composites": {c.key: {"definition": c.definition, "per_study": c.per_study,
                                "reviewed": c.reviewed} for c in profile.outcomes.composites},
         "questions": questions,
@@ -332,7 +335,7 @@ def _questions(level: str, placed: list[tuple[str, str, Placement]],
                       f"{names['class'].get(index_class, index_class)} vs "
                       f"{names['class'].get(comparator_class, comparator_class)}, "
                       f"{names['outcome'].get(outcome, outcome)} "
-                      f"({_OUTCOME_TYPES.get(outcome_type, outcome_type)})"),
+                      f"({names['outcome_type'].get(outcome_type, outcome_type)})"),
             "n_studies": len(rows),
             "n_with_ratio": sum(bool(row["picks"]) for row in rows),
             "by_family": {family: by_family[family] for family in RATIO_FAMILIES

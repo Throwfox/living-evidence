@@ -84,6 +84,10 @@ class Outcomes(BaseModel):
     composites: list[Composite] = Field(default_factory=list)
     negative_control_pattern: str = r"negative[- ]control"
     recurrence_pattern: str = r"recurr|relaps|progress|metasta"
+    # Wording for the outcome types and for the near-scope bin, where a topic
+    # needs its own (the defaults are written for cancer).
+    type_labels: dict[str, str] = Field(default_factory=dict)
+    near_scope_label: str | None = None
 
 
 class Index(BaseModel):
