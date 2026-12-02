@@ -40,9 +40,12 @@ _ALIASES = {
     "hr": "HR", "hazard ratio": "HR", "adjusted hazard ratio": "HR",
     "adjusted hr": "HR", "ahr": "HR",
     "rr": "RR", "risk ratio": "RR", "relative risk": "RR", "adjusted risk ratio": "RR",
+    "adjusted rr": "RR", "adjusted relative risk": "RR",
     "or": "OR", "odds ratio": "OR", "adjusted odds ratio": "OR",
     "adjusted or": "OR", "aor": "OR",
     "irr": "IRR", "incidence rate ratio": "IRR", "rate ratio": "IRR",
+    "airr": "IRR", "adjusted irr": "IRR", "adjusted rate ratio": "IRR",
+    "adjusted incidence rate ratio": "IRR",
     "shr": "SHR", "subdistribution hazard ratio": "SHR",
     "pr": "PR", "prevalence ratio": "PR",
     "rd": "RD", "risk difference": "RD", "absolute risk difference": "RD",
@@ -51,7 +54,9 @@ _ALIASES = {
     "smd": "SMD", "standardized mean difference": "SMD", "standardised mean difference": "SMD",
     "beta": "BETA", "regression coefficient": "BETA", "coefficient": "BETA",
     "correlation": "CORRELATION", "correlation coefficient": "CORRELATION",
-    "arr": "ARR", "absolute risk reduction": "ARR",
+    # "arr" alone is not listed: its meaning depends on its capitals, which
+    # _arr_by_capitals reads before case is folded.
+    "absolute risk reduction": "ARR",
 }
 
 
@@ -62,11 +67,35 @@ def _normalize_name(value: str | None) -> str:
     return text
 
 
+def _arr_by_capitals(effect: str | None) -> str | None:
+    """Tell the two measures abbreviated "ARR" apart, or return "" if the label
+    is neither. Returns "RR", "ARR", or None when it cannot be told.
+
+    "aRR" is an adjusted relative risk: a ratio whose null is 1. "ARR" is an
+    absolute risk reduction: a difference whose null is 0 and where a positive
+    value means fewer events. Reading the first as the second turned every
+    harmful adjusted relative risk into a decrease. Only the capitals separate
+    them, so a spelling such as "arr" is left undetermined rather than guessed.
+    """
+    leading = re.split(r"\s*[\[(]", str(effect or "").strip(), maxsplit=1)[0]
+    token = re.sub(r"[\s\-_]+", "", leading)
+    if token.casefold() != "arr":
+        return ""
+    if token == "aRR":
+        return "RR"
+    if token == "ARR":
+        return "ARR"
+    return None
+
+
 def resolve_effect_measure(effect: str | None) -> EffectMeasureSpec | None:
     """Resolve a stored effect label to an explicit supported specification."""
     normalized = _normalize_name(effect)
     if not normalized:
         return None
+    by_capitals = _arr_by_capitals(effect)
+    if by_capitals != "":
+        return _SPECS.get(by_capitals) if by_capitals else None
     code = _ALIASES.get(normalized)
     if code is None:
         # Accept common labels with a parenthetical qualifier, such as
