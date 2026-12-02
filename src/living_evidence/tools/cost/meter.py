@@ -7,6 +7,7 @@ command line turns a meter on for the length of a command.
 """
 from __future__ import annotations
 
+import contextvars
 import json
 import threading
 from collections.abc import Callable, Iterator, Mapping
@@ -121,12 +122,17 @@ class CostMeter:
         }
 
 
+# Two ways to be "the active meter". A command-line run turns one on for the
+# whole process. The web app serves several requests at once, so each request
+# turns one on for its own context only; that one takes precedence.
 _active: CostMeter | None = None
 _active_lock = threading.Lock()
+_context_meter: contextvars.ContextVar[CostMeter | None] = contextvars.ContextVar(
+    "living_evidence_cost_meter", default=None)
 
 
 def active_meter() -> CostMeter | None:
-    return _active
+    return _context_meter.get() or _active
 
 
 def activate(meter: CostMeter | None) -> None:
@@ -148,6 +154,17 @@ def metering(meter: CostMeter) -> Iterator[CostMeter]:
         yield meter
     finally:
         activate(previous)
+
+
+@contextmanager
+def metering_in_context(meter: CostMeter) -> Iterator[CostMeter]:
+    """Route model calls made in the current context (one web request) through
+    `meter`, without affecting calls made elsewhere in the process."""
+    token = _context_meter.set(meter)
+    try:
+        yield meter
+    finally:
+        _context_meter.reset(token)
 
 
 def metered_send(send: Callable[[str, dict, bytes], bytes],

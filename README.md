@@ -87,7 +87,7 @@ The Find page includes a read-only offline preview with synthetic sample records
 
 ## Cost controls
 
-Model calls cost money, so three things guard them on the command line (the web app does not enforce them yet):
+Model calls cost money, so three things guard them. Runs started from the web app respect the project budget and record their spend; the dry run and `--max-cost` are command-line only.
 
 - **Nothing is extracted again just because the software or the model settings changed.** `extract` pays for a study only when it is new, its last extraction was incomplete, or its full text is new or changed. Studies extracted with an earlier version or recipe are kept as they are; `--reextract-outdated` redoes them.
 - **Dry run.** `living-evidence extract --store stores/<slug> --dry-run` lists the studies that would be extracted, the model calls that would be made and the estimated cost. It calls no model, uses no network and writes nothing.
