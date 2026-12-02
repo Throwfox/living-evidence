@@ -18,6 +18,7 @@ from living_evidence.agent.openrouter_intent import OpenRouterIntentRefiner
 from living_evidence.tools.intent.refine import refine_picos
 from living_evidence.tools.state.io import load_state, save_state, state_path
 from living_evidence.tools.state.ledger import Picos, Protocol, set_protocol
+from living_evidence.tools.config import strip_placeholders
 from living_evidence.webapp.drafting import (
     DraftingUnreachable, OpenRouterProtocolDrafter, fallback_criteria, fallback_query,
 )
@@ -65,7 +66,7 @@ def _store_dir(request: Request, slug: str) -> Path:
 def _config(request: Request) -> dict:
     cfg_path = request.app.state.config_path
     if cfg_path.exists():
-        return json.loads(cfg_path.read_text(encoding="utf-8"))
+        return strip_placeholders(json.loads(cfg_path.read_text(encoding="utf-8")))
     return {}
 
 

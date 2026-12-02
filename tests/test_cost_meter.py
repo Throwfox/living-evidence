@@ -142,3 +142,13 @@ def test_extraction_estimate_names_models_it_cannot_price():
     models = {**MODELS, "judge": "new/unknown-model"}
     estimate = estimate_extraction([10216], models, price_table({}))
     assert estimate["unpriced_models"] == ["new/unknown-model"]
+
+
+def test_protocol_drafting_calls_are_metered_too(monkeypatch):
+    from living_evidence.agent import openrouter_intent
+    sent = []
+    monkeypatch.setattr(openrouter_intent.urllib.request, "urlopen",
+                        _fake_urlopen(sent, _response(cost=0.02)))
+    with metering(CostMeter()) as meter:
+        openrouter_intent._default_post("https://example.invalid/v1", {}, _request())
+    assert meter.spent_usd == pytest.approx(0.02) and len(sent) == 1

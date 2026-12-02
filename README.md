@@ -72,6 +72,8 @@ The gate needs no configuration. `scripts/install.sh` builds the tool's environm
 
 Before it searches or pays for any screening, `find` (and `refresh`) checks that the gate can start. If it cannot, the command stops with `citation gate cannot start: …` and nothing is searched or screened. The usual fix is to run `./scripts/install.sh` again.
 
+A gate can start and still be unable to verify anything (no network, a cache directory it cannot write). So after the search and before the first screening call, `find` also makes one real lookup through the gate, and stops with `citation gate cannot verify: …` if it gets no verdict.
+
 Check the gate on its own with a real lookup (uses the network, costs nothing):
 
 ```bash
@@ -89,9 +91,9 @@ Model calls cost money, so three things guard them on the command line (the web 
 
 - **Nothing is extracted again just because the software or the model settings changed.** `extract` pays for a study only when it is new, its last extraction was incomplete, or its full text is new or changed. Studies extracted with an earlier version or recipe are kept as they are; `--reextract-outdated` redoes them.
 - **Dry run.** `living-evidence extract --store stores/<slug> --dry-run` lists the studies that would be extracted, the model calls that would be made and the estimated cost. It calls no model, uses no network and writes nothing.
-- **Caps.** `--max-cost USD` on `find`, `extract`, `fidelity`, `normalize` and `refresh` stops a run once its model calls have cost that much. `living-evidence budget --store stores/<slug> --set 50` caps the whole project, and `status` shows what has been spent. A run that reaches a cap exits with code 3 and keeps the work finished before the stop.
+- **Caps.** `--max-cost USD` on `find`, `extract`, `fidelity`, `normalize` and `refresh` stops a run once its model calls have cost that much. `living-evidence budget --store stores/<slug> --set 50` caps the whole project, and `status` shows what has been spent. A run that reaches a cap exits with code 3. `extract` keeps the studies and chunks it finished and continues from there when run again; the other stages start again from the beginning, so raise the cap before re-running them.
 
-Spend is what OpenRouter reports for each call. Estimates use averages recorded on this project's October 2026 extraction runs, so treat them as approximate.
+Spend is what OpenRouter reports for each call (the `claude-cli` backend for `normalize` has no per-call cost and is not counted). Estimates use averages recorded on this project's October 2026 extraction runs, so treat them as approximate.
 
 ## Bundled skills
 
