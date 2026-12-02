@@ -262,9 +262,13 @@ class OpenRouterClaimExtractor:
             )
             self.last_trace.append(trace)
             all_drafts.extend(drafts)
-        final, conflicts = consolidate_drafts(all_drafts)
-        final = [repair_draft_evidence(draft, plan, full_text or "")
-                 for draft in final]
+        try:
+            final, conflicts = consolidate_drafts(all_drafts)
+            final = [repair_draft_evidence(draft, plan, full_text or "")
+                     for draft in final]
+        except Exception as exc:  # noqa: BLE001
+            raise ExtractorUnreachable(
+                f"invalid model output: {type(exc).__name__}: {str(exc)[:200]}") from exc
         self.last_metadata_conflicts = conflicts
         return final
 
@@ -315,7 +319,11 @@ class OpenRouterClaimExtractor:
                     if not isinstance(content, str):
                         raise TypeError("extractor response content is not text")
                     drafts = _json_array(content)
-                except (json.JSONDecodeError, KeyError, IndexError, TypeError) as exc:
+                    # Anchoring belongs to reading the response: a draft that
+                    # cannot be anchored is an unusable response, not a crash.
+                    result = [anchor_draft(d, chunk) for d in drafts
+                              if isinstance(d, dict)]
+                except Exception as exc:  # noqa: BLE001
                     last_exception = exc
                     last_error = f"unparseable extractor response: {exc}"
                     attempt_history.append({
@@ -331,8 +339,6 @@ class OpenRouterClaimExtractor:
                         "latency_ms": round((time.perf_counter() - started) * 1000, 3),
                         "usage": data.get("usage") if isinstance(data, dict) else None,
                     })
-                    result = [anchor_draft(d, chunk) for d in drafts
-                              if isinstance(d, dict)]
                     trace = {
                         "role": "extractor", "backend": "openrouter",
                         "model": self._model, "prompt_version": PROMPT_VERSION,

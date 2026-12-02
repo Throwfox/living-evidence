@@ -24,6 +24,7 @@ from living_evidence.agent.openrouter_extractor import (
     OpenRouterClaimExtractor, PROMPT_VERSION as _EXTRACTOR_PROMPT_VERSION, _ENDPOINT,
 )
 from living_evidence.agent.openrouter_judge import _default_post, _strip_fences
+from living_evidence.tools.extract.chunks import mark_chunk_checkpoints_failed
 from living_evidence.tools.extract.chunks import (
     DEFAULT_MAX_CHARS, DEFAULT_MAX_CHUNKS, DEFAULT_OVERLAP_CHARS,
     ChunkPlanError, SourceChunk, anchor_draft, consolidate_drafts, plan_chunks,
@@ -298,23 +299,28 @@ class DualExtractorReconciler:
             judge_started = time.perf_counter()
             self._last_judge_trace = []
             try:
-                final, judge_trace = self._judge(chunk, scope, title, drafts_a, drafts_b)
-                self.last_trace.extend(judge_trace)
-                chunk_drafts = [anchor_draft(d, chunk) for d in final]
-            except ExtractorUnreachable as exc:
-                self.last_trace.extend(self._last_judge_trace or [{
-                    "role": "judge", "backend": "openrouter", "model": self._judge_model,
-                    "prompt_version": _JUDGE_PROMPT_VERSION, "attempt": 1,
-                    "latency_ms": round((time.perf_counter() - judge_started) * 1000, 3),
-                    "error": str(exc)[:500], "output": None, "chunk": chunk.reference(),
-                }])
-                # Judge down: keep A's chunk drafts, flagging all scientific fields.
-                chunk_drafts = [
-                    {**d, "_review": sorted(set([
-                        *list(d.get("_review") or []), *_all_field_names(d)]))}
-                    for d in drafts_a
-                ]
-            invalid = self._invalid_draft_reason(chunk_drafts)
+                try:
+                    final, judge_trace = self._judge(chunk, scope, title, drafts_a, drafts_b)
+                    self.last_trace.extend(judge_trace)
+                    chunk_drafts = [anchor_draft(d, chunk) for d in final]
+                except ExtractorUnreachable as exc:
+                    self.last_trace.extend(self._last_judge_trace or [{
+                        "role": "judge", "backend": "openrouter", "model": self._judge_model,
+                        "prompt_version": _JUDGE_PROMPT_VERSION, "attempt": 1,
+                        "latency_ms": round((time.perf_counter() - judge_started) * 1000, 3),
+                        "error": str(exc)[:500], "output": None, "chunk": chunk.reference(),
+                    }])
+                    # Judge down: keep A's chunk drafts, flagging all scientific fields.
+                    chunk_drafts = [
+                        {**d, "_review": sorted(set([
+                            *list(d.get("_review") or []), *_all_field_names(d)]))}
+                        for d in drafts_a
+                    ]
+                invalid = self._invalid_draft_reason(chunk_drafts)
+            except Exception as exc:  # noqa: BLE001
+                # Whatever went wrong while shaping the models' answers into
+                # drafts, the answer is what is unusable, not the run.
+                invalid = f"{type(exc).__name__}: {str(exc)[:200]}"
             if invalid:
                 # A response no claim can be built from is a failed chunk, not a
                 # success: it is recorded, never cached for reuse, and retried on
@@ -347,9 +353,16 @@ class DualExtractorReconciler:
         if not successful_chunk_ids and plan.chunks:
             raise ExtractorUnreachable(
                 f"all {total_chunks} source chunks failed extraction")
-        final, conflicts = consolidate_drafts(collected)
-        final = [repair_draft_evidence(draft, plan, full_text or "")
-                 for draft in final]
+        try:
+            final, conflicts = consolidate_drafts(collected)
+            final = [repair_draft_evidence(draft, plan, full_text or "")
+                     for draft in final]
+        except Exception as exc:  # noqa: BLE001
+            # Drafts that are each usable but cannot be merged are still an
+            # unusable answer for this study. Do not leave them cached.
+            error = f"invalid model output: {type(exc).__name__}: {str(exc)[:200]}"
+            mark_chunk_checkpoints_failed(self._checkpoint_dir, error)
+            raise ExtractorUnreachable(error) from exc
         self.last_metadata_conflicts = conflicts
         return final
 
