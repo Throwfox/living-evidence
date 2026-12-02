@@ -88,3 +88,46 @@ def estimate_extraction(chunk_chars: Sequence[int], models: Mapping[str, str],
         "unpriced_models": sorted(unpriced),
         "basis": BASIS,
     }
+
+
+# Screening: two reviewer calls per record, and the tiebreaker on about a quarter
+# of them. Tokens per call recorded on this project's fracture search (24 records,
+# 41 calls, $0.11); the frozen protocol, title and abstract dominate the prompt.
+_SCREEN_CALL = (2_200, 300)
+_TIEBREAK_RATE = 0.25
+SCREENING_BASIS = ("two reviewer calls per record and a tiebreaker on about a quarter, "
+                   "tokens as recorded on this project's searches; records rejected by "
+                   "design before screening cost nothing, so this is an upper bound")
+# Fidelity: one call per study with findings (title, abstract and its claims).
+_FIDELITY_CALL = (6_000, 1_500)
+FIDELITY_BASIS = "one call per study with findings, tokens as recorded on this project's runs"
+
+
+def estimate_screening(n_records: int, models: Mapping[str, str],
+                       prices: PriceTable) -> dict[str, Any]:
+    """What screening `n_records` search results would cost, at most.
+
+    `models` maps reviewer_a, reviewer_b and tiebreaker to model ids."""
+    calls = ((models.get("reviewer_a"), n_records), (models.get("reviewer_b"), n_records),
+             (models.get("tiebreaker"), n_records * _TIEBREAK_RATE))
+    total, unpriced = 0.0, set()
+    for model, count in calls:
+        cost = token_cost(model, _SCREEN_CALL[0] * count, _SCREEN_CALL[1] * count, prices)
+        if cost is None:
+            unpriced.add(str(model))
+        else:
+            total += cost
+    per_record = total / n_records if n_records else 0.0
+    return {"records": n_records, "calls": round(n_records * (2 + _TIEBREAK_RATE)),
+            "expected": round(total, 4), "high": round(total * HIGH_FACTOR, 4),
+            "per_record": round(per_record, 6), "unpriced_models": sorted(unpriced),
+            "basis": SCREENING_BASIS}
+
+
+def estimate_fidelity(n_studies: int, model: str, prices: PriceTable) -> dict[str, Any]:
+    """What the fidelity check of `n_studies` studies would cost."""
+    cost = token_cost(model, _FIDELITY_CALL[0] * n_studies, _FIDELITY_CALL[1] * n_studies, prices)
+    total = cost or 0.0
+    return {"calls": n_studies, "expected": round(total, 4), "high": round(total * HIGH_FACTOR, 4),
+            "unpriced_models": [] if cost is not None else [str(model)],
+            "basis": FIDELITY_BASIS}
