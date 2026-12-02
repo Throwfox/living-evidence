@@ -569,18 +569,17 @@ ul.plain li{padding:4px 0}
     </div>
   </div>
   <nav class="sidebar-nav">
-    <a href="/store/{{ slug }}" class="{{ 'on' if active == 'overview' else '' }}"><span class="ic">&#9670;</span>Overview</a>
-    <div class="nav-group-label">Research workflow</div>
-    <a href="/store/{{ slug }}/protocol" class="{{ 'on' if active == 'protocol' else '' }}"><span class="ic">1</span>Define the question</a>
-    <a href="/store/{{ slug }}/find" class="{{ 'on' if active == 'find' else '' }}"><span class="ic">2</span>Find &amp; screen</a>
-    <a href="/store/{{ slug }}/extract" class="{{ 'on' if active in ['extract', 'review', 'fidelity'] else '' }}"><span class="ic">3</span>Extract &amp; review evidence</a>
-    <div class="nav-group-label">Synthesize evidence</div>
-    <a href="/store/{{ slug }}/normalize" class="{{ 'on' if active in ['normalize', 'vocabulary'] else '' }}"><span class="ic">4</span>Normalize terms</a>
-    <a href="/store/{{ slug }}/canonicalize" class="{{ 'on' if active in ['canonicalize', 'mismatch'] else '' }}"><span class="ic">5</span>Synthesize evidence</a>
-    <div class="nav-group-label">Evidence quality &amp; results</div>
-    <a href="/store/{{ slug }}/dashboard" class="{{ 'on' if active == 'dashboard' else '' }}"><span class="ic">6</span>Evidence Dashboard</a>
-    <div class="nav-group-label">History &amp; recovery</div>
+    <a href="/store/{{ slug }}" class="{{ 'on' if active == 'overview' else '' }}"><span class="ic">&#9670;</span>Project</a>
+    <div class="nav-group-label">Pipeline</div>
+    <a href="/store/{{ slug }}/protocol" class="{{ 'on' if active == 'protocol' else '' }}"><span class="ic">1</span>Protocol</a>
+    {% for key, title in [("find", "Find &amp; screen"), ("fulltext", "Full text"), ("extract", "Extract"), ("fidelity", "Fidelity"), ("code", "Code"), ("label", "Label"), ("synthesize", "Synthesize"), ("dashboard", "Dashboard")] %}
+    <a href="/store/{{ slug }}/step/{{ key }}" class="{{ 'on' if active == key else '' }}"><span class="ic">{{ loop.index + 1 }}</span>{{ title|safe }}</a>
+    {% endfor %}
+    <div class="nav-group-label">Keep it current</div>
+    <a href="/store/{{ slug }}/step/refresh" class="{{ 'on' if active == 'refresh' else '' }}"><span class="ic">&#8635;</span>Refresh</a>
+    <div class="nav-group-label">Project files</div>
     <a href="/store/{{ slug }}/checkpoints" class="{{ 'on' if active == 'checkpoints' else '' }}"><span class="ic">&#9099;</span>Checkpoints</a>
+    <a href="/setup" class="{{ 'on' if active == 'setup' else '' }}"><span class="ic">&#9881;</span>Setup</a>
   </nav>
   {% if current_user %}<div class="sidebar-account">
     <div class="sidebar-account-name"><strong>{{ current_user.name }}</strong><span>{{ current_user.role|title }}</span></div>

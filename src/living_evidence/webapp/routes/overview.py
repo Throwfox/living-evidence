@@ -1,12 +1,13 @@
 """Store overview -- the web equivalent of `LE status`."""
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 from living_evidence.tools.claims.curation import active_claim_paths
 
-from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi import APIRouter, Form, HTTPException, Request, UploadFile
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 
 from living_evidence.tools.review.workload import (
     HUMAN_REQUIRED,
@@ -443,55 +444,113 @@ def _phase_groups(state, slug: str, dashboard_exists: bool,
     return groups
 
 
+SHIPPED_PROFILES = ("diabetes-drugs-cancer", "diabetes-drugs-fracture")
+
+
+def _profile_choice(request: Request, state) -> tuple[str, str]:
+    """(the profile this project uses, a line describing it)."""
+    from living_evidence.tools.synthesis.profile import load_profile
+    cfg_path = request.app.state.config_path
+    cfg = json.loads(cfg_path.read_text(encoding="utf-8")) if cfg_path.exists() else {}
+    name = state.synthesis_profile or (cfg.get("synthesis") or {}).get("profile") or SHIPPED_PROFILES[0]
+    try:
+        profile = load_profile(name)
+        title = profile.title or profile.name
+    except (OSError, ValueError) as exc:
+        return name, f"{name} (cannot be read: {exc})"
+    source = "uploaded file " + Path(name).name if Path(name).suffix else "shipped"
+    origin = "" if state.synthesis_profile else " (the default)"
+    return name, f"{title}{origin}: {profile.name}, {source}."
+
+
 @router.get("/store/{slug}")
-def overview(request: Request, slug: str, checkpoint_imported: bool = False):
+def overview(request: Request, slug: str, notice: str | None = None,
+             checkpoint_imported: bool = False):
+    from living_evidence.tools.cost.session import total_spent
+    from living_evidence.tools.synthesis.profile import load_profile
+    from living_evidence.webapp import pipeline
+    from living_evidence.webapp.routes.pipeline import run_status
     store = store_dir(request, slug)
     state = load_state(store)
-    imported = imported_checkpoint_context(state)
-    resume_stage = imported_resume_stage(state)
-    dashboard_path = store / "dashboard.html"
-    review_paths = sorted(store.glob("review-*.html"))
-    facts = materialized_facts(store)
-    recorded_downstream_done = any(
-        state.phases.get(name) and state.phases[name].status == PhaseStatus.done
-        for name in ("aggregate", "mismatch", "fidelity")) or bool(facts.get("dashboard"))
-    if resume_stage in {"normalize", "normalize_review"} and recorded_downstream_done:
-        resume_stage = None
-    resume_phase = {
-        "find": "find", "extract": "extract", "normalize": "normalize",
-        "normalize_review": "normalize", "canonicalize": "aggregate",
-        "aggregate": "aggregate", "mismatch": "mismatch", "fidelity": "fidelity",
-    }.get(resume_stage or "")
-    if (resume_stage not in {"normalize", "normalize_review"} and resume_phase
-            and _phase_status(state, resume_phase, store, facts) == "done"):
-        resume_stage = None
-    evidence, attention, has_evidence = _evidence_snapshot(store, state, imported=bool(imported))
-    dashboard_current = dashboard_path.exists() and (not state.protocol_changed_at or
-                        state.dashboard_protocol_version == state.protocol.version)
-    workflow = _workflow(
-        state, dashboard_current, resume_stage,
-        human_review_required=evidence.get("human_review_required", 0),
-        normalization_governance=evidence.get("normalization_governance", 0),
-        store=store, facts=facts)
-    return request.app.state.templates.TemplateResponse(request, "store_overview.html", {
+
+    def href(key):
+        return f"/store/{slug}/protocol" if key == "protocol" else f"/store/{slug}/step/{key}"
+
+    steps = [{"key": step.key, "title": step.title.replace("&", "&amp;"), "paid": step.paid,
+              "status": pipeline.step_status(step.key, store, state), "href": href(step.key),
+              "description": step.description} for step in pipeline.STEPS]
+    next_key = pipeline.next_step(store, state)
+    next_row = next((row for row in steps if row["key"] == next_key), None)
+    spent = total_spent(state)
+    profile_name, profile_label = _profile_choice(request, state)
+    return request.app.state.templates.TemplateResponse(request, "project.html", {
         "slug": slug, "project_name": state.project_name, "active": "overview",
-        "next_step": _next_step(
-            state, slug, dashboard_current, resume_stage,
-            normalization_governance=evidence.get("normalization_governance", 0),
-            store=store, facts=facts),
-        "protocol": state.protocol,
-        "workflow": workflow,
-        "phase_groups": _phase_groups(
-            state, slug, dashboard_current, imported, evidence, store=store, facts=facts),
-        "imported_context": imported,
-        "evidence": evidence,
-        "attention": attention,
-        "has_evidence": has_evidence,
-        "has_dashboard": dashboard_path.exists(),
-        "review_html": review_paths[0].name if review_paths else None,
-        "checkpoint_count": len(state.checkpoints),
-        "checkpoint_imported": checkpoint_imported,
+        "notice": notice or ("Checkpoint imported." if checkpoint_imported else None),
+        "imported": imported_checkpoint_context(state),
+        "question": state.protocol.research_question if state.protocol else None,
+        "steps": steps, "next": next_row,
+        "synthesis_current": pipeline.synthesis_current(store),
+        "spent": spent, "budget": state.budget_usd,
+        "remaining": (state.budget_usd - spent) if state.budget_usd is not None else None,
+        "spend_rows": sorted(state.spend_usd.items()),
+        "profile_name": profile_name, "profile_label": profile_label,
+        "shipped_profiles": [(name, load_profile(name).title) for name in SHIPPED_PROFILES],
+        "run": run_status(request, slug, store),
     })
+
+
+def _to_project(slug: str, notice: str) -> RedirectResponse:
+    from urllib.parse import quote
+    return RedirectResponse(f"/store/{slug}?notice={quote(notice)}", status_code=303)
+
+
+@router.post("/store/{slug}/budget")
+def set_budget(request: Request, slug: str, budget_usd: str = Form("")):
+    from living_evidence.tools.state.io import save_state
+    store = store_dir(request, slug)
+    state = load_state(store)
+    text = budget_usd.strip().lstrip("$")
+    if not text:
+        state.budget_usd = None
+        save_state(state, store)
+        return _to_project(slug, "Budget removed: runs are not capped.")
+    try:
+        value = float(text)
+    except ValueError:
+        value = -1
+    if value <= 0:
+        return _to_project(slug, f"{budget_usd!r} is not a budget: enter an amount in US dollars.")
+    state.budget_usd = round(value, 2)
+    save_state(state, store)
+    return _to_project(slug, f"Budget set to ${state.budget_usd:.2f}.")
+
+
+@router.post("/store/{slug}/profile")
+async def set_profile(request: Request, slug: str, profile: str = Form(...),
+                      profile_file: UploadFile | None = None):
+    from living_evidence.tools.state.io import save_state
+    from living_evidence.tools.synthesis.profile import load_profile
+    store = store_dir(request, slug)
+    state = load_state(store)
+    if profile in SHIPPED_PROFILES:
+        state.synthesis_profile = profile
+        save_state(state, store)
+        return _to_project(slug, f"Grouping profile: {load_profile(profile).title}.")
+    if profile != "upload" or profile_file is None or not profile_file.filename:
+        return _to_project(slug, "Choose a profile, or a profile file to upload.")
+    raw = await profile_file.read()
+    target = store / "profiles" / (Path(profile_file.filename).stem or "profile")
+    target = target.with_suffix(".json")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(raw)
+    try:
+        loaded = load_profile(target)
+    except (OSError, ValueError) as exc:
+        target.unlink(missing_ok=True)
+        return _to_project(slug, f"The profile file could not be used: {exc}")
+    state.synthesis_profile = str(target.resolve())
+    save_state(state, store)
+    return _to_project(slug, f"Grouping profile: {loaded.title or loaded.name} (from {target.name}).")
 
 
 @router.get("/store/{slug}/files/{filename}")

@@ -66,15 +66,15 @@ def test_project_library_status_updates_when_protocol_is_set_up(app_client):
     save_state(state, store)
 
     library = client.get("/")
-    assert "Next: Find studies" in library.text
+    assert "Next: Find &amp; screen" in library.text
     assert "initial query" not in library.text
     assert "Does treatment affect the outcome?" not in library.text
 
     state.phases["find"] = PhaseState(status=PhaseStatus.done)
     save_state(state, store)
     library = client.get("/")
-    assert "Next: Extract claims" in library.text
-    assert "Next: Find studies" not in library.text
+    assert "Next: Full text" in library.text
+    assert "Next: Find &amp; screen" not in library.text
 
 
 def test_legacy_project_name_is_shown_without_reformatting(app_client):

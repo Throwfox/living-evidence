@@ -365,10 +365,8 @@ def test_imported_extract_and_normalize_results_are_browseable(app_client):
     normalize = client.get("/store/demo/normalize")
 
     assert overview.status_code == extract.status_code == normalize.status_code == 200
-    # The fixture already contains materialized Canonical Questions, so the
-    # imported normalized store resumes at evidence comparison.
-    assert "Compare evidence across studies" in overview.text
-    assert "Studies in imported checkpoint" in overview.text
+    # The project page follows the current pipeline and says where the project came from.
+    assert "Next step" in overview.text and "Imported from checkpoint" in overview.text
     assert "Imported extraction results" in extract.text
     assert "1 stored claims" not in extract.text
     assert "Normalization results" in normalize.text

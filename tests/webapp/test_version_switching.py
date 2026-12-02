@@ -37,7 +37,7 @@ def test_dashboard_ui_uses_unified_name_and_omits_duplicate_fidelity_view():
         TEMPLATES_DIR.parents[1] / "tools" / "dashboard" / "template.html"
     ).read_text(encoding="utf-8")
 
-    assert '<span class="ic">6</span>Evidence Dashboard' in base_source
+    assert '("dashboard", "Dashboard")' in base_source          # the pipeline navigation
     assert "<h1>Evidence Dashboard</h1>" in page_source
     assert "Study fidelity" not in page_source
     assert "Fidelity records" not in dashboard_source

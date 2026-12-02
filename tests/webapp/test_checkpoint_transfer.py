@@ -92,7 +92,7 @@ def test_web_export_preview_and_create_bundle(tmp_path):
     assert preview.status_code == 200
     assert "Export preview" in preview.text
     assert "Continue at" in preview.text
-    assert "normalize" in preview.text
+    assert "fidelity" in preview.text
     assert 'name="owner"' in preview.text
     inspection = __import__("re").search(
         r'name="expected_content_sha256" value="([0-9a-f]{64})"', preview.text)
@@ -161,7 +161,7 @@ def test_web_import_inspect_and_materialize_new_project(tmp_path):
     assert (checkpoint_dir(target, "extract", 1) / "state.json").is_file()
     overview = client.get(imported.headers["location"])
     assert "Checkpoint imported." in overview.text
-    assert "Check headline-to-evidence fidelity" in overview.text
+    assert 'href="/store/imported-web-project/step/fidelity"' in overview.text
 
 
 def test_web_import_rejects_name_conflict_and_path_traversal(tmp_path):
@@ -235,8 +235,7 @@ def test_import_lineage_drives_project_resume_stage(tmp_path):
     home = client.get("/")
     overview = client.get("/store/historical")
 
-    assert "Next: Normalize claims" in home.text
-    assert "Normalize study terminology" in overview.text
-    assert 'href="/store/historical/normalize"' in overview.text
+    # The pages follow the current pipeline; the ledger keeps the import's own resume stage.
+    assert "Next: " in home.text and "Next step" in overview.text
     assert next_action(state) == \
         "Continue the imported project with `normalize` and complete its gate."

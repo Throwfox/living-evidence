@@ -88,6 +88,25 @@ def _project_status(state, store: Path | None = None) -> str:
     return "Synthesis complete"
 
 
+def _pipeline_status(state, store: Path) -> str:
+    """The project's next step on the current pipeline, and what it has spent."""
+    if state is None:
+        return "No ledger"
+    if state.protocol is None:
+        return "Protocol not set up"
+    from living_evidence.tools.cost.session import total_spent
+    from living_evidence.webapp import pipeline
+    next_key = pipeline.next_step(store, state)
+    step = pipeline.STEP_BY_KEY.get(next_key) if next_key else None
+    text = f"Next: {step.title}" if step else "Up to date"
+    spent = total_spent(state)
+    if state.budget_usd is not None:
+        text += f" · ${spent:.2f} of ${state.budget_usd:.2f} spent"
+    elif spent:
+        text += f" · ${spent:.2f} spent"
+    return text
+
+
 def _projects(root: Path) -> list[dict]:
     projects = []
     for directory in sorted((p for p in root.iterdir() if p.is_dir()), key=lambda p: p.name):
@@ -96,7 +115,7 @@ def _projects(root: Path) -> list[dict]:
         projects.append({
             "slug": directory.name,
             "name": state.project_name if state and state.project_name else directory.name,
-            "status": _project_status(state, directory),
+            "status": _pipeline_status(state, directory),
             "demo_mode": bool(state and state.demo_mode),
             "demo_kind": state.demo_kind if state else None,
         })
