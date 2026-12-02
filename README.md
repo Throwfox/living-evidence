@@ -14,7 +14,7 @@ What it does, in order (the full pipeline is built — the skill walks you throu
 2. **Phase 1 — Find + Screen.** Searches PubMed + ClinicalTrials.gov (RWD-observational focus by default), dedups, runs the **dual-reviewer relevance judge** (two model families + tiebreaker), then the **fail-closed citation gate**; writes the store. Presents accepted / rejected / queued.
 3. **Phase 2 — Extract.** Resolves full text (PMC open-access XML, or a PDF you drop in `fulltext/`), runs the **dual-extractor + verification judge**, and decomposes each study into `Claim` nodes (grain = outcome × population × intervention) with GRADE / RWE / estimand / synthesis structure.
 4. **Phase 3 — Review.** Generates a self-contained review HTML; you approve / reject / flag / correct each claim against its evidence panel. Decisions persist in a content-keyed overlay that **survives re-find/re-extract**.
-5. **Phase 4 — Synthesize.** `normalize` (canonical codes on facets, grounded in verified **BioPortal** ontology ids before the LLM) → `canonicalize` (roll into CanonicalQuestions) → `mismatch` (cross-study distance map + same-question clusters, the "crux") → `fidelity` (headline-vs-full-text overclaim audit) → `dashboard` (self-contained `dashboard.html`, 4 tabs).
+5. **Phase 4 — Synthesize.** `code` (SNOMED CT, RxNorm and ATC codes for every finding, from an Athena vocabulary index) → `label` (each estimate's analysis type, adjustment and direction) → `synthesize` (questions, and one estimate per study and question) → `dashboard`. See [Synthesis](#synthesis) below. The older `normalize`, `canonicalize` and `mismatch` commands still exist but are no longer on this path.
 6. **Phase 5 — Refresh.** `refresh` re-runs the whole chain incrementally (new papers since last run, re-extract only what changed) to keep the synthesis living.
 
 At any point, `status` reports the phase table, counts, decisions, and the single recommended next action; `decide` logs material choices to the ledger (audit trail).
@@ -85,13 +85,51 @@ Optional overrides in `config.json`: `cite_verify_home` (a different copy of the
 
 The Find page includes a read-only offline preview with synthetic sample records for local UI development. It makes no external service calls and does not save data to the project store. The preview is only for checking the Find page layout; use the normal workflow for actual evidence synthesis.
 
+## Synthesis
+
+After extraction, three commands turn findings into questions with one estimate per study:
+
+```bash
+living-evidence code       --store stores/<slug> --dry-run   # what coding would cost
+living-evidence code       --store stores/<slug>
+living-evidence label      --store stores/<slug> --dry-run   # what labelling would cost
+living-evidence label      --store stores/<slug>
+living-evidence synthesize --store stores/<slug>             # no model, no cost
+living-evidence dashboard  --store stores/<slug>
+```
+
+- **`code`** gives every finding standard-vocabulary codes for its population, intervention, comparator and outcome. Two models split each label and pick among candidates retrieved from the vocabulary; a third settles disagreements. Labels are coded once each and cached, so a rerun pays only for new labels. Output: `standard_codes/`, one file per claim.
+- **`label`** records, for each numeric finding, whether it is a main, sensitivity or subgroup analysis, how fully it is adjusted, whether the authors call it primary, and which way round the ratio is. It reads the extracted fields and the quoted sentence, not the article. Output: `estimate_labels/`, with `reviewed: false` on every label.
+- **`synthesize`** groups findings into questions (population group × drug class × comparator class × outcome group), expresses every ratio as the index drug versus the comparator, and picks one estimate per study and question by fixed rules. Nothing is pooled. Output: `synthesis/synthesis.json`.
+- **`dashboard`** shows the questions and, for each, the studies side by side with the rule that picked each estimate.
+
+`status` says which of these comes next. The design is in [`docs/specs/2026-12-01-synthesis-design.md`](docs/specs/2026-12-01-synthesis-design.md).
+
+Grouping lists (population groups, drug classes, comparators, outcome groups, the index drug) live in a profile file. `diabetes-drugs-cancer` ships; set `synthesis.profile` in `config.json` to the path of your own for another topic.
+
+### The Athena vocabulary download
+
+`code` and `synthesize` need the OHDSI Athena vocabularies. They are large and licensed, so they are not in this repository and must never be committed (`athena/` and `.cache/` are git-ignored).
+
+1. Create a free account at https://athena.ohdsi.org and open **Download**.
+2. Select these four vocabularies: **SNOMED**, **RxNorm**, **RxNorm Extension**, **ATC**. Others do no harm but are not used.
+3. Download the ZIP when the email arrives and unzip it into `athena/` at the top of this repository. The files used are `CONCEPT.csv`, `CONCEPT_SYNONYM.csv` and `CONCEPT_ANCESTOR.csv`. Keep `VOCABULARY.csv` too if it is in the ZIP: it carries the release version.
+4. Build the index (about a minute; the result is about 300 MB):
+
+```bash
+living-evidence vocab-index build     # reads athena/, writes .cache/athena-index.sqlite
+living-evidence vocab-index info      # which release the index holds
+```
+
+To keep the files elsewhere, set `standard_vocab.athena_dir` and `standard_vocab.index_path` in `config.json`. Relative paths start at the folder that holds `config.json`. `vocab-index info` reports the release from `VOCABULARY.csv` when present, and otherwise the latest concept date of each vocabulary.
+
 ## Cost controls
 
 Model calls cost money, so three things guard them. Runs started from the web app respect the project budget and record their spend; the dry run and `--max-cost` are command-line only.
 
 - **Nothing is extracted again just because the software or the model settings changed.** `extract` pays for a study only when it is new, its last extraction was incomplete, or its full text is new or changed. Studies extracted with an earlier version or recipe are kept as they are; `--reextract-outdated` redoes them.
-- **Dry run.** `living-evidence extract --store stores/<slug> --dry-run` lists the studies that would be extracted, the model calls that would be made and the estimated cost. It calls no model, uses no network and writes nothing.
-- **Caps.** `--max-cost USD` on `find`, `extract`, `fidelity`, `normalize` and `refresh` stops a run once its model calls have cost that much. `living-evidence budget --store stores/<slug> --set 50` caps the whole project, and `status` shows what has been spent. A run that reaches a cap exits with code 3. `extract` keeps the studies and chunks it finished and continues from there when run again; the other stages start again from the beginning, so raise the cap before re-running them.
+- **Dry run.** `living-evidence extract --store stores/<slug> --dry-run` lists the studies that would be extracted, the model calls that would be made and the estimated cost. It calls no model, uses no network and writes nothing. `code` and `label` have the same option.
+- **Caps.** `--max-cost USD` on `find`, `extract`, `fidelity`, `code`, `label`, `normalize` and `refresh` stops a run once its model calls have cost that much. `living-evidence budget --store stores/<slug> --set 50` caps the whole project, and `status` shows what has been spent. A run that reaches a cap exits with code 3. `extract` keeps the studies and chunks it finished and continues from there when run again; the other stages start again from the beginning, so raise the cap before re-running them.
 
 Spend is what OpenRouter reports for each call (the `claude-cli` backend for `normalize` has no per-call cost and is not counted). Estimates use averages recorded on this project's October 2026 extraction runs, so treat them as approximate.
 

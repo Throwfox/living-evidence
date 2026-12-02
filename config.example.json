@@ -32,5 +32,24 @@
   "models": {
     "classify": "anthropic/claude-sonnet-4-6",
     "extract": "anthropic/claude-opus-4-8"
+  },
+  "_standard_vocab_comment": "Where the Athena (OMOP) vocabulary download is and where the index built from it goes. Relative paths start at this file's folder. Neither is committed to git. Build the index with: living-evidence vocab-index build",
+  "standard_vocab": {
+    "athena_dir": "athena",
+    "index_path": ".cache/athena-index.sqlite"
+  },
+  "_synthesis_comment": "Models for the coding and label steps (cheap by design; every answer is cached), and the grouping profile: a shipped name or a path to your own.",
+  "synthesis": {
+    "profile": "diabetes-drugs-cancer",
+    "code": {
+      "model_a": "openai/gpt-6-luna",
+      "model_b": "anthropic/claude-haiku-5.5",
+      "judge_model": "openai/gpt-6.1-terra"
+    },
+    "label": {
+      "model_a": "openai/gpt-6-luna",
+      "model_b": "anthropic/claude-haiku-5.5",
+      "judge_model": "openai/gpt-6.1-terra"
+    }
   }
 }

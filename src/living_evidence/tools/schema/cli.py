@@ -682,7 +682,7 @@ def _main(argv: list[str] | None, session) -> int:
         except ValueError as exc:
             print(json.dumps({"error": f"corrupt state.json in {args.store}: {exc}"}))
             return 1
-        nxt = next_action(state)
+        nxt = next_action(state, store_dir=args.store)
         if args.format == "json":
             doc = state.model_dump(mode="json")
             doc["next_action"] = nxt

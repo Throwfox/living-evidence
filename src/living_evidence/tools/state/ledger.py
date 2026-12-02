@@ -356,10 +356,35 @@ def record_checkpoint(state: ProjectState, phase: str, config: dict, counts: dic
     return checkpoint
 
 
-def next_action(state: ProjectState) -> str:
-    """The single recommended next step, from the current ledger."""
+def _synthesis_step(store_dir) -> str:
+    """Where a store with extracted findings stands on the synthesis path: code,
+    label, synthesize, dashboard. Read from what is on disk, so it is right for
+    an imported project as well as for one run here."""
+    from pathlib import Path
+    store = Path(store_dir)
+
+    def has(folder: str) -> bool:
+        return any((store / folder).glob("c_*.json"))
+
+    if not has("standard_codes"):
+        return ("Findings are extracted. Next, code them against the standard vocabularies: "
+                "run `code` with --dry-run to see the cost, then `code`.")
+    if not has("estimate_labels"):
+        return ("Findings are coded. Next, label each estimate's analysis type and direction: "
+                "run `label` with --dry-run to see the cost, then `label`.")
+    if not (store / "synthesis" / "synthesis.json").is_file():
+        return "Findings are coded and labelled. Next, run `synthesize` (no cost)."
+    return "The synthesis is built. Run `dashboard` to see it."
+
+
+def next_action(state: ProjectState, store_dir=None) -> str:
+    """The single recommended next step, from the current ledger and, when the
+    store's location is given, from what the store already holds."""
     if state.protocol is None:
         return "Define intent (Phase 0): set a protocol with `intent`."
+    extracted = state.phases.get("extract")
+    if store_dir is not None and extracted and extracted.status == PhaseStatus.done:
+        return _synthesis_step(store_dir)
     from living_evidence.tools.state.resume import imported_resume_action
     resume_action = imported_resume_action(state)
     if resume_action:
