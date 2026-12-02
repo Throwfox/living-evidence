@@ -369,7 +369,8 @@ def test_clicking_an_estimate_shows_its_quote_and_source(tmp_path):
     out = _page_harness(tmp_path, (store / "dashboard.html").read_text(encoding="utf-8"), _CLICK)
     assert "GLP-1 RA vs DPP-4i: HR 0.80 (0.60-0.95)" in out["page"]
     assert "PMID 77" in out["page"] and "Table 2. Hazard ratios" in out["page"]
-    assert out["href"] == "https://pubmed.ncbi.nlm.nih.gov/77/" and out["target"] == "_blank"
+    # On its own the page stays free of external links; the PMID is there to look up.
+    assert out["href"] is None and "Open this dashboard in the app" in out["page"]
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")

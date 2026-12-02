@@ -381,11 +381,12 @@ function traceView(claimId,row){
   if(how) box.appendChild(el("div","kv","Direction: "+how));
   const a=e.analysis;
   if(a) box.appendChild(el("div","kv","Analysis: "+a.analysis_type+", "+String(a.adjustment).replace("_"," ")));
+  // The page holds no external links (it is self-contained): opened in the app, the
+  // study opens on the app's study page, which links to PubMed.
   const base=appBase(), study=e.study_id||(row&&row.study_id);
-  const link=el("a","study-link",base?"Open the study":"Open the study on PubMed");
-  if(base){link.href=base+"/studies/"+study;link.target="_top";}
-  else if(pmid){link.href="https://pubmed.ncbi.nlm.nih.gov/"+pmid+"/";link.target="_blank";}
-  box.appendChild(link);
+  if(base){const link=el("a","study-link","Open the study");
+    link.href=base+"/studies/"+study;link.target="_top";box.appendChild(link);}
+  else box.appendChild(el("div","kv muted","Open this dashboard in the app to go to the study page."));
   return box;
 }
 const num = v => v==null ? "—" : (Math.abs(v)>=10 ? v.toFixed(1) : v.toFixed(2));
