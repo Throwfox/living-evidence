@@ -67,6 +67,30 @@ def _remaining_budget(store: Path) -> float | None:
     return round(state.budget_usd - total_spent(state), 6)
 
 
+def _studies(n: int) -> str:
+    return f"{n} study" if n == 1 else f"{n} studies"
+
+
+def _extract_detail(raw: dict) -> str:
+    """The extract dry run in the page's words. Studies without full text are
+    told apart below the estimate, so they are not repeated here."""
+    would = len(raw.get("would_extract") or [])
+    parts = [f"{_studies(would)} would be extracted ({raw.get('chunks_to_send', 0)} chunks)."
+             if would else "No extraction calls would be made."]
+    if raw.get("unpriced_models"):
+        parts.append("No price is known for " + ", ".join(raw["unpriced_models"]) +
+                     ', so the estimate leaves those calls out; add them under "pricing" in '
+                     "config.json.")
+    kept = int(raw.get("kept_outdated") or 0)
+    if kept:
+        parts.append(f"{_studies(kept)} extracted with an earlier version would be kept as "
+                     f"{'it is' if kept == 1 else 'they are'}.")
+    failing = len(raw.get("cannot_chunk") or [])
+    if failing:
+        parts.append(f"{_studies(failing)} could not be split into chunks and would fail.")
+    return " ".join(parts)
+
+
 def estimate(key: str, store: Path, cfg: dict, cfg_path: Path, **params: Any) -> dict | None:
     """What a paid step would cost, from its dry run; None for a free step.
     Calls no model. Find's estimate asks PubMed for a count (free)."""
@@ -82,7 +106,7 @@ def estimate(key: str, store: Path, cfg: dict, cfg_path: Path, **params: Any) ->
         raw = steps.extract_step(store, cfg, dry_run=True)
         expected, high = raw["estimated_cost_usd"]["expected"], raw["estimated_cost_usd"]["high"]
         calls = sum(int(value or 0) for value in raw["planned_calls"].values())
-        detail = raw.get("summary") or ""
+        detail = _extract_detail(raw)
         missing = int(raw.get("no_local_fulltext") or 0)
         extra = {"missing_fulltext": missing,
                  "nothing_to_do": not raw.get("chunks_to_send") and not missing}

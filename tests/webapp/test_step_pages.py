@@ -177,3 +177,41 @@ def test_the_refresh_page_has_no_status_badge(project):
 def test_the_browser_icon_request_is_answered(project):
     client, _ = project
     assert client.get("/favicon.ico").status_code == 204
+
+
+def test_the_find_page_starts_from_the_search_last_run(project):
+    from tests.test_steps_module import record_find_run
+    client, store = project
+    record_find_run(store, "(semaglutide) AND fracture*", "2026-11-20T10:00:00+00:00")
+    page = client.get("/store/demo/step/find").text
+    assert ">(semaglutide) AND fracture*</textarea>" in page
+    assert "the search last run in this project, on 2026-11-20" in page
+
+
+def test_the_find_page_says_when_no_search_is_on_record(project):
+    client, _ = project
+    page = client.get("/store/demo/step/find").text
+    assert ">glp-1 AND fracture</textarea>" in page and "no search run is on record here" in page
+
+
+REAL_ESTIMATE = pipeline.estimate
+
+
+def test_extract_says_once_that_studies_lack_full_text(project, monkeypatch):
+    from living_evidence.tools.schema import steps
+    client, _ = project
+    monkeypatch.setattr(pipeline, "estimate", REAL_ESTIMATE)
+    monkeypatch.setattr(steps, "extract_step", lambda store, cfg, **kw: {
+        "dry_run": True, "would_extract": [], "chunks_to_send": 0, "no_local_fulltext": 5,
+        "kept_outdated": 1, "cannot_chunk": [],
+        "planned_calls": {"extractor_a": 0}, "estimated_cost_usd": {"expected": 0.0, "high": 0.0},
+        "models": {}, "summary": "No extraction calls would be made. 5 studies have no full text "
+                                 "on disk. A real run looks for it online and extracts any it "
+                                 "finds; that is not in this estimate. 1 study extracted with an "
+                                 "earlier version or recipe would be kept as they are; add "
+                                 "--reextract-outdated to redo them."})
+    page = client.get("/store/demo/step/extract").text
+    assert page.count("no full text on disk") == 1
+    assert "--reextract-outdated" not in page          # a command-line flag means nothing here
+    assert "No extraction calls would be made." in page
+    assert "1 study extracted with an earlier version would be kept as it is." in page

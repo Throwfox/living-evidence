@@ -99,3 +99,51 @@ def test_the_fidelity_estimate_is_one_call_per_study_with_findings(project):
     store, cfg = project
     estimate = steps.fidelity_estimate(store, json.loads(cfg.read_text()))
     assert estimate["calls"] == 0          # no study has findings yet
+
+
+# --- the search a new Find or a Refresh starts from -------------------------------
+
+def record_find_run(store, query, started_at, *, run_id=None, fixed_pmids=False):
+    """Write a find run's audit as find_digest does: a manifest and a retrieval ledger."""
+    from pathlib import Path
+    stamp = started_at[:19].replace("-", "").replace(":", "")
+    run = Path(store) / "_audit" / "runs" / (run_id or f"find-{stamp}Z-0000abcd")
+    run.mkdir(parents=True)
+    (run / "manifest.json").write_text(json.dumps(
+        {"run_id": run.name, "phase": "find", "started_at": started_at}), encoding="utf-8")
+    ledger = ({"source": "pubmed", "mode": "fixed_pmids", "requested_ids": ["1", "2"]}
+              if fixed_pmids else {"source": "pubmed", "query": query, "requested_ids": ["1"]})
+    (run / "retrieval-ledger.json").write_text(json.dumps(ledger), encoding="utf-8")
+    return run
+
+
+def _searchable(tmp_path, query="a project label"):
+    from living_evidence.tools.state.io import save_state
+    from living_evidence.tools.state.ledger import Picos, Protocol, new_state
+    store = tmp_path / "store"
+    store.mkdir(parents=True)
+    state = new_state(str(store), now="2026-12-02T00:00:00+00:00", query=query)
+    state.protocol = Protocol(research_question="q", picos=Picos(population="adults"),
+                              scope_string="the protocol scope")
+    save_state(state, store)
+    return store
+
+
+def test_the_search_on_record_is_the_last_search_run_in_the_project(tmp_path):
+    store = _searchable(tmp_path)
+    record_find_run(store, "old search", "2026-11-01T09:00:00+00:00")
+    record_find_run(store, '("GLP-1"[tiab]) AND fracture*[tiab]', "2026-12-02T14:39:40+00:00")
+    record_find_run(store, None, "2026-12-03T08:00:00+00:00", fixed_pmids=True)  # a PMID list
+    assert steps.search_on_record(store) == {
+        "query": '("GLP-1"[tiab]) AND fracture*[tiab]', "source": "last_run", "date": "2026-12-02"}
+    # A refresh (command line or web app) continues that search, not the project's label.
+    assert steps._search_query(store, None) == '("GLP-1"[tiab]) AND fracture*[tiab]'
+    assert steps._search_query(store, "typed here") == "typed here"
+
+
+def test_with_no_search_on_record_the_project_query_is_used_and_says_so(tmp_path):
+    store = _searchable(tmp_path)
+    assert steps.search_on_record(store) == {
+        "query": "a project label", "source": "project", "date": None}
+    store_without = _searchable(tmp_path / "other", query=None)
+    assert steps.search_on_record(store_without)["source"] == "protocol"

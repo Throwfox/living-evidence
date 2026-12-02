@@ -122,3 +122,16 @@ def test_an_invalid_profile_file_is_refused_with_its_error(demo):
                        follow_redirects=True).text
     assert "could not be used" in page
     assert load_state(store).synthesis_profile is None and not (store / "profiles" / "bad.json").exists()
+
+
+def test_spend_is_listed_by_step_title_in_pipeline_order(demo):
+    client, store = demo
+    state = load_state(store)
+    state.spend_usd = {"label": 0.14, "code": 0.12, "extract": 8.83, "find": 0.11,
+                       "fidelity": 0.2, "refresh": 0.05}
+    save_state(state, store)
+    page = client.get("/store/demo").text
+    table = page.split("Budget and spend", 1)[1].split("</table>", 1)[0]
+    names = ["Find &amp; screen", "Extract", "Fidelity", "Code", "Label", "Refresh"]
+    positions = [table.index(f"<td>{name}</td>") for name in names]
+    assert positions == sorted(positions)

@@ -209,10 +209,35 @@ def screening_models(cfg: dict) -> dict[str, str]:
             "tiebreaker": rj.get("tiebreaker_model", _JUDGE_DEFAULTS["tiebreaker_model"])}
 
 
-def _search_query(store, query: str | None) -> str:
+def search_on_record(store) -> dict:
+    """The search a new Find or a Refresh starts from, and where it comes from:
+    the last PubMed search run in this project ("last_run", with its date), else
+    the query the project was created with ("project"), else the protocol's scope
+    ("protocol"). A run that fetched a fixed list of PMIDs is not a search."""
+    store = Path(store)
+    for run in sorted((store / "_audit" / "runs").glob("find-*"), reverse=True):
+        try:
+            ledger = json.loads((run / "retrieval-ledger.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        query = ledger.get("query") if isinstance(ledger, dict) else None
+        if ledger.get("mode") == "fixed_pmids" or not isinstance(query, str) or not query.strip():
+            continue
+        try:
+            started = json.loads((run / "manifest.json").read_text(encoding="utf-8"))["started_at"]
+        except (OSError, ValueError, KeyError, TypeError):
+            started = None
+        return {"query": query.strip(), "source": "last_run",
+                "date": started[:10] if isinstance(started, str) else None}
     state = _state_of(store)
+    if state is not None and state.query:
+        return {"query": state.query, "source": "project", "date": None}
     protocol = state.protocol if state else None
-    chosen = query or (state.query if state else None) or (protocol.scope_string if protocol else None)
+    return {"query": protocol.scope_string if protocol else None, "source": "protocol", "date": None}
+
+
+def _search_query(store, query: str | None) -> str:
+    chosen = query or search_on_record(store)["query"]
     if not chosen:
         raise StepError("no search query: set the protocol first")
     return chosen

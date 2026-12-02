@@ -104,9 +104,11 @@ def step_page(request: Request, slug: str, key: str, notice: str | None = None,
     other_run = status if status.get("running") and status.get("stage") != key else None
     estimate_value, estimate_error = None, None
     watermark = state.watermarks.get("pubmed")
+    from living_evidence.tools.schema.steps import search_on_record
+    search = search_on_record(store) if key in ("find", "refresh") else None
     if step.paid and not (this_run and this_run["running"]):
-        params = ({"query": query or state.query} if key == "find" else
-                  {"query": state.query, "mindate": watermark} if key == "refresh" else {})
+        params = ({"query": query or search["query"]} if key == "find" else
+                  {"query": search["query"], "mindate": watermark} if key == "refresh" else {})
         if key not in ("find", "refresh") or estimate:
             try:
                 estimate_value = pipeline.estimate(key, store, cfg, request.app.state.config_path,
@@ -121,7 +123,8 @@ def step_page(request: Request, slug: str, key: str, notice: str | None = None,
     return templates.TemplateResponse(request, "pipeline/step.html", {
         "fulltext": fulltext, "has_dashboard": (store / "dashboard.html").is_file(),
         "dashboard_outdated": key == "dashboard" and _synthesis_lacks_sources(store),
-        "watermark": watermark,
+        "watermark": watermark, "search": search, "query_typed": bool(query),
+        "find_last_run": (state.phases["find"].last_run or "")[:10] if "find" in state.phases else "",
         "later_steps": ([{"key": item.key, "title": item.title,
                           "status": pipeline.step_status(item.key, store, state)}
                          for item in pipeline.STEPS if item.key not in ("protocol", "find")]
@@ -132,7 +135,7 @@ def step_page(request: Request, slug: str, key: str, notice: str | None = None,
         "status": pipeline.step_status(key, store, state), "notice": notice,
         "estimate": estimate_value, "estimate_error": estimate_error,
         "run": this_run, "other_run": other_run,
-        "query": query or state.query or (state.protocol.scope_string if state.protocol else ""),
+        "query": query or (search["query"] if search else None) or "",
         "restart_note": pipeline.RESTART_NOTE, "keep_note": pipeline.KEEP_NOTE,
     })
 
@@ -220,9 +223,10 @@ def step_run(request: Request, slug: str, key: str, confirm: str = Form(""),
     cfg = _config(request)
     params = {"query": query.strip() or None, "retmax": retmax} if key == "find" else {}
     if key == "refresh":
+        from living_evidence.tools.schema.steps import search_on_record
         state = load_state(store)
-        params = {"query": state.query, "mindate": state.watermarks.get("pubmed"),
-                  "retmax": retmax}
+        params = {"query": search_on_record(store)["query"],
+                  "mindate": state.watermarks.get("pubmed"), "retmax": retmax}
     run = pipeline.runner(key, store, cfg, request.app.state.config_path, **params)
     try:
         request.app.state.jobs.start(slug, key, store, run, cfg=cfg)

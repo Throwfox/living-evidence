@@ -70,3 +70,34 @@ def test_after_the_search_refresh_lists_the_next_steps_with_links(project):
 def test_refresh_without_a_confirmation_does_not_run(project):
     client, _ = project
     assert client.post("/store/demo/step/refresh/run").status_code == 400
+
+
+def test_refresh_continues_the_search_last_run_and_says_when_it_ran(project, monkeypatch):
+    import living_evidence.tools.sources.pubmed as pubmed
+    from living_evidence.tools.schema import steps
+    from tests.test_steps_module import record_find_run
+    client, store = project
+    record_find_run(store, "(glp-1 receptor agonist*) AND fracture*", "2026-11-20T10:00:00+00:00")
+    asked = []
+    monkeypatch.setattr(pubmed, "count_pubmed", lambda query, **kw: asked.append(query) or 5)
+    page = client.get("/store/demo/step/refresh?estimate=1").text
+    assert asked == ["(glp-1 receptor agonist*) AND fracture*"]
+    assert "the search last run in this project, on 2026-11-20" in page
+    seen = {}
+    monkeypatch.setattr(steps, "find_step", lambda store_dir, cfg, cfg_path, **kw: seen.update(kw) or {
+        "accepted": 0, "rejected": 0, "queued": 0, "total": 0})
+    client.post("/store/demo/step/refresh/run", data={"confirm": "yes"})
+    client.app.state.jobs.wait("demo")
+    assert seen["query"] == "(glp-1 receptor agonist*) AND fracture*"
+
+
+def test_a_first_refresh_says_it_covers_all_dates_and_screens_again(project):
+    client, store = project
+    state = load_state(store)
+    state.watermarks = {}
+    save_state(state, store)
+    page = client.get("/store/demo/step/refresh").text
+    assert "never" not in page
+    assert "Refresh has not run in this project yet" in page and "covers all dates" in page
+    assert "Find last ran on 2026-12-02" in page
+    assert "no search run is on record here" in page      # only the project's query is known

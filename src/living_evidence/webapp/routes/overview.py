@@ -447,6 +447,16 @@ def _phase_groups(state, slug: str, dashboard_exists: bool,
 SHIPPED_PROFILES = ("diabetes-drugs-cancer", "diabetes-drugs-fracture")
 
 
+def _spend_rows(spend: dict) -> list[tuple[str, float]]:
+    """Spend by step, named as the pipeline names its steps and in its order;
+    anything else (an older stage's spend) after them, by name."""
+    from living_evidence.webapp.pipeline import REFRESH, STEPS
+    order = [step.key for step in STEPS] + [REFRESH.key]
+    titles = {step.key: step.title for step in (*STEPS, REFRESH)}
+    known = [(titles[key], spend[key]) for key in order if key in spend]
+    return known + sorted((key, amount) for key, amount in spend.items() if key not in titles)
+
+
 def _profile_choice(request: Request, state) -> tuple[str, str]:
     """(the profile this project uses, a line describing it)."""
     from living_evidence.tools.synthesis.profile import load_profile
@@ -492,7 +502,7 @@ def overview(request: Request, slug: str, notice: str | None = None,
         "synthesis_current": pipeline.synthesis_current(store),
         "spent": spent, "budget": state.budget_usd,
         "remaining": (state.budget_usd - spent) if state.budget_usd is not None else None,
-        "spend_rows": sorted(state.spend_usd.items()),
+        "spend_rows": _spend_rows(state.spend_usd),
         "profile_name": profile_name, "profile_label": profile_label,
         "shipped_profiles": [(name, load_profile(name).title) for name in SHIPPED_PROFILES],
         "run": run_status(request, slug, store),
