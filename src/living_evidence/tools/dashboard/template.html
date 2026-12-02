@@ -636,6 +636,8 @@ if(S && D.synthesis_stale){
 function show(i){main.innerHTML="";TABS[i][1](main);
   [...nav.children].forEach((b,j)=>b.className=j===i?"on":"");}
 TABS.forEach(([name],i)=>{const b=el("button",null,name);b.onclick=()=>show(i);nav.appendChild(b);});
-show(0);
+// Inside the app the dashboard opens on its questions.
+const START = appBase() ? Math.max(0, TABS.findIndex(t=>t[0]==="Synthesis")) : 0;
+show(START);
 </script>
 </body>

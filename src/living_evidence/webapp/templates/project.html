@@ -22,7 +22,7 @@
   {% else %}
   <p>Every step is done and the synthesis is current. <a href="/store/{{ slug }}/step/dashboard">Open the dashboard</a>, or <a href="/store/{{ slug }}/step/refresh">refresh</a> for new papers.</p>
   {% endif %}
-  <p class="muted small">{% if synthesis_current is none %}No synthesis yet.{% elif synthesis_current %}The synthesis is current.{% else %}The synthesis is out of date: findings, codes or labels changed after it was built. Run Synthesize again.{% endif %}</p>
+  <p class="muted small">{% if not next %}{% elif synthesis_current is none %}No synthesis yet.{% elif synthesis_current %}The synthesis is current.{% else %}The synthesis is out of date: findings, codes or labels changed after it was built. Run Synthesize again.{% endif %}</p>
 </section>
 
 <section class="card" id="pipeline-steps">

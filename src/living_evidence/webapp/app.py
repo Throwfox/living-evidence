@@ -126,6 +126,11 @@ def create_app(stores_root: str = "stores", config_path: str = "config.json",
     def healthz():
         return {"status": "ok"}
 
+    @app.get("/favicon.ico", include_in_schema=False)
+    def favicon():
+        from fastapi.responses import Response
+        return Response(status_code=204)
+
     def freshness_context(request):
         slug = request.path_params.get("slug")
         if not slug:

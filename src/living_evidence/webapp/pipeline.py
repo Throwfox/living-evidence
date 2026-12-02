@@ -83,6 +83,17 @@ def estimate(key: str, store: Path, cfg: dict, cfg_path: Path, **params: Any) ->
         expected, high = raw["estimated_cost_usd"]["expected"], raw["estimated_cost_usd"]["high"]
         calls = sum(int(value or 0) for value in raw["planned_calls"].values())
         detail = raw.get("summary") or ""
+        missing = int(raw.get("no_local_fulltext") or 0)
+        extra = {"missing_fulltext": missing,
+                 "nothing_to_do": not raw.get("chunks_to_send") and not missing}
+        if missing:
+            # A run also looks for these online and extracts what it finds. What
+            # that could add, if every one were found (chunks a study as recorded).
+            from living_evidence.tools.cost.estimate import REFERENCE_CHUNK_CHARS, estimate_extraction
+            from living_evidence.tools.cost.prices import price_table
+            found = estimate_extraction([REFERENCE_CHUNK_CHARS] * round(3.4 * missing),
+                                        raw.get("models") or {}, price_table(cfg))
+            extra["if_all_found"] = {"expected": found["expected_usd"], "high": found["high_usd"]}
     elif key == "fidelity":
         raw = steps.fidelity_estimate(store, cfg)
         expected, high, calls = raw["expected"], raw["high"], raw["calls"]
@@ -97,8 +108,12 @@ def estimate(key: str, store: Path, cfg: dict, cfg_path: Path, **params: Any) ->
                   "saved answers are reused at no cost.")
     else:
         return None
-    return {"expected": expected, "high": high, "calls": calls, "detail": detail,
-            "remaining_budget": _remaining_budget(store), "raw": raw}
+    result = {"expected": expected, "high": high, "calls": calls, "detail": detail,
+              "remaining_budget": _remaining_budget(store), "raw": raw,
+              "missing_fulltext": 0, "nothing_to_do": False}
+    if key == "extract":
+        result.update(extra)
+    return result
 
 
 # ---- runs --------------------------------------------------------------------------

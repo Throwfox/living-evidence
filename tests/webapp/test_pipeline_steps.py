@@ -108,3 +108,19 @@ def test_a_paid_step_has_an_estimate_and_a_free_step_has_none(tmp_path, monkeypa
     assert estimate["expected"] == 0.0042 and estimate["high"] == 0.0063
     assert estimate["calls"] == 7 and estimate["remaining_budget"] is None
     assert pipeline.estimate("synthesize", store, {}, tmp_path / "config.json") is None
+
+
+def test_the_extract_estimate_says_what_missing_full_text_could_add(tmp_path, monkeypatch):
+    from living_evidence.tools.schema import steps
+    store = _store(tmp_path)
+    monkeypatch.setattr(steps, "extract_step", lambda store, cfg, **kw: {
+        "dry_run": True, "chunks_to_send": 0, "no_local_fulltext": 4,
+        "planned_calls": {"extractor_a": 0}, "estimated_cost_usd": {"expected": 0.0, "high": 0.0},
+        "models": {"extractor_a": "anthropic/claude-haiku-4.5", "extractor_b": "google/gemini-3-flash-preview",
+                   "judge": "anthropic/claude-sonnet-4.6", "verifier_a": "anthropic/claude-haiku-4.5",
+                   "verifier_b": "google/gemini-3-flash-preview", "verify_judge": "anthropic/claude-sonnet-4.6"},
+        "summary": "No extraction calls would be made."})
+    estimate = pipeline.estimate("extract", store, {}, tmp_path / "config.json")
+    assert estimate["missing_fulltext"] == 4
+    assert estimate["if_all_found"]["expected"] > 0
+    assert estimate["nothing_to_do"] is False          # a run could still find full text online

@@ -5,7 +5,7 @@
 {% if notice %}<div class="notice-bar">{{ notice }}</div>{% endif %}
 <div class="stage-header">
   <div><h1>{{ step.title }}</h1><p>{{ step.description }}</p></div>
-  <div class="stage-status"><span class="badge step-{{ status|replace(' ', '-') }}">{{ status }}</span></div>
+  {% if step.key != "refresh" %}<div class="stage-status"><span class="badge step-{{ status|replace(' ', '-') }}">{{ status }}</span></div>{% endif %}
 </div>
 
 {% if other_run %}
@@ -32,16 +32,27 @@
       <div class="actions"><button type="submit" class="secondary">Count records and estimate (free)</button></div>
     </form>
     {% endif %}
-    {% if estimate %}
+    {% if estimate and estimate.nothing_to_do %}
+    <h3>Nothing to do</h3>
+    <p>{{ estimate.detail }}</p>
+    {% elif estimate %}
     <h3>Estimated cost: {{ money(estimate.expected) }} <span class="muted">(at most {{ money(estimate.high) }})</span></h3>
     <p>{{ estimate.detail }}</p>
     <p class="muted small">About {{ estimate.calls }} model calls.
       {% if estimate.remaining_budget is not none %}Budget left: {{ money(estimate.remaining_budget) }}.{% else %}No project budget is set.{% endif %}
       {% if step.restarts_on_rerun %}{{ restart_note }}{% else %}{{ keep_note }}{% endif %}</p>
+    {% if estimate.missing_fulltext %}
+    <div class="notice-bar">{{ estimate.missing_fulltext }} studies have no full text on disk. A run would look
+      for it online and extract what it finds, which this estimate does not include: if every one
+      were found, about {{ money(estimate.if_all_found.expected) }} more (at most {{ money(estimate.if_all_found.high) }}).
+      <form method="post" action="/store/{{ slug }}/step/fulltext/run" class="inline-form">
+        <button type="submit" class="secondary">Fetch open full text first (free)</button></form>
+      Then this estimate covers everything that will be extracted.</div>
+    {% endif %}
     <form method="post" action="/store/{{ slug }}/step/{{ step.key }}/run">
       <input type="hidden" name="confirm" value="yes">
       {% if step.key == "find" %}<input type="hidden" name="query" value="{{ query }}">{% endif %}
-      <div class="actions"><button type="submit">Confirm and run</button></div>
+      <div class="actions"><button type="submit">{% if estimate.calls == 0 and not estimate.expected and not estimate.missing_fulltext %}Run (no model calls needed){% else %}Confirm and run{% endif %}</button></div>
     </form>
     {% elif estimate_error %}
     <p class="find-warning">The estimate could not be made: {{ estimate_error }}</p>
@@ -51,7 +62,7 @@
   {% else %}
     <form method="post" action="/store/{{ slug }}/step/{{ step.key }}/run">
       <p class="muted small">No model calls; nothing to pay.</p>
-      <div class="actions"><button type="submit">Run {{ step.title|lower }}</button></div>
+      <div class="actions"><button type="submit">{% if step.key == "dashboard" %}Rebuild the dashboard{% else %}Run {{ step.title|lower }}{% endif %}</button></div>
     </form>
   {% endif %}
 </section>

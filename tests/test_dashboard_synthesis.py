@@ -379,3 +379,17 @@ def test_inside_the_app_the_study_link_opens_the_study_page(tmp_path):
     html = (store / "dashboard.html").read_text(encoding="utf-8")
     out = _page_harness(tmp_path, html, 'global.location={search:"?app=/store/demo"};' + _CLICK)
     assert out["href"] == "/store/demo/studies/s_77" and out["target"] == "_top"
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_inside_the_app_the_dashboard_opens_on_its_questions(tmp_path):
+    store = _real_store(tmp_path)
+    build_dashboard(store)
+    harness_body = """
+console.log(JSON.stringify({page:text(byId.main)}));
+"""
+    html = (store / "dashboard.html").read_text(encoding="utf-8")
+    # The page reads its address when it starts, so set it before the page script runs.
+    html = html.replace("<script>", '<script>global.location={search:"?app=/store/demo"};', 1)
+    out = _page_harness(tmp_path, html, harness_body)
+    assert "Questions (" in out["page"]

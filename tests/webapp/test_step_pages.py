@@ -139,3 +139,41 @@ def test_a_free_step_runs_without_confirmation(project, monkeypatch):
     response = client.post("/store/demo/step/synthesize/run", follow_redirects=False)
     assert response.status_code == 303
     assert _wait(client).result["counts"]["questions"] == 3
+
+
+def test_extract_offers_to_fetch_full_text_first_and_says_what_it_could_add(project, monkeypatch):
+    client, _ = project
+    monkeypatch.setattr(pipeline, "estimate", lambda key, *a, **kw: {
+        **ESTIMATE, "expected": 0.0, "high": 0.0, "calls": 0, "missing_fulltext": 4,
+        "if_all_found": {"expected": 5.8, "high": 8.7}, "nothing_to_do": False})
+    page = client.get("/store/demo/step/extract").text
+    assert "Fetch open full text first (free)" in page and 'action="/store/demo/step/fulltext/run"' in page
+    assert "4 studies have no full text on disk" in page and "$8.70" in page
+
+
+def test_a_step_with_nothing_to_do_offers_no_button(project, monkeypatch):
+    client, _ = project
+    monkeypatch.setattr(pipeline, "estimate", lambda key, *a, **kw: {
+        **ESTIMATE, "expected": 0.0, "high": 0.0, "calls": 0, "missing_fulltext": 0,
+        "nothing_to_do": True})
+    page = client.get("/store/demo/step/extract").text
+    assert "Nothing to do" in page and "Confirm and run" not in page
+
+
+def test_a_paid_step_needing_no_model_call_says_so_on_its_button(project, monkeypatch):
+    client, _ = project
+    monkeypatch.setattr(pipeline, "estimate", lambda key, *a, **kw: {
+        **ESTIMATE, "expected": 0.0, "high": 0.0, "calls": 0})
+    page = client.get("/store/demo/step/code").text
+    assert "Run (no model calls needed)" in page and "Confirm and run" not in page
+
+
+def test_the_refresh_page_has_no_status_badge(project):
+    client, _ = project
+    page = client.get("/store/demo/step/refresh").text
+    assert 'class="stage-status"' not in page
+
+
+def test_the_browser_icon_request_is_answered(project):
+    client, _ = project
+    assert client.get("/favicon.ico").status_code == 204
