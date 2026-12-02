@@ -1,0 +1,18 @@
+<section class="card" id="fulltext-missing">
+  <h3>{{ fulltext.available }} of {{ fulltext.studies }} studies have full text</h3>
+  {% if fulltext.missing_studies %}
+  <p class="muted small">Studies without full text are not extracted. Fetch open full text above, or add a PDF you have access to.</p>
+  <table>
+    <tr><th>Study</th><th>Why there is no full text</th></tr>
+    {% for study in fulltext.missing_studies %}
+    <tr><td>{{ study.title or study.study_id }}{% if study.pmid %} <span class="muted small">PMID {{ study.pmid }}</span>{% endif %}</td>
+      <td>{{ study.reasons|join("; ") }}</td></tr>
+    {% endfor %}
+  </table>
+  {% endif %}
+  <form method="post" action="/store/{{ slug }}/step/fulltext/upload" enctype="multipart/form-data">
+    <label>Add PDFs <input type="file" name="files" accept=".pdf,application/pdf" multiple></label>
+    <div class="actions"><button type="submit" class="secondary">File the PDFs</button></div>
+    <p class="muted small">Filing matches each PDF to its study and stores its text. Nothing is extracted until you confirm Extract's estimate.</p>
+  </form>
+</section>

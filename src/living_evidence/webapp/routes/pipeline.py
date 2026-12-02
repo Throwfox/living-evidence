@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 from urllib.parse import quote
 
-from fastapi import APIRouter, Form, HTTPException, Request
+from fastapi import APIRouter, Form, HTTPException, Request, UploadFile
 from fastapi.responses import JSONResponse, RedirectResponse
 
 from living_evidence.tools.config import strip_placeholders
@@ -100,8 +100,13 @@ def step_page(request: Request, slug: str, key: str, notice: str | None = None,
                                                    **params)
             except Exception as exc:     # shown on the page: no index, no protocol, offline
                 estimate_error = f"{type(exc).__name__}: {exc}"
+    fulltext = None
+    if key == "fulltext":
+        from living_evidence.webapp.routes import stages as stage_pages
+        fulltext = stage_pages._fulltext_inventory(store)
     templates = request.app.state.templates
     return templates.TemplateResponse(request, "pipeline/step.html", {
+        "fulltext": fulltext,
         "slug": slug, "project_name": state.project_name, "active": key,
         "current_path": str(request.url.path), "step": step, "steps": pipeline.STEPS,
         "status": pipeline.step_status(key, store, state), "notice": notice,
@@ -110,6 +115,32 @@ def step_page(request: Request, slug: str, key: str, notice: str | None = None,
         "query": query or state.query or (state.protocol.scope_string if state.protocol else ""),
         "restart_note": pipeline.RESTART_NOTE, "keep_note": pipeline.KEEP_NOTE,
     })
+
+
+@router.post("/store/{slug}/step/fulltext/upload")
+async def fulltext_upload(request: Request, slug: str, files: list[UploadFile]):
+    """File PDFs for studies without full text. Free: nothing is extracted."""
+    from living_evidence.tools.ingest import run as ingest
+    from living_evidence.webapp.routes.stages import _save_unique_upload
+    store = _store(request, slug)
+    if request.app.state.jobs.running(slug):
+        return _back(slug, "fulltext", "Wait for the current run to finish before filing PDFs.")
+    dest = store / "fulltext" / "ingest"
+    dest.mkdir(parents=True, exist_ok=True)
+    count = 0
+    for upload in files:
+        if upload.filename:
+            _save_unique_upload(dest, upload.filename, await upload.read())
+            count += 1
+    if not count:
+        return _back(slug, "fulltext", "Choose one or more PDF files first.")
+    result = ingest.run_ingest(str(store))
+    errors = result.get("errors") or []
+    note = (f"Filed {count} PDF{'s' if count != 1 else ''}. Extract will include "
+            f"{'it' if count == 1 else 'them'} after you confirm its estimate.")
+    if errors:
+        note += f" {len(errors)} could not be read or matched to a study."
+    return _back(slug, "fulltext", note)
 
 
 @router.post("/store/{slug}/step/{key}/run")
