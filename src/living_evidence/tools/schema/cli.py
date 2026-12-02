@@ -248,6 +248,22 @@ def _main(argv: list[str] | None, session) -> int:
     p_label.add_argument("--max-cost", type=float, default=None, metavar="USD",
                          help=_MAX_COST_HELP)
 
+    p_vidx = sub.add_parser(
+        "vocab-index", help="build or describe the standard-vocabulary index (Athena download)")
+    vidx_sub = p_vidx.add_subparsers(dest="vocab_index_cmd", required=True)
+    for name, text in (("build", "build the index from the Athena files named in config"),
+                       ("info", "show which Athena release the index holds")):
+        p_v = vidx_sub.add_parser(name, help=text)
+        p_v.add_argument("--config", default="config.json")
+
+    p_synth = sub.add_parser(
+        "synthesize", help="group coded findings into questions; one estimate per study")
+    p_synth.add_argument("--store", required=True)
+    p_synth.add_argument("--config", default="config.json")
+    p_synth.add_argument("--profile", default=None,
+                         help="grouping profile: a shipped name or a path "
+                              "(default: config synthesis.profile, else diabetes-drugs-cancer)")
+
     p_budget = sub.add_parser("budget", help="show or set the project's cap on model spend")
     p_budget.add_argument("--store", required=True)
     p_budget.add_argument("--set", type=float, default=None, metavar="USD", dest="set_usd",
@@ -1010,6 +1026,59 @@ def _main(argv: list[str] | None, session) -> int:
         if session.meter is not None:
             result = {**result, "spent_usd": round(session.meter.spent_usd, 4)}
         print(json.dumps(result))
+        return 0
+
+    if args.command == "vocab-index":
+        from living_evidence.tools.config import load_config
+        from living_evidence.tools.synthesis.athena import (
+            VocabularyMissing, build_index, open_index, vocabulary_paths)
+        try:
+            cfg = load_config(args.config)
+            athena_dir, index_path = vocabulary_paths(cfg, args.config)
+            if args.vocab_index_cmd == "build":
+                info = build_index(athena_dir, index_path,
+                                   on_progress=lambda message: print(message, file=sys.stderr))
+                print(json.dumps({**info, "index": str(index_path)}))
+            else:
+                index = open_index(cfg, args.config)
+                print(json.dumps({**index.meta(), "index": str(index.path),
+                                  "release": index.release()}))
+        except (ValueError, VocabularyMissing) as exc:
+            print(json.dumps({"error": str(exc)}))
+            return 1
+        return 0
+
+    if args.command == "synthesize":
+        from living_evidence.tools.config import load_config
+        from living_evidence.tools.state.io import load_state, save_state, state_path
+        from living_evidence.tools.state.ledger import PhaseState, PhaseStatus
+        from living_evidence.tools.synthesis.athena import VocabularyMissing, open_index
+        from living_evidence.tools.synthesis.profile import load_profile
+        from living_evidence.tools.synthesis.synthesize import SYNTHESIS_FILE, run_synthesis
+        try:
+            cfg = load_config(args.config)
+            profile = load_profile(args.profile or (cfg.get("synthesis") or {}).get("profile")
+                                   or "diabetes-drugs-cancer")
+            index = open_index(cfg, args.config)
+        except (ValueError, OSError, VocabularyMissing) as exc:
+            print(json.dumps({"error": str(exc)}))
+            return 1
+        result = run_synthesis(args.store, profile, index, vocabulary_release=index.release())
+        counts = result["counts"]
+        if state_path(args.store).exists():
+            state = load_state(args.store)
+            # Synthesis takes the place of the older roll-up in the ledger.
+            state.phases["aggregate"] = PhaseState(
+                status=PhaseStatus.done, last_run=_now(),
+                counts={"questions": counts["questions"],
+                        "multi_study_questions": counts["multi_study_questions"],
+                        "findings": counts["findings"], "in_questions": counts["in_questions"]})
+            state.updated = _now()
+            save_state(state, args.store)
+        print(json.dumps({
+            "counts": counts, "path": str(Path(args.store) / SYNTHESIS_FILE),
+            "profile": profile.name, "vocabulary_release": index.release(),
+            "profile_concepts_missing_from_vocabulary": profile.unresolved(index)}))
         return 0
 
     if args.command == "label":
