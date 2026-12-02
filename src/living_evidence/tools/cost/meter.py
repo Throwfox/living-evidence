@@ -34,6 +34,15 @@ class BudgetExceeded(BaseException):
         super().__init__(self.reason)
 
 
+class RunCancelled(BudgetExceeded):
+    """The person running the step asked it to stop. Raised before the next
+    model call (or progress report), so the run ends the way a cost stop does:
+    work already finished is kept."""
+
+    def __init__(self, spent_usd: float = 0.0):
+        super().__init__(spent_usd, None, reason="cancelled")
+
+
 def _usage_tokens(usage: Mapping[str, Any]) -> tuple[float, float]:
     prompt = usage.get("prompt_tokens", usage.get("input_tokens")) or 0
     completion = usage.get("completion_tokens", usage.get("output_tokens")) or 0
@@ -54,9 +63,21 @@ class CostMeter:
         self.by_model: dict[str, dict[str, float]] = {}
         self._prices = dict(prices or {})
         self._lock = threading.Lock()
+        self._cancelled = False
+
+    def cancel(self) -> None:
+        """Stop the run at its next model call."""
+        self._cancelled = True
+
+    @property
+    def cancelled(self) -> bool:
+        return self._cancelled
 
     def check(self) -> None:
-        """Call before sending a request. Raises once the cap has been reached."""
+        """Call before sending a request. Raises once the run was cancelled or
+        the cap has been reached."""
+        if self._cancelled:
+            raise RunCancelled(self.spent_usd)
         if self.cap_usd is not None and self.spent_usd >= self.cap_usd:
             raise BudgetExceeded(self.spent_usd, self.cap_usd)
 

@@ -14,6 +14,7 @@ from __future__ import annotations
 import re
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
+from contextvars import copy_context
 from pathlib import Path
 from typing import Any
 
@@ -137,7 +138,11 @@ def run_codes(store_dir: str | Path, coder, profile: Profile, vocabulary: Vocabu
 
     # A cost stop raised in a worker surfaces here, from the iterator.
     with ThreadPoolExecutor(max_workers=max(1, int(workers))) as pool:
-        for done, (key, code, error) in enumerate(pool.map(code_one, for_models), 1):
+        # Each task runs in a copy of this context, so a meter set for this run
+        # (a web run's budget) also meters the calls made on the worker threads.
+        jobs = [(copy_context(), key) for key in for_models]     # copied here, not in the worker
+        tasks = pool.map(lambda job: job[0].run(code_one, job[1]), jobs)
+        for done, (key, code, error) in enumerate(tasks, 1):
             if on_progress is not None:
                 on_progress({"phase": "code", "i": done, "n": len(for_models), "item": key[1][:60]})
             if code is None:

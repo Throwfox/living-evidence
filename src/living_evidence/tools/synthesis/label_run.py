@@ -12,6 +12,7 @@ import json
 import re
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
+from contextvars import copy_context
 from pathlib import Path
 from typing import Any
 
@@ -243,7 +244,11 @@ def run_labels(store_dir: str | Path, labeler, *, study_labeler=None,
     # The model calls run side by side; a cost stop raised in a worker surfaces
     # here, from the iterator. Files are written from this thread, in order.
     with ThreadPoolExecutor(max_workers=max(1, int(workers))) as pool:
-        for index, (item, answer) in enumerate(zip(pending, pool.map(ask, pending)), 1):
+        # Each task runs in a copy of this context, so a meter set for this run
+        # (a web run's budget) also meters the calls made on the worker threads.
+        jobs = [(copy_context(), item) for item in pending]      # copied here, not in the worker
+        answers = pool.map(lambda job: job[0].run(ask, job[1]), jobs)
+        for index, (item, answer) in enumerate(zip(pending, answers), 1):
             claim, _inputs, digest, in_abstract, position = item
             if on_progress is not None:
                 on_progress({"phase": "label", "i": index, "n": len(pending),
