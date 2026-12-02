@@ -1,0 +1,190 @@
+"""The dashboard's synthesis view, and the tabs it replaces."""
+import json
+import re
+import shutil
+import subprocess
+
+import pytest
+
+from living_evidence.tools.dashboard.build import build_dashboard
+from living_evidence.tools.schema.mdio import write_node
+from living_evidence.tools.schema.models import Study
+
+SYNTHESIS = {
+    "generated": "2026-12-01T00:00:00Z",
+    "profile": {"name": "diabetes-drugs-cancer", "title": "t", "index": "GLP-1 RA",
+                "rollups": [{"key": "glp1_incl_tirzepatide",
+                             "label": "GLP-1 RA including tirzepatide",
+                             "members": ["A10BJ", "tirzepatide"]}]},
+    "vocabulary_release": "test",
+    "labels": {"population": {"t2d": "Type 2 diabetes"},
+               "class": {"A10BJ": "GLP-1 analogues", "A10BH": "DPP-4 inhibitors"},
+               "outcome": {"thyroid": "Thyroid cancer"},
+               "outcome_type": {"new": "new cancer"}},
+    "composites": {},
+    "questions": [{
+        "id": "q_1",
+        "key": {"population": "t2d", "index_class": "A10BJ", "comparator_class": "A10BH",
+                "outcome": "thyroid", "outcome_type": "new"},
+        "label": "Type 2 diabetes: GLP-1 analogues vs DPP-4 inhibitors, Thyroid cancer (new cancer)",
+        "n_studies": 1, "n_with_ratio": 1,
+        "studies": [{"study_id": "s_1", "title": "A cohort study", "year": 2025, "pmid": "1",
+                     "data_source": "TriNetX", "primary": "c_1", "decided_by": "analysis_type",
+                     "single_drug_estimate": False, "secondary": [], "other_measures": [],
+                     "direction_unknown": [], "in_words": []}],
+    }],
+    "estimates": {"c_1": {"claim_id": "c_1", "study_id": "s_1", "numeric": True, "family": "HR",
+                          "value": 0.8, "interval": [0.6, 0.95], "inverted": False,
+                          "direction_source": "wording", "bin": None,
+                          "reported": {"effect": "HR", "value": 0.8, "interval": [0.6, 0.95]}}},
+    "bins": {"outside_question": [], "direction_unknown": []},
+    "counts": {"findings": 1, "studies": 1, "in_questions": 1, "questions": 1,
+               "multi_study_questions": 0, "questions_with_two_ratios": 0, "binned": {},
+               "direction": {"wording": 1}},
+}
+
+
+def _store(tmp_path, *, with_synthesis):
+    store = tmp_path / "store"
+    for name in ("studies", "claims", "canonical_question"):
+        (store / name).mkdir(parents=True)
+    write_node(Study(study_id="s_1", venue_type="peer-reviewed-journal", title="A cohort study"),
+               store / "studies" / "s_1.json")
+    if with_synthesis:
+        (store / "synthesis").mkdir()
+        (store / "synthesis" / "synthesis.json").write_text(json.dumps(SYNTHESIS), encoding="utf-8")
+    return store
+
+
+def test_a_store_with_a_synthesis_gets_the_synthesis_view(tmp_path):
+    store = _store(tmp_path, with_synthesis=True)
+    result = build_dashboard(store)
+    assert result["tabs"] == ["overview", "synthesis"]
+    html = (store / "dashboard.html").read_text(encoding="utf-8")
+    assert "Thyroid cancer (new cancer)" in html and "TriNetX" in html
+    assert result["counts"]["synthesis_questions"] == 1
+
+
+def test_a_store_without_one_keeps_the_old_tabs_minus_distance(tmp_path):
+    store = _store(tmp_path, with_synthesis=False)
+    assert build_dashboard(store)["tabs"] == ["overview", "comparisons", "questions"]
+
+
+def test_the_distance_tab_is_gone_from_the_page(tmp_path):
+    store = _store(tmp_path, with_synthesis=True)
+    build_dashboard(store)
+    assert "Advanced distance" not in (store / "dashboard.html").read_text(encoding="utf-8")
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+@pytest.mark.parametrize("with_synthesis", [True, False])
+def test_the_page_script_runs_and_renders_every_tab(tmp_path, with_synthesis):
+    """Run the page's own script against a minimal stand-in for the browser, and
+    click through every tab: a script error on any tab fails the test."""
+    store = _store(tmp_path, with_synthesis=with_synthesis)
+    build_dashboard(store)
+    html = (store / "dashboard.html").read_text(encoding="utf-8")
+    data = re.search(r'<script type="application/json" id="data">(.*?)</script>', html, re.S).group(1)
+    script = re.search(r"<script>(.*?)</script>", html, re.S).group(1)
+    harness = tmp_path / "run.js"
+    harness.write_text("""
+function node(tag){const n={tag,children:[],style:{},className:"",textContent:"",hidden:false,
+  appendChild(c){this.children.push(c);return c;},set innerHTML(v){this.children=[];},
+  get innerHTML(){return "";},setAttribute(){},addEventListener(){},
+  get value(){return this._v||"";},set value(v){this._v=v;}};return n;}
+const byId={data:{textContent:%s},nav:node("nav"),main:node("main"),hsub:node("span"),
+  "incomplete-banner":node("div")};
+global.document={getElementById:id=>byId[id],createElement:node,createTextNode:t=>({text:t})};
+%s
+let clicked=0;
+for(const button of byId.nav.children){button.onclick();clicked++;}
+function text(n){return (n.textContent||"")+(n.children||[]).map(text).join(" ");}
+console.log(JSON.stringify({tabs:byId.nav.children.map(b=>b.textContent),clicked,
+  last:text(byId.main).slice(0,4000)}));
+""" % (json.dumps(data), script), encoding="utf-8")
+    run = subprocess.run(["node", str(harness)], capture_output=True, text=True, timeout=60)
+    assert run.returncode == 0, run.stderr[-2000:]
+    out = json.loads(run.stdout)
+    expected = ["Overview", "Synthesis"] if with_synthesis else [
+        "Overview", "Evidence comparisons", "Canonical Questions"]
+    assert out["tabs"] == expected and out["clicked"] == len(expected)
+
+
+def _rich_synthesis():
+    """Two comparators, a tirzepatide question, secondary estimates and bins."""
+    data = json.loads(json.dumps(SYNTHESIS))
+    data["labels"]["class"].update({"A10BK": "SGLT2 inhibitors", "tirzepatide": "Tirzepatide"})
+    base = data["questions"][0]
+
+    def question(qid, index_class, comparator_class, study_id, claim_id):
+        q = json.loads(json.dumps(base))
+        q["id"] = qid
+        q["key"].update(index_class=index_class, comparator_class=comparator_class)
+        q["studies"][0].update(study_id=study_id, primary=claim_id, secondary=["c_1"],
+                               other_measures=["c_rd"], direction_unknown=["c_unknown"],
+                               in_words=["c_words"], single_drug_estimate=True)
+        return q
+
+    data["questions"] += [question("q_2", "A10BJ", "A10BK", "s_2", "c_2"),
+                          question("q_3", "tirzepatide", "A10BH", "s_3", "c_3")]
+    for claim_id in ("c_2", "c_3"):
+        data["estimates"][claim_id] = dict(
+            data["estimates"]["c_1"], claim_id=claim_id, inverted=True, subdistribution=True,
+            direction_source="from_study_design", index_drug="semaglutide",
+            specific_outcome="Medullary thyroid carcinoma",
+            analysis={"analysis_type": "main", "adjustment": "fully_adjusted"})
+    data["estimates"]["c_rd"] = {"claim_id": "c_rd", "numeric": True, "family": "other",
+                                 "value": None, "reported": {"effect": "RD", "value": -0.4}}
+    data["estimates"]["c_unknown"] = {"claim_id": "c_unknown", "numeric": True, "family": "HR",
+                                      "value": None, "reported": {"effect": "HR", "value": 1.1}}
+    data["estimates"]["c_words"] = {"claim_id": "c_words", "numeric": False,
+                                    "in_words": "lower risk", "labels": {"outcome": "heart failure"}}
+    data["bins"] = {"outside_question": ["c_words"], "direction_unknown": ["c_unknown"]}
+    return data
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_every_control_of_the_synthesis_view_works(tmp_path):
+    """Change every filter, tick every switch and open every question in turn."""
+    store = _store(tmp_path, with_synthesis=True)
+    (store / "synthesis" / "synthesis.json").write_text(json.dumps(_rich_synthesis()),
+                                                        encoding="utf-8")
+    build_dashboard(store)
+    html = (store / "dashboard.html").read_text(encoding="utf-8")
+    data = re.search(r'<script type="application/json" id="data">(.*?)</script>', html, re.S).group(1)
+    script = re.search(r"<script>(.*?)</script>", html, re.S).group(1)
+    harness = tmp_path / "controls.js"
+    harness.write_text("""
+function node(tag){const n={tag,children:[],style:{},className:"",textContent:"",hidden:false,
+  appendChild(c){this.children.push(c);return c;},set innerHTML(v){this.children=[];},
+  get innerHTML(){return "";},setAttribute(){},addEventListener(){}};return n;}
+const byId={data:{textContent:%s},nav:node("nav"),main:node("main"),hsub:node("span"),
+  "incomplete-banner":node("div")};
+global.document={getElementById:id=>byId[id],createElement:node,createTextNode:t=>({text:t})};
+%s
+function walk(n,out){if(!n||!n.children)return out;out.push(n);n.children.forEach(c=>walk(c,out));return out;}
+function text(n){return (n.textContent||"")+(n.children||[]).map(text).join(" ");}
+byId.nav.children[1].onclick();
+let acted=0;const seen=[];
+for(let i=0;i<60;i++){
+  const controls=walk(byId.main,[]).filter(n=>n.onchange||n.onclick);
+  if(i>=controls.length)break;
+  const c=controls[i];
+  if(c.tag==="select"){const options=c.children.map(o=>o.value);
+    for(const v of options){c.value=v;c.onchange();acted++;seen.push(text(byId.main).slice(0,300));}}
+  else if(c.onchange){c.checked=true;c.onchange();acted++;}
+  else{c.onclick();acted++;}
+}
+// Then a known state: any comparator, tirzepatide rolled up, detail on.
+Object.assign(SV,{population:"",comparator:"*",type:"",family:"",rollup:true,detail:true,open:null});
+byId.main.children=[];tabSynthesis(byId.main);
+console.log(JSON.stringify({acted,final:text(byId.main)}));
+""" % (json.dumps(data), script), encoding="utf-8")
+    run = subprocess.run(["node", str(harness)], capture_output=True, text=True, timeout=60)
+    assert run.returncode == 0, run.stderr[-2500:]
+    out = json.loads(run.stdout)
+    assert out["acted"] >= 12
+    # With the switches on, the detail a reader asks for is on the page.
+    assert "single-drug estimate" in out["final"] and "direction from study design" in out["final"]
+    assert "Findings that form no question" in out["final"]
+    assert "any comparator" in out["final"] and "GLP-1 RA including tirzepatide" in out["final"]

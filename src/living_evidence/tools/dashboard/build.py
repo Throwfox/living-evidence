@@ -127,6 +127,9 @@ def assemble_payload(store_dir, *, claim_nodes=None) -> dict:
     mismatch = _load_json(store / "mismatch" / "map.json")
     fidelity = _load_json(store / "fidelity" / "map.json")
     synthesis_status = _load_json(store / "formal-synthesis-status.json") or {}
+    # The synthesis step's output. When it exists the page shows the synthesis
+    # view in place of the older comparison and question tabs.
+    synthesis = _load_json(store / "synthesis" / "synthesis.json")
     questions = _questions(store, claim_nodes=claim_nodes)
     claims = _claims(store, claim_nodes=claim_nodes)
     labels = _study_labels(store)
@@ -158,6 +161,11 @@ def assemble_payload(store_dir, *, claim_nodes=None) -> dict:
             else int(excluded_rows or 0)
         ),
     }
+    if synthesis is not None:
+        synthesis_counts = synthesis.get("counts") or {}
+        counts["synthesis_questions"] = int(synthesis_counts.get("questions") or 0)
+        counts["synthesis_multi_study_questions"] = int(
+            synthesis_counts.get("multi_study_questions") or 0)
     return {
         "store": store.name,
         "generated_label": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
@@ -166,8 +174,9 @@ def assemble_payload(store_dir, *, claim_nodes=None) -> dict:
         "claims": claims,
         "study_labels": labels,
         "counts": counts,
-        "present": {"mismatch": mismatch is not None},
+        "present": {"mismatch": mismatch is not None, "synthesis": synthesis is not None},
         "synthesis_status": synthesis_status,
+        "synthesis": synthesis,
     }
 
 
@@ -226,13 +235,19 @@ def build_dashboard(store_dir, out_path=None) -> dict:
     from living_evidence.tools.state.io import load_state, save_state, state_path
     if out.resolve() == (store / "dashboard.html").resolve() and state_path(store).exists():
         state = load_state(store)
-        required = ("find", "extract", "normalize", "aggregate", "mismatch")
+        # With a synthesis, the page reflects coding and synthesis (recorded as
+        # the normalize and aggregate phases); the distance stage no longer feeds it.
+        required = (("find", "extract", "normalize", "aggregate")
+                    if payload["present"]["synthesis"]
+                    else ("find", "extract", "normalize", "aggregate", "mismatch"))
         if state.protocol and all(state.phases.get(name) and
                 state.phases[name].status.value == "done" for name in required):
             state.dashboard_protocol_version = state.protocol.version
             save_state(state, store)
-    result = {"path": str(out), "tabs": ["overview", "comparisons", "questions", "distance"],
-              "counts": payload["counts"]}
+    # The distance tab is hidden in this release.
+    tabs = (["overview", "synthesis"] if payload["present"]["synthesis"]
+            else ["overview", "comparisons", "questions"])
+    result = {"path": str(out), "tabs": tabs, "counts": payload["counts"]}
     if payload["synthesis_status"].get("incomplete"):
         result["watermark"] = payload["synthesis_status"].get("watermark")
         result["normalization_exclusions"] = payload["synthesis_status"].get(

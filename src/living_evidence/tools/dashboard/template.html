@@ -127,6 +127,25 @@ function forest(eff,val,ci){
 
 // ---- Overview ----
 function tabOverview(root){
+  if(D.synthesis){
+    const c=D.synthesis.counts;
+    const card=el("div","card");card.appendChild(el("h3",null,"Evidence overview"));
+    card.appendChild(el("div","kv","Findings are grouped into questions through the standard vocabularies. "+
+      "Each study gives one estimate to a question, shown as "+D.synthesis.profile.index+" versus the comparator. Nothing is pooled."));
+    [[c.findings,"Findings"],[c.studies,"Studies"],[c.in_questions,"Findings in a question"],
+     [c.questions,"Questions"],[c.multi_study_questions,"Questions with several studies"],
+     [c.questions_with_two_ratios,"Questions with comparable ratios from several studies"]].forEach(([n,label])=>{
+       const row=el("div","row");row.appendChild(el("strong",null,String(n??0)));
+       row.appendChild(el("span","muted",label));card.appendChild(row);});
+    root.appendChild(card);
+    const how=el("div","card");how.appendChild(el("h3",null,"How direction was decided"));
+    [["wording","from the finding's own wording"],["from_study_design","from the study design"],
+     ["unknown","could not be determined (left out of comparisons)"]].forEach(([k,label])=>{
+       const row=el("div","row");row.appendChild(el("strong",null,String((c.direction||{})[k]||0)));
+       row.appendChild(el("span","muted",label));how.appendChild(row);});
+    root.appendChild(how);
+    return;
+  }
   const intro=el("div","card");intro.appendChild(el("h3",null,"Evidence overview"));
   intro.appendChild(el("div","kv","Follow the evidence from active claims to organized questions and comparable study clusters."));
   root.appendChild(intro);
@@ -287,11 +306,198 @@ function tabDistance(root){
   box.appendChild(t);root.appendChild(box);
 }
 
-const TABS=[["Overview",tabOverview],["Evidence comparisons",tabClusters],
-  ["Canonical Questions",tabQuestions],["Advanced distance",tabDistance]];
+// ---- Synthesis ----
+// One estimate per study and question, all shown as index drug versus comparator.
+const S = D.synthesis || null;
+const RULE_TEXT = {
+  level:"an estimate at the question's own level over a narrower one",
+  analysis_type:"main analysis over sensitivity and subgroup analyses",
+  whole_population:"whole population over a subgroup",
+  adjustment:"more fully adjusted",
+  authors_call_it_primary:"called primary or main by the authors",
+  reported_in_abstract:"reported in the abstract",
+  earliest_in_paper:"first in the paper",
+  arbitrary:"no rule separated the candidates",
+  only_estimate:"the study's only comparable estimate"};
+const BIN_TEXT = {
+  outside_question:"Outside the question",benign_or_precursor:"Benign or precursor lesions",
+  within_class:"Comparisons within the index class",negative_control:"Negative-control outcomes",
+  no_comparator:"No comparator",not_coded:"Not coded",direction_unknown:"Direction unknown"};
+const SV = {population:"",comparator:"",type:"",family:"",rollup:false,detail:false,open:null};
+const num = v => v==null ? "—" : (Math.abs(v)>=10 ? v.toFixed(1) : v.toFixed(2));
+function estimateText(e){
+  if(!e||e.value==null) return "no comparable estimate";
+  const ci = e.interval ? " ("+num(e.interval[0])+" to "+num(e.interval[1])+")" : "";
+  return e.family+" "+num(e.value)+ci;
+}
+function studyName(row){
+  const bits=[row.title||row.study_id];
+  if(row.year) bits.push(String(row.year));
+  if(row.pmid) bits.push("PMID "+row.pmid);
+  return bits.join(" · ");
+}
+// Questions as displayed: optionally merged across comparators ("any comparator")
+// and across the classes of a roll-up (tirzepatide with GLP-1 RA).
+function displayedQuestions(){
+  const rollup = SV.rollup && (S.profile.rollups||[])[0];
+  const merged = {};
+  S.questions.forEach(q=>{
+    const k=q.key;
+    if(SV.population && k.population!==SV.population) return;
+    if(SV.type && k.outcome_type!==SV.type) return;
+    if(SV.comparator && SV.comparator!=="*" && k.comparator_class!==SV.comparator) return;
+    const indexKey = rollup && rollup.members.includes(k.index_class) ? rollup.key : k.index_class;
+    const comparatorKey = SV.comparator==="*" ? "*" : k.comparator_class;
+    const id=[k.population,indexKey,comparatorKey,k.outcome,k.outcome_type].join("|");
+    const lab=S.labels;
+    if(!merged[id]) merged[id]={id,outcome:k.outcome,rows:[],label:
+      (lab.population[k.population]||k.population)+": "+
+      (rollup && indexKey===rollup.key ? rollup.label : (lab["class"][k.index_class]||k.index_class))+
+      " vs "+(comparatorKey==="*" ? "any comparator" : (lab["class"][k.comparator_class]||k.comparator_class))+
+      ", "+(lab.outcome[k.outcome]||k.outcome)+" ("+(lab.outcome_type[k.outcome_type]||k.outcome_type)+")"};
+    q.studies.forEach(row=>merged[id].rows.push(Object.assign({}, row, {
+      index_label:lab["class"][k.index_class]||k.index_class,
+      comparator_label:lab["class"][k.comparator_class]||k.comparator_class})));
+  });
+  return Object.values(merged).map(m=>{
+    const shown=m.rows.filter(r=>!SV.family || (S.estimates[r.primary]||{}).family===SV.family);
+    m.shown=shown;
+    m.n_studies=new Set(m.rows.map(r=>r.study_id)).size;
+    m.n_with_ratio=new Set(shown.filter(r=>r.primary).map(r=>r.study_id)).size;
+    return m;
+  }).filter(m=>!SV.family || m.n_with_ratio>0)
+    .sort((a,b)=>b.n_with_ratio-a.n_with_ratio || b.n_studies-a.n_studies || a.label.localeCompare(b.label));
+}
+function selectControl(text,options,value,onChange){
+  const wrap=document.createElement("label");
+  wrap.style.cssText="display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--mut)";
+  wrap.appendChild(document.createTextNode(text));
+  const sel=el("select");
+  options.forEach(([v,t])=>{const o=el("option",null,t);o.value=v;if(v===value)o.selected=true;sel.appendChild(o);});
+  sel.onchange=()=>onChange(sel.value);
+  wrap.appendChild(sel);return wrap;
+}
+function checkControl(text,checked,onChange){
+  const wrap=document.createElement("label");
+  wrap.style.cssText="display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--mut)";
+  const cb=document.createElement("input");cb.type="checkbox";cb.checked=checked;
+  cb.onchange=()=>onChange(cb.checked);
+  wrap.appendChild(cb);wrap.appendChild(document.createTextNode(text));return wrap;
+}
+function estimateLine(claimId,note){
+  const e=S.estimates[claimId]||{};
+  const row=el("div","row");
+  row.appendChild(el("span","small",note));
+  const text = e.value!=null ? estimateText(e)
+    : e.numeric ? ((e.reported||{}).effect||"")+" "+num((e.reported||{}).value)
+    : (e.in_words||"reported in words");
+  row.appendChild(el("span",null,text));
+  const a=e.analysis;
+  if(a) row.appendChild(el("span","pill",a.analysis_type+" · "+a.adjustment.replace("_"," ")));
+  if(e.index_drug) row.appendChild(el("span","pill",e.index_drug));
+  if(e.specific_outcome) row.appendChild(el("span","pill",e.specific_outcome));
+  return row;
+}
+function questionCard(m){
+  const card=el("div","card");
+  card.appendChild(el("h3",null,m.label));
+  card.appendChild(el("div","kv",m.n_studies+" studies, "+m.n_with_ratio+" with a comparable ratio. "+
+    "Every estimate is shown as "+S.profile.index+" versus the comparator; values below 1 favour "+S.profile.index+"."));
+  const composite=(S.composites||{})[m.outcome];
+  m.shown.forEach(r=>{
+    const e=S.estimates[r.primary];
+    const row=el("div","row");
+    const left=el("div");left.style.cssText="flex:1.4;min-width:220px";
+    left.appendChild(el("div",null,studyName(r)));
+    const meta=[];
+    if(r.data_source) meta.push("data: "+r.data_source);
+    if(SV.comparator==="*") meta.push("vs "+r.comparator_label);
+    if(SV.rollup) meta.push(r.index_label);
+    if(composite && composite.per_study[r.pmid]) meta.push("this study's definition: "+composite.per_study[r.pmid]);
+    left.appendChild(el("div","kv",meta.join(" · ")));
+    row.appendChild(left);
+    const mid=el("div");mid.style.cssText="flex:1;min-width:180px";
+    mid.appendChild(el("div",null,estimateText(e)));
+    if(e && e.value!=null){
+      mid.appendChild(el("div","kv","picked by: "+(RULE_TEXT[r.decided_by]||r.decided_by)));
+      const marks=el("div");
+      if(r.single_drug_estimate) marks.appendChild(el("span","chip-mix","single-drug estimate"));
+      if(e.direction_source==="from_study_design") marks.appendChild(el("span","pill","direction from study design"));
+      if(e.inverted) marks.appendChild(el("span","pill","reported the other way round; inverted"));
+      if(e.subdistribution) marks.appendChild(el("span","pill","subdistribution HR"));
+      if(SV.detail && e.index_drug) marks.appendChild(el("span","pill",e.index_drug));
+      if(SV.detail && e.specific_outcome) marks.appendChild(el("span","pill",e.specific_outcome));
+      mid.appendChild(marks);
+    }
+    row.appendChild(mid);
+    row.appendChild(e && e.value!=null ? forest(e.family,e.value,e.interval) : el("span","muted small","—"));
+    card.appendChild(row);
+    if(SV.detail){
+      r.secondary.forEach(c=>card.appendChild(estimateLine(c,"other estimate")));
+      r.other_measures.forEach(c=>card.appendChild(estimateLine(c,"other measure")));
+      r.direction_unknown.forEach(c=>card.appendChild(estimateLine(c,"direction unknown")));
+      r.in_words.forEach(c=>card.appendChild(estimateLine(c,"in words")));
+    }
+  });
+  if(composite) card.appendChild(el("div","fnote",(composite.definition||"")+
+    (composite.reviewed ? "" : " Definitions listed per study have not been clinically reviewed.")));
+  return card;
+}
+function tabSynthesis(root){
+  const lab=S.labels;
+  const keys=f=>[...new Set(S.questions.map(q=>q.key[f]))];
+  const filters=el("div","filters");
+  const redraw=()=>{root.innerHTML="";tabSynthesis(root);};
+  filters.appendChild(selectControl("Population ",[["","All"]].concat(keys("population").map(k=>[k,lab.population[k]||k])),
+    SV.population,v=>{SV.population=v;SV.open=null;redraw();}));
+  filters.appendChild(selectControl("Comparator ",[["","Each comparator"],["*","Any comparator"]].concat(
+    keys("comparator_class").map(k=>[k,lab["class"][k]||k])),SV.comparator,v=>{SV.comparator=v;SV.open=null;redraw();}));
+  filters.appendChild(selectControl("Outcome type ",[["","All"]].concat(keys("outcome_type").map(k=>[k,lab.outcome_type[k]||k])),
+    SV.type,v=>{SV.type=v;SV.open=null;redraw();}));
+  filters.appendChild(selectControl("Measure ",[["","All"],["HR","HR"],["RR","RR"],["OR","OR"],["IRR","IRR"]],
+    SV.family,v=>{SV.family=v;redraw();}));
+  (S.profile.rollups||[]).slice(0,1).forEach(r=>filters.appendChild(
+    checkControl(r.label,SV.rollup,v=>{SV.rollup=v;SV.open=null;redraw();})));
+  filters.appendChild(checkControl("Show single drugs, specific outcomes and other estimates",SV.detail,
+    v=>{SV.detail=v;redraw();}));
+  root.appendChild(filters);
+
+  const shown=displayedQuestions();
+  if(!shown.length){root.appendChild(el("div","notice","No question matches these choices."));}
+  const list=el("div","card");
+  list.appendChild(el("h3",null,"Questions ("+shown.length+")"));
+  list.appendChild(el("div","kv","Ordered by the number of studies with a comparable ratio. Select a question to see its studies side by side."));
+  const t=el("table");const head=el("tr");
+  ["Question","Studies","With a ratio"].forEach(h=>head.appendChild(el("th",null,h)));t.appendChild(head);
+  shown.forEach(m=>{const tr=el("tr");tr.style.cursor="pointer";
+    if(SV.open===m.id) tr.style.background="var(--accent-soft)";
+    tr.appendChild(el("td",null,m.label));tr.appendChild(el("td",null,String(m.n_studies)));
+    tr.appendChild(el("td",null,String(m.n_with_ratio)));
+    tr.onclick=()=>{SV.open=(SV.open===m.id?null:m.id);redraw();};t.appendChild(tr);});
+  list.appendChild(t);root.appendChild(list);
+  const open=shown.find(m=>m.id===SV.open) || (SV.open===null ? shown[0] : null);
+  if(open) root.appendChild(questionCard(open));
+
+  const bins=el("div","card");
+  bins.appendChild(el("h3",null,"Findings that form no question"));
+  Object.keys(BIN_TEXT).forEach(k=>{const ids=(S.bins||{})[k]||[];if(!ids.length)return;
+    const row=el("div","row");row.appendChild(el("strong",null,String(ids.length)));
+    row.appendChild(el("span","muted",BIN_TEXT[k]));
+    if(SV.detail){const names=[...new Set(ids.map(c=>((S.estimates[c]||{}).labels||{}).outcome).filter(Boolean))];
+      row.appendChild(el("span","kv",names.slice(0,8).join("; ")+(names.length>8?" …":"")));}
+    bins.appendChild(row);});
+  root.appendChild(bins);
+}
+
+// The distance tab is hidden in this release. A store with a synthesis shows
+// the synthesis view; an older store keeps its comparison and question tabs.
+const TABS = S ? [["Overview",tabOverview],["Synthesis",tabSynthesis]]
+  : [["Overview",tabOverview],["Evidence comparisons",tabClusters],["Canonical Questions",tabQuestions]];
 const nav=document.getElementById("nav"),main=document.getElementById("main");
-document.getElementById("hsub").textContent=
-  D.store+" · "+D.counts.claims+" active claims · "+D.counts.questions+" questions · "+D.counts.clusters+" clusters · "+D.generated_label;
+document.getElementById("hsub").textContent = S
+  ? D.store+" · "+S.counts.findings+" findings · "+S.counts.questions+" questions · "+
+    S.counts.multi_study_questions+" with several studies · "+D.generated_label
+  : D.store+" · "+D.counts.claims+" active claims · "+D.counts.questions+" questions · "+D.counts.clusters+" clusters · "+D.generated_label;
 if((D.synthesis_status||{}).incomplete){
   const b=document.getElementById("incomplete-banner");
   b.hidden=false;
