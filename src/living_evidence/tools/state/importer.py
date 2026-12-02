@@ -549,6 +549,9 @@ def _materialize_import(inspection: CheckpointInspection, *,
         state.updated = imported_at
         state.checkpoints = []
         state.active_checkpoints = {}
+        # Spend and budget belong to the project that paid, not to a copy of it.
+        state.spend_usd = {}
+        state.budget_usd = None
         import_kind = ("checkpoint-bundle-import" if inspection.source_kind == "bundle"
                        else "checkpoint-import")
         state.lineage.append(LineageEvent(

@@ -20,8 +20,8 @@ from living_evidence.tools.cost.prices import PriceTable
 from living_evidence.tools.extract.chunks import ChunkPlanError, plan_chunks
 from living_evidence.tools.extract.extractor import ExtractorUnreachable
 from living_evidence.tools.pipeline.extract_run import (
-    KEPT_OUTDATED, extraction_decision, local_fulltext, protocol_context,
-    recipe_is_current, source_text_changed,
+    KEPT_OUTDATED, extraction_decision, fulltext_extraction_pending, local_fulltext,
+    protocol_context, protocol_forces, recipe_is_current, source_text_changed,
 )
 from living_evidence.tools.schema.mdio import read_node
 
@@ -45,13 +45,15 @@ def plan_extract(store_dir: str | Path, extractor, scope: str | None = None, *,
                  reextract_outdated: bool = False) -> dict[str, Any]:
     """List the studies a run would extract, with the chunks it would send."""
     store = Path(store_dir)
-    scope, force_extract, namespace = protocol_context(store, scope, force_extract)
+    protocol = protocol_context(store, scope)
+    scope, namespace = protocol.scope, protocol.namespace
     fulltext_dir = store / "fulltext"
     signature_fn = getattr(extractor, "extraction_signature", None)
 
     would_extract: list[dict[str, Any]] = []
     cannot_chunk: list[dict[str, Any]] = []
-    chunk_chars: list[int] = []
+    chunk_chars: list[int] = []        # chunks that would be sent to the extraction models
+    chunk_chars_all: list[int] = []    # every chunk of a listed study: its claims get verified
     up_to_date = kept_outdated = no_local_fulltext = studies = 0
 
     for study_path in sorted((store / "studies").glob("s_*.json")):
@@ -68,9 +70,11 @@ def plan_extract(store_dir: str | Path, extractor, scope: str | None = None, *,
         text_hash = hashlib.sha256(text.encode("utf-8")).hexdigest()
         should_extract, reason = extraction_decision(
             study, has_fulltext=True,
-            source_changed=source_text_changed(previous, text_hash),
+            source_changed=(source_text_changed(previous, text_hash) or
+                            fulltext_extraction_pending(fulltext_dir, study.study_id)),
             recipe_current=recipe_is_current(previous, signature),
-            force=force_extract, reextract_outdated=reextract_outdated)
+            force=force_extract or protocol_forces(protocol, previous),
+            reextract_outdated=reextract_outdated)
         if not should_extract:
             if reason == KEPT_OUTDATED:
                 kept_outdated += 1
@@ -89,6 +93,7 @@ def plan_extract(store_dir: str | Path, extractor, scope: str | None = None, *,
             continue
         to_call = [int(c["chars"]) for c in work if not c["cached"]]
         chunk_chars.extend(to_call)
+        chunk_chars_all.extend(int(c["chars"]) for c in work)
         would_extract.append({**entry, "chunks": len(work),
                               "chunks_cached": len(work) - len(to_call)})
 
@@ -101,6 +106,7 @@ def plan_extract(store_dir: str | Path, extractor, scope: str | None = None, *,
         "no_local_fulltext": no_local_fulltext,
         "cannot_chunk": cannot_chunk,
         "chunk_chars": chunk_chars,
+        "chunk_chars_all": chunk_chars_all,
     }
 
 
@@ -111,8 +117,13 @@ def _plural(n: int, word: str, plural: str | None = None) -> str:
 def with_estimate(plan: Mapping[str, Any], models: Mapping[str, str], prices: PriceTable,
                   *, verify: bool = True) -> dict[str, Any]:
     """Add planned model calls, estimated cost and a plain-words summary to a plan."""
-    estimate = estimate_extraction(plan["chunk_chars"], models, prices, verify=verify)
-    report = {key: value for key, value in plan.items() if key != "chunk_chars"}
+    # Extraction is paid only for chunks with no cached result; verification is
+    # not cached, so it is paid for every chunk of every listed study.
+    estimate = estimate_extraction(
+        plan["chunk_chars"], models, prices, verify=verify,
+        verify_chunk_chars=plan.get("chunk_chars_all", plan["chunk_chars"]))
+    report = {key: value for key, value in plan.items()
+              if key not in ("chunk_chars", "chunk_chars_all")}
     report["chunks_to_send"] = len(plan["chunk_chars"])
     report["planned_calls"] = estimate["calls"]
     report["estimated_cost_usd"] = {"expected": estimate["expected_usd"],

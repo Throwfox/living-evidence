@@ -35,16 +35,25 @@ BASIS = ("averages recorded on this project's October 2026 extraction runs "
          "(193 chunks, 1,672 verified claims); high = expected x 1.5 to allow for retries")
 
 
+def _scale(chunk_chars: Sequence[int]) -> float:
+    return sum(max(_MIN_SCALE, chars / REFERENCE_CHUNK_CHARS) for chars in chunk_chars)
+
+
 def estimate_extraction(chunk_chars: Sequence[int], models: Mapping[str, str],
-                        prices: PriceTable, *, verify: bool = True) -> dict[str, Any]:
+                        prices: PriceTable, *, verify: bool = True,
+                        verify_chunk_chars: Sequence[int] | None = None) -> dict[str, Any]:
     """Planned calls and estimated cost for extracting the given chunks.
 
     `chunk_chars` holds the size of every chunk that would be sent to the
-    models. `models` maps extractor_a, extractor_b, judge, verifier_a,
-    verifier_b and verify_judge to model ids.
+    extraction models. `verify_chunk_chars` holds every chunk whose claims
+    would be verified; it defaults to the same chunks, and is larger when some
+    chunks are already cached, because verification is not cached. `models`
+    maps extractor_a, extractor_b, judge, verifier_a, verifier_b and
+    verify_judge to model ids.
     """
     n = len(chunk_chars)
-    scale = sum(max(_MIN_SCALE, chars / REFERENCE_CHUNK_CHARS) for chars in chunk_chars)
+    scale = _scale(chunk_chars)
+    verify_scale = _scale(chunk_chars if verify_chunk_chars is None else verify_chunk_chars)
     total = 0.0
     unpriced: set[str] = set()
 
@@ -62,8 +71,8 @@ def estimate_extraction(chunk_chars: Sequence[int], models: Mapping[str, str],
     for role, tokens in _PER_CHUNK.items():
         add(role, scale, tokens)
     verification_calls = 0.0
-    if verify and n:
-        claims = CLAIMS_PER_CHUNK * scale
+    if verify and verify_scale:
+        claims = CLAIMS_PER_CHUNK * verify_scale
         add("verifier_a", claims, _PER_VERIFIER_CALL)
         add("verifier_b", claims, _PER_VERIFIER_CALL)
         add("verify_judge", claims * VERIFY_JUDGE_RATE, _PER_VERIFY_JUDGE_CALL)

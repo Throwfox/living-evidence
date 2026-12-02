@@ -14,7 +14,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any, Callable, NamedTuple
 import time
 from uuid import uuid4
 
@@ -68,11 +68,15 @@ def extraction_decision(study, *, has_fulltext: bool, source_changed: bool = Fal
     """
     if force:
         return True, "forced"
-    if not study.claims:
-        return True, "not extracted yet"
     coverage = getattr(study, "extraction_coverage", None)
-    if (isinstance(coverage, dict) and
-            coverage.get("coverage_status") in {"partial", "failed"}):
+    status = coverage.get("coverage_status") if isinstance(coverage, dict) else None
+    # A completed extraction that found nothing is still an extraction: without
+    # this, a study with no findings in scope would be paid for on every run.
+    extracted_before = bool(study.claims) or (
+        status == "complete" and study.extracted_schema_version is not None)
+    if not extracted_before:
+        return True, "not extracted yet"
+    if status in {"partial", "failed"}:
         return True, "previous extraction incomplete"
     if source_changed:
         return True, "full text is new or changed"
@@ -1345,27 +1349,54 @@ def run_acquire_fulltext(store_dir: str | Path, fetch=None,
     return result
 
 
-def protocol_context(store: Path, scope: str | None,
-                     force_extract: bool) -> tuple[str | None, bool, str | None]:
-    """What the project's protocol implies for an extraction: the scope to use
-    when none is given, whether everything must be extracted again, and the
-    cache namespace. A new research plan must not reuse claims or chunk drafts
-    made under the old scope, so a protocol changed since the last extraction
-    forces a full one. Shared by the real run and the dry run.
+class ProtocolContext(NamedTuple):
+    """What the project's protocol implies for an extraction."""
+    scope: str | None        # scope to extract against
+    namespace: str | None    # chunk-cache namespace, set once the protocol has changed
+    version: int | None      # the project's current protocol version, if it has one
+    pending: bool            # the protocol changed since the last completed extraction
+
+
+def protocol_context(store: Path, scope: str | None) -> ProtocolContext:
+    """Read the project's protocol for an extraction. Shared by the real run and
+    the dry run.
+
+    A new research plan must not reuse claims or chunk drafts made under the
+    old scope, so after a protocol change every study is extracted again. That
+    is tracked per study (`protocol_forces`), not per run: a run cut short by a
+    cost cap must not make the studies it finished be paid for again.
     """
     from living_evidence.tools.state.io import load_state, state_path
     namespace = None
+    version = None
+    pending = False
     if state_path(store).exists():
         state = load_state(store)
-        if scope is None and state.protocol is not None:
-            scope = state.protocol.scope_string
+        if state.protocol is not None:
+            version = state.protocol.version
+            if scope is None:
+                scope = state.protocol.scope_string
         if state.protocol_changed_at and state.protocol:
             namespace = f"protocol-v{state.protocol.version}"
             extraction = state.phases.get("extract")
-            if (not extraction or not extraction.last_run or
-                    extraction.last_run < state.protocol_changed_at):
-                force_extract = True
-    return scope, force_extract, namespace
+            pending = (not extraction or not extraction.last_run or
+                       extraction.last_run < state.protocol_changed_at)
+    return ProtocolContext(scope, namespace, version, pending)
+
+
+def protocol_forces(context: ProtocolContext, previous_coverage: dict | None) -> bool:
+    """True when this study has not yet been extracted under the current protocol."""
+    return bool(context.pending and
+                (previous_coverage or {}).get("protocol_version") != context.version)
+
+
+def fulltext_extraction_pending(fulltext_dir: Path, study_id: str) -> bool:
+    """True when full text acquired for this study is still waiting to be extracted
+    (set by full-text acquisition, cleared when the study is extracted)."""
+    if _fulltext_index_error(fulltext_dir):
+        return False
+    return (bool(_indexed_entry(fulltext_dir, study_id).get("extraction_pending")) and
+            _indexed_path(fulltext_dir, study_id) is not None)
 
 
 def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
@@ -1388,8 +1419,8 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
     verdict flags it for review (folded into extract; `None` = no verification).
     """
     store = Path(store_dir)
-    scope, force_extract, protocol_cache_namespace = protocol_context(
-        store, scope, force_extract)
+    protocol = protocol_context(store, scope)
+    scope, protocol_cache_namespace = protocol.scope, protocol.namespace
     studies_dir = store / "studies"
     claims_dir = store / "claims"
     fulltext_dir = store / "fulltext"
@@ -1484,7 +1515,8 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
                             source_text_changed(previous_coverage,
                                                 resolution_record["source_text_sha256"])),
             recipe_current=recipe_is_current(previous_coverage, extraction_signature),
-            force=force_extract, reextract_outdated=reextract_outdated)
+            force=force_extract or protocol_forces(protocol, previous_coverage),
+            reextract_outdated=reextract_outdated)
         if not should_extract:
             skipped += 1
             kept_outdated += int(reason == KEPT_OUTDATED)
@@ -1719,6 +1751,10 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
                 "extraction_signature": extraction_signature,
                 "source_text_sha256": resolution_record["source_text_sha256"],
             }
+        if protocol.version is not None:
+            # Records which protocol this study was extracted under.
+            extraction_coverage = {**(extraction_coverage or {}),
+                                   "protocol_version": protocol.version}
         if coverage_status == "partial":
             remaining_reasons.append(
                 "partial full-document extraction: "

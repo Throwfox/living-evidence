@@ -133,5 +133,9 @@ def restore_checkpoint(store_dir: str | Path, phase: str, version: int) -> Path:
         active[phase] = version
         restored.active_checkpoints = active
         restored.checkpoints = sorted(catalog.values(), key=lambda c: (c.phase, c.version))
+        # Money already spent stays spent: restoring an older snapshot must not
+        # rewind the recorded spend or drop the budget set since it was taken.
+        restored.budget_usd = prior.budget_usd
+        restored.spend_usd = dict(prior.spend_usd)
         save_state(restored, store)
     return store
