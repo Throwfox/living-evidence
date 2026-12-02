@@ -13,6 +13,7 @@ import json
 import re
 import unicodedata
 from dataclasses import asdict, dataclass
+from pathlib import Path
 from typing import Any
 
 
@@ -702,3 +703,29 @@ def claim_evidence_context(claim: Any, source_text: str | None, *,
     if not pieces:
         return None, "evidence context exceeded configured verifier budget"
     return "\n\n".join(pieces), None
+
+
+def mark_chunk_checkpoints_failed(checkpoint_root: Path | None, error: str) -> int:
+    """Make a study's cached chunk results ineligible for reuse.
+
+    Used when the model's output for a study turns out to be unusable after it
+    was cached: the next run must call the model again, not replay the cache.
+    The files are kept as the record of what was returned. Returns how many
+    cached successes were marked.
+    """
+    if checkpoint_root is None or not Path(checkpoint_root).is_dir():
+        return 0
+    marked = 0
+    for path in sorted(Path(checkpoint_root).glob("*.json")):
+        try:
+            payload = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        if not isinstance(payload, dict) or payload.get("status") != "success":
+            continue
+        payload.update({"status": "failure", "error": error})
+        tmp = path.with_suffix(path.suffix + ".tmp")
+        tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+        tmp.replace(path)
+        marked += 1
+    return marked

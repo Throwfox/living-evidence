@@ -34,17 +34,22 @@ def _draft(text: str, *, malformed: bool) -> dict:
 
 
 class _Model:
-    """Stand-in for the model API. `bad` names the studies it answers badly."""
+    """Stand-in for the model API. `bad` names the studies it answers badly;
+    `defect` replaces the default malformed field with another one."""
 
-    def __init__(self, bad: set[str]):
+    def __init__(self, bad: set[str], defect: dict | None = None):
         self.bad = set(bad)
+        self.defect = defect
         self.calls: list[str] = []
 
     def post(self, url, headers, body):
         user = json.loads(body)["messages"][1]["content"]
         study = "s_aaa" if "Thyroid cancer" in user else "s_bbb"
         self.calls.append(study)
-        draft = _draft(TEXT[study], malformed=study in self.bad)
+        if study in self.bad and self.defect is not None:
+            draft = {**_draft(TEXT[study], malformed=False), **self.defect}
+        else:
+            draft = _draft(TEXT[study], malformed=study in self.bad)
         return json.dumps({"choices": [{"message": {"content": json.dumps([draft])}}]}).encode()
 
 
@@ -163,3 +168,33 @@ def test_claims_that_cannot_be_built_fail_only_their_own_study(tmp_path):
     assert [x["study_id"] for x in result["invalid_model_output"]] == ["s_aaa"]
     assert _claims(store, "s_aaa") == []
     assert len(_claims(store, "s_bbb")) == 1
+
+
+# Shapes a model has no business returning, each in a different part of a draft.
+DEFECTS = {
+    "a number where text is needed": {"estimate_attributes": {"analysis_id": 1}},
+    "attributes that are not an object": {"estimate_attributes": "main analysis"},
+    "a list as a label": {"outcome": {"label": ["thyroid cancer", "any cancer"]}},
+    "transparency that is not text": {"transparency": {"funding": ["NIH", "Novo Nordisk"]}},
+    "synthesis with the wrong types": {"synthesis": {"databases": "MEDLINE", "model": ["random"]}},
+    "review notes that are not a list": {"_review": 7},
+}
+
+
+@pytest.mark.parametrize("defect", DEFECTS.values(), ids=DEFECTS.keys())
+def test_any_unusable_response_fails_only_its_study_and_is_retried(tmp_path, defect):
+    store = _store(tmp_path)
+
+    first = _extract(store, _Model(bad={"s_aaa"}, defect=defect))
+
+    # The run finished, the good study was extracted, nothing unusable was cached.
+    assert len(_claims(store, "s_bbb")) == 1
+    assert _claims(store, "s_aaa") == []
+    assert "success" not in _checkpoint_statuses(store, "s_aaa")
+    assert first["studies_extracted"] == 1
+
+    recovered = _Model(bad=set())
+    _extract(store, recovered)
+
+    assert set(recovered.calls) == {"s_aaa"}
+    assert len(_claims(store, "s_aaa")) == 1

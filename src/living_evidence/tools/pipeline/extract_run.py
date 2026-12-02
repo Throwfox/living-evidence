@@ -29,6 +29,7 @@ from living_evidence.tools.claim_policy import (
 )
 from living_evidence.tools.claims.hierarchy import build_hierarchy_nodes, hierarchy_integrity
 from living_evidence.tools.audit import start_run, text_reference, write_artifact
+from living_evidence.tools.extract.chunks import mark_chunk_checkpoints_failed
 from living_evidence.tools.extract.extractor import ClaimExtractor, ExtractorUnreachable
 from living_evidence.tools.extract.verifier import ClaimVerifier, VerifierUnreachable
 from living_evidence.tools.ingest.pdf import IngestError, pdf_bytes_to_text
@@ -1075,30 +1076,6 @@ def resolve_fulltext(study, fulltext_dir: Path, fetch, api_key, sleep=None, *,
                               attempts=attempts)
 
 
-def _discard_chunk_checkpoints(checkpoint_root: Path | None, error: str) -> int:
-    """Mark a study's cached chunk results as failed so the next run extracts it again.
-
-    The files are kept (they are the record of what the model returned) but are
-    no longer eligible for reuse. Returns how many were marked.
-    """
-    if checkpoint_root is None or not checkpoint_root.is_dir():
-        return 0
-    marked = 0
-    for path in sorted(checkpoint_root.glob("*.json")):
-        try:
-            payload = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError):
-            continue
-        if not isinstance(payload, dict) or payload.get("status") != "success":
-            continue
-        payload.update({"status": "failure", "error": error})
-        tmp = path.with_suffix(path.suffix + ".tmp")
-        tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
-        tmp.replace(path)
-        marked += 1
-    return marked
-
-
 def _verify_claim(claim, source_text, verifier, input_reference: dict | None = None):
     """Run the verifier over a built claim; stamp extraction_check and flag a
     mismatch/unsupported verdict for review. Fail-OPEN: verifier down keeps the
@@ -1611,16 +1588,18 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
                                   relevance_prompt_version=(
                                       " | ".join(extractor_prompt_versions) or
                                       "claim-relevance-v1"))
-        except (TypeError, ValueError, AttributeError, KeyError) as exc:
+            synthesis = build_synthesis(drafts)
+            transparency = build_transparency(drafts)
+        except Exception as exc:  # noqa: BLE001
             # The model returned something no claim can be built from. That is
             # this study's failure only: keep its previous claims, make sure
             # nothing cached is reused, and carry on with the other studies.
             detail = " ".join(line.strip() for line in str(exc).splitlines()[:3])[:300]
-            error = f"invalid model output: {detail or type(exc).__name__}"
+            error = f"invalid model output: {type(exc).__name__}: {detail}"
             invalid_model_output.append({
                 "study_id": study.study_id, "pmid": study.identifiers.get("pmid"),
                 "error": error,
-                "cached_chunks_discarded": _discard_chunk_checkpoints(checkpoint_root, error),
+                "cached_chunks_discarded": mark_chunk_checkpoints_failed(checkpoint_root, error),
             })
             write_artifact(run_dir / "calls" / f"extractor-{study.study_id}.json", {
                 "component": "extractor", "study_id": study.study_id,
@@ -1655,10 +1634,8 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
                 for reason in claim.review_reasons)
             for claim in claims
         )
-        synthesis = build_synthesis(drafts)
         if synthesis is not None:
             study = study.model_copy(update={"synthesis": synthesis})
-        transparency = build_transparency(drafts)
         if transparency is not None:
             study = study.model_copy(update={"transparency": transparency})
         metadata_source_references = [

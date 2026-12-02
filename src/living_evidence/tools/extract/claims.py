@@ -455,20 +455,26 @@ def build_claims(study_id: str, drafts: list[dict[str, Any]],
 
 
 def draft_error(draft: Any, study_type: str | None = None) -> str | None:
-    """Why no claim can be built from this model draft, or None when one can.
+    """Why this model draft is unusable, or None when it is usable.
 
-    A draft is what the extraction model returned for one finding. Checking it
-    here, before it is cached or counted as a success, keeps one malformed
-    response from being reused forever or from stopping a whole run.
+    A draft is what the extraction model returned for one finding. It is run
+    through every step a run applies to drafts (merging across chunks, the
+    study-level synthesis and transparency blocks, and building the claim), so
+    that a response which would raise later is caught here, before it is cached
+    or counted as a success. Any exception means the draft is unusable.
     """
     if not isinstance(draft, dict):
         return f"draft is {type(draft).__name__}, expected an object"
+    from living_evidence.tools.extract.chunks import consolidate_drafts
     try:
+        consolidate_drafts([draft])
+        build_synthesis([draft])
+        build_transparency([draft])
         build_claims("s_validation", [draft], study_type=study_type)
-    except (TypeError, ValueError, AttributeError, KeyError) as exc:
-        # pydantic's ValidationError is a ValueError; its first lines name the field.
+    except Exception as exc:  # noqa: BLE001 - any failure here is the finding
+        # pydantic's first lines name the field at fault.
         lines = [line.strip() for line in str(exc).splitlines() if line.strip()]
-        return " ".join(lines[:3])[:300] or type(exc).__name__
+        return (f"{type(exc).__name__}: " + " ".join(lines[:3]))[:300]
     return None
 
 
