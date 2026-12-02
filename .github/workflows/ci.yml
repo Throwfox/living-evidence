@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, dev]
   pull_request:
   workflow_dispatch:
 
@@ -51,9 +51,10 @@ jobs:
       - name: Test (offline; live lookups are deselected)
         run: python -m pytest -q
 
-  # Follows the README install from a clean checkout. macOS runs only on main
-  # and manual runs: on a private repo its minutes are billed at ten times the
-  # Linux rate. Release tags are cut from commits already checked on main.
+  # Follows the README install from a clean checkout. Linux runs on every push
+  # to main and dev. macOS runs only on main and on manual runs: on a private
+  # repo its minutes are billed at ten times the Linux rate, and dev is pushed
+  # to many times a day. To check macOS on dev: gh workflow run CI --ref dev
   readme-install:
     name: README install (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
@@ -62,7 +63,7 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest]
         exclude:
-          - os: ${{ github.event_name == 'pull_request' && 'macos-latest' || 'none' }}
+          - os: ${{ (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch') && 'none' || 'macos-latest' }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
