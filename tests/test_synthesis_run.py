@@ -1,0 +1,181 @@
+"""The synthesis step end to end on a small store with a synthetic vocabulary."""
+import json
+
+import pytest
+
+from living_evidence.tools.schema.mdio import write_node
+from living_evidence.tools.schema.models import (
+    Claim, EstimateAttributes, Facet, Finding, RWEMethods, Study,
+)
+from living_evidence.tools.synthesis.codes import CodedFacet, StandardCodes, write_codes
+from living_evidence.tools.synthesis.labels import (
+    EstimateLabel, LabelSource, StudyDesignLabel, write_label, write_study_label,
+)
+from living_evidence.tools.synthesis.profile import load_profile
+from living_evidence.tools.synthesis.synthesize import run_synthesis
+from tests.test_synthesis_grouping import CONCEPTS, PARENTS
+from living_evidence.tools.synthesis.vocabulary import InMemoryVocabulary
+
+VOCAB = InMemoryVocabulary(CONCEPTS, PARENTS)
+T2D, GLP1, DPP4, SEMA, THYROID, HF = 320, 102, 103, 200, 302, 311
+SOURCE = LabelSource(models=["a", "b"], agreement="agreed", prompt_version="estimate-label-v1")
+
+
+class _Store:
+    def __init__(self, root):
+        self.root = root
+        for name in ("studies", "claims"):
+            (root / name).mkdir(parents=True)
+        self.claims_by_study = {}
+
+    def study(self, study_id, **kw):
+        write_node(Study(study_id=study_id, venue_type="peer-reviewed-journal",
+                         title=f"Title of {study_id}", year=2025,
+                         identifiers={"pmid": study_id[2:]}, **kw),
+                   self.root / "studies" / f"{study_id}.json")
+
+    def finding(self, claim_id, study_id, *, intervention=(GLP1, "GLP-1 RA use"),
+                comparator=(DPP4, "DPP-4 inhibitor users"), outcome=(THYROID,), value=0.8,
+                ci=(0.6, 0.95), effect="HR", stated=None, label=None, words=None,
+                source="TriNetX"):
+        finding = (Finding(effect=effect, value=value, ci=list(ci) if ci else None, quote="q")
+                   if value is not None else Finding(direction=words or "no association"))
+        claim = Claim(
+            claim_id=claim_id, study_id=study_id, frame="PICO",
+            population=Facet(label="Adults with type 2 diabetes"),
+            intervention=Facet(label=intervention[1]),
+            comparator=Facet(label=comparator[1]) if comparator else None,
+            outcome=Facet(label="thyroid cancer"), finding=finding,
+            estimate_attributes=EstimateAttributes(comparison_direction=stated),
+            rwe=RWEMethods(data_source_name=source))
+        write_node(claim, self.root / "claims" / f"{claim_id}.json")
+        write_codes(self.root, StandardCodes(
+            claim_id=claim_id, study_id=study_id,
+            population=CodedFacet(label="p", concept_ids=[T2D], status="coded"),
+            intervention=CodedFacet(label=intervention[1], concept_ids=[intervention[0]],
+                                    status="coded"),
+            comparator=(CodedFacet(label=comparator[1], concept_ids=[comparator[0]],
+                                   status="coded") if comparator else None),
+            outcome=CodedFacet(label="o", concept_ids=list(outcome), status="coded")))
+        if label is not None:
+            write_label(self.root, EstimateLabel(
+                claim_id=claim_id, study_id=study_id, source=SOURCE, inputs_sha256="x",
+                **{"analysis_type": "main", "adjustment": "fully_adjusted",
+                   "population_scope": "whole", "orientation": "as_listed", **label}))
+
+
+@pytest.fixture
+def store(tmp_path):
+    s = _Store(tmp_path / "store")
+    for study_id in ("s_1", "s_2", "s_3", "s_4"):
+        s.study(study_id)
+    # s_1: a main and a sensitivity estimate for the same question.
+    s.finding("c_main", "s_1", value=0.80, ci=(0.60, 0.95), label={})
+    s.finding("c_sens", "s_1", value=0.70, ci=(0.50, 0.90), label={"analysis_type": "sensitivity"})
+    # s_2: arms listed the other way round, and said so.
+    s.finding("c_rev", "s_2", intervention=(DPP4, "DPP-4 inhibitor users"),
+              comparator=(GLP1, "GLP-1 RA use"), value=1.25, ci=(1.00, 2.00),
+              stated="DPP-4 inhibitors vs GLP-1 RA", label={})
+    # s_3: one finding states its comparison, the other does not.
+    s.finding("c_stated", "s_3", outcome=(HF,), stated="GLP-1 RA vs DPP-4 inhibitors",
+              label={"orientation": "unclear"})
+    s.finding("c_silent", "s_3", value=0.90, ci=(0.70, 1.10), label={"orientation": "unclear"})
+    write_study_label(s.root, StudyDesignLabel(
+        study_id="s_3", stated_references={"DPP-4 inhibitor users": 1}))
+    # s_4: only a single-drug estimate, a risk difference and a finding in words.
+    s.finding("c_sema", "s_4", intervention=(SEMA, "semaglutide"), value=0.60, ci=(0.40, 0.90),
+              stated="semaglutide vs DPP-4 inhibitors", label={})
+    s.finding("c_rd", "s_4", effect="RD", value=-0.4, ci=None, label={})
+    s.finding("c_words", "s_4", value=None, words="lower risk")
+    return s
+
+
+def _question(result, outcome="thyroid"):
+    return next(q for q in result["questions"] if q["key"]["outcome"] == outcome)
+
+
+def test_one_question_gathers_the_studies_that_address_it(store):
+    result = run_synthesis(store.root, load_profile(), VOCAB)
+    q = _question(result)
+    assert q["key"] == {"population": "t2d", "index_class": "A10BJ", "comparator_class": "A10BH",
+                        "outcome": "thyroid", "outcome_type": "new"}
+    assert [s["study_id"] for s in q["studies"]] == ["s_1", "s_2", "s_3", "s_4"]
+    assert q["n_studies"] == 4 and q["n_with_ratio"] == 4
+    assert "GLP-1" in q["label"] and "Thyroid cancer" in q["label"]
+
+
+def test_the_main_analysis_is_picked_and_the_rule_is_recorded(store):
+    study = _question(run_synthesis(store.root, load_profile(), VOCAB))["studies"][0]
+    assert study["primary"] == "c_main" and study["decided_by"] == "analysis_type"
+    assert study["secondary"] == ["c_sens"] and study["data_source"] == "TriNetX"
+
+
+def test_a_reversed_estimate_is_shown_as_index_versus_comparator(store):
+    result = run_synthesis(store.root, load_profile(), VOCAB)
+    estimate = result["estimates"]["c_rev"]
+    assert estimate["inverted"] is True and estimate["direction_source"] == "wording"
+    assert estimate["value"] == pytest.approx(0.8)
+    assert estimate["interval"] == pytest.approx([0.5, 1.0])
+    assert estimate["reported"] == {"effect": "HR", "value": 1.25, "interval": [1.0, 2.0]}
+
+
+def test_a_silent_finding_takes_its_direction_from_the_study_design(store):
+    result = run_synthesis(store.root, load_profile(), VOCAB)
+    estimate = result["estimates"]["c_silent"]
+    assert estimate["direction_source"] == "from_study_design" and estimate["inverted"] is False
+    assert _question(result)["studies"][2]["primary"] == "c_silent"
+
+
+def test_a_single_drug_pick_is_marked(store):
+    study = _question(run_synthesis(store.root, load_profile(), VOCAB))["studies"][3]
+    assert study["primary"] == "c_sema" and study["single_drug_estimate"] is True
+    assert study["other_measures"] == ["c_rd"] and study["in_words"] == ["c_words"]
+
+
+def test_findings_outside_the_question_are_binned_not_grouped(store):
+    result = run_synthesis(store.root, load_profile(), VOCAB)
+    assert result["bins"]["outside_question"] == ["c_stated"]
+    assert all(q["key"]["outcome"] != "concept:311" for q in result["questions"])
+
+
+def test_a_study_with_no_usable_ratio_is_still_listed_and_counted(store):
+    s = store
+    s.study("s_5")
+    s.finding("c_only_words", "s_5", value=None, words="no association")
+    q = _question(run_synthesis(s.root, load_profile(), VOCAB))
+    last = q["studies"][-1]
+    assert last["study_id"] == "s_5" and last["primary"] is None
+    assert q["n_studies"] == 5 and q["n_with_ratio"] == 4
+
+
+def test_an_estimate_of_unknown_direction_is_left_out_of_the_comparison(store):
+    s = store
+    s.study("s_6")
+    s.finding("c_unknown", "s_6", label={"orientation": "unclear"})
+    result = run_synthesis(s.root, load_profile(), VOCAB)
+    assert result["estimates"]["c_unknown"]["direction_source"] == "unknown"
+    assert "c_unknown" in result["bins"]["direction_unknown"]
+    study = _question(result)["studies"][-1]
+    assert study["study_id"] == "s_6" and study["primary"] is None
+
+
+def test_a_claim_without_codes_is_not_coded(store):
+    s = store
+    (s.root / "standard_codes" / "c_main.json").unlink()
+    result = run_synthesis(s.root, load_profile(), VOCAB)
+    assert "c_main" in result["bins"]["not_coded"]
+
+
+def test_the_result_is_written_to_the_store_and_counts_are_reported(store):
+    result = run_synthesis(store.root, load_profile(), VOCAB)
+    on_disk = json.loads((store.root / "synthesis" / "synthesis.json").read_text(encoding="utf-8"))
+    assert on_disk["questions"] == result["questions"]
+    counts = result["counts"]
+    assert counts["questions"] == 1 and counts["multi_study_questions"] == 1
+    assert counts["findings"] == 8 and counts["in_questions"] == 7
+
+
+def test_running_twice_gives_the_same_result(store):
+    first = run_synthesis(store.root, load_profile(), VOCAB)
+    second = run_synthesis(store.root, load_profile(), VOCAB)
+    assert first["questions"] == second["questions"] and first["bins"] == second["bins"]
