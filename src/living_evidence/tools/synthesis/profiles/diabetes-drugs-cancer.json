@@ -84,7 +84,21 @@
     "prefer_prefixes": [
       "A10",
       "A08"
-    ]
+    ],
+    "labels": {
+      "A10BJ": "GLP-1 RA",
+      "A10BH": "DPP-4 inhibitors",
+      "A10BK": "SGLT2 inhibitors",
+      "A10A": "Insulins",
+      "A10BA": "Biguanides (metformin)",
+      "A10BB": "Sulfonylureas",
+      "A10BG": "Thiazolidinediones",
+      "A10BF": "Alpha-glucosidase inhibitors",
+      "A10BX": "Other glucose-lowering drugs",
+      "A10B": "Glucose-lowering drugs other than insulin (mixed)",
+      "A10": "Any diabetes drug (mixed)",
+      "A08A": "Anti-obesity drugs"
+    }
   },
   "non_drug_comparators": [
     {

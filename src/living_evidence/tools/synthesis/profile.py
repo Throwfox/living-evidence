@@ -56,6 +56,8 @@ class Drugs(BaseModel):
     rollups: list[DrugRollup] = Field(default_factory=list)
     # When a drug has ATC codes in several groups, the group to use (code prefixes).
     prefer_prefixes: list[str] = Field(default_factory=list)
+    # Plain names for classes, by key; others keep the vocabulary's own name.
+    labels: dict[str, str] = Field(default_factory=dict)
 
 
 class Composite(BaseModel):

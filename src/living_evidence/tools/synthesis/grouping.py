@@ -95,6 +95,13 @@ class Grouper:
 
     # --- arms -----------------------------------------------------------------------
 
+    def _class_label(self, code: str) -> str:
+        """The profile's plain name for a class, else the vocabulary's own."""
+        if code in self._profile.drugs.labels:
+            return self._profile.drugs.labels[code]
+        named = self._vocab.by_code("ATC", code)
+        return named.name if named else code
+
     def _drug_class(self, concept_id: int) -> tuple[str, str, str, str | None]:
         """(class key, class label, kind, single-drug name or None) for one drug concept.
 
@@ -135,14 +142,12 @@ class Grouper:
                          for code in sorted(codes) if code.startswith(prefix)]
             code = (preferred or sorted(codes))[0]
             code = next((c for c in self._profile.drugs.collapse if code.startswith(c)), code)
-            named = self._vocab.by_code("ATC", code)
-            return code, (named.name if named else code), "drug_class", single
+            return code, self._class_label(code), "drug_class", single
         if concept.vocabulary == "ATC":
             # A class broader than the profile's level, as coded.
             code = next((c for c in self._profile.drugs.collapse if concept.code.startswith(c)),
                         concept.code)
-            named = self._vocab.by_code("ATC", code)
-            return code, (named.name if named else code), "drug_class", None
+            return code, self._class_label(code), "drug_class", None
         other = self._profile.comparator_other
         return other.key, other.label, "other", None
 

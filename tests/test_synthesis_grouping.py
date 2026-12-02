@@ -115,6 +115,15 @@ def test_a_single_drug_coded_by_its_atc_code_is_classed_like_the_ingredient():
     assert _place(intervention=(113,)).question[1] == "tirzepatide"
 
 
+def test_classes_use_the_profiles_plain_names_when_it_gives_them():
+    p = _place(comparator=(204,))
+    assert p.intervention.label == "GLP-1 RA" and p.comparator.label == "Insulins"
+    assert _place(comparator=(107,)).comparator.label == "Biguanides (metformin)"
+    # A class the profile does not name keeps the vocabulary's own name.
+    assert _place(comparator=(106,)).comparator.key == "A10A"
+    assert _place(comparator=(100,)).comparator.label == "Any diabetes drug (mixed)"
+
+
 def test_insulins_form_one_class():
     assert _place(comparator=(204,)).question[2] == "A10A"
     assert _place(comparator=(106,)).question[2] == "A10A"
