@@ -43,7 +43,12 @@ STEPS: tuple[Step, ...] = (
     Step("dashboard", "Dashboard", False, False,
          "The questions and their studies side by side."),
 )
-STEP_BY_KEY = {step.key: step for step in STEPS}
+# Refresh is not one of the steps in order: it searches again for what is new
+# since the last search, then the steps that follow are run from their pages.
+REFRESH = Step("refresh", "Refresh", True, True,
+               "Search for papers added since the last search and screen them; then bring "
+               "the later steps up to date, each from its own page.")
+STEP_BY_KEY = {step.key: step for step in (*STEPS, REFRESH)}
 
 RESTART_NOTE = "Running it again starts over and pays again for the calls already made."
 KEEP_NOTE = "Finished work is kept; running it again continues without paying again for it."
@@ -67,7 +72,7 @@ def estimate(key: str, store: Path, cfg: dict, cfg_path: Path, **params: Any) ->
     Calls no model. Find's estimate asks PubMed for a count (free)."""
     from living_evidence.tools.schema import steps
     store = Path(store)
-    if key == "find":
+    if key in ("find", "refresh"):
         raw = steps.find_estimate(store, cfg, query=params.get("query"),
                                   mindate=params.get("mindate"))
         expected, high, calls = raw["expected"], raw["high"], raw["calls"]
@@ -105,6 +110,19 @@ def runner(key: str, store: Path, cfg: dict, cfg_path: Path,
     from living_evidence.tools.schema import steps
     store = Path(store)
 
+    def refresh(control):
+        from datetime import date
+        from living_evidence.tools.state.io import load_state, save_state
+        from living_evidence.tools.state.ledger import record_watermark
+        result = steps.find_step(store, cfg, cfg_path, query=params.get("query"),
+                                 retmax=int(params.get("retmax") or 100),
+                                 mindate=params.get("mindate"), on_progress=control.on_progress)
+        state = load_state(store)
+        record_watermark(state, "pubmed", date.today().isoformat(),
+                         now=date.today().isoformat())
+        save_state(state, store)
+        return result
+
     def synthesize(control):
         control.on_progress({"phase": "synthesize", "i": 0, "n": None, "detail": "grouping"})
         result = steps.synthesize_step(store, cfg, cfg_path)
@@ -122,6 +140,7 @@ def runner(key: str, store: Path, cfg: dict, cfg_path: Path,
         "code": lambda control: steps.code_step(store, cfg, cfg_path,
                                                 on_progress=control.on_progress),
         "label": lambda control: steps.label_step(store, cfg, on_progress=control.on_progress),
+        "refresh": refresh,
         "synthesize": synthesize,
         "dashboard": lambda control: build_dashboard(store),
     }
@@ -154,7 +173,7 @@ def summary(key: str, job) -> str:
     if job.error:
         return f"Did not finish: {job.error}"
     r = job.result if isinstance(job.result, dict) else {}
-    if key == "find":
+    if key in ("find", "refresh"):
         return (f"Screened {r.get('total', 0)} records: {r.get('accepted', 0)} accepted, "
                 f"{r.get('rejected', 0)} rejected, {r.get('queued', 0)} waiting for a "
                 f"citation check. {_cost(job)}")

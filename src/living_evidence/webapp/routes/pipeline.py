@@ -92,9 +92,11 @@ def step_page(request: Request, slug: str, key: str, notice: str | None = None,
     this_run = status if status.get("stage") == key else None
     other_run = status if status.get("running") and status.get("stage") != key else None
     estimate_value, estimate_error = None, None
+    watermark = state.watermarks.get("pubmed")
     if step.paid and not (this_run and this_run["running"]):
-        params = {"query": query or state.query} if key == "find" else {}
-        if key != "find" or estimate:
+        params = ({"query": query or state.query} if key == "find" else
+                  {"query": state.query, "mindate": watermark} if key == "refresh" else {})
+        if key not in ("find", "refresh") or estimate:
             try:
                 estimate_value = pipeline.estimate(key, store, cfg, request.app.state.config_path,
                                                    **params)
@@ -107,6 +109,11 @@ def step_page(request: Request, slug: str, key: str, notice: str | None = None,
     templates = request.app.state.templates
     return templates.TemplateResponse(request, "pipeline/step.html", {
         "fulltext": fulltext, "has_dashboard": (store / "dashboard.html").is_file(),
+        "watermark": watermark,
+        "later_steps": ([{"key": item.key, "title": item.title,
+                          "status": pipeline.step_status(item.key, store, state)}
+                         for item in pipeline.STEPS if item.key not in ("protocol", "find")]
+                        if key == "refresh" else None),
         "synthesis_current": pipeline.synthesis_current(store),
         "slug": slug, "project_name": state.project_name, "active": key,
         "current_path": str(request.url.path), "step": step, "steps": pipeline.STEPS,
@@ -200,6 +207,10 @@ def step_run(request: Request, slug: str, key: str, confirm: str = Form(""),
         raise HTTPException(400, f"{step.title} costs money: confirm its estimate first.")
     cfg = _config(request)
     params = {"query": query.strip() or None, "retmax": retmax} if key == "find" else {}
+    if key == "refresh":
+        state = load_state(store)
+        params = {"query": state.query, "mindate": state.watermarks.get("pubmed"),
+                  "retmax": retmax}
     run = pipeline.runner(key, store, cfg, request.app.state.config_path, **params)
     try:
         request.app.state.jobs.start(slug, key, store, run, cfg=cfg)
