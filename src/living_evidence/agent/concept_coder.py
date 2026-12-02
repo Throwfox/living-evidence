@@ -121,6 +121,12 @@ class ConceptCoder:
             terms = self._terms(reply.json.get("core_terms"))
             if terms is None:
                 continue
+            # A group the label names ("insulin or metformin") is searched for by
+            # its members as well: the group's own name may find only one of them.
+            qualifiers = reply.json.get("qualifiers")
+            members = qualifiers.get("members") if isinstance(qualifiers, dict) else None
+            if isinstance(members, list):
+                terms += [term for term in (self._terms(members) or []) if term not in terms]
             kind = reply.json.get("concept_type")
             answers.append((terms, kind if kind in CONCEPT_TYPES else "unspecified",
                             reply.json.get("negated") is True))
@@ -178,13 +184,16 @@ class ConceptCoder:
         if kind == "unspecified" or not terms:
             return LabelCode(concept_type=kind, negated=negated, status="unspecified", terms=terms)
 
+        # Each term's best candidates first, then their second best, and so on, so
+        # a term with many weak matches cannot crowd the others off the list.
+        per_term = [self._index.candidates(term, facet, kind, k=8) for term in terms]
         candidates: list[dict[str, Any]] = []
         seen: set[int] = set()
-        for term in terms:
-            for candidate in self._index.candidates(term, facet, kind, k=8):
-                if candidate["concept_id"] not in seen:
-                    seen.add(candidate["concept_id"])
-                    candidates.append(candidate)
+        for rank in range(max((len(found) for found in per_term), default=0)):
+            for found in per_term:
+                if rank < len(found) and found[rank]["concept_id"] not in seen:
+                    seen.add(found[rank]["concept_id"])
+                    candidates.append(found[rank])
         candidates = candidates[:16]
         base = dict(concept_type=kind, negated=negated, terms=terms)
         if not candidates:

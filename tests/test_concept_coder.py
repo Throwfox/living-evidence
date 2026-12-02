@@ -223,3 +223,62 @@ def test_the_pick_prompt_asks_for_every_drug_a_label_names_as_alternatives():
     assert "alternatives" in PICK_SYSTEM and "insulin or metformin" in PICK_SYSTEM
     assert "choose a concept for each" in PICK_SYSTEM
     assert PICK_VERSION != "pick-v2"            # the instruction changed, so the cache key did
+
+
+class _TermIndex:
+    """Candidates by search term, as the vocabulary index would return them."""
+
+    def __init__(self, by_term):
+        self.by_term = by_term
+        self.asked = []
+
+    def candidates(self, term, facet, concept_type, k=8):
+        self.asked.append(term)
+        return self.by_term.get(term, [])[:k]
+
+
+def _drug(concept_id, name):
+    return {"concept_id": concept_id, "name": name, "vocab": "ATC", "code": f"X{concept_id}",
+            "class": "ATC 4th", "parents": []}
+
+
+def test_the_members_a_split_lists_are_searched_as_well():
+    index = _TermIndex({"insulin or metformin": [_drug(6809, "metformin")],
+                        "insulin": [_drug(5856, "insulin")], "metformin": [_drug(6809, "metformin")]})
+    split = {"core_terms": ["insulin or metformin"], "concept_type": "composite", "negated": False,
+             "qualifiers": {"members": ["insulin", "metformin"]}}
+    coder, calls, _ = _coder({("m/a", "split"): split, ("m/b", "split"): split,
+                              ("m/a", "pick"): {"concept_ids": [5856, 6809]},
+                              ("m/b", "pick"): {"concept_ids": [5856, 6809]}}, index=index)
+    code = coder.code("comparator", "Insulin or metformin use")
+    assert index.asked == ["insulin or metformin", "insulin", "metformin"]
+    assert code.concept_ids == [5856, 6809]
+
+
+def test_every_term_gets_its_best_candidates_offered():
+    # A vague first term with many matches must not crowd out the others.
+    vague = [_drug(100 + i, f"unrelated class {i}") for i in range(16)]
+    index = _TermIndex({"antidiabetic drug classes": vague,
+                        "sglt2 inhibitor": [_drug(1, "SGLT2 inhibitors")],
+                        "dpp-4 inhibitor": [_drug(2, "DPP-4 inhibitors")],
+                        "sulfonylurea": [_drug(3, "Sulfonylureas")]})
+    split = {"core_terms": ["antidiabetic drug classes"], "concept_type": "composite", "negated": False,
+             "qualifiers": {"members": ["sglt2 inhibitor", "dpp-4 inhibitor", "sulfonylurea"]}}
+    offered = []
+
+    def post(url, headers, body):
+        payload = json.loads(body)
+        user = payload["messages"][1]["content"]
+        if "CANDIDATES" in user:
+            offered.append(user)
+            answer = {"concept_ids": [1, 2, 3]}
+        else:
+            answer = split
+        return json.dumps({"choices": [{"message": {"content": json.dumps(answer)},
+                                        "finish_reason": "stop"}]}).encode()
+
+    chat = JsonChat("k", post=post, sleep=lambda _s: None, max_attempts=1)
+    code = ConceptCoder(chat, index, "m/a", "m/b", "m/judge", topic="t").code(
+        "comparator", "SGLT2 inhibitor, DPP-4 inhibitor, or sulfonylurea")
+    assert all(f"id={i} " in offered[0] for i in (1, 2, 3))
+    assert code.concept_ids == [1, 2, 3]
