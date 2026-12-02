@@ -1,0 +1,10 @@
+<section class="card" id="dashboard-frame">
+  {% if has_dashboard %}
+  <p class="muted small">{% if synthesis_current is sameas false %}The synthesis is out of date: findings, codes or labels changed after it was built. Run Synthesize to rebuild it and this dashboard.{% else %}Click any estimate to see the finding behind it, its quote and source, and the study.{% endif %}
+    <a href="/store/{{ slug }}/dashboard/view?app=/store/{{ slug }}" target="_blank">Open in its own tab</a></p>
+  <iframe title="Evidence dashboard" src="/store/{{ slug }}/dashboard/view?app=/store/{{ slug }}"
+          style="width:100%;height:82vh;border:1px solid var(--line);border-radius:8px;background:var(--card)"></iframe>
+  {% else %}
+  <p>No dashboard yet: run <a href="/store/{{ slug }}/step/synthesize">Synthesize</a>, which builds it.</p>
+  {% endif %}
+</section>

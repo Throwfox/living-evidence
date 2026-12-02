@@ -332,3 +332,49 @@ byId.nav.children[1].onclick();
 console.log(JSON.stringify({page:text(byId.main)}));
 """)
     assert "Invalid value" in out["page"] and "invalid value" in out["page"]
+
+
+def _traced_store(tmp_path):
+    from living_evidence.tools.schema.mdio import read_node, write_node
+    from living_evidence.tools.schema.models import EvidenceSpan
+    from living_evidence.tools.synthesis.profile import load_profile
+    from living_evidence.tools.synthesis.synthesize import run_synthesis
+    from tests.test_synthesis_run import VOCAB, _Store
+    s = _Store(tmp_path / "store")
+    s.study("s_77")
+    s.finding("c_hr1", "s_77", value=0.80, ci=(0.60, 0.95), label={})
+    path = s.root / "claims" / "c_hr1.json"
+    claim = read_node(path)
+    write_node(claim.model_copy(update={"evidence": [EvidenceSpan(
+        field="finding", quote="GLP-1 RA vs DPP-4i: HR 0.80 (0.60-0.95)", chunk_id="ch_1",
+        section="## Table 2. Hazard ratios", document_sha256="d")]}), path)
+    run_synthesis(s.root, load_profile(), VOCAB)
+    build_dashboard(s.root)
+    return s.root
+
+
+_CLICK = """
+byId.nav.children[1].onclick();
+const link=walk(byId.main,[]).find(n=>n.className==="estimate-link");
+link.onclick({preventDefault(){}});
+const nodes=walk(byId.main,[]);
+const study=nodes.find(n=>n.className==="study-link")||{};
+console.log(JSON.stringify({page:text(byId.main),href:study.href||null,target:study.target||null}));
+"""
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_clicking_an_estimate_shows_its_quote_and_source(tmp_path):
+    store = _traced_store(tmp_path)
+    out = _page_harness(tmp_path, (store / "dashboard.html").read_text(encoding="utf-8"), _CLICK)
+    assert "GLP-1 RA vs DPP-4i: HR 0.80 (0.60-0.95)" in out["page"]
+    assert "PMID 77" in out["page"] and "Table 2. Hazard ratios" in out["page"]
+    assert out["href"] == "https://pubmed.ncbi.nlm.nih.gov/77/" and out["target"] == "_blank"
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_inside_the_app_the_study_link_opens_the_study_page(tmp_path):
+    store = _traced_store(tmp_path)
+    html = (store / "dashboard.html").read_text(encoding="utf-8")
+    out = _page_harness(tmp_path, html, 'global.location={search:"?app=/store/demo"};' + _CLICK)
+    assert out["href"] == "/store/demo/studies/s_77" and out["target"] == "_top"

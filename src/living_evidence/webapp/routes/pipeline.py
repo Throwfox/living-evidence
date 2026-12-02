@@ -106,7 +106,8 @@ def step_page(request: Request, slug: str, key: str, notice: str | None = None,
         fulltext = stage_pages._fulltext_inventory(store)
     templates = request.app.state.templates
     return templates.TemplateResponse(request, "pipeline/step.html", {
-        "fulltext": fulltext,
+        "fulltext": fulltext, "has_dashboard": (store / "dashboard.html").is_file(),
+        "synthesis_current": pipeline.synthesis_current(store),
         "slug": slug, "project_name": state.project_name, "active": key,
         "current_path": str(request.url.path), "step": step, "steps": pipeline.STEPS,
         "status": pipeline.step_status(key, store, state), "notice": notice,
@@ -115,6 +116,53 @@ def step_page(request: Request, slug: str, key: str, notice: str | None = None,
         "query": query or state.query or (state.protocol.scope_string if state.protocol else ""),
         "restart_note": pipeline.RESTART_NOTE, "keep_note": pipeline.KEEP_NOTE,
     })
+
+
+@router.get("/store/{slug}/dashboard/view")
+def dashboard_view(request: Request, slug: str):
+    """The project's dashboard page itself, framed by the Dashboard step."""
+    from fastapi.responses import FileResponse
+    page = _store(request, slug) / "dashboard.html"
+    if not page.is_file():
+        raise HTTPException(404, "No dashboard yet: run Synthesize.")
+    return FileResponse(page, media_type="text/html", headers={"Cache-Control": "no-store"})
+
+
+@router.get("/store/{slug}/studies/{study_id}")
+def study_page(request: Request, slug: str, study_id: str):
+    """One study: its identifiers, abstract and findings, each with its quote."""
+    from living_evidence.tools.claims.curation import active_claim_paths
+    from living_evidence.tools.schema.mdio import read_node
+    store = _store(request, slug)
+    path = store / "studies" / f"{study_id}.json"
+    if "/" in study_id or not path.is_file():
+        raise HTTPException(404, f"no study {study_id!r} in this project")
+    study = read_node(path)
+    findings = []
+    for claim_path in active_claim_paths(store):
+        claim = read_node(claim_path)
+        if claim.study_id != study_id:
+            continue
+        f = claim.finding
+        if f is not None and f.value is not None:
+            ci = f" ({f.ci[0]} to {f.ci[1]})" if f.ci and len(f.ci) == 2 else ""
+            result = f"{f.effect or ''} {f.value}{ci}".strip()
+        else:
+            result = (f.direction if f is not None else None) or "reported in words"
+        span = next((s for s in (claim.evidence or []) if s.field == "finding"), None)
+        findings.append({
+            "claim_id": claim.claim_id, "outcome": claim.outcome.label,
+            "population": claim.population.label, "intervention": claim.intervention.label,
+            "comparator": claim.comparator.label if claim.comparator else None,
+            "result": result, "quote": f.quote if f is not None else None,
+            "section": (span.section.strip().lstrip("#").strip() if span and span.section else None)})
+    identifiers = study.identifiers or {}
+    state = load_state(store)
+    return request.app.state.templates.TemplateResponse(request, "study.html", {
+        "slug": slug, "project_name": state.project_name, "active": "dashboard",
+        "study": study, "pmid": identifiers.get("pmid"), "doi": identifiers.get("doi"),
+        "has_fulltext": any((store / "fulltext").glob(f"{study_id}*")),
+        "abstract": study.body, "findings": findings})
 
 
 @router.post("/store/{slug}/step/fulltext/upload")

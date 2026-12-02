@@ -33,6 +33,8 @@ background:var(--card-alt);color:var(--mut)}
 .b-mixed,.b-caveat_omitted{background:var(--amber-soft);color:var(--amber)}
 .b-conflicting,.b-overclaim,.b-unsupported{background:var(--red-soft);color:var(--red)}
 .b-unjudged{background:var(--card-alt);color:var(--mut)}
+.trace{margin:4px 0 12px;padding:10px 12px;border-left:3px solid var(--accent);background:var(--accent-soft)}
+.trace blockquote{margin:6px 0;font-style:italic}.estimate-link{cursor:pointer;text-decoration:underline dotted}
 .pill{font:9px var(--mono);padding:2px 7px;border-radius:5px;border:1px solid var(--line);color:var(--mut)}
 .chip-warn{font:600 9px var(--mono);padding:3px 8px;border-radius:5px;background:var(--red-soft);color:var(--red)}
 .chip-mix{font:600 9px var(--mono);padding:3px 8px;border-radius:5px;background:var(--amber-soft);color:var(--amber)}
@@ -336,7 +338,56 @@ const BIN_TEXT = Object.assign({
 const FAMILIES = ["HR","RR","OR","IRR"];
 const FAMILY_TEXT = {HR:"Hazard ratios",RR:"Risk ratios",OR:"Odds ratios",IRR:"Incidence rate ratios"};
 const SV = {population:"",comparator:"",type:"",family:"",drugs:"class",outcomes:"group",
-  rollup:false,detail:false,open:null};
+  rollup:false,detail:false,open:null,trace:null};
+// Inside the app the page is opened as dashboard.html?app=/store/<slug>: study links
+// then open the app's study page; opened on its own, they go to PubMed.
+function appBase(){
+  try{const m=/[?&]app=([^&#]+)/.exec((typeof location!=="undefined"&&location.search)||"");
+    return m?decodeURIComponent(m[1]):null;}catch(err){return null;}
+}
+let REDRAW=null;
+// Any estimate opens the finding behind it.
+function traceLink(claimId,text){
+  const a=el("a","estimate-link",text);a.href="#";a.title="Show the finding behind this estimate";
+  a.onclick=ev=>{if(ev&&ev.preventDefault)ev.preventDefault();
+    SV.trace=(SV.trace===claimId?null:claimId);if(REDRAW)REDRAW();};
+  return a;
+}
+function traceView(claimId,row){
+  const e=S.estimates[claimId]||{};
+  const box=el("div","trace");
+  box.appendChild(el("h4",null,"The finding behind this estimate"));
+  const rep=e.reported||{};
+  if(e.numeric){
+    const ci=rep.interval&&rep.interval.length===2?" ("+num(rep.interval[0])+" to "+num(rep.interval[1])+")":"";
+    box.appendChild(el("div","kv","As reported: "+(rep.effect||"")+" "+num(rep.value)+ci+
+      (e.inverted?". Shown here the other way round, as "+S.profile.index+" versus the comparator.":"")));
+  } else {
+    box.appendChild(el("div","kv","As reported: "+(e.in_words||"in words")));
+  }
+  const quote=e.source_quote||e.quote;      // the quote stored with its place in the document
+  if(quote) box.appendChild(el("blockquote","small","“"+quote+"”"));
+  const pmid=e.pmid||(row&&row.pmid);
+  const source=[];
+  if(pmid) source.push("PMID "+pmid);
+  if(e.table && !(e.section||"").startsWith(e.table)) source.push(e.table);
+  if(e.section) source.push(e.section);
+  box.appendChild(el("div","kv","Source: "+(source.join(" · ")||"not recorded")));
+  const L=e.labels||{};
+  box.appendChild(el("div","kv","Finding: "+[L.population,
+    (L.intervention||"")+(L.comparator?" vs "+L.comparator:""),L.outcome].filter(Boolean).join(" · ")));
+  const how={wording:"from the finding's own wording",from_study_design:"from the study design",
+    unknown:"unknown"}[e.direction_source];
+  if(how) box.appendChild(el("div","kv","Direction: "+how));
+  const a=e.analysis;
+  if(a) box.appendChild(el("div","kv","Analysis: "+a.analysis_type+", "+String(a.adjustment).replace("_"," ")));
+  const base=appBase(), study=e.study_id||(row&&row.study_id);
+  const link=el("a","study-link",base?"Open the study":"Open the study on PubMed");
+  if(base){link.href=base+"/studies/"+study;link.target="_top";}
+  else if(pmid){link.href="https://pubmed.ncbi.nlm.nih.gov/"+pmid+"/";link.target="_blank";}
+  box.appendChild(link);
+  return box;
+}
 const num = v => v==null ? "—" : (Math.abs(v)>=10 ? v.toFixed(1) : v.toFixed(2));
 function estimateText(e){
   if(!e||e.value==null) return "no comparable estimate";
@@ -425,11 +476,12 @@ function estimateLine(claimId,note){
   const text = e.value!=null ? estimateText(e)
     : e.numeric ? ((e.reported||{}).effect||"")+" "+num((e.reported||{}).value)
     : (e.in_words||"reported in words");
-  row.appendChild(el("span",null,text));
+  row.appendChild(traceLink(claimId,text));
   const a=e.analysis;
   if(a) row.appendChild(el("span","pill",a.analysis_type+" · "+a.adjustment.replace("_"," ")));
   if(e.index_drug) row.appendChild(el("span","pill",e.index_drug));
   if(e.specific_outcome) row.appendChild(el("span","pill",e.specific_outcome));
+  if(SV.trace===claimId){const wrap=el("div");wrap.appendChild(row);wrap.appendChild(traceView(claimId));return wrap;}
   return row;
 }
 function studyMeta(r,composite){
@@ -461,7 +513,7 @@ function questionCard(m){
       left.appendChild(el("div","kv",studyMeta(r,composite)));
       line.appendChild(left);
       const mid=el("div");mid.style.cssText="flex:1;min-width:180px";
-      mid.appendChild(el("div",null,estimateText(e)));
+      mid.appendChild(traceLink(pick.primary,estimateText(e)));
       mid.appendChild(el("div","kv","picked by: "+(RULE_TEXT[pick.decided_by]||pick.decided_by)));
       const marks=el("div");
       if(pick.single_drug_estimate) marks.appendChild(el("span","chip-mix","single-drug estimate"));
@@ -474,6 +526,7 @@ function questionCard(m){
       line.appendChild(mid);
       line.appendChild(forest(e.family,e.value,e.interval,scale));
       card.appendChild(line);
+      if(SV.trace===pick.primary) card.appendChild(traceView(pick.primary,r));
       if(SV.detail) pick.secondary.forEach(c=>card.appendChild(estimateLine(c,"other estimate")));
     });
   });
@@ -512,6 +565,7 @@ function tabSynthesis(root){
   const keys=f=>[...new Set(levelQuestions().map(q=>q.key[f]))];
   const filters=el("div","filters");
   const redraw=()=>{root.innerHTML="";tabSynthesis(root);};
+  REDRAW=redraw;
   filters.appendChild(selectControl("Population ",[["","All"]].concat(keys("population").map(k=>[k,lab.population[k]||k])),
     SV.population,v=>{SV.population=v;SV.open=null;redraw();}));
   filters.appendChild(selectControl("Comparator ",[["","Each comparator"],["*","Any comparator"]].concat(

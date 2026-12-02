@@ -50,4 +50,5 @@
 </section>
 {% endif %}
 {% if fulltext %}{% include "pipeline/_fulltext.html" %}{% endif %}
+{% if step.key == "dashboard" %}{% include "pipeline/_dashboard.html" %}{% endif %}
 {% endblock %}

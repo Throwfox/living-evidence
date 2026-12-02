@@ -12,6 +12,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
@@ -34,6 +35,26 @@ from living_evidence.tools.synthesis.profile import Profile
 from living_evidence.tools.synthesis.vocabulary import Vocabulary
 
 SYNTHESIS_FILE = Path("synthesis") / "synthesis.json"
+
+
+_TABLE = re.compile(r"\b(Table\s+(?:[A-Z]?\d+[A-Za-z]?|[IVX]+))\b", re.IGNORECASE)
+
+
+def _source(claim) -> tuple[str | None, str | None]:
+    """(section, table) the finding's number was quoted from, when known."""
+    span = next((item for item in (claim.evidence or []) if item.field == "finding"), None)
+    section = None
+    if span is not None and span.section:
+        lines = [line.strip().lstrip("#").strip() for line in span.section.splitlines()]
+        section = next((line for line in reversed(lines) if line), None)
+    table = None
+    for text in (section, span.quote if span else None,
+                 claim.finding.quote if claim.finding else None):
+        match = _TABLE.search(text or "")
+        if match:
+            table = "Table" + re.sub(r"\s+", " ", match.group(1))[5:]   # keeps "Table IV" as is
+            break
+    return section, table
 
 
 class NothingCoded(ValueError):
@@ -171,6 +192,8 @@ def run_synthesis(store_dir: str | Path, profile: Profile,
                          if numeric else None),
             "in_words": (finding.direction if finding is not None and not numeric else None),
             "quote": finding.quote if finding is not None else None,
+            "section": None, "table": None, "source_quote": None,
+            "pmid": studies.get(claim.study_id, {}).get("pmid"),
             "labels": {
                 "population": claim.population.label, "intervention": claim.intervention.label,
                 "comparator": claim.comparator.label if claim.comparator else None,
@@ -185,6 +208,9 @@ def run_synthesis(store_dir: str | Path, profile: Profile,
             "value": None, "interval": None, "inverted": None, "invalid_value": False,
             "direction_source": None, "direction_reason": None, "bin": placement.bin,
         }
+        record["section"], record["table"] = _source(claim)
+        span = next((item for item in (claim.evidence or []) if item.field == "finding"), None)
+        record["source_quote"] = span.quote if span is not None else None
         if placement.outcome is not None:
             record["specific_outcome"] = placement.outcome.specific_label
         if placement.bin is not None:
