@@ -38,6 +38,7 @@ from living_evidence.tools.state.materialized import effective_phase, materializ
 from living_evidence.tools.state.resume import imported_checkpoint_context
 from living_evidence.webapp.versioning import version_rows as _version_rows
 from living_evidence.tools.config import strip_placeholders
+from living_evidence.webapp.budget import project_budget
 
 router = APIRouter()
 
@@ -891,11 +892,12 @@ def find_run(request: Request, slug: str, query: str = Form(...), retmax: int = 
 
     rf = cfg.get("review_flag", {})
     try:
-        result = _find_digest.run_find_digest(records, trials, gate=gate, store_dir=str(store), judge=judge,
-                                              query=query, scope=scope, excluded_tiers=excluded_tiers,
-                                              review_min_confidence=rf.get("min_confidence",
-                                                                           _find_digest.DEFAULT_REVIEW_MIN_CONFIDENCE),
-                                              retrieval_audit=retrieval_audit)
+        with project_budget(store, cfg, "find", state=state):
+            result = _find_digest.run_find_digest(records, trials, gate=gate, store_dir=str(store), judge=judge,
+                                                  query=query, scope=scope, excluded_tiers=excluded_tiers,
+                                                  review_min_confidence=rf.get("min_confidence",
+                                                                               _find_digest.DEFAULT_REVIEW_MIN_CONFIDENCE),
+                                                  retrieval_audit=retrieval_audit)
     except GateUnreachable as exc:
         # Raised by the test lookup made before any screening call.
         raise HTTPException(
@@ -1175,11 +1177,12 @@ def _run_extract(request: Request, store: Path):
         verifier_b_model=vf.get("verifier_b_model", ex.get("extractor_b_model", "google/gemini-3-flash-preview")),
         judge_model=vf.get("judge_model", ex.get("judge_model", "anthropic/claude-sonnet-4.6")))
 
-    result = run_extract(str(store), extractor, scope=scope, fetch=pubmed._default_fetch,
-                         api_key=api_key, verifier=verifier,
-                         openalex_fetch=doi_oa._default_fetch,
-                         pmc_cloud_fetch=pmc_cloud._default_fetch,
-                         unpaywall_email=cfg.get("unpaywall_email"))
+    with project_budget(store, cfg, "extract", state=state):
+        result = run_extract(str(store), extractor, scope=scope, fetch=pubmed._default_fetch,
+                             api_key=api_key, verifier=verifier,
+                             openalex_fetch=doi_oa._default_fetch,
+                             pmc_cloud_fetch=pmc_cloud._default_fetch,
+                             unpaywall_email=cfg.get("unpaywall_email"))
     record_extract(state, result, now=_now())
     save_state(state, store)
     checkpoint_after(state, store, "extract",
@@ -1412,7 +1415,8 @@ def _run_normalize(request: Request, store: Path, bioportal: bool = False):
         key_field = _LLM_BACKEND_KEY_FIELD.get(backend, "openrouter_api_key")
         raise HTTPException(400, f"{key_field} not set; normalization needs an LLM backend")
     normalizer = _build_normalizer(cfg, api_key)
-    result = run_normalize(str(store), normalizer, run_config=cfg.get("normalize", {}))
+    with project_budget(store, cfg, "normalize"):
+        result = run_normalize(str(store), normalizer, run_config=cfg.get("normalize", {}))
 
     state = load_state(store)
     record_normalize(state, result, now=_now())
@@ -2216,7 +2220,8 @@ def _run_fidelity(request: Request, store: Path):
         judge = FakeFidelityJudge()
         judge_state = "off"
 
-    result = run_fidelity(str(store), judge, now=_now())
+    with project_budget(store, cfg, "fidelity"):
+        result = run_fidelity(str(store), judge, now=_now())
     state = load_state(store)
     record_fidelity(state, result, now=_now())
     save_state(state, store)
