@@ -34,6 +34,16 @@ def _positive(number: Any) -> float | None:
     return number if math.isfinite(number) and number > 0 else None
 
 
+def ratio_interval(interval: Any) -> list[float] | None:
+    """The interval as [low, high], or None when it is missing, incomplete or
+    has a bound that is not a positive finite number."""
+    if isinstance(interval, (list, tuple)) and len(interval) == 2:
+        low, high = _positive(interval[0]), _positive(interval[1])
+        if low is not None and high is not None:
+            return sorted((low, high))
+    return None
+
+
 def invert_ratio(value: Any, interval: Any) -> tuple[float | None, list[float] | None]:
     """Express a ratio the other way round: A versus B becomes B versus A.
 
@@ -45,10 +55,5 @@ def invert_ratio(value: Any, interval: Any) -> tuple[float | None, list[float] |
     point = _positive(value)
     if point is None:
         return None, None
-    bounds = None
-    if isinstance(interval, (list, tuple)) and len(interval) == 2:
-        low, high = _positive(interval[0]), _positive(interval[1])
-        if low is not None and high is not None:
-            low, high = sorted((low, high))
-            bounds = [1 / high, 1 / low]
-    return 1 / point, bounds
+    bounds = ratio_interval(interval)
+    return 1 / point, ([1 / bounds[1], 1 / bounds[0]] if bounds else None)
