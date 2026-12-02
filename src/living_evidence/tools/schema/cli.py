@@ -1372,21 +1372,16 @@ def _main(argv: list[str] | None, session) -> int:
 
     if args.command == "refresh":
         from living_evidence.tools.pipeline.refresh import run_refresh
-        from living_evidence.tools.pipeline import find_digest as _find_digest
-        from living_evidence.tools.pipeline.extract_run import run_extract
         from living_evidence.tools.fidelity.run import run_fidelity
         from living_evidence.tools.fidelity.judge import FakeFidelityJudge
         from living_evidence.tools.dashboard.build import build_dashboard
         from living_evidence.tools.config import load_config
-        from living_evidence.tools.sources import pubmed, clinicaltrials
         from living_evidence.tools.digest.gate import (
-            GateUnreachable, SubprocessGate, preflight_gate, resolve_gate)
-        from living_evidence.tools.find.relevance import ScreeningProtocol
-        from living_evidence.tools.sources.design import (
-            resolve_excluded_tiers, resolve_focus_name)
+            GateUnreachable, preflight_gate, resolve_gate)
+        from living_evidence.tools.sources.design import resolve_excluded_tiers
         from living_evidence.tools.state.io import state_path, load_state, save_state
         from living_evidence.tools.state.ledger import (
-            record_run, record_extract, record_fidelity)
+            record_fidelity)
 
         cfg_path = Path(args.config)
         try:
@@ -1406,7 +1401,6 @@ def _main(argv: list[str] | None, session) -> int:
                 f"citation gate cannot start: {exc}. "
                 "Nothing was searched or screened.")}))
             return 1
-        ncbi_key = cfg.get("ncbi_api_key")
         or_key = cfg.get("openrouter_api_key")
         from living_evidence.tools.progress import make_emitter, finalize_progress
         on_progress = make_emitter(args.store, quiet=args.quiet)
@@ -1414,102 +1408,26 @@ def _main(argv: list[str] | None, session) -> int:
         def _state():
             return load_state(args.store)
 
+        # Find, extract and fidelity as the web app runs them (tools/schema/steps.py).
+        from living_evidence.tools.schema.steps import extract_step, fidelity_step, find_step
+
         def find_fn(mindate):
-            state = _state()
-            if state.protocol is None:
-                raise RuntimeError("no protocol; run `intent` first")
-            p = state.protocol
-            scope = ScreeningProtocol(
-                research_question=p.research_question, population=p.picos.population,
-                intervention=p.picos.intervention, comparator=p.picos.comparator,
-                outcome=p.picos.outcome, study_design=p.picos.study_design,
-                inclusion=list(p.inclusion), exclusion=list(p.exclusion),
-                scope_string=p.scope_string)
-            ds = cfg.get("design_screen", {})
-            explicit = set(ds["excluded_tiers"]) if "excluded_tiers" in ds else None
-            focus = ds.get("focus")
-            excluded = resolve_excluded_tiers(focus, explicit)
-            fetch_trials = resolve_focus_name(focus, explicit) != "rwd"
-            query = state.query or p.scope_string
-            retrieval_audit = {}
-            records = pubmed.search_pubmed(query, retmax=args.retmax, api_key=ncbi_key,
-                                           mindate=mindate, audit=retrieval_audit)
-            trials = (clinicaltrials.search_clinicaltrials(query, page_size=args.retmax)
-                      if fetch_trials else [])
-            gate = SubprocessGate(gate_setup.cmd, env=gate_setup.env)
-            judge = None
-            if or_key:
-                from living_evidence.agent.dual_reviewer_judge import DualReviewerRelevanceJudge
-                rj = cfg.get("relevance_judge", {})
-                judge = DualReviewerRelevanceJudge(
-                    api_key=or_key,
-                    reviewer_a_model=rj.get("reviewer_a_model", "anthropic/claude-haiku-4.5"),
-                    reviewer_b_model=rj.get("reviewer_b_model", "google/gemini-3-flash-preview"),
-                    tiebreaker_model=rj.get("tiebreaker_model", "anthropic/claude-sonnet-4.6"),
-                    tiebreaker_enabled=rj.get("tiebreaker_enabled", True))
-            rf = cfg.get("review_flag", {})
-            result = _find_digest.run_find_digest(
-                records, trials, gate=gate, store_dir=args.store, judge=judge,
-                query=query, scope=scope, excluded_tiers=excluded,
-                review_min_confidence=rf.get("min_confidence",
-                                             _find_digest.DEFAULT_REVIEW_MIN_CONFIDENCE),
-                retrieval_audit=retrieval_audit)
-            st = _state(); record_run(st, result, now=_now()); save_state(st, args.store)
-            checkpoint_after(st, args.store, "find",
-                             config={"retmax": args.retmax, "focus": ds.get("focus"),
-                                     "relevance_judge": cfg.get("relevance_judge") if or_key else None},
-                             counts=result, now=_now())
-            return result
+            return find_step(args.store, cfg, cfg_path, retmax=args.retmax, mindate=mindate,
+                             on_progress=on_progress)
 
         def _extract():
             if not or_key:
                 return {"skipped_all": "no openrouter_api_key"}
-            from living_evidence.agent.dual_extractor import DualExtractorReconciler
-            from living_evidence.agent.dual_verifier import DualVerifier
-            ex = cfg.get("extract", {})
-            extractor = DualExtractorReconciler(
-                api_key=or_key,
-                a_model=ex.get("extractor_a_model", "anthropic/claude-haiku-4.5"),
-                b_model=ex.get("extractor_b_model", "google/gemini-3-flash-preview"),
-                judge_model=ex.get("judge_model", "anthropic/claude-sonnet-4.6"),
-                max_attempts=int(ex.get("max_attempts", 2)))
-            vf = cfg.get("verify", {})
-            verifier = None if vf.get("enabled") is False else DualVerifier(
-                api_key=or_key,
-                verifier_a_model=vf.get("verifier_a_model", ex.get("extractor_a_model", "anthropic/claude-haiku-4.5")),
-                verifier_b_model=vf.get("verifier_b_model", ex.get("extractor_b_model", "google/gemini-3-flash-preview")),
-                judge_model=vf.get("judge_model", ex.get("judge_model", "anthropic/claude-sonnet-4.6")))
-            from living_evidence.tools.sources import doi_oa, pmc_cloud
-            current = _state()
-            extraction_scope = current.protocol.scope_string if current.protocol else None
-            res = run_extract(args.store, extractor, scope=extraction_scope, fetch=pubmed._default_fetch,
-                              api_key=ncbi_key, verifier=verifier,
-                              openalex_fetch=doi_oa._default_fetch,
-                              pmc_cloud_fetch=pmc_cloud._default_fetch,
-                              unpaywall_email=cfg.get("unpaywall_email"),
-                              force_extract=args.force_extract, on_progress=on_progress)
-            st = _state(); record_extract(st, res, now=_now()); save_state(st, args.store)
-            checkpoint_after(st, args.store, "extract",
-                             config={"extractor_a_model": ex.get("extractor_a_model", "anthropic/claude-haiku-4.5"),
-                                     "extractor_b_model": ex.get("extractor_b_model", "google/gemini-3-flash-preview"),
-                                     "judge_model": ex.get("judge_model", "anthropic/claude-sonnet-4.6"),
-                                     "verify_enabled": vf.get("enabled") is not False},
-                             counts=res, now=_now())
-            return res
+            return extract_step(args.store, cfg, force_extract=args.force_extract,
+                                on_progress=on_progress)
 
         def _fidelity():
-            fidelity_model = None
             if or_key:
-                from living_evidence.agent.openrouter_fidelity import OpenRouterFidelityJudge
-                fc = cfg.get("fidelity_judge", {})
-                fidelity_model = fc.get("model") or "anthropic/claude-sonnet-4.6"
-                judge = OpenRouterFidelityJudge(or_key, fidelity_model)
-            else:
-                judge = FakeFidelityJudge()
-            res = run_fidelity(args.store, judge, now=_now(), on_progress=on_progress)
+                return fidelity_step(args.store, cfg, on_progress=on_progress)
+            # Without a key the check records every study as unjudged, as before.
+            res = run_fidelity(args.store, FakeFidelityJudge(), now=_now(), on_progress=on_progress)
             st = _state(); record_fidelity(st, res, now=_now()); save_state(st, args.store)
-            checkpoint_after(st, args.store, "fidelity",
-                             config={"model": fidelity_model},
+            checkpoint_after(st, args.store, "fidelity", config={"model": None},
                              counts=res, now=_now())
             return res
 

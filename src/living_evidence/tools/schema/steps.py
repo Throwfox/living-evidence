@@ -174,3 +174,242 @@ def create_dashboard_checkpoint(store) -> int:
             "findings", "studies", "questions", "multi_study_questions",
             "questions_with_two_ratios")},
         now=_now())
+
+
+# --- find, full text, extract and fidelity ----------------------------------------
+# The same work `refresh` does for these stages, with the defaults the command
+# line uses. The `find`, `extract` and `fidelity` commands keep their own
+# handlers, which take more options.
+
+_JUDGE_DEFAULTS = {"reviewer_a_model": "anthropic/claude-haiku-4.5",
+                   "reviewer_b_model": "google/gemini-3-flash-preview",
+                   "tiebreaker_model": "anthropic/claude-sonnet-4.6"}
+_EXTRACT_DEFAULTS = {"extractor_a_model": "anthropic/claude-haiku-4.5",
+                     "extractor_b_model": "google/gemini-3-flash-preview",
+                     "judge_model": "anthropic/claude-sonnet-4.6"}
+FIDELITY_DEFAULT_MODEL = "anthropic/claude-sonnet-4.6"
+
+
+def _state_of(store):
+    from living_evidence.tools.state.io import load_state, state_path
+    return load_state(store) if state_path(store).exists() else None
+
+
+def _require_key(cfg: dict, what: str) -> str:
+    key = cfg.get("openrouter_api_key")
+    if not key:
+        raise StepError(f"openrouter_api_key not set; {what} needs a model")
+    return key
+
+
+def screening_models(cfg: dict) -> dict[str, str]:
+    rj = cfg.get("relevance_judge") or {}
+    return {"reviewer_a": rj.get("reviewer_a_model", _JUDGE_DEFAULTS["reviewer_a_model"]),
+            "reviewer_b": rj.get("reviewer_b_model", _JUDGE_DEFAULTS["reviewer_b_model"]),
+            "tiebreaker": rj.get("tiebreaker_model", _JUDGE_DEFAULTS["tiebreaker_model"])}
+
+
+def _search_query(store, query: str | None) -> str:
+    state = _state_of(store)
+    protocol = state.protocol if state else None
+    chosen = query or (state.query if state else None) or (protocol.scope_string if protocol else None)
+    if not chosen:
+        raise StepError("no search query: set the protocol first")
+    return chosen
+
+
+def find_estimate(store, cfg: dict, *, query: str | None = None,
+                  mindate: str | None = None) -> dict:
+    """The free PubMed count for the search and the cost of screening it, at most."""
+    from living_evidence.tools.cost.estimate import estimate_screening
+    from living_evidence.tools.cost.prices import price_table
+    from living_evidence.tools.sources import pubmed
+    chosen = _search_query(store, query)
+    records = pubmed.count_pubmed(chosen, api_key=cfg.get("ncbi_api_key"), mindate=mindate)
+    return {**estimate_screening(records, screening_models(cfg), price_table(cfg)),
+            "query": chosen, "mindate": mindate}
+
+
+def find_step(store, cfg: dict, cfg_path, *, query: str | None = None, retmax: int = 100,
+              mindate: str | None = None, on_progress=None) -> dict:
+    """Search PubMed, screen the records and check citations, as `refresh` does.
+    The query used is kept as the project's query."""
+    from living_evidence.tools.digest import gate as gate_module
+    from living_evidence.tools.find.relevance import ScreeningProtocol
+    from living_evidence.tools.pipeline import find_digest
+    from living_evidence.tools.schema.cli import checkpoint_after
+    from living_evidence.tools.sources import clinicaltrials, pubmed
+    from living_evidence.tools.sources.design import resolve_excluded_tiers, resolve_focus_name
+    from living_evidence.tools.state.io import load_state, save_state
+    from living_evidence.tools.state.ledger import record_run
+    store = Path(store)
+    state = _state_of(store)
+    if state is None or state.protocol is None:
+        raise StepError("no protocol: set the question and criteria first")
+    chosen = _search_query(store, query)
+    setup = gate_module.resolve_gate(cfg, Path(cfg_path))
+    try:
+        gate_module.preflight_gate(setup)
+    except gate_module.GateUnreachable as exc:
+        raise StepError(f"citation gate cannot start: {exc}. Nothing was searched or "
+                        "screened.") from exc
+    p = state.protocol
+    scope = ScreeningProtocol(
+        research_question=p.research_question, population=p.picos.population,
+        intervention=p.picos.intervention, comparator=p.picos.comparator,
+        outcome=p.picos.outcome, study_design=p.picos.study_design,
+        inclusion=list(p.inclusion), exclusion=list(p.exclusion), scope_string=p.scope_string)
+    ds = cfg.get("design_screen", {})
+    explicit = set(ds["excluded_tiers"]) if "excluded_tiers" in ds else None
+    excluded = resolve_excluded_tiers(ds.get("focus"), explicit)
+    fetch_trials = resolve_focus_name(ds.get("focus"), explicit) != "rwd"
+    if on_progress:
+        on_progress({"phase": "find", "i": 0, "n": None, "detail": "searching PubMed"})
+    audit: dict = {}
+    records = pubmed.search_pubmed(chosen, retmax=retmax, api_key=cfg.get("ncbi_api_key"),
+                                   mindate=mindate, audit=audit)
+    trials = clinicaltrials.search_clinicaltrials(chosen, page_size=retmax) if fetch_trials else []
+    judge = None
+    or_key = cfg.get("openrouter_api_key")
+    if or_key:
+        from living_evidence.agent.dual_reviewer_judge import DualReviewerRelevanceJudge
+        models = screening_models(cfg)
+        judge = DualReviewerRelevanceJudge(
+            api_key=or_key, reviewer_a_model=models["reviewer_a"],
+            reviewer_b_model=models["reviewer_b"], tiebreaker_model=models["tiebreaker"],
+            tiebreaker_enabled=(cfg.get("relevance_judge") or {}).get("tiebreaker_enabled", True))
+    if on_progress:
+        on_progress({"phase": "find", "i": 0, "n": len(records),
+                     "detail": f"screening {len(records)} records"})
+    rf = cfg.get("review_flag", {})
+    result = find_digest.run_find_digest(
+        records, trials, gate=gate_module.SubprocessGate(setup.cmd, env=setup.env),
+        store_dir=str(store), judge=judge, query=chosen, scope=scope, excluded_tiers=excluded,
+        review_min_confidence=rf.get("min_confidence", find_digest.DEFAULT_REVIEW_MIN_CONFIDENCE),
+        retrieval_audit=audit)
+    state = load_state(store)
+    state.query = chosen
+    record_run(state, result, now=_now())
+    save_state(state, store)
+    checkpoint_after(state, store, "find",
+                     config={"retmax": retmax, "focus": ds.get("focus"), "mindate": mindate,
+                             "relevance_judge": cfg.get("relevance_judge") if or_key else None},
+                     counts=result, now=_now())
+    return result
+
+
+def fulltext_step(store, cfg: dict, *, on_progress=None) -> dict:
+    """Look for open full text for accepted studies (no model call)."""
+    from living_evidence.tools.pipeline.extract_run import run_acquire_fulltext
+    from living_evidence.tools.sources import doi_oa, pmc_cloud, pubmed
+    from living_evidence.tools.state.io import load_state, save_state, state_path
+    from living_evidence.tools.state.ledger import record_fulltext_acquisition
+    if on_progress:
+        on_progress({"phase": "fulltext", "i": 0, "n": None, "detail": "looking for full text"})
+    result = run_acquire_fulltext(
+        store, fetch=pubmed._default_fetch, api_key=cfg.get("ncbi_api_key"),
+        oa_fetch=doi_oa._default_fetch, openalex_fetch=doi_oa._default_fetch,
+        pmc_cloud_fetch=pmc_cloud._default_fetch, unpaywall_email=cfg.get("unpaywall_email"))
+    if state_path(store).exists():
+        state = load_state(store)
+        record_fulltext_acquisition(state, result, now=_now())
+        save_state(state, store)
+    return result
+
+
+def _extraction_models(cfg: dict) -> tuple[dict[str, str], bool]:
+    ex, vf = cfg.get("extract", {}), cfg.get("verify", {})
+    models = {"extractor_a": ex.get("extractor_a_model", _EXTRACT_DEFAULTS["extractor_a_model"]),
+              "extractor_b": ex.get("extractor_b_model", _EXTRACT_DEFAULTS["extractor_b_model"]),
+              "judge": ex.get("judge_model", _EXTRACT_DEFAULTS["judge_model"])}
+    models.update({"verifier_a": vf.get("verifier_a_model", models["extractor_a"]),
+                   "verifier_b": vf.get("verifier_b_model", models["extractor_b"]),
+                   "verify_judge": vf.get("judge_model", models["judge"])})
+    return models, vf.get("enabled") is not False
+
+
+def _extractor(cfg: dict, api_key: str, models: dict[str, str]):
+    from living_evidence.agent.dual_extractor import DualExtractorReconciler
+    ex = cfg.get("extract", {})
+    chunking = ex.get("chunking", {})
+    return DualExtractorReconciler(
+        api_key=api_key, a_model=models["extractor_a"], b_model=models["extractor_b"],
+        judge_model=models["judge"], max_chunk_chars=int(chunking.get("max_chars", 12000)),
+        overlap_chars=int(chunking.get("overlap_chars", 1200)),
+        max_chunks=int(chunking.get("max_chunks", 64)),
+        max_attempts=int(ex.get("max_attempts", 2)))
+
+
+def extract_step(store, cfg: dict, *, dry_run: bool = False, force_extract: bool = False,
+                 on_progress=None) -> dict:
+    """Extract findings from studies with full text. `dry_run` returns the plan
+    and estimate the `extract --dry-run` command prints, calling no model."""
+    from living_evidence.tools.cost.prices import price_table
+    from living_evidence.tools.pipeline.extract_plan import plan_extract, with_estimate
+    from living_evidence.tools.pipeline.extract_run import run_extract
+    from living_evidence.tools.schema.cli import checkpoint_after
+    from living_evidence.tools.sources import doi_oa, pmc_cloud, pubmed
+    from living_evidence.tools.state.io import load_state, save_state
+    from living_evidence.tools.state.ledger import record_extract
+    or_key = cfg.get("openrouter_api_key") if dry_run else _require_key(cfg, "extraction")
+    models, verify_enabled = _extraction_models(cfg)
+    extractor = _extractor(cfg, or_key or "dry-run", models)
+    state = _state_of(store)
+    scope = state.protocol.scope_string if state and state.protocol else None
+    if dry_run:
+        plan = plan_extract(store, extractor, scope=scope)
+        return with_estimate(plan, models, price_table(cfg), verify=verify_enabled)
+    verifier = None
+    if verify_enabled:
+        from living_evidence.agent.dual_verifier import DualVerifier
+        verifier = DualVerifier(api_key=or_key, verifier_a_model=models["verifier_a"],
+                                verifier_b_model=models["verifier_b"],
+                                judge_model=models["verify_judge"])
+    result = run_extract(store, extractor, scope=scope, fetch=pubmed._default_fetch,
+                         api_key=cfg.get("ncbi_api_key"), verifier=verifier,
+                         openalex_fetch=doi_oa._default_fetch,
+                         pmc_cloud_fetch=pmc_cloud._default_fetch,
+                         unpaywall_email=cfg.get("unpaywall_email"),
+                         force_extract=force_extract, on_progress=on_progress)
+    state = load_state(store)
+    record_extract(state, result, now=_now())
+    save_state(state, store)
+    checkpoint_after(state, store, "extract",
+                     config={"extractor_a_model": models["extractor_a"],
+                             "extractor_b_model": models["extractor_b"],
+                             "judge_model": models["judge"], "verify_enabled": verify_enabled},
+                     counts=result, now=_now())
+    return result
+
+
+def fidelity_estimate(store, cfg: dict) -> dict:
+    """One call per study that has findings."""
+    from living_evidence.tools.claims.curation import active_claim_paths
+    from living_evidence.tools.cost.estimate import estimate_fidelity
+    from living_evidence.tools.cost.prices import price_table
+    studies = set()
+    for path in active_claim_paths(store):
+        try:
+            studies.add(json.loads(path.read_text(encoding="utf-8")).get("study_id"))
+        except (OSError, ValueError):
+            continue
+    model = (cfg.get("fidelity_judge") or {}).get("model") or FIDELITY_DEFAULT_MODEL
+    return estimate_fidelity(len(studies - {None}), model, price_table(cfg))
+
+
+def fidelity_step(store, cfg: dict, *, on_progress=None) -> dict:
+    """Check each study's headline against its findings."""
+    from living_evidence.agent.openrouter_fidelity import OpenRouterFidelityJudge
+    from living_evidence.tools.fidelity.run import run_fidelity
+    from living_evidence.tools.schema.cli import checkpoint_after
+    from living_evidence.tools.state.io import load_state, save_state
+    from living_evidence.tools.state.ledger import record_fidelity
+    or_key = _require_key(cfg, "the fidelity check")
+    model = (cfg.get("fidelity_judge") or {}).get("model") or FIDELITY_DEFAULT_MODEL
+    result = run_fidelity(store, OpenRouterFidelityJudge(or_key, model), now=_now(),
+                          on_progress=on_progress)
+    state = load_state(store)
+    record_fidelity(state, result, now=_now())
+    save_state(state, store)
+    checkpoint_after(state, store, "fidelity", config={"model": model}, counts=result, now=_now())
+    return result
