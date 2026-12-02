@@ -1,0 +1,133 @@
+"""Step pages: estimate, confirm, run in the background, follow progress, cancel."""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from urllib.parse import quote
+
+from fastapi import APIRouter, Form, HTTPException, Request
+from fastapi.responses import JSONResponse, RedirectResponse
+
+from living_evidence.tools.config import strip_placeholders
+from living_evidence.tools.state.io import load_state, state_path
+from living_evidence.webapp import pipeline
+from living_evidence.webapp.jobs import BudgetUsedUp, JobBusy
+
+router = APIRouter()
+
+
+def _store(request: Request, slug: str) -> Path:
+    store = request.app.state.stores_root / slug
+    if not state_path(store).exists():
+        raise HTTPException(404, f"no project named {slug!r}")
+    return store
+
+
+def _config(request: Request) -> dict:
+    path = request.app.state.config_path
+    if path.exists():
+        return strip_placeholders(json.loads(path.read_text(encoding="utf-8")))
+    return {}
+
+
+def _step(key: str) -> pipeline.Step:
+    step = pipeline.STEP_BY_KEY.get(key)
+    if step is None or key == "protocol":
+        raise HTTPException(404, f"no step named {key!r}")
+    return step
+
+
+def _back(slug: str, key: str, notice: str | None = None) -> RedirectResponse:
+    target = f"/store/{slug}/step/{key}"
+    if notice:
+        target += "?notice=" + quote(notice)
+    return RedirectResponse(target, status_code=303)
+
+
+def run_status(request: Request, slug: str, store: Path) -> dict:
+    """What the run panel shows: the current or last run of this project."""
+    job = request.app.state.jobs.get(slug)
+    if job is None:
+        return {"running": False, "done": False, "stage": None}
+    frame = None
+    try:
+        frame = json.loads((store / ".progress.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        pass
+    step = pipeline.STEP_BY_KEY.get(job.stage)
+    spent = job.meter.spent_usd if job.meter is not None and not job.done else job.spent_usd
+    return {
+        "running": not job.done, "done": job.done, "stage": job.stage,
+        "title": step.title if step else job.stage,
+        "frame": frame, "elapsed_s": round(job.elapsed(), 1), "spent_usd": round(spent, 4),
+        "cancel_requested": job.cancel_requested,
+        "restarts_on_rerun": bool(step and step.restarts_on_rerun),
+        "summary": pipeline.summary(job.stage, job) if job.done else None,
+        "error": job.error,
+    }
+
+
+@router.get("/store/{slug}/run")
+def run_json(request: Request, slug: str):
+    return JSONResponse(run_status(request, slug, _store(request, slug)))
+
+
+@router.post("/store/{slug}/run/cancel")
+def run_cancel(request: Request, slug: str):
+    _store(request, slug)
+    job = request.app.state.jobs.get(slug)
+    request.app.state.jobs.cancel(slug)
+    key = job.stage if job is not None else "find"
+    return _back(slug, key if key in pipeline.STEP_BY_KEY else "find")
+
+
+@router.get("/store/{slug}/step/{key}")
+def step_page(request: Request, slug: str, key: str, notice: str | None = None,
+              query: str | None = None, estimate: int = 0):
+    step = _step(key)
+    store = _store(request, slug)
+    state = load_state(store)
+    cfg = _config(request)
+    status = run_status(request, slug, store)
+    this_run = status if status.get("stage") == key else None
+    other_run = status if status.get("running") and status.get("stage") != key else None
+    estimate_value, estimate_error = None, None
+    if step.paid and not (this_run and this_run["running"]):
+        params = {"query": query or state.query} if key == "find" else {}
+        if key != "find" or estimate:
+            try:
+                estimate_value = pipeline.estimate(key, store, cfg, request.app.state.config_path,
+                                                   **params)
+            except Exception as exc:     # shown on the page: no index, no protocol, offline
+                estimate_error = f"{type(exc).__name__}: {exc}"
+    templates = request.app.state.templates
+    return templates.TemplateResponse(request, "pipeline/step.html", {
+        "slug": slug, "project_name": state.project_name, "active": key,
+        "current_path": str(request.url.path), "step": step, "steps": pipeline.STEPS,
+        "status": pipeline.step_status(key, store, state), "notice": notice,
+        "estimate": estimate_value, "estimate_error": estimate_error,
+        "run": this_run, "other_run": other_run,
+        "query": query or state.query or (state.protocol.scope_string if state.protocol else ""),
+        "restart_note": pipeline.RESTART_NOTE, "keep_note": pipeline.KEEP_NOTE,
+    })
+
+
+@router.post("/store/{slug}/step/{key}/run")
+def step_run(request: Request, slug: str, key: str, confirm: str = Form(""),
+             query: str = Form(""), retmax: int = Form(100)):
+    step = _step(key)
+    store = _store(request, slug)
+    if step.paid and confirm != "yes":
+        raise HTTPException(400, f"{step.title} costs money: confirm its estimate first.")
+    cfg = _config(request)
+    params = {"query": query.strip() or None, "retmax": retmax} if key == "find" else {}
+    run = pipeline.runner(key, store, cfg, request.app.state.config_path, **params)
+    try:
+        request.app.state.jobs.start(slug, key, store, run, cfg=cfg)
+    except JobBusy as busy:
+        running = pipeline.STEP_BY_KEY.get(busy.job.stage)
+        return _back(slug, key, f"{running.title if running else busy.job.stage} is already "
+                                "running for this project; wait for it or cancel it first.")
+    except BudgetUsedUp as exc:
+        return _back(slug, key, str(exc))
+    return _back(slug, key)

@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% from "pipeline/_money.html" import money %}
+{% block title %}{{ step.title }} · {{ project_name or slug }}{% endblock %}
+{% block content %}
+{% if notice %}<div class="notice-bar">{{ notice }}</div>{% endif %}
+<div class="stage-header">
+  <div><h1>{{ step.title }}</h1><p>{{ step.description }}</p></div>
+  <div class="stage-status"><span class="badge step-{{ status|replace(' ', '-') }}">{{ status }}</span></div>
+</div>
+
+{% if other_run %}
+<div class="card"><p><strong>{{ other_run.title }}</strong> is running for this project.
+  <a href="/store/{{ slug }}/step/{{ other_run.stage }}">Follow it</a>. Only one run at a time.</p></div>
+{% endif %}
+
+{% if run %}{% include "pipeline/_run_panel.html" %}{% endif %}
+
+{% if not (run and run.running) %}
+<section class="card" id="step-action">
+  {% if step.paid %}
+    {% if step.key == "find" %}
+    <form method="get" action="/store/{{ slug }}/step/find">
+      <label>Search (PubMed syntax)<textarea name="query" rows="4">{{ query }}</textarea></label>
+      <input type="hidden" name="estimate" value="1">
+      <div class="actions"><button type="submit" class="secondary">Count records and estimate (free)</button></div>
+    </form>
+    {% endif %}
+    {% if estimate %}
+    <h3>Estimated cost: {{ money(estimate.expected) }} <span class="muted">(at most {{ money(estimate.high) }})</span></h3>
+    <p>{{ estimate.detail }}</p>
+    <p class="muted small">About {{ estimate.calls }} model calls.
+      {% if estimate.remaining_budget is not none %}Budget left: {{ money(estimate.remaining_budget) }}.{% else %}No project budget is set.{% endif %}
+      {% if step.restarts_on_rerun %}{{ restart_note }}{% else %}{{ keep_note }}{% endif %}</p>
+    <form method="post" action="/store/{{ slug }}/step/{{ step.key }}/run">
+      <input type="hidden" name="confirm" value="yes">
+      {% if step.key == "find" %}<input type="hidden" name="query" value="{{ query }}">{% endif %}
+      <div class="actions"><button type="submit">Confirm and run</button></div>
+    </form>
+    {% elif estimate_error %}
+    <p class="find-warning">The estimate could not be made: {{ estimate_error }}</p>
+    {% elif step.key != "find" %}
+    <p class="muted">No estimate.</p>
+    {% endif %}
+  {% else %}
+    <form method="post" action="/store/{{ slug }}/step/{{ step.key }}/run">
+      <p class="muted small">No model calls; nothing to pay.</p>
+      <div class="actions"><button type="submit">Run {{ step.title|lower }}</button></div>
+    </form>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

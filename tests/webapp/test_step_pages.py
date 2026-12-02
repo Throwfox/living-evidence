@@ -1,0 +1,141 @@
+"""Step pages: estimate, confirm, a background run with progress, cancel, and a plain summary."""
+import threading
+
+import pytest
+
+from living_evidence.tools.cost.meter import metered_send
+from living_evidence.tools.state.io import save_state
+from living_evidence.tools.state.ledger import Picos, Protocol, new_state
+from living_evidence.webapp import pipeline
+
+NOW = "2026-12-02T00:00:00+00:00"
+ESTIMATE = {"expected": 0.0042, "high": 0.0063, "calls": 7, "detail": "3 findings to send",
+            "remaining_budget": None, "raw": {}}
+
+
+@pytest.fixture
+def project(app_client, monkeypatch):
+    client, stores_root, config_path = app_client
+    store = stores_root / "demo"
+    store.mkdir(parents=True)
+    state = new_state(str(store), now=NOW, project_name="Demo project")
+    state.protocol = Protocol(research_question="q", picos=Picos(population="adults"),
+                              scope_string="GLP-1 RA and fracture")
+    state.query = "glp-1 AND fracture"
+    save_state(state, store)
+    monkeypatch.setattr(pipeline, "estimate", lambda key, *a, **kw: (
+        dict(ESTIMATE) if pipeline.STEP_BY_KEY[key].paid else None))
+    return client, store
+
+
+@pytest.fixture
+def blocking(monkeypatch):
+    """A run that reports progress, makes one paid call, then waits to be released."""
+    entered, release = threading.Event(), threading.Event()
+
+    def runner(key, store, cfg, cfg_path, **params):
+        def run(control):
+            control.on_progress({"phase": key, "i": 1, "n": 4, "item": "s_1",
+                                 "detail": "working on s_1"})
+            metered_send(lambda u, h, b: b'{"usage": {"cost": 0.01}}', "u", {}, b"{}")
+            entered.set()
+            assert release.wait(10)
+            control.on_progress({"phase": key, "i": 2, "n": 4})
+            return {"labelled": 4, "unchanged": 0, "failed": []}
+        return run
+
+    monkeypatch.setattr(pipeline, "runner", runner)
+    return entered, release
+
+
+def _wait(client):
+    return client.app.state.jobs.wait("demo")
+
+
+def test_a_paid_step_shows_its_estimate_and_a_confirm_button(project):
+    client, _ = project
+    page = client.get("/store/demo/step/label").text
+    assert "$0.0042" in page and "$0.0063" in page and "3 findings to send" in page
+    assert 'name="confirm" value="yes"' in page and "Confirm and run" in page
+
+
+def test_a_paid_step_does_not_start_without_confirmation(project, blocking):
+    client, _ = project
+    response = client.post("/store/demo/step/label/run", follow_redirects=False)
+    assert response.status_code == 400 and client.app.state.jobs.get("demo") is None
+
+
+def test_a_run_starts_in_the_background_and_reports_progress(project, blocking):
+    client, store = project
+    entered, release = blocking
+    response = client.post("/store/demo/step/label/run", data={"confirm": "yes"},
+                           follow_redirects=False)
+    assert response.status_code == 303 and response.headers["location"] == "/store/demo/step/label"
+    assert entered.wait(10)
+    status = client.get("/store/demo/run").json()
+    assert status["running"] is True and status["stage"] == "label"
+    assert status["frame"]["detail"] == "working on s_1" and status["frame"]["i"] == 1
+    assert status["spent_usd"] == pytest.approx(0.01) and status["done"] is False
+    assert 'id="run-panel"' in client.get("/store/demo/step/label").text
+    release.set()
+    _wait(client)
+    done = client.get("/store/demo/run").json()
+    assert done["running"] is False and done["done"] is True
+    assert done["summary"].startswith("Labelled 4 findings")
+
+
+def test_a_second_run_is_refused_while_one_is_running(project, blocking):
+    client, _ = project
+    entered, release = blocking
+    client.post("/store/demo/step/label/run", data={"confirm": "yes"})
+    assert entered.wait(10)
+    response = client.post("/store/demo/step/code/run", data={"confirm": "yes"},
+                           follow_redirects=False)
+    assert response.status_code == 303 and "notice=" in response.headers["location"]
+    assert "already running" in client.get(response.headers["location"]).text
+    release.set()
+    assert _wait(client).stage == "label"
+
+
+def test_cancel_ends_the_run_with_a_plain_summary(project, blocking):
+    client, store = project
+    entered, release = blocking
+    client.post("/store/demo/step/label/run", data={"confirm": "yes"})
+    assert entered.wait(10)
+    assert client.post("/store/demo/run/cancel", follow_redirects=False).status_code == 303
+    release.set()
+    job = _wait(client)
+    assert job.stopped == "cancelled"
+    summary = client.get("/store/demo/run").json()["summary"]
+    assert summary.startswith("Cancelled after") and "Finished work is kept" in summary
+
+
+def test_the_find_cancel_button_and_summary_say_a_rerun_pays_again(project, blocking):
+    client, _ = project
+    entered, release = blocking
+    client.post("/store/demo/step/find/run", data={"confirm": "yes", "query": "glp-1 AND fracture"})
+    assert entered.wait(10)
+    page = client.get("/store/demo/step/find").text
+    assert "a rerun starts again and pays again" in page
+    client.post("/store/demo/run/cancel")
+    release.set()
+    _wait(client)
+    assert "starts over and pays again" in client.get("/store/demo/run").json()["summary"]
+
+
+def test_the_page_shows_the_last_summary_after_a_reload(project, blocking):
+    client, _ = project
+    entered, release = blocking
+    client.post("/store/demo/step/label/run", data={"confirm": "yes"})
+    release.set()
+    _wait(client)
+    assert "Labelled 4 findings" in client.get("/store/demo/step/label").text
+
+
+def test_a_free_step_runs_without_confirmation(project, monkeypatch):
+    client, _ = project
+    monkeypatch.setattr(pipeline, "runner", lambda key, *a, **kw: (lambda control: {
+        "counts": {"questions": 3, "multi_study_questions": 1, "questions_with_two_ratios": 0}}))
+    response = client.post("/store/demo/step/synthesize/run", follow_redirects=False)
+    assert response.status_code == 303
+    assert _wait(client).result["counts"]["questions"] == 3
