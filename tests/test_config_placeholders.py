@@ -48,3 +48,26 @@ def test_find_does_not_send_placeholder_keys(tmp_path, monkeypatch):
                "--store", str(tmp_path / "store"), "--config", str(cfg)])
     assert rc == 0
     assert seen["api_key"] is None
+
+
+def test_every_command_drops_placeholder_keys(tmp_path, monkeypatch, capsys):
+    # fidelity must not build a real judge from the example config's placeholder key.
+    from living_evidence.tools.schema.cli import main
+    store = tmp_path / "store"
+    assert main(["init", str(store), "--query", "q"]) == 0
+    cfg = tmp_path / "config.json"
+    cfg.write_text(json.dumps({"openrouter_api_key": "REPLACE_ME"}), encoding="utf-8")
+    import living_evidence.agent.openrouter_fidelity as fidelity_agent
+
+    def forbidden(*_args, **_kwargs):
+        raise AssertionError("a placeholder key must not reach a model client")
+
+    monkeypatch.setattr(fidelity_agent, "OpenRouterFidelityJudge", forbidden)
+    capsys.readouterr()
+    main(["fidelity", "--store", str(store), "--config", str(cfg), "--quiet"])
+
+
+def test_web_app_config_drops_placeholder_keys(tmp_path):
+    from living_evidence.tools.config import strip_placeholders
+    assert strip_placeholders({"ncbi_api_key": "REPLACE_ME", "x": 1}) == {"x": 1}
+    assert strip_placeholders(["not", "a", "dict"]) == ["not", "a", "dict"]

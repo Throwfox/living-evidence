@@ -37,6 +37,7 @@ from living_evidence.tools.state.io import load_state, save_state, state_path
 from living_evidence.tools.state.materialized import effective_phase, materialized_facts
 from living_evidence.tools.state.resume import imported_checkpoint_context
 from living_evidence.webapp.versioning import version_rows as _version_rows
+from living_evidence.tools.config import strip_placeholders
 
 router = APIRouter()
 
@@ -55,7 +56,7 @@ def _store_dir(request: Request, slug: str) -> Path:
 def _config(request: Request) -> dict:
     cfg_path = request.app.state.config_path
     if cfg_path.exists():
-        return json.loads(cfg_path.read_text(encoding="utf-8"))
+        return strip_placeholders(json.loads(cfg_path.read_text(encoding="utf-8")))
     return {}
 
 

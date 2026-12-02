@@ -198,3 +198,78 @@ def test_any_unusable_response_fails_only_its_study_and_is_retried(tmp_path, def
 
     assert set(recovered.calls) == {"s_aaa"}
     assert len(_claims(store, "s_aaa")) == 1
+
+
+def test_cached_chunks_are_discarded_when_claims_cannot_be_built_from_them(tmp_path, monkeypatch):
+    # Drafts that each pass the check can still fail together when claims are
+    # built. The cached chunks must then be discarded, or every rerun replays them.
+    import living_evidence.tools.pipeline.extract_run as er
+    store = _store(tmp_path)
+    real_build = er.build_claims
+
+    def build(study_id, drafts, **kwargs):
+        if study_id == "s_aaa":
+            raise ValueError("these drafts cannot be combined")
+        return real_build(study_id, drafts, **kwargs)
+
+    monkeypatch.setattr(er, "build_claims", build)
+    result = _extract(store, _Model(bad=set()))
+
+    failed = result["invalid_model_output"]
+    assert [x["study_id"] for x in failed] == ["s_aaa"]
+    assert failed[0]["cached_chunks_discarded"] == 1
+    assert _checkpoint_statuses(store, "s_aaa") == ["failure"]
+
+    monkeypatch.undo()
+    retry = _Model(bad=set())
+    _extract(store, retry)
+    assert "s_aaa" in retry.calls and len(_claims(store, "s_aaa")) == 1
+
+
+def test_a_cost_cap_stops_a_real_extraction_between_calls_and_the_rerun_resumes(tmp_path, monkeypatch):
+    import io
+    from living_evidence.agent import openrouter_judge
+    from living_evidence.tools.cost.meter import BudgetExceeded, CostMeter, metering
+    store = _store(tmp_path)
+    sent = []
+
+    class _Resp(io.BytesIO):
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+    def urlopen(request, timeout=None):
+        body = json.loads(request.data)
+        study = "s_aaa" if "Thyroid cancer" in body["messages"][1]["content"] else "s_bbb"
+        sent.append(study)
+        draft = _draft(TEXT[study], malformed=False)
+        return _Resp(json.dumps({
+            "model": body["model"], "usage": {"prompt_tokens": 1, "completion_tokens": 1, "cost": 0.10},
+            "choices": [{"message": {"content": json.dumps([draft])}}]}).encode())
+
+    monkeypatch.setattr(openrouter_judge.urllib.request, "urlopen", urlopen)
+
+    def extract():
+        extractor = DualExtractorReconciler("k", "anthropic/claude-haiku-4.5",
+                                            "google/gemini-3-flash-preview",
+                                            "anthropic/claude-sonnet-4.6",
+                                            sleep=lambda _s: None)   # default, metered transport
+        return run_extract(store, extractor, scope="GLP-1 RA and cancer", fetch=None,
+                           sleep=lambda _s: None)
+
+    # Three calls per study at $0.10: a $0.45 cap lets the first study finish and
+    # stops the second after two calls.
+    with pytest.raises(BudgetExceeded):
+        with metering(CostMeter(cap_usd=0.45)):
+            extract()
+    assert sent == ["s_aaa"] * 3 + ["s_bbb"] * 2
+    assert len(_claims(store, "s_aaa")) == 1 and _claims(store, "s_bbb") == []
+
+    sent.clear()
+    with metering(CostMeter()) as meter:
+        extract()
+    assert set(sent) == {"s_bbb"}                 # the finished study is not paid for again
+    assert len(_claims(store, "s_bbb")) == 1
+    assert meter.spent_usd == pytest.approx(0.10 * len(sent))

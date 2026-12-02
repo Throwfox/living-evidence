@@ -13,6 +13,15 @@ from typing import Any
 PLACEHOLDERS = frozenset({"REPLACE_ME"})
 
 
+def strip_placeholders(cfg: Any) -> Any:
+    """Drop top-level values that are still placeholders. Anything that is not
+    a JSON object is returned unchanged for the caller to reject."""
+    if not isinstance(cfg, dict):
+        return cfg
+    return {key: value for key, value in cfg.items()
+            if not (isinstance(value, str) and value.strip() in PLACEHOLDERS)}
+
+
 def load_config(path: str | Path) -> dict[str, Any]:
     """Parse the config file; {} when it does not exist.
 
@@ -28,5 +37,4 @@ def load_config(path: str | Path) -> dict[str, Any]:
         raise ValueError(f"{path} is not valid JSON: {exc}") from exc
     if not isinstance(cfg, dict):
         raise ValueError(f"{path} must contain a JSON object")
-    return {key: value for key, value in cfg.items()
-            if not (isinstance(value, str) and value.strip() in PLACEHOLDERS)}
+    return strip_placeholders(cfg)

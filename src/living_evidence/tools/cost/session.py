@@ -23,12 +23,12 @@ class CostSession:
     def __init__(self) -> None:
         self.meter: CostMeter | None = None
         self._store: Path | None = None
-        self._command: str | None = None
+        self.command: str | None = None
 
     def begin(self, args) -> dict[str, Any] | None:
         """Start metering. Returns an error payload when the command must not start."""
         from living_evidence.tools.state.io import load_state, state_path
-        self._command = getattr(args, "command", None)
+        self.command = getattr(args, "command", None)
         store = getattr(args, "store", None)
         self._store = Path(store) if isinstance(store, str) else None
         cap = getattr(args, "max_cost", None)
@@ -67,7 +67,7 @@ class CostSession:
         deactivate()
         if meter is None or meter.spent_usd <= 0:
             return
-        label = self._command or "other"
+        label = self.command or "other"
         print(f"cost: ${meter.spent_usd:.2f} for this run ({label}, "
               f"{meter.calls} model calls)", file=sys.stderr)
         if self._store is None or not state_path(self._store).exists():

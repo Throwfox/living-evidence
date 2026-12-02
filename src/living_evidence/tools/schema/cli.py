@@ -16,6 +16,7 @@ from pathlib import Path
 
 from living_evidence.tools.schema.mdio import read_node
 from living_evidence.tools.schema.validator import validate_file
+from living_evidence.tools.config import strip_placeholders
 
 
 def _now() -> str:
@@ -141,12 +142,22 @@ def main(argv: list[str] | None = None) -> int:
             "error": exc.reason,
             "spent_usd": round(exc.spent_usd, 4),
             "cap_usd": exc.cap_usd,
-            "note": ("Stopped before the next model call. Work finished before the stop "
-                     "is saved; run the command again with a higher cap to continue."),
+            "note": _cost_stop_note(session.command),
         }))
         return 3
     finally:
         session.end()
+
+
+def _cost_stop_note(command: str | None) -> str:
+    """What a cost stop means for a rerun. Only extraction resumes."""
+    if command == "extract":
+        return ("Stopped before the next model call. Studies already finished and chunks "
+                "already extracted are kept and are not paid for again; run the command "
+                "again with a higher cap to continue.")
+    return ("Stopped before the next model call. This stage does not resume: running it "
+            "again starts it from the beginning and pays again for the calls already "
+            "made, so raise the cap before re-running.")
 
 
 def _main(argv: list[str] | None, session) -> int:
@@ -576,7 +587,7 @@ def _main(argv: list[str] | None, session) -> int:
         cfg_path = Path(args.config)
         if cfg_path.exists():
             try:
-                cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
+                cfg = strip_placeholders(json.loads(cfg_path.read_text(encoding="utf-8")))
             except json.JSONDecodeError as exc:
                 print(json.dumps({"error": f"{args.config} is not valid JSON: {exc}"}))
                 return 1
@@ -872,7 +883,7 @@ def _main(argv: list[str] | None, session) -> int:
 
         cfg_path = Path(args.config)
         try:
-            cfg = json.loads(cfg_path.read_text(encoding="utf-8")) if cfg_path.exists() else {}
+            cfg = strip_placeholders(json.loads(cfg_path.read_text(encoding="utf-8"))) if cfg_path.exists() else {}
             state = load_state(args.store) if state_path(args.store).exists() else None
         except (ValueError, OSError) as exc:
             print(json.dumps({"error": str(exc)}))
@@ -995,7 +1006,7 @@ def _main(argv: list[str] | None, session) -> int:
         from living_evidence.tools.pipeline.normalize_run import run_normalize
         from living_evidence.tools.state.io import state_path, load_state, save_state
         from living_evidence.tools.state.ledger import record_normalize
-        cfg = json.loads(Path(args.config).read_text(encoding="utf-8")) if Path(args.config).exists() else {}
+        cfg = strip_placeholders(json.loads(Path(args.config).read_text(encoding="utf-8"))) if Path(args.config).exists() else {}
         if getattr(args, "bioportal", False):
             cfg.setdefault("normalize", {})["bioportal_first"] = True
         backend, api_key = _llm_backend_key(cfg)
@@ -1049,7 +1060,7 @@ def _main(argv: list[str] | None, session) -> int:
         from living_evidence.tools.remediation.claims import run_claim_remediation
         cfg_path = Path(args.config)
         try:
-            cfg = (json.loads(cfg_path.read_text(encoding="utf-8"))
+            cfg = (strip_placeholders(json.loads(cfg_path.read_text(encoding="utf-8")))
                    if cfg_path.exists() else {})
         except json.JSONDecodeError as exc:
             print(json.dumps({"error": f"{args.config} is not valid JSON: {exc}"}))
@@ -1104,7 +1115,7 @@ def _main(argv: list[str] | None, session) -> int:
     if args.command == "crosswalk":
         from living_evidence.tools.normalize.vocab import Vocab
         from living_evidence.tools.normalize.crosswalk import crosswalk_vocab, DEFAULT_ONTOLOGIES
-        cfg = json.loads(Path(args.config).read_text(encoding="utf-8")) if Path(args.config).exists() else {}
+        cfg = strip_placeholders(json.loads(Path(args.config).read_text(encoding="utf-8"))) if Path(args.config).exists() else {}
         key = cfg.get("bioportal_api_key")
         if not key:
             print(json.dumps({"error": "bioportal_api_key not set in config.json "
@@ -1200,7 +1211,7 @@ def _main(argv: list[str] | None, session) -> int:
         cfg_path = Path(args.config)
         if cfg_path.exists():
             try:
-                cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
+                cfg = strip_placeholders(json.loads(cfg_path.read_text(encoding="utf-8")))
             except json.JSONDecodeError as exc:
                 print(json.dumps({"error": f"{args.config} is not valid JSON: {exc}"}))
                 return 1
@@ -1475,7 +1486,7 @@ def _main(argv: list[str] | None, session) -> int:
         cfg_path = Path(args.config)
         if cfg_path.exists():
             try:
-                cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
+                cfg = strip_placeholders(json.loads(cfg_path.read_text(encoding="utf-8")))
             except json.JSONDecodeError as exc:
                 print(json.dumps({"error": f"{args.config} is not valid JSON: {exc}"}))
                 return 1
