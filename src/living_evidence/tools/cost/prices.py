@@ -16,6 +16,11 @@ DEFAULT_PRICES: dict[str, tuple[float, float]] = {
     "anthropic/claude-haiku-4.5": (1.00, 5.00),
     "anthropic/claude-sonnet-4.6": (3.00, 15.00),
     "google/gemini-3-flash-preview": (0.50, 3.00),
+    # The label and coding steps' default models, as listed by OpenRouter on
+    # 2026-12-01.
+    "openai/gpt-6-luna": (0.10, 0.50),
+    "anthropic/claude-haiku-5.5": (0.10, 0.50),
+    "openai/gpt-6.1-terra": (1.00, 5.00),
 }
 
 PriceTable = Mapping[str, tuple[float, float]]

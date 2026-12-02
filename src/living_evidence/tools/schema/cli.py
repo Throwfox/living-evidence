@@ -238,6 +238,16 @@ def _main(argv: list[str] | None, session) -> int:
     p_extract.add_argument("--max-cost", type=float, default=None, metavar="USD",
                            help=_MAX_COST_HELP)
 
+    p_label = sub.add_parser(
+        "label", help="label each numeric finding: analysis type, adjustment, direction")
+    p_label.add_argument("--store", required=True)
+    p_label.add_argument("--config", default="config.json")
+    p_label.add_argument("--dry-run", action="store_true",
+                         help="show how many findings would be labelled and the estimated "
+                              "cost; calls no model and writes nothing")
+    p_label.add_argument("--max-cost", type=float, default=None, metavar="USD",
+                         help=_MAX_COST_HELP)
+
     p_budget = sub.add_parser("budget", help="show or set the project's cap on model spend")
     p_budget.add_argument("--store", required=True)
     p_budget.add_argument("--set", type=float, default=None, metavar="USD", dest="set_usd",
@@ -997,6 +1007,42 @@ def _main(argv: list[str] | None, session) -> int:
                                      "verify_enabled": verify_enabled},
                              counts=result, now=_now())
 
+        if session.meter is not None:
+            result = {**result, "spent_usd": round(session.meter.spent_usd, 4)}
+        print(json.dumps(result))
+        return 0
+
+    if args.command == "label":
+        from living_evidence.agent.estimate_labeler import EstimateLabeler
+        from living_evidence.agent.json_chat import JsonChat
+        from living_evidence.tools.config import load_config
+        from living_evidence.tools.cost.prices import price_table
+        from living_evidence.tools.synthesis.label_run import plan_labels, run_labels
+
+        try:
+            cfg = load_config(args.config)
+        except ValueError as exc:
+            print(json.dumps({"error": str(exc)}))
+            return 1
+        or_key = cfg.get("openrouter_api_key")
+        if not or_key and not args.dry_run:
+            print(json.dumps({"error": "openrouter_api_key not set; labelling needs a model"}))
+            return 1
+        label_cfg = (cfg.get("synthesis") or {}).get("label") or {}
+        models = {
+            "model_a": label_cfg.get("model_a", "openai/gpt-6-luna"),
+            "model_b": label_cfg.get("model_b", "anthropic/claude-haiku-5.5"),
+            "judge_model": label_cfg.get("judge_model", "openai/gpt-6.1-terra"),
+        }
+        # Answers are cached in the store, so a rerun pays only for new findings.
+        chat = JsonChat(or_key or "dry-run", cache_path=(
+            Path(args.store) / "_audit" / "model-cache" / "estimate-labels.jsonl"))
+        labeler = EstimateLabeler(chat, **models)
+        if args.dry_run:
+            plan = plan_labels(args.store, labeler, prices=price_table(cfg))
+            print(json.dumps({**plan, "models": models}))
+            return 0
+        result = run_labels(args.store, labeler)
         if session.meter is not None:
             result = {**result, "spent_usd": round(session.meter.spent_usd, 4)}
         print(json.dumps(result))
