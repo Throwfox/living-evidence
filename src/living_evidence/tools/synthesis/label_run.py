@@ -14,13 +14,18 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
-from living_evidence.agent.estimate_labeler import PROMPT_VERSION, LabelerUnreachable
+from living_evidence.agent.estimate_labeler import (
+    PROMPT_VERSION, STUDY_PROMPT_VERSION, LabelerUnreachable,
+)
 from living_evidence.tools.claims.curation import active_claim_paths
 from living_evidence.tools.cost.prices import PriceTable, price_table, token_cost
 from living_evidence.tools.schema.mdio import read_node
+from living_evidence.tools.synthesis.direction import stated_orientation, wording_orientation
 from living_evidence.tools.synthesis.labels import (
-    EstimateLabel, LabelSource, inputs_sha256, label_inputs, read_label, write_label,
+    EstimateLabel, LabelSource, StudyDesignLabel, inputs_sha256, label_inputs, read_label,
+    read_study_label, write_label, write_study_label,
 )
+from living_evidence.tools.synthesis.measures import measure_family
 
 # For the dry-run estimate: tokens per call (prompt, completion) and how often
 # the two reviewers are expected to differ. Rough; the real cost is metered.
@@ -139,8 +144,64 @@ def plan_labels(store_dir: str | Path, labeler, *,
     return report
 
 
-def run_labels(store_dir: str | Path, labeler, *, on_progress=None) -> dict[str, Any]:
-    """Label every numeric finding that has no current label."""
+def _study_design_labels(store: Path, claims: list, bodies: dict[str, str | None],
+                         study_labeler) -> dict[str, int]:
+    """For each study with a ratio finding whose own wording does not settle its
+    direction, record which group the study's ratios are relative to: from the
+    study's other findings when their wording settles it (free), otherwise from
+    the abstract (two model calls). The synthesis uses this only for studies
+    with a single comparison, and marks the result "from study design"."""
+    by_study: dict[str, list] = {}
+    for claim in claims:
+        if claim.comparator is not None and measure_family(claim.finding.effect) != "other":
+            by_study.setdefault(claim.study_id, []).append(claim)
+    from_stated = from_abstract = asked = 0
+    for study_id, study_claims in sorted(by_study.items()):
+        references: Counter[str] = Counter()
+        unsettled = 0
+        for claim in study_claims:
+            label = read_label(store, claim.claim_id)
+            stated = stated_orientation(claim.estimate_attributes.comparison_direction,
+                                        claim.intervention.label, claim.comparator.label)
+            orientation, conflict = wording_orientation(
+                stated, label.orientation if label else None)
+            if orientation == "as_listed":
+                references[claim.comparator.label] += 1
+            elif orientation == "reversed":
+                references[claim.intervention.label] += 1
+            elif not conflict:
+                unsettled += 1
+        if not unsettled:
+            continue                      # every finding's own wording is enough
+        existing = read_study_label(store, study_id)
+        if references:
+            write_study_label(store, StudyDesignLabel(
+                study_id=study_id, stated_references=dict(references)))
+            from_stated += 1
+            continue
+        arms = sorted({claim.intervention.label for claim in study_claims} |
+                      {claim.comparator.label for claim in study_claims})
+        abstract = bodies.get(study_id)
+        already = (existing is not None and existing.source is not None and
+                   existing.source.prompt_version == STUDY_PROMPT_VERSION)
+        if already or study_labeler is None or not abstract:
+            from_abstract += int(bool(existing and existing.model_reference))
+            continue
+        reference, models = study_labeler.label(abstract, arms)
+        asked += 1
+        write_study_label(store, StudyDesignLabel(
+            study_id=study_id, model_reference=reference,
+            source=LabelSource(models=models, agreement="agreed" if reference else "none",
+                               prompt_version=STUDY_PROMPT_VERSION)))
+        from_abstract += int(reference is not None)
+    return {"from_stated_findings": from_stated, "from_abstract": from_abstract,
+            "abstracts_read": asked}
+
+
+def run_labels(store_dir: str | Path, labeler, *, study_labeler=None,
+               on_progress=None) -> dict[str, Any]:
+    """Label every numeric finding that has no current label, then record each
+    study's reference group where a finding's own wording leaves it open."""
     store = Path(store_dir)
     bodies = _study_bodies(store)
     claims = numeric_claims(store)
@@ -182,4 +243,5 @@ def run_labels(store_dir: str | Path, labeler, *, on_progress=None) -> dict[str,
         "unchanged": unchanged,
         "failed": failed,
         "agreement": dict(agreement),
+        "study_design": _study_design_labels(store, claims, bodies, study_labeler),
     }

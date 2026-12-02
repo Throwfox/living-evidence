@@ -49,6 +49,23 @@ class EstimateLabel(BaseModel):
     reviewed: bool = False
 
 
+class StudyDesignLabel(BaseModel):
+    """What a study says about which group its ratios are relative to.
+
+    Used only as a fallback, for a finding that states no comparison in a study
+    with a single comparison; the direction it gives is marked "from study
+    design". Reference groups are recorded as the arm's own label, so they can
+    be matched to coded classes later.
+    """
+    study_id: str
+    # Reference arm in the study's findings whose own wording settles it -> how many.
+    stated_references: dict[str, int] = Field(default_factory=dict)
+    # Reference arm read from the abstract, when no finding settles it.
+    model_reference: str | None = None
+    source: LabelSource | None = None
+    reviewed: bool = False
+
+
 def label_inputs(claim) -> dict[str, Any]:
     """The extracted fields a label is made from. Deliberately excludes ids, so
     the same finding extracted again keeps its label."""
@@ -100,6 +117,28 @@ def write_label(store_dir: str | Path, label: EstimateLabel) -> Path:
     directory = labels_dir(store_dir)
     directory.mkdir(parents=True, exist_ok=True)
     path = directory / f"{label.claim_id}.json"
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(label.model_dump_json(indent=2), encoding="utf-8")
+    os.replace(tmp, path)
+    return path
+
+
+def study_labels_dir(store_dir: str | Path) -> Path:
+    return labels_dir(store_dir) / "_studies"
+
+
+def read_study_label(store_dir: str | Path, study_id: str) -> StudyDesignLabel | None:
+    path = study_labels_dir(store_dir) / f"{study_id}.json"
+    try:
+        return StudyDesignLabel.model_validate_json(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError, ValidationError):
+        return None
+
+
+def write_study_label(store_dir: str | Path, label: StudyDesignLabel) -> Path:
+    directory = study_labels_dir(store_dir)
+    directory.mkdir(parents=True, exist_ok=True)
+    path = directory / f"{label.study_id}.json"
     tmp = path.with_name(path.name + ".tmp")
     tmp.write_text(label.model_dump_json(indent=2), encoding="utf-8")
     os.replace(tmp, path)

@@ -150,3 +150,38 @@ class EstimateLabeler:
 
 def _summary(answer: dict[str, Any]) -> str:
     return "; ".join(f"{name}={answer[name]}" for name in _FIELDS)
+
+
+STUDY_PROMPT_VERSION = "study-reference-v1"
+
+STUDY_SYSTEM = """You read the abstract of an observational study that compares groups of patients, and the names of its comparison groups as they were extracted.
+
+Name the REFERENCE group: the group the study's ratio estimates are relative to (the denominator). Phrases such as "compared with X", "versus X", "X as the reference" make X the reference.
+
+Return ONLY one JSON object: {"reference": "<exactly one of the listed group names>", "reason": "<at most 20 words>"}
+Use {"reference": null, ...} when the abstract does not say, or when the study makes several comparisons with different reference groups. Never answer with a name that is not in the list."""
+
+
+class StudyDesignLabeler:
+    """Reads a study's reference group from its abstract. Two models must name
+    the same arm; anything else is no answer."""
+
+    def __init__(self, chat: JsonChat, model_a: str, model_b: str):
+        self._chat = chat
+        self.model_a, self.model_b = model_a, model_b
+
+    def label(self, abstract: str, arms: list[str]) -> tuple[str | None, list[str]]:
+        user = "GROUPS:\n" + "\n".join(f"- {arm}" for arm in arms) + f"\n\nABSTRACT:\n{abstract}"
+        names: list[str | None] = []
+        models: list[str] = []
+        for model in (self.model_a, self.model_b):
+            reply = self._chat.ask(model, STUDY_SYSTEM, user, STUDY_PROMPT_VERSION,
+                                   max_tokens=300)
+            if not (reply.ok and reply.json is not None):
+                return None, models
+            models.append(model)
+            name = reply.json.get("reference")
+            names.append(name if isinstance(name, str) and name in arms else None)
+        if names[0] is not None and names[0] == names[1]:
+            return names[0], models
+        return None, models

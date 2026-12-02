@@ -1013,7 +1013,7 @@ def _main(argv: list[str] | None, session) -> int:
         return 0
 
     if args.command == "label":
-        from living_evidence.agent.estimate_labeler import EstimateLabeler
+        from living_evidence.agent.estimate_labeler import EstimateLabeler, StudyDesignLabeler
         from living_evidence.agent.json_chat import JsonChat
         from living_evidence.tools.config import load_config
         from living_evidence.tools.cost.prices import price_table
@@ -1042,7 +1042,8 @@ def _main(argv: list[str] | None, session) -> int:
             plan = plan_labels(args.store, labeler, prices=price_table(cfg))
             print(json.dumps({**plan, "models": models}))
             return 0
-        result = run_labels(args.store, labeler)
+        result = run_labels(args.store, labeler, study_labeler=StudyDesignLabeler(
+            chat, models["model_a"], models["model_b"]))
         if session.meter is not None:
             result = {**result, "spent_usd": round(session.meter.spent_usd, 4)}
         print(json.dumps(result))
