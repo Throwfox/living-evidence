@@ -835,11 +835,18 @@ def _main(argv: list[str] | None, session) -> int:
         rf = cfg.get("review_flag", {})
         review_min_conf = rf.get("min_confidence", _find_digest.DEFAULT_REVIEW_MIN_CONFIDENCE)
 
-        result = _find_digest.run_find_digest(records, trials, gate=gate, store_dir=args.store,
-                                              judge=judge, query=query, scope=scope,
-                                              excluded_tiers=excluded_tiers,
-                                              review_min_confidence=review_min_conf,
-                                              retrieval_audit=retrieval_audit)
+        try:
+            result = _find_digest.run_find_digest(
+                records, trials, gate=gate, store_dir=args.store,
+                judge=judge, query=query, scope=scope,
+                excluded_tiers=excluded_tiers,
+                review_min_confidence=review_min_conf,
+                retrieval_audit=retrieval_audit)
+        except GateUnreachable as exc:
+            # Raised by the test lookup made before any screening call.
+            print(json.dumps({"error": (
+                f"citation gate cannot verify: {exc}. Nothing was screened.")}))
+            return 1
 
         if state is not None:
             record_run(state, result, now=_now())
