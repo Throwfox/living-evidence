@@ -163,6 +163,23 @@ def checkpoints_create_full(request: Request, slug: str,
     )
 
 
+@router.post("/store/{slug}/checkpoints/create-dashboard")
+def checkpoints_create_dashboard(request: Request, slug: str):
+    """Snapshot the project after its synthesis, ready to export as a bundle
+    a colleague can open with no model calls."""
+    from urllib.parse import quote
+    from living_evidence.tools.schema.steps import StepError, create_dashboard_checkpoint
+    store = _store_dir(request, slug)
+    try:
+        version = create_dashboard_checkpoint(store)
+    except StepError as exc:
+        return RedirectResponse(f"/store/{slug}/checkpoints?warning={quote(str(exc))}",
+                                status_code=303)
+    return RedirectResponse(
+        f"/store/{slug}/checkpoints?created_phase=dashboard&created_version={version}",
+        status_code=303)
+
+
 @router.post("/store/{slug}/checkpoints/restore")
 def checkpoints_restore(request: Request, slug: str, phase: str = Form(...), version: int = Form(...),
                         next_url: str = Form("", alias="next")):

@@ -110,3 +110,26 @@ def test_create_full_checkpoint_service_freezes_current_store(tmp_path):
     assert checkpoint["config"]["reason"] == "service acceptance"
     assert checkpoint["config"]["kind"] == "full-store-freeze"
     assert state["active_checkpoints"][phase] == version
+
+
+def test_a_dashboard_checkpoint_can_be_created_and_exported_from_the_page(app_client):
+    from tests.webapp.test_project_page import _synthesised
+    client, stores_root, _ = app_client
+    store = _synthesised(stores_root)
+    page = client.get("/store/demo/checkpoints").text
+    assert 'action="/store/demo/checkpoints/create-dashboard"' in page
+    response = client.post("/store/demo/checkpoints/create-dashboard", follow_redirects=False)
+    assert response.status_code == 303
+    assert "created_phase=dashboard&created_version=1" in response.headers["location"]
+    assert (store / "_checkpoints" / "dashboard" / "v1" / "synthesis" / "synthesis.json").is_file()
+    assert "dashboard v1" in client.get("/store/demo/checkpoints/export").text
+
+
+def test_a_dashboard_checkpoint_without_a_synthesis_is_refused_with_the_reason(app_client):
+    from living_evidence.tools.state.io import save_state
+    from living_evidence.tools.state.ledger import new_state
+    client, stores_root, _ = app_client
+    store = stores_root / "plain"
+    save_state(new_state(str(store), now="2026-12-02T00:00:00+00:00"), store)
+    page = client.post("/store/plain/checkpoints/create-dashboard", follow_redirects=True).text
+    assert "run `synthesize`" in page and not (store / "_checkpoints" / "dashboard").exists()
