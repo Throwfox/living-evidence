@@ -19,6 +19,12 @@ CONCEPTS = [
     C(105, "ATC", "A10A", "INSULINS AND ANALOGUES", "ATC 3rd"),
     C(106, "ATC", "A10AE", "Insulins, long-acting", "ATC 4th"),
     C(107, "ATC", "A10BA", "Biguanides", "ATC 4th"),
+    # ATC codes for single drugs and for a combination product: as in the real
+    # vocabulary, semaglutide sits under its own code and under an insulin combination.
+    C(110, "ATC", "A10BJ06", "semaglutide; oral, parenteral", "ATC 5th"),
+    C(111, "ATC", "A10AE57", "insulin icodec and semaglutide; parenteral", "ATC 5th"),
+    C(112, "ATC", "A10AE04", "insulin glargine; parenteral", "ATC 5th"),
+    C(113, "ATC", "A10BX16", "tirzepatide; parenteral", "ATC 5th"),
     # ingredients
     C(200, "RxNorm", "1991302", "semaglutide", "Ingredient"),
     C(201, "RxNorm", "475968", "liraglutide", "Ingredient"),
@@ -45,7 +51,8 @@ CONCEPTS = [
     C(332, "SNOMED", "LIFE", "Lifestyle education"),
 ]
 PARENTS = {101: [100], 102: [101], 103: [101], 104: [101], 107: [101], 105: [100], 106: [105],
-           200: [102], 201: [102], 202: [103], 203: [104], 204: [106], 205: [107],
+           110: [102], 111: [106], 112: [106], 113: [104],
+           200: [110, 111], 201: [102], 202: [103], 203: [113], 204: [112], 205: [107],
            301: [300], 302: [301], 303: [302], 304: [301], 305: [300], 306: [301]}
 GROUPER = Grouper(load_profile(), InMemoryVocabulary(CONCEPTS, PARENTS))
 
@@ -94,6 +101,18 @@ def test_a_single_drug_joins_its_class_and_is_marked_narrower():
     p = _place(intervention=(200,))
     assert p.question[1] == "A10BJ" and p.intervention.specific_label == "semaglutide"
     assert not p.at_question_level and p.single_drug
+
+
+def test_a_drug_is_classed_by_its_own_atc_code_not_by_a_combination_product():
+    # Semaglutide is also an ingredient of an insulin combination; it is still a GLP-1 RA.
+    p = _place(intervention=(200,))
+    assert p.question[1] == "A10BJ" and p.intervention.is_index
+
+
+def test_a_single_drug_coded_by_its_atc_code_is_classed_like_the_ingredient():
+    assert _place(intervention=(110,)).question[1] == "A10BJ"
+    assert _place(intervention=(110,)).single_drug
+    assert _place(intervention=(113,)).question[1] == "tirzepatide"
 
 
 def test_insulins_form_one_class():

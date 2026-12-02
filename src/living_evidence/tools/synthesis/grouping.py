@@ -17,6 +17,8 @@ from living_evidence.tools.synthesis.vocabulary import Vocabulary, is_under, nea
 
 BINS = ("outside_question", "benign_or_precursor", "within_class", "negative_control",
         "no_comparator", "not_coded")
+# Length of an ATC code at each level: A / A10 / A10B / A10BJ / A10BJ06.
+_ATC_CODE_WIDTH = {1: 1, 2: 3, 3: 4, 4: 5, 5: 7}
 
 
 @dataclass(frozen=True)
@@ -94,27 +96,53 @@ class Grouper:
     # --- arms -----------------------------------------------------------------------
 
     def _drug_class(self, concept_id: int) -> tuple[str, str, str, str | None]:
-        """(class key, class label, kind, single-drug name or None) for one drug concept."""
+        """(class key, class label, kind, single-drug name or None) for one drug concept.
+
+        A drug is classed by its own ATC code. In the vocabulary an ingredient also
+        sits under every combination product that contains it (semaglutide under an
+        insulin combination), so its ancestors alone would put it in the wrong class.
+        """
         concept = self._vocab.concept(concept_id)
-        name = concept.name if concept else str(concept_id)
-        if concept_id in self._own_class:
-            drug = self._own_class[concept_id]
-            return drug.key, drug.label, "own_class", None
-        above = self._vocab.ancestors(concept_id)
-        atc = [c for c in (self._vocab.concept(a) for a in above) if c and c.vocabulary == "ATC"]
-        is_single_drug = bool(concept) and (
-            concept.vocabulary != "ATC" or concept.concept_class == "ATC 5th")
-        single = name if is_single_drug else None
-        for collapsed in self._profile.drugs.collapse:
-            hit = next((c for c in atc if c.code == collapsed), None)
-            if hit is not None:
-                return hit.code, hit.name, "drug_class", single
-        level = f"ATC {self._profile.drugs.atc_level}th"
-        at_level = sorted((c for c in atc if c.concept_class == level), key=lambda c: c.code)
-        if at_level:
-            return at_level[0].code, at_level[0].name, "drug_class", single
-        if concept is not None and concept.vocabulary == "ATC":
-            return concept.code, concept.name, "drug_class", None      # a broader class, as coded
+        if concept is None:
+            other = self._profile.comparator_other
+            return other.key, other.label, "other", None
+        own = self._own_class.get(concept_id) or next(
+            (d for d in self._profile.drugs.own_class
+             if concept.vocabulary == "ATC" and concept.code in d.atc_codes), None)
+        if own is not None:
+            return own.key, own.label, "own_class", None
+
+        atc = [c for c in (self._vocab.concept(a) for a in self._vocab.ancestors(concept_id))
+               if c and c.vocabulary == "ATC"]
+        is_fifth = concept.vocabulary == "ATC" and concept.concept_class == "ATC 5th"
+        is_single_drug = concept.vocabulary != "ATC" or is_fifth
+        drug_name = concept.name.split(";")[0].strip()
+        single = drug_name if is_single_drug else None
+
+        width = _ATC_CODE_WIDTH[self._profile.drugs.atc_level]
+        if is_fifth:
+            codes = {concept.code[:width]}
+        elif concept.vocabulary != "ATC":
+            # The 5th-level codes named after this drug alone, not combinations.
+            own_codes = [c.code for c in atc if c.concept_class == "ATC 5th"
+                         and c.name.split(";")[0].strip().lower() == drug_name.lower()]
+            codes = {code[:width] for code in own_codes} or {
+                c.code for c in atc if len(c.code) == width}
+        else:
+            codes = {c.code for c in atc if len(c.code) == width}
+        if codes:
+            preferred = [code for prefix in self._profile.drugs.prefer_prefixes
+                         for code in sorted(codes) if code.startswith(prefix)]
+            code = (preferred or sorted(codes))[0]
+            code = next((c for c in self._profile.drugs.collapse if code.startswith(c)), code)
+            named = self._vocab.by_code("ATC", code)
+            return code, (named.name if named else code), "drug_class", single
+        if concept.vocabulary == "ATC":
+            # A class broader than the profile's level, as coded.
+            code = next((c for c in self._profile.drugs.collapse if concept.code.startswith(c)),
+                        concept.code)
+            named = self._vocab.by_code("ATC", code)
+            return code, (named.name if named else code), "drug_class", None
         other = self._profile.comparator_other
         return other.key, other.label, "other", None
 

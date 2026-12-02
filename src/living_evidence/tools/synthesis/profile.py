@@ -38,6 +38,7 @@ class OwnClassDrug(BaseModel):
     key: str
     label: str
     ingredient: ConceptRef
+    atc_codes: list[str] = Field(default_factory=list)   # the drug's own ATC codes
 
 
 class DrugRollup(BaseModel):
@@ -53,6 +54,8 @@ class Drugs(BaseModel):
     collapse: list[str] = Field(default_factory=list)
     own_class: list[OwnClassDrug] = Field(default_factory=list)
     rollups: list[DrugRollup] = Field(default_factory=list)
+    # When a drug has ATC codes in several groups, the group to use (code prefixes).
+    prefer_prefixes: list[str] = Field(default_factory=list)
 
 
 class Composite(BaseModel):

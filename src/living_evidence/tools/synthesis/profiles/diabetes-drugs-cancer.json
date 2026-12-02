@@ -65,7 +65,10 @@
           "vocabulary": "RxNorm",
           "code": "2601723",
           "name": "tirzepatide"
-        }
+        },
+        "atc_codes": [
+          "A10BX16"
+        ]
       }
     ],
     "rollups": [
@@ -77,6 +80,10 @@
           "tirzepatide"
         ]
       }
+    ],
+    "prefer_prefixes": [
+      "A10",
+      "A08"
     ]
   },
   "non_drug_comparators": [
