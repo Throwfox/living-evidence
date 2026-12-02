@@ -16,6 +16,7 @@ from __future__ import annotations
 import csv
 import re
 import sqlite3
+import threading
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -211,10 +212,13 @@ class AthenaIndex:
                                    check_same_thread=False)
         self._ancestors: dict[int, dict[int, int]] = {}
         self._candidates: dict[tuple, list[dict[str, Any]]] = {}
+        # One connection shared by the coding step's worker threads.
+        self._lock = threading.RLock()
 
     def meta(self) -> dict[str, Any]:
         import json
-        row = self._db.execute("SELECT value FROM meta WHERE key='info'").fetchone()
+        with self._lock:
+            row = self._db.execute("SELECT value FROM meta WHERE key='info'").fetchone()
         return json.loads(row[0]) if row else {}
 
     def release(self) -> str:
@@ -234,23 +238,27 @@ class AthenaIndex:
                        concept_class=row[4], code=row[5])
 
     def concept(self, concept_id: int) -> Concept | None:
-        return self._concept(self._db.execute(
-            "SELECT concept_id,name,domain,vocab,cls,code FROM concept WHERE concept_id=?",
-            (concept_id,)).fetchone())
+        with self._lock:
+            return self._concept(self._db.execute(
+                "SELECT concept_id,name,domain,vocab,cls,code FROM concept WHERE concept_id=?",
+                (concept_id,)).fetchone())
 
     def by_code(self, vocabulary: str, code: str) -> Concept | None:
-        return self._concept(self._db.execute(
-            "SELECT concept_id,name,domain,vocab,cls,code FROM concept WHERE vocab=? AND code=?",
-            (vocabulary, code)).fetchone())
+        with self._lock:
+            return self._concept(self._db.execute(
+                "SELECT concept_id,name,domain,vocab,cls,code FROM concept WHERE vocab=? AND code=?",
+                (vocabulary, code)).fetchone())
 
     def ancestors(self, concept_id: int) -> dict[int, int]:
-        if concept_id not in self._ancestors:
-            found = {concept_id: 0}
-            for ancestor, separation in self._db.execute(
-                    "SELECT ancestor, min_sep FROM ancestor WHERE descendant=?", (concept_id,)):
-                found[ancestor] = min(separation, found.get(ancestor, separation))
-            self._ancestors[concept_id] = found
-        return self._ancestors[concept_id]
+        with self._lock:
+            if concept_id not in self._ancestors:
+                found = {concept_id: 0}
+                for ancestor, separation in self._db.execute(
+                        "SELECT ancestor, min_sep FROM ancestor WHERE descendant=?",
+                        (concept_id,)).fetchall():
+                    found[ancestor] = min(separation, found.get(ancestor, separation))
+                self._ancestors[concept_id] = found
+            return self._ancestors[concept_id]
 
     # --- candidate retrieval for the coding step ---------------------------------------
 
@@ -267,6 +275,11 @@ class AthenaIndex:
     def candidates(self, term: str, facet: str, concept_type: str, k: int = 10) -> list[dict[str, Any]]:
         """Concepts a label could mean: class aliases first (for drugs), then an
         exact name or synonym, then a full-text match on all words, then on any."""
+        with self._lock:
+            return self._candidates_locked(term, facet, concept_type, k)
+
+    def _candidates_locked(self, term: str, facet: str, concept_type: str,
+                           k: int) -> list[dict[str, Any]]:
         drug_facet = facet in ("intervention", "comparator")
         where = _SCOPE["procedure" if drug_facet and concept_type == "procedure"
                        else "drug" if drug_facet else facet]

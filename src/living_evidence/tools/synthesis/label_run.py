@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import re
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
@@ -199,7 +200,7 @@ def _study_design_labels(store: Path, claims: list, bodies: dict[str, str | None
 
 
 def run_labels(store_dir: str | Path, labeler, *, study_labeler=None,
-               on_progress=None) -> dict[str, Any]:
+               on_progress=None, workers: int = 1) -> dict[str, Any]:
     """Label every numeric finding that has no current label, then record each
     study's reference group where a finding's own wording leaves it open."""
     store = Path(store_dir)
@@ -208,9 +209,8 @@ def run_labels(store_dir: str | Path, labeler, *, study_labeler=None,
     labelled = unchanged = 0
     failed: list[str] = []
     agreement: Counter[str] = Counter()
-    for index, claim in enumerate(claims, 1):
-        if on_progress is not None:
-            on_progress({"phase": "label", "i": index, "n": len(claims), "item": claim.claim_id})
+    pending = []
+    for claim in claims:
         inputs = label_inputs(claim)
         digest = inputs_sha256(inputs)
         in_abstract = abstract_reports(bodies.get(claim.study_id), claim.finding)
@@ -222,21 +222,35 @@ def run_labels(store_dir: str | Path, labeler, *, study_labeler=None,
                 write_label(store, existing.model_copy(update={
                     "in_abstract": in_abstract, "position": position}))
             continue
+        pending.append((claim, inputs, digest, in_abstract, position))
+
+    def ask(item):
         try:
-            answer = labeler.label(inputs)
+            return labeler.label(item[1])
         except LabelerUnreachable:
-            failed.append(claim.claim_id)
-            continue
-        write_label(store, EstimateLabel(
-            claim_id=claim.claim_id, study_id=claim.study_id,
-            analysis_type=answer.analysis_type, adjustment=answer.adjustment,
-            population_scope=answer.population_scope, author_primary=answer.author_primary,
-            orientation=answer.orientation, in_abstract=in_abstract, position=position,
-            source=LabelSource(models=list(answer.models), judge=answer.judge,
-                               agreement=answer.agreement, prompt_version=PROMPT_VERSION),
-            inputs_sha256=digest))
-        labelled += 1
-        agreement[answer.agreement] += 1
+            return None
+
+    # The model calls run side by side; a cost stop raised in a worker surfaces
+    # here, from the iterator. Files are written from this thread, in order.
+    with ThreadPoolExecutor(max_workers=max(1, int(workers))) as pool:
+        for index, (item, answer) in enumerate(zip(pending, pool.map(ask, pending)), 1):
+            claim, _inputs, digest, in_abstract, position = item
+            if on_progress is not None:
+                on_progress({"phase": "label", "i": index, "n": len(pending),
+                             "item": claim.claim_id})
+            if answer is None:
+                failed.append(claim.claim_id)
+                continue
+            write_label(store, EstimateLabel(
+                claim_id=claim.claim_id, study_id=claim.study_id,
+                analysis_type=answer.analysis_type, adjustment=answer.adjustment,
+                population_scope=answer.population_scope, author_primary=answer.author_primary,
+                orientation=answer.orientation, in_abstract=in_abstract, position=position,
+                source=LabelSource(models=list(answer.models), judge=answer.judge,
+                                   agreement=answer.agreement, prompt_version=PROMPT_VERSION),
+                inputs_sha256=digest))
+            labelled += 1
+            agreement[answer.agreement] += 1
     return {
         "numeric_claims": len(claims),
         "labelled": labelled,

@@ -432,8 +432,8 @@
         "label": "Cancer death",
         "kind": "cancer_death",
         "patterns": [
-          "\\bcancer(-| )(specific |related )?(death|mortality)",
-          "death (from|due to) (cancer|malignan)"
+          "^\\W*(all[- ]|any |overall |total )?cancer[- ](specific |related )?(death|mortality)\\b",
+          "^\\W*death (from|due to) (any )?(cancer|malignan)"
         ],
         "definition": "Death with cancer as the underlying cause."
       }

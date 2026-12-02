@@ -128,7 +128,7 @@ def test_split_failure_of_both_models_fails_the_label():
     assert coder.code("outcome", "Thyroid cancer incidence").status == "failed"
 
 
-def test_the_topic_is_given_to_the_model_and_no_topic_is_built_into_the_prompt():
+def test_the_topic_comes_from_the_project_not_from_the_prompt():
     seen = []
 
     def post(url, headers, body):
@@ -140,4 +140,6 @@ def test_the_topic_is_given_to_the_model_and_no_topic_is_built_into_the_prompt()
     ConceptCoder(chat, _Index([]), "m/a", "m/b", "m/judge", topic="fracture risk").code(
         "outcome", "Hip fracture")
     system, user = seen[0][0]["content"], seen[0][1]["content"]
-    assert "fracture risk" in user and "GLP-1" not in system and "cancer" not in system.lower()
+    assert "TOPIC: fracture risk" in user
+    # The pilot's prompt said what its studies were about; this one must not.
+    assert "studies of GLP-1" not in system and "TOPIC line" in system

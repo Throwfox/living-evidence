@@ -1,0 +1,175 @@
+"""Codes one study-field label against the standard vocabularies.
+
+Ported from the standard-vocabulary pilot (experiments/normalizer-pilot), with
+the topic taken from the project instead of written into the prompt:
+
+1. split: two models separate the clinical concept in the label from its
+   qualifiers, and say what kind of concept it is;
+2. retrieve: candidate concepts for each core term come from the vocabulary
+   index (never from a model);
+3. pick: two models choose among the candidates; if they differ, a third
+   decides. An identifier that was not among the candidates is never accepted.
+
+Labels are coded once each, not once per finding, and every answer is cached.
+"""
+from __future__ import annotations
+
+from collections import Counter
+from dataclasses import dataclass, field
+from typing import Any
+
+from living_evidence.agent.json_chat import JsonChat
+
+SPLIT_VERSION = "split-v2"
+PICK_VERSION = "pick-v2"
+CONCEPT_TYPES = ("condition", "drug", "drug_class", "procedure", "non_use", "placebo",
+                 "usual_care", "composite", "unspecified")
+
+SPLIT_SYSTEM = """You prepare study-field labels for coding against standard vocabularies (SNOMED CT for conditions and outcomes, RxNorm/ATC for drugs). The labels come from published clinical studies; the TOPIC line says what the studies are about.
+
+Given a FACET (population, intervention, comparator or outcome) and a verbatim LABEL, separate the core clinical concept from everything else.
+
+Return ONLY one JSON object, nothing before or after it:
+{"core_terms": [...], "concept_type": "...", "negated": false, "qualifiers": {...}, "note": ""}
+
+core_terms: 1-3 short standard-style English terms naming the concept(s) to code, lower case. Examples: "type 2 diabetes mellitus", "obesity", "malignant neoplasm of thyroid gland", "hepatocellular carcinoma", "death", "acute pancreatitis", "hip fracture", "glucagon-like peptide-1 receptor agonist", "semaglutide", "dipeptidyl peptidase 4 inhibitor", "insulin", "bariatric surgery". Use the most specific concept the label states; never add specificity the label does not state.
+
+concept_type: one of condition, drug, drug_class, procedure, non_use, placebo, usual_care, composite, unspecified.
+- non_use: the arm is defined by NOT receiving a drug ("non-users of drug X", "no drug X use", "never used"). Put that drug in core_terms and set negated=true.
+- composite: a named group of several outcomes or drugs that must stay together ("obesity-associated cancers", "MACE", "insulin and/or metformin"). core_terms = the group name; list members in qualifiers.members if the label names them.
+- unspecified: the label states no clinical concept (e.g. a population described only as "new users" or "matched cohort").
+
+negated: true when the label says the concept is ABSENT ("without diabetes", "non-users").
+
+qualifiers: everything that is not the concept, using only these keys and leaving out empty ones: time_window, analysis, subgroup, population_detail, dose_or_duration, members (list).
+
+Facet rules:
+- population: the core concept is the defining disease or condition of the cohort (a cancer diagnosis if the cohort is cancer patients). A cohort defined by two conditions gets both. Drug use that defines the cohort goes to qualifiers.population_detail.
+- intervention / comparator: the core concept is the active ingredient(s) or drug class, or the procedure. "initiation", "use", "users", "treatment" are not concepts.
+- outcome: "cancer incidence" or "any cancer" -> "malignant neoplastic disease"; all-cause mortality -> "death"; death from a named cause -> two terms, "death" and the cause. Incidence, risk and cumulative-incidence wording is not part of the concept.
+Never output codes or identifiers."""
+
+PICK_SYSTEM = """You map one study-field label to concepts from a standard vocabulary (OMOP: SNOMED CT for conditions, outcomes and procedures; RxNorm ingredients and WHO ATC classes for drugs).
+You get the facet, the verbatim label, the core concept(s) already extracted from it, and numbered candidate concepts retrieved from the vocabulary. Choose the candidate(s) that represent the core concept.
+
+Rules:
+- Choose only from the candidates, by their id. Never invent identifiers.
+- Match the level of detail the label states: not more specific than the label supports, and not broader when an exact match exists.
+- Drug classes: choose the WHO ATC class. Single drugs: choose the RxNorm ingredient. Never choose an endogenous substance for a drug class.
+- Non-use arm: choose the concept of the drug or class that was NOT used; the negation is recorded separately.
+- If the label names several concepts that must stay together, choose each of them.
+- If no candidate fits, return an empty list and none_fits=true.
+Return ONLY one JSON object: {"concept_ids": [<id>, ...], "none_fits": false, "confidence": <0-1>, "reason": "<at most 12 words>"}"""
+
+JUDGE_SYSTEM = PICK_SYSTEM + """
+Two reviewers disagreed. Their choices are shown. Decide the correct answer yourself using the same rules; you may agree with either reviewer or choose differently from the candidates."""
+
+
+@dataclass(frozen=True)
+class LabelCode:
+    concept_ids: list[int] = field(default_factory=list)
+    concept_type: str = "unspecified"
+    negated: bool = False
+    status: str = "failed"        # coded | none_fits | unspecified | failed
+    agreement: str = "none"       # agreed | judged | none
+    terms: list[str] = field(default_factory=list)
+
+
+class ConceptCoder:
+    def __init__(self, chat: JsonChat, index, model_a: str, model_b: str, judge_model: str,
+                 *, topic: str | None = None):
+        self._chat = chat
+        self._index = index
+        self.model_a, self.model_b, self.judge_model = model_a, model_b, judge_model
+        self._topic = (topic or "not stated").strip()
+
+    def _split_user(self, facet: str, label: str) -> str:
+        return f"TOPIC: {self._topic}\nFACET: {facet}\nLABEL: {label}"
+
+    def split_is_cached(self, facet: str, label: str) -> bool:
+        user = self._split_user(facet, label)
+        return all(self._chat.is_cached(model, SPLIT_SYSTEM, user, SPLIT_VERSION)
+                   for model in (self.model_a, self.model_b))
+
+    def _split(self, facet: str, label: str) -> tuple[list[str], str, bool] | None:
+        user = self._split_user(facet, label)
+        terms: list[str] = []
+        types: Counter[str] = Counter()
+        negated = False
+        answered = 0
+        for model in (self.model_a, self.model_b):
+            reply = self._chat.ask(model, SPLIT_SYSTEM, user, SPLIT_VERSION, max_tokens=500)
+            if not (reply.ok and reply.json is not None):
+                continue
+            answered += 1
+            for term in reply.json.get("core_terms") or []:
+                if isinstance(term, str) and term.strip() and term.strip().lower() not in terms:
+                    terms.append(term.strip().lower())
+            kind = reply.json.get("concept_type")
+            types[kind if kind in CONCEPT_TYPES else "unspecified"] += 1
+            negated = negated or bool(reply.json.get("negated"))
+        if not answered:
+            return None
+        return terms, types.most_common(1)[0][0], negated
+
+    @staticmethod
+    def _render(facet: str, label: str, terms: list[str], kind: str, negated: bool,
+                candidates: list[dict[str, Any]]) -> str:
+        lines = [f"FACET: {facet}", f"LABEL: {label}",
+                 f"CORE: {'; '.join(terms)} (concept_type {kind}{', negated' if negated else ''})",
+                 "CANDIDATES:"]
+        for c in candidates:
+            parents = f" | parents: {'; '.join(c['parents'])}" if c.get("parents") else ""
+            lines.append(f"- id={c['concept_id']} | {c['vocab']} {c['code']} | {c['name']} | "
+                         f"{c['class']}{parents}")
+        return "\n".join(lines)
+
+    @staticmethod
+    def _chosen(reply, allowed: set[int]) -> list[int] | None:
+        """The ids a model chose, or None when its answer cannot be used."""
+        if not (reply.ok and reply.json is not None):
+            return None
+        try:
+            ids = sorted({int(x) for x in reply.json.get("concept_ids") or []})
+        except (TypeError, ValueError):
+            return None
+        return ids if all(i in allowed for i in ids) else None
+
+    def code(self, facet: str, label: str) -> LabelCode:
+        split = self._split(facet, label)
+        if split is None:
+            return LabelCode(status="failed")
+        terms, kind, negated = split
+        if kind in ("placebo", "usual_care"):
+            return LabelCode(concept_type=kind, status="coded", terms=terms)
+        if kind == "unspecified" or not terms:
+            return LabelCode(concept_type=kind, negated=negated, status="unspecified", terms=terms)
+
+        candidates: list[dict[str, Any]] = []
+        seen: set[int] = set()
+        for term in terms:
+            for candidate in self._index.candidates(term, facet, kind, k=8):
+                if candidate["concept_id"] not in seen:
+                    seen.add(candidate["concept_id"])
+                    candidates.append(candidate)
+        candidates = candidates[:16]
+        base = dict(concept_type=kind, negated=negated, terms=terms)
+        if not candidates:
+            return LabelCode(status="none_fits", **base)
+
+        allowed = {c["concept_id"] for c in candidates}
+        user = self._render(facet, label, terms, kind, negated, candidates)
+        first = self._chosen(self._chat.ask(self.model_a, PICK_SYSTEM, user, PICK_VERSION,
+                                            max_tokens=1200), allowed)
+        second = self._chosen(self._chat.ask(self.model_b, PICK_SYSTEM, user, PICK_VERSION,
+                                             max_tokens=1200), allowed)
+        if first is not None and first == second:
+            return LabelCode(concept_ids=first, status="coded" if first else "none_fits",
+                             agreement="agreed", **base)
+        judge_user = f"{user}\nReviewer 1 chose: {first}\nReviewer 2 chose: {second}"
+        verdict = self._chosen(self._chat.ask(self.judge_model, JUDGE_SYSTEM, judge_user,
+                                              PICK_VERSION, max_tokens=1500), allowed)
+        if verdict is None:
+            return LabelCode(status="failed", **base)
+        return LabelCode(concept_ids=verdict, status="coded" if verdict else "none_fits",
+                         agreement="judged", **base)

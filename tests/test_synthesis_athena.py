@@ -163,3 +163,49 @@ def test_command_line_synthesize_runs_and_records_the_phase(athena, tmp_path, ca
     assert state["phases"]["aggregate"]["status"] == "done"
     assert state["phases"]["aggregate"]["counts"]["questions"] == 0
     assert (store / "synthesis" / "synthesis.json").exists()
+
+
+def test_command_line_code_dry_run_and_refusals(athena, tmp_path, capsys, monkeypatch):
+    from living_evidence.agent import openrouter_judge
+    from living_evidence.tools.schema.cli import main
+    from living_evidence.tools.schema.mdio import write_node
+    from living_evidence.tools.schema.models import Claim, Facet, Finding, Study
+    from living_evidence.tools.synthesis.codes import codes_dir
+
+    def forbidden(*_args, **_kwargs):
+        raise AssertionError("a dry run must not use the network")
+
+    monkeypatch.setattr(openrouter_judge.urllib.request, "urlopen", forbidden)
+    cfg = tmp_path / "config.json"
+    cfg.write_text(json.dumps({"standard_vocab": {"athena_dir": str(athena),
+                                                  "index_path": "idx.sqlite"}}), encoding="utf-8")
+    store = tmp_path / "store"
+    assert main(["init", str(store), "--query", "q"]) == 0
+    for name in ("studies", "claims"):
+        (store / name).mkdir(exist_ok=True)
+    write_node(Study(study_id="s_1", venue_type="peer-reviewed-journal", title="T"),
+               store / "studies" / "s_1.json")
+    write_node(Claim(claim_id="c_1", study_id="s_1", frame="PICO",
+                     population=Facet(label="Adults with type 2 diabetes"),
+                     intervention=Facet(label="semaglutide"),
+                     comparator=Facet(label="Non-users"),
+                     outcome=Facet(label="Obesity-related cancers"),
+                     finding=Finding(effect="HR", value=1.0)), store / "claims" / "c_1.json")
+    capsys.readouterr()
+
+    assert main(["code", "--store", str(store), "--config", str(cfg), "--dry-run"]) == 1
+    assert "vocab-index build" in json.loads(capsys.readouterr().out)["error"]
+
+    assert main(["vocab-index", "build", "--config", str(cfg)]) == 0
+    capsys.readouterr()
+    assert main(["code", "--store", str(store), "--config", str(cfg), "--dry-run"]) == 0
+    plan = json.loads(capsys.readouterr().out)
+    assert plan["dry_run"] is True and plan["distinct_labels"] == 4
+    assert plan["decided_by_rule"] == 1 and plan["to_code"] == 3      # the composite needs no model
+    assert plan["planned_calls"] == {"split": 6, "pick": 6, "judge_estimated": 0}
+    assert plan["models"]["judge_model"] == "openai/gpt-6.1-terra"
+    assert "content up to" in plan["vocabulary_release"]
+    assert not codes_dir(store).exists()
+
+    assert main(["code", "--store", str(store), "--config", str(cfg)]) == 1
+    assert "openrouter_api_key" in json.loads(capsys.readouterr().out)["error"]

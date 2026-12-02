@@ -247,6 +247,8 @@ def _main(argv: list[str] | None, session) -> int:
                               "cost; calls no model and writes nothing")
     p_label.add_argument("--max-cost", type=float, default=None, metavar="USD",
                          help=_MAX_COST_HELP)
+    p_label.add_argument("--workers", type=int, default=8,
+                         help="findings labelled at the same time (default 8)")
 
     p_vidx = sub.add_parser(
         "vocab-index", help="build or describe the standard-vocabulary index (Athena download)")
@@ -263,6 +265,20 @@ def _main(argv: list[str] | None, session) -> int:
     p_synth.add_argument("--profile", default=None,
                          help="grouping profile: a shipped name or a path "
                               "(default: config synthesis.profile, else diabetes-drugs-cancer)")
+
+    p_code = sub.add_parser(
+        "code", help="code each claim's labels against SNOMED CT, RxNorm and ATC")
+    p_code.add_argument("--store", required=True)
+    p_code.add_argument("--config", default="config.json")
+    p_code.add_argument("--profile", default=None,
+                        help="grouping profile: a shipped name or a path")
+    p_code.add_argument("--workers", type=int, default=8,
+                        help="labels coded at the same time (default 8)")
+    p_code.add_argument("--dry-run", action="store_true",
+                        help="show how many labels would be coded and the estimated cost; "
+                             "calls no model and writes nothing")
+    p_code.add_argument("--max-cost", type=float, default=None, metavar="USD",
+                        help=_MAX_COST_HELP)
 
     p_budget = sub.add_parser("budget", help="show or set the project's cap on model spend")
     p_budget.add_argument("--store", required=True)
@@ -1081,6 +1097,63 @@ def _main(argv: list[str] | None, session) -> int:
             "profile_concepts_missing_from_vocabulary": profile.unresolved(index)}))
         return 0
 
+    if args.command == "code":
+        from living_evidence.agent.concept_coder import ConceptCoder
+        from living_evidence.agent.json_chat import JsonChat
+        from living_evidence.tools.config import load_config
+        from living_evidence.tools.cost.prices import price_table
+        from living_evidence.tools.state.io import load_state, save_state, state_path
+        from living_evidence.tools.state.ledger import PhaseState, PhaseStatus
+        from living_evidence.tools.synthesis.athena import VocabularyMissing, open_index
+        from living_evidence.tools.synthesis.code_run import plan_codes, run_codes
+        from living_evidence.tools.synthesis.profile import load_profile
+        try:
+            cfg = load_config(args.config)
+            profile = load_profile(args.profile or (cfg.get("synthesis") or {}).get("profile")
+                                   or "diabetes-drugs-cancer")
+            index = open_index(cfg, args.config)
+        except (ValueError, OSError, VocabularyMissing) as exc:
+            print(json.dumps({"error": str(exc)}))
+            return 1
+        or_key = cfg.get("openrouter_api_key")
+        if not or_key and not args.dry_run:
+            print(json.dumps({"error": "openrouter_api_key not set; coding needs a model"}))
+            return 1
+        code_cfg = (cfg.get("synthesis") or {}).get("code") or {}
+        models = {
+            "model_a": code_cfg.get("model_a", "openai/gpt-6-luna"),
+            "model_b": code_cfg.get("model_b", "anthropic/claude-haiku-5.5"),
+            "judge_model": code_cfg.get("judge_model", "openai/gpt-6.1-terra"),
+        }
+        topic = None
+        state = load_state(args.store) if state_path(args.store).exists() else None
+        if state is not None and state.protocol is not None:
+            topic = state.protocol.research_question or state.protocol.scope_string
+        chat = JsonChat(or_key or "dry-run", cache_path=(
+            Path(args.store) / "_audit" / "model-cache" / "standard-codes.jsonl"))
+        coder = ConceptCoder(chat, index, topic=topic, **models)
+        if args.dry_run:
+            plan = plan_codes(args.store, coder, profile, index, prices=price_table(cfg))
+            print(json.dumps({**plan, "models": models, "vocabulary_release": index.release()}))
+            return 0
+        result = run_codes(args.store, coder, profile, index,
+                           vocabulary_release=index.release(), workers=args.workers)
+        if state is not None:
+            state = load_state(args.store)
+            # Coding takes the place of the older normalize stage in the ledger.
+            state.phases["normalize"] = PhaseState(
+                status=PhaseStatus.done, last_run=_now(),
+                counts={"claims": result["claims"],
+                        "claims_fully_coded": result["claims_fully_coded"],
+                        "distinct_labels": result["distinct_labels"],
+                        "labels_failed": len(result["labels_failed"])})
+            state.updated = _now()
+            save_state(state, args.store)
+        if session.meter is not None:
+            result = {**result, "spent_usd": round(session.meter.spent_usd, 4)}
+        print(json.dumps({**result, "vocabulary_release": index.release()}))
+        return 0
+
     if args.command == "label":
         from living_evidence.agent.estimate_labeler import EstimateLabeler, StudyDesignLabeler
         from living_evidence.agent.json_chat import JsonChat
@@ -1111,8 +1184,9 @@ def _main(argv: list[str] | None, session) -> int:
             plan = plan_labels(args.store, labeler, prices=price_table(cfg))
             print(json.dumps({**plan, "models": models}))
             return 0
-        result = run_labels(args.store, labeler, study_labeler=StudyDesignLabeler(
-            chat, models["model_a"], models["model_b"]))
+        result = run_labels(args.store, labeler, workers=args.workers,
+                            study_labeler=StudyDesignLabeler(
+                                chat, models["model_a"], models["model_b"]))
         if session.meter is not None:
             result = {**result, "spent_usd": round(session.meter.spent_usd, 4)}
         print(json.dumps(result))
