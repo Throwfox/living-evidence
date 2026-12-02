@@ -21,7 +21,7 @@ from typing import Any
 from living_evidence.agent.json_chat import JsonChat
 
 SPLIT_VERSION = "split-v3"
-PICK_VERSION = "pick-v2"
+PICK_VERSION = "pick-v3"
 CONCEPT_TYPES = ("condition", "drug", "drug_class", "procedure", "non_use", "placebo",
                  "usual_care", "composite", "unspecified")
 
@@ -57,7 +57,7 @@ Rules:
 - Match the level of detail the label states: not more specific than the label supports, and not broader when an exact match exists.
 - Drug classes: choose the WHO ATC class. Single drugs: choose the RxNorm ingredient. Never choose an endogenous substance for a drug class.
 - Non-use arm: choose the concept of the drug or class that was NOT used; the negation is recorded separately.
-- If the label names several concepts that must stay together, choose each of them.
+- If the label names several drugs, classes or conditions, whether taken together (a combination) or as alternatives ("insulin or metformin", "SGLT2 inhibitors, DPP-4 inhibitors or sulfonylureas"), choose a concept for each one it names. Choose one broader class instead only when the label itself names the group by that class ("other antidiabetic drugs").
 - If no candidate fits, return an empty list and none_fits=true.
 Return ONLY one JSON object: {"concept_ids": [<id>, ...], "none_fits": false, "confidence": <0-1>, "reason": "<at most 12 words>"}"""
 

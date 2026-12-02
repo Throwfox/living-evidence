@@ -216,3 +216,10 @@ def test_the_split_prompt_keeps_absent_conditions_out_of_a_population():
     from living_evidence.agent.concept_coder import SPLIT_SYSTEM, SPLIT_VERSION
     assert "population_detail" in SPLIT_SYSTEM and "NOT have" in SPLIT_SYSTEM
     assert SPLIT_VERSION != "split-v2"          # the instruction changed, so the cache key did
+
+
+def test_the_pick_prompt_asks_for_every_drug_a_label_names_as_alternatives():
+    from living_evidence.agent.concept_coder import PICK_SYSTEM, PICK_VERSION
+    assert "alternatives" in PICK_SYSTEM and "insulin or metformin" in PICK_SYSTEM
+    assert "choose a concept for each" in PICK_SYSTEM
+    assert PICK_VERSION != "pick-v2"            # the instruction changed, so the cache key did
