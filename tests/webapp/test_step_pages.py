@@ -215,3 +215,50 @@ def test_extract_says_once_that_studies_lack_full_text(project, monkeypatch):
     assert "--reextract-outdated" not in page          # a command-line flag means nothing here
     assert "No extraction calls would be made." in page
     assert "1 study extracted with an earlier version would be kept as it is." in page
+
+
+def test_free_steps_still_run_when_the_budget_is_used_up(project, monkeypatch):
+    from living_evidence.tools.state.io import load_state
+    client, store = project
+    state = load_state(store)
+    state.budget_usd, state.spend_usd = 1.0, {"label": 1.0}
+    save_state(state, store)
+    monkeypatch.setattr(pipeline, "runner", lambda key, *a, **kw: (lambda control: {"counts": {}}))
+    response = client.post("/store/demo/step/synthesize/run", follow_redirects=False)
+    assert response.status_code == 303 and "notice=" not in response.headers["location"]
+    assert client.app.state.jobs.wait("demo").error is None
+    refused = client.post("/store/demo/step/label/run", data={"confirm": "yes"}, follow_redirects=True)
+    assert "used up" in refused.text
+
+
+def test_find_screens_every_record_it_counted(project, monkeypatch):
+    import living_evidence.tools.sources.pubmed as pubmed
+    client, _ = project
+    monkeypatch.setattr(pipeline, "estimate", REAL_ESTIMATE)
+    monkeypatch.setattr(pubmed, "count_pubmed", lambda query, **kw: 2400)
+    page = client.get("/store/demo/step/find?estimate=1").text
+    assert "2400 records in PubMed" in page and 'name="retmax" value="2400"' in page
+    seen = {}
+    monkeypatch.setattr(pipeline, "runner", lambda key, *a, **kw: seen.update(kw) or (
+        lambda control: {"total": 0}))
+    client.post("/store/demo/step/find/run", data={"confirm": "yes", "query": "glp-1 AND fracture",
+                                                   "retmax": "2400"})
+    client.app.state.jobs.wait("demo")
+    assert seen["retmax"] == 2400
+
+
+def test_a_search_over_the_pubmed_limit_cannot_be_run(project, monkeypatch):
+    import living_evidence.tools.sources.pubmed as pubmed
+    client, _ = project
+    monkeypatch.setattr(pipeline, "estimate", REAL_ESTIMATE)
+    monkeypatch.setattr(pubmed, "count_pubmed", lambda query, **kw: 12000)
+    page = client.get("/store/demo/step/find?estimate=1").text
+    assert "at most 10,000" in page and "Confirm and run" not in page
+
+
+def test_an_estimate_names_models_it_has_no_price_for(project, monkeypatch):
+    client, _ = project
+    monkeypatch.setattr(pipeline, "estimate", lambda key, *a, **kw: {
+        **ESTIMATE, "unpriced_models": ["acme/new-model"]})
+    page = client.get("/store/demo/step/label").text
+    assert "No price is known for acme/new-model" in page

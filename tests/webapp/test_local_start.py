@@ -64,3 +64,11 @@ def test_a_networked_start_requires_sign_in_and_does_not_open_a_browser(tmp_path
     app_module.run(["--host", "0.0.0.0", "--port", "8000", "--stores-root", str(tmp_path / "s"),
                     "--config", str(tmp_path / "c.json"), "--auth-db", str(tmp_path / "a.db")])
     assert started["app"].state.auth_enabled is True and opened == []
+
+
+def test_no_page_can_be_framed_by_another_site(app_client):
+    client, _, _ = app_client
+    for path in ("/", "/setup"):
+        response = client.get(path)
+        assert response.headers.get("x-frame-options") == "SAMEORIGIN", path
+        assert "frame-ancestors 'self'" in response.headers.get("content-security-policy", ""), path

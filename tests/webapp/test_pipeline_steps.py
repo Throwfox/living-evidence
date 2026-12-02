@@ -124,3 +124,124 @@ def test_the_extract_estimate_says_what_missing_full_text_could_add(tmp_path, mo
     assert estimate["missing_fulltext"] == 4
     assert estimate["if_all_found"]["expected"] > 0
     assert estimate["nothing_to_do"] is False          # a run could still find full text online
+
+
+# --- statuses see new work (after a refresh, an upload, a new finding) -----------------
+
+def _checked_store(tmp_path):
+    """The store above with every step done: fidelity checked, codes and labels current."""
+    store = _store(tmp_path)
+    state = load_state(store)
+    state.phases["fidelity"] = PhaseState(status=PhaseStatus.done, last_run=NOW)
+    save_state(state, store)
+    (store / "fidelity").mkdir()
+    (store / "fidelity" / "map.json").write_text(json.dumps(
+        {"studies": [{"study_id": "s_1"}], "counts": {}}), encoding="utf-8")
+    return store
+
+
+def _statuses(store):
+    state = load_state(store)
+    return {step.key: pipeline.step_status(step.key, store, state) for step in pipeline.STEPS}
+
+
+def _new_study(store, study_id, *, retrieved_at="2026-12-03T09:00:00+00:00", fulltext=False):
+    from living_evidence.tools.schema.mdio import write_node
+    from living_evidence.tools.schema.models import Provenance, Study
+    write_node(Study(study_id=study_id, venue_type="peer-reviewed-journal", title="New",
+                     year=2026, provenance=Provenance(retrieved_at=retrieved_at)),
+               store / "studies" / f"{study_id}.json")
+    if fulltext:
+        (store / "fulltext").mkdir(exist_ok=True)
+        (store / "fulltext" / f"{study_id}.txt").write_text("Full text.", encoding="utf-8")
+
+
+def test_with_every_step_done_nothing_is_to_run(tmp_path):
+    store = _checked_store(tmp_path)
+    assert {key: value for key, value in _statuses(store).items()
+            if key not in ("synthesize", "dashboard")} == {
+        "protocol": "done", "find": "done", "fulltext": "done", "extract": "done",
+        "fidelity": "done", "code": "done", "label": "done"}
+
+
+def test_a_new_study_with_full_text_makes_extract_to_run(tmp_path):
+    store = _checked_store(tmp_path)
+    _new_study(store, "s_2", fulltext=True)
+    status = _statuses(store)
+    assert status["fulltext"] == "done" and status["extract"] == "to run"
+    assert pipeline.next_step(store, load_state(store)) == "extract"
+
+
+def test_a_new_study_without_full_text_makes_full_text_to_run(tmp_path):
+    store = _checked_store(tmp_path)
+    _new_study(store, "s_3")                            # accepted after full text was last sought
+    _new_study(store, "s_old", retrieved_at="2026-11-01T00:00:00+00:00")   # sought before
+    assert _statuses(store)["fulltext"] == "to run"
+    assert pipeline.next_step(store, load_state(store)) == "fulltext"
+
+
+def test_a_finding_without_codes_or_label_makes_code_and_label_to_run(tmp_path):
+    from tests.test_synthesis_run import _Store
+    store = _checked_store(tmp_path)
+    s = _Store.__new__(_Store)
+    s.root = store
+    s.finding("c_2", "s_1", value=0.5, ci=(0.3, 0.9))            # has codes, no label
+    (store / "standard_codes" / "c_2.json").unlink()                # and now no codes either
+    status = _statuses(store)
+    assert status["code"] == "to run" and status["label"] == "to run"
+    assert pipeline.next_step(store, load_state(store)) == "code"
+
+
+def test_findings_of_a_study_with_no_fidelity_check_make_fidelity_to_run(tmp_path):
+    from tests.test_synthesis_run import _Store
+    store = _checked_store(tmp_path)
+    s = _Store.__new__(_Store)
+    s.root = store
+    s.study("s_9")
+    s.finding("c_9", "s_9", value=0.7, ci=(0.5, 0.9), label={})
+    assert _statuses(store)["fidelity"] == "to run"
+
+
+def test_an_extract_with_full_text_errors_does_not_hold_back_later_steps(tmp_path):
+    store = _checked_store(tmp_path)
+    state = load_state(store)
+    state.phases["extract"] = PhaseState(status=PhaseStatus.blocked, last_run=NOW)
+    save_state(state, store)
+    status = _statuses(store)
+    assert status["extract"] == "done" and status["fidelity"] == "done"
+    assert status["code"] == "done" and status["label"] == "done"
+
+
+# --- summaries say what was spent and what a rerun costs, whatever stopped the run -------
+
+def test_a_failed_run_says_what_it_spent_and_whether_a_rerun_pays_again():
+    find = pipeline.summary("find", _job("find", error="GateUnreachable: gate down", spent=0.42))
+    assert find.startswith("Did not finish: GateUnreachable: gate down")
+    assert "Spent $0.42" in find and "starts over and pays again" in find
+    code = pipeline.summary("code", _job("code", error="StepError: no index", spent=0.1))
+    assert "Spent $0.10" in code and "Finished work is kept" in code
+
+
+def test_a_budget_stop_on_a_step_that_starts_over_does_not_say_continue():
+    text = pipeline.summary("fidelity", _job("fidelity", stopped="budget", spent=0.42,
+                                             error="cost cap reached"))
+    assert "to continue" not in text and "run it again" in text
+
+
+def test_a_stop_for_a_model_with_no_price_says_so():
+    reason = ('no price is known for model acme/new-model, so the cost cap cannot be enforced; '
+              'add it under "pricing" in config.json')
+    text = pipeline.summary("label", _job("label", stopped="budget", spent=0.0, error=reason))
+    assert "no price is known for model acme/new-model" in text
+    assert "Stopped at the project budget" not in text
+
+
+def test_an_estimate_carries_the_models_with_no_price(tmp_path, monkeypatch):
+    from living_evidence.tools.schema import steps
+    store = _store(tmp_path)
+    monkeypatch.setattr(steps, "label_step", lambda store, cfg, **kw: {
+        "dry_run": True, "to_label": 3, "planned_calls": {"reviewer": 6},
+        "estimated_cost_usd": {"expected": 0.0042, "high": 0.0063},
+        "unpriced_models": ["acme/new-model"]})
+    estimate = pipeline.estimate("label", store, {}, tmp_path / "config.json")
+    assert estimate["unpriced_models"] == ["acme/new-model"]

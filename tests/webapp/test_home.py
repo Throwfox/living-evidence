@@ -203,3 +203,8 @@ def test_overview_404s_for_unknown_store(app_client):
     client, stores_root, config_path = app_client
     r = client.get("/store/nope")
     assert r.status_code == 404
+
+
+def test_the_projects_page_links_to_setup(app_client):
+    client, _, _ = app_client
+    assert 'href="/setup"' in client.get("/").text

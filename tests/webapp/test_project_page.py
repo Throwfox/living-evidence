@@ -135,3 +135,34 @@ def test_spend_is_listed_by_step_title_in_pipeline_order(demo):
     names = ["Find &amp; screen", "Extract", "Fidelity", "Code", "Label", "Refresh"]
     positions = [table.index(f"<td>{name}</td>") for name in names]
     assert positions == sorted(positions)
+
+
+def _profile_named(name):
+    profile = json.loads(SHIPPED.read_text(encoding="utf-8"))
+    profile["name"] = name
+    return json.dumps(profile)
+
+
+def test_a_bad_profile_upload_keeps_the_profile_in_use(demo):
+    client, store = demo
+    client.post("/store/demo/profile", data={"profile": "upload"},
+                files={"profile_file": ("my-profile.json", _profile_named("my-profile"),
+                                        "application/json")})
+    kept = store / "profiles" / "my-profile.json"
+    good = kept.read_text(encoding="utf-8")
+    page = client.post("/store/demo/profile", data={"profile": "upload"},
+                       files={"profile_file": ("my-profile.json", "{broken", "application/json")},
+                       follow_redirects=True).text
+    assert "could not be used" in page
+    assert kept.read_text(encoding="utf-8") == good
+    assert load_state(store).synthesis_profile == str(kept.resolve())
+
+
+def test_an_attached_profile_file_is_used_whatever_the_list_shows(demo):
+    client, store = demo
+    page = client.post("/store/demo/profile", data={"profile": "diabetes-drugs-fracture"},
+                       files={"profile_file": ("mine.json", _profile_named("mine"),
+                                               "application/json")},
+                       follow_redirects=True).text
+    assert load_state(store).synthesis_profile == str((store / "profiles" / "mine.json").resolve())
+    assert "from mine.json" in page

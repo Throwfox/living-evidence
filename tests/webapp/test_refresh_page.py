@@ -60,7 +60,14 @@ def test_refresh_runs_an_incremental_search_and_advances_the_watermark(project, 
 
 
 def test_after_the_search_refresh_lists_the_next_steps_with_links(project):
-    client, _ = project
+    from tests.test_synthesis_run import _Store
+    client, store = project
+    s = _Store.__new__(_Store)              # one study with a finding, not yet checked
+    s.root = store
+    (store / "studies").mkdir(exist_ok=True)
+    (store / "claims").mkdir(exist_ok=True)
+    s.study("s_1")
+    s.finding("c_1", "s_1", value=0.8, ci=(0.6, 0.95), label={})
     page = client.get("/store/demo/step/refresh").text
     listing = page.split('id="refresh-next"', 1)[1]
     assert 'href="/store/demo/step/fidelity"' in listing and "to run" in listing
@@ -101,3 +108,28 @@ def test_a_first_refresh_says_it_covers_all_dates_and_screens_again(project):
     assert "Refresh has not run in this project yet" in page and "covers all dates" in page
     assert "Find last ran on 2026-12-02" in page
     assert "no search run is on record here" in page      # only the project's query is known
+
+
+def test_refresh_screens_every_new_record(project, monkeypatch):
+    import living_evidence.tools.sources.pubmed as pubmed
+    from living_evidence.tools.schema import steps
+    client, store = project
+    monkeypatch.setattr(pubmed, "count_pubmed", lambda query, **kw: 140)
+    seen = {}
+    monkeypatch.setattr(steps, "find_step", lambda store_dir, cfg, cfg_path, **kw: seen.update(kw) or {
+        "accepted": 0, "rejected": 140, "queued": 0, "total": 140})
+    client.post("/store/demo/step/refresh/run", data={"confirm": "yes"})
+    assert client.app.state.jobs.wait("demo").error is None
+    assert seen["retmax"] == 140 and seen["mindate"] == "2026-11-01"
+
+
+def test_a_refresh_over_the_pubmed_limit_stops_and_keeps_its_date(project, monkeypatch):
+    import living_evidence.tools.sources.pubmed as pubmed
+    from living_evidence.tools.schema import steps
+    client, store = project
+    monkeypatch.setattr(pubmed, "count_pubmed", lambda query, **kw: 12000)
+    monkeypatch.setattr(steps, "find_step", lambda *a, **kw: pytest.fail("must not search"))
+    client.post("/store/demo/step/refresh/run", data={"confirm": "yes"})
+    job = client.app.state.jobs.wait("demo")
+    assert "10,000" in (job.error or "")
+    assert load_state(store).watermarks["pubmed"] == "2026-11-01"

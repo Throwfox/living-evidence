@@ -79,6 +79,7 @@ def run_find_digest(records: list[SourceRecord], trials: list[TrialRecord],
                     excluded_tiers: "set[str] | None" = None,
                     review_min_confidence: float = DEFAULT_REVIEW_MIN_CONFIDENCE,
                     retrieval_audit: dict | None = None,
+                    on_progress=None,
                     ) -> dict:
     """Dedup publications, build + cross-link trials, judge relevance (optional),
     gate the relevant studies, and write the store.
@@ -132,7 +133,10 @@ def run_find_digest(records: list[SourceRecord], trials: list[TrialRecord],
     screening_audit: list[dict] = []
     protocol = coerce_protocol(scope)
     frozen_protocol = protocol.render() if protocol is not None else (scope_label or query)
-    for study in studies:
+    for ordinal, study in enumerate(studies, start=1):
+        if on_progress is not None:
+            on_progress({"phase": "find", "i": ordinal, "n": len(studies),
+                         "detail": f"screening record {ordinal} of {len(studies)}"})
         abstract = _abstract_for(study, records)
         frozen_input = {
             "protocol": frozen_protocol,

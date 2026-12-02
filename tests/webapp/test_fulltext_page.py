@@ -58,7 +58,8 @@ def test_an_uploaded_pdf_is_filed_and_nothing_is_extracted(project, monkeypatch)
     client, store = project
     filed = []
     monkeypatch.setattr(ingest, "run_ingest", lambda store_dir, **kw: filed.append(store_dir) or {
-        "ingested": ["s_2"], "unmatched": []})
+        "matched": [{"pdf": "closed-study.pdf", "study_id": "s_2", "method": "doi", "score": 1.0}],
+        "unmatched": [], "ambiguous": [], "errors": []})
 
     def no_extraction(*args, **kwargs):
         raise AssertionError("uploading a PDF must not start a paid extraction")
@@ -70,3 +71,43 @@ def test_an_uploaded_pdf_is_filed_and_nothing_is_extracted(project, monkeypatch)
     assert (store / "fulltext" / "ingest" / "closed-study.pdf").is_file()
     assert filed == [str(store)]
     assert "Extract will include it after you confirm its estimate" in response.text
+
+
+def test_pdfs_that_were_not_filed_are_named_and_not_promised_to_extract(project, monkeypatch):
+    import living_evidence.tools.ingest.run as ingest
+    client, _ = project
+    monkeypatch.setattr(ingest, "run_ingest", lambda store_dir, **kw: {
+        "matched": [], "unmatched": ["stray.pdf"],
+        "ambiguous": [{"pdf": "maybe.pdf", "candidates": ["s_2"],
+                       "reason": "title_only_requires_confirmation", "score": 0.91}],
+        "errors": [{"pdf": "broken.pdf", "error": "empty-text"}]})
+    page = client.post("/store/demo/step/fulltext/upload", files=[
+        ("files", ("stray.pdf", b"%PDF-1.4", "application/pdf")),
+        ("files", ("maybe.pdf", b"%PDF-1.4", "application/pdf")),
+        ("files", ("broken.pdf", b"%PDF-1.4", "application/pdf"))], follow_redirects=True).text
+    assert "Extract will include" not in page and "Filed 0" not in page
+    assert "stray.pdf matched no study" in page
+    assert "maybe.pdf matched a study by its title only" in page
+    assert "broken.pdf could not be read" in page
+
+
+def test_a_full_text_fetch_shows_progress_and_stops_on_cancel(project, monkeypatch):
+    import threading
+    import living_evidence.tools.pipeline.extract_run as er
+    client, _ = project
+    entered, release = threading.Event(), threading.Event()
+
+    def fetch(store_dir, *args, on_progress=None, **kw):
+        on_progress({"phase": "acquire_fulltext", "i": 1, "n": 3, "detail": "s_1"})
+        entered.set()
+        assert release.wait(10)
+        on_progress({"phase": "acquire_fulltext", "i": 2, "n": 3})
+        return {"fulltext_verified": 1, "studies_total": 3, "needs_fulltext": []}
+
+    monkeypatch.setattr(er, "run_acquire_fulltext", fetch)
+    client.post("/store/demo/step/fulltext/run")
+    assert entered.wait(10)
+    assert client.get("/store/demo/run").json()["frame"]["i"] == 1
+    client.post("/store/demo/run/cancel")
+    release.set()
+    assert client.app.state.jobs.wait("demo").stopped == "cancelled"

@@ -122,15 +122,18 @@ class JobRegistry:
         return job if job is not None and not job.done else None
 
     def start(self, slug: str, stage: str, store_dir: str | Path, run: Runner, *,
-              cfg: Mapping[str, Any] | None = None) -> Job:
+              cfg: Mapping[str, Any] | None = None, paid: bool = True) -> Job:
         """Run `run(control)` on a worker thread. Raises JobBusy when this project
-        already has a run, and BudgetUsedUp when its budget has nothing left."""
+        already has a run, and BudgetUsedUp when a paid run's budget has nothing
+        left. A free run is never refused for budget, and cannot spend: its meter
+        stops any model call before it is sent."""
         store = Path(store_dir)
         with self._lock:
             busy = self.running(slug)
             if busy is not None:
                 raise JobBusy(busy)
-            meter = CostMeter(cap_usd=_remaining_budget(store), prices=price_table(cfg))
+            cap = _remaining_budget(store) if paid else 0.0
+            meter = CostMeter(cap_usd=cap, prices=price_table(cfg))
             job = Job(slug=slug, stage=stage, started=time.time(), meter=meter)
             self._jobs[slug] = job
         emit = make_emitter(store, quiet=True)

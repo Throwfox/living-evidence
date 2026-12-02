@@ -122,6 +122,16 @@ def create_app(stores_root: str = "stores", config_path: str = "config.json",
             return RedirectResponse("/account/password", status_code=303)
         return await call_next(request)
 
+    @app.middleware("http")
+    async def no_framing_by_other_sites(request: Request, call_next):
+        # Without sign-in, a page framed by another site could be clicked into
+        # "Confirm and run"; only the app itself may frame its pages (the
+        # Dashboard step frames the project's dashboard).
+        response = await call_next(request)
+        response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+        response.headers.setdefault("Content-Security-Policy", "frame-ancestors 'self'")
+        return response
+
     @app.get("/healthz", include_in_schema=False)
     def healthz():
         return {"status": "ok"}

@@ -119,20 +119,21 @@ def step_page(request: Request, slug: str, key: str, notice: str | None = None,
     if key == "fulltext":
         from living_evidence.webapp.routes import stages as stage_pages
         fulltext = stage_pages._fulltext_inventory(store)
+    statuses = pipeline.step_statuses(store, state)      # worked out once for the page
     templates = request.app.state.templates
     return templates.TemplateResponse(request, "pipeline/step.html", {
         "fulltext": fulltext, "has_dashboard": (store / "dashboard.html").is_file(),
         "dashboard_outdated": key == "dashboard" and _synthesis_lacks_sources(store),
         "watermark": watermark, "search": search, "query_typed": bool(query),
         "find_last_run": (state.phases["find"].last_run or "")[:10] if "find" in state.phases else "",
-        "later_steps": ([{"key": item.key, "title": item.title,
-                          "status": pipeline.step_status(item.key, store, state)}
+        "later_steps": ([{"key": item.key, "title": item.title, "status": statuses[item.key]}
                          for item in pipeline.STEPS if item.key not in ("protocol", "find")]
                         if key == "refresh" else None),
-        "synthesis_current": pipeline.synthesis_current(store),
+        "synthesis_current": (None if statuses["synthesize"] in ("to run", "waiting")
+                              else statuses["synthesize"] == "done"),
         "slug": slug, "project_name": state.project_name, "active": key,
         "current_path": str(request.url.path), "step": step, "steps": pipeline.STEPS,
-        "status": pipeline.step_status(key, store, state), "notice": notice,
+        "status": statuses.get(key, "waiting"), "notice": notice,
         "estimate": estimate_value, "estimate_error": estimate_error,
         "run": this_run, "other_run": other_run,
         "query": query or (search["query"] if search else None) or "",
@@ -197,25 +198,49 @@ async def fulltext_upload(request: Request, slug: str, files: list[UploadFile]):
         return _back(slug, "fulltext", "Wait for the current run to finish before filing PDFs.")
     dest = store / "fulltext" / "ingest"
     dest.mkdir(parents=True, exist_ok=True)
-    count = 0
+    saved: set[str] = set()
     for upload in files:
         if upload.filename:
-            _save_unique_upload(dest, upload.filename, await upload.read())
-            count += 1
-    if not count:
+            saved.add(_save_unique_upload(dest, upload.filename, await upload.read()).name)
+    if not saved:
         return _back(slug, "fulltext", "Choose one or more PDF files first.")
-    result = ingest.run_ingest(str(store))
-    errors = result.get("errors") or []
-    note = (f"Filed {count} PDF{'s' if count != 1 else ''}. Extract will include "
-            f"{'it' if count == 1 else 'them'} after you confirm its estimate.")
-    if errors:
-        note += f" {len(errors)} could not be read or matched to a study."
-    return _back(slug, "fulltext", note)
+    return _back(slug, "fulltext", _filing_note(ingest.run_ingest(str(store)), saved))
+
+
+_NOT_FILED = {
+    "title_only_requires_confirmation": "matched a study by its title only, which needs "
+                                        "confirming",
+    "duplicate": "is for the same study as another PDF",
+    "existing_fulltext_requires_resolution": "is for a study that already has full text",
+}
+
+
+def _filing_note(result: dict, uploaded: set[str]) -> str:
+    """What happened to each PDF of this upload: filed to its study, or not and why.
+    Only filed PDFs are promised to Extract."""
+    filed = [item for item in result.get("matched") or [] if item.get("pdf") in uploaded]
+    parts = []
+    if filed:
+        n = len(filed)
+        parts.append(f"Filed {n} PDF{'s' if n != 1 else ''} to "
+                     f"{'its study' if n == 1 else 'their studies'}. Extract will include "
+                     f"{'it' if n == 1 else 'them'} after you confirm its estimate.")
+    for name in result.get("unmatched") or []:
+        if name in uploaded:
+            parts.append(f"{name} matched no study in this project and was not filed.")
+    for item in result.get("ambiguous") or []:
+        if item.get("pdf") in uploaded:
+            why = _NOT_FILED.get(item.get("reason"), "matched more than one study")
+            parts.append(f"{item['pdf']} {why}, and was not filed.")
+    for item in result.get("errors") or []:
+        if item.get("pdf") in uploaded:
+            parts.append(f"{item['pdf']} could not be read, and was not filed.")
+    return " ".join(parts) or "The PDFs were not filed."
 
 
 @router.post("/store/{slug}/step/{key}/run")
 def step_run(request: Request, slug: str, key: str, confirm: str = Form(""),
-             query: str = Form(""), retmax: int = Form(100)):
+             query: str = Form(""), retmax: int | None = Form(None)):
     step = _step(key)
     store = _store(request, slug)
     if step.paid and confirm != "yes":
@@ -229,7 +254,7 @@ def step_run(request: Request, slug: str, key: str, confirm: str = Form(""),
                   "mindate": state.watermarks.get("pubmed"), "retmax": retmax}
     run = pipeline.runner(key, store, cfg, request.app.state.config_path, **params)
     try:
-        request.app.state.jobs.start(slug, key, store, run, cfg=cfg)
+        request.app.state.jobs.start(slug, key, store, run, cfg=cfg, paid=step.paid)
     except JobBusy as busy:
         running = pipeline.STEP_BY_KEY.get(busy.job.stage)
         return _back(slug, key, f"{running.title if running else busy.job.stage} is already "

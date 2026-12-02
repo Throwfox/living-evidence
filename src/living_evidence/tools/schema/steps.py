@@ -243,6 +243,24 @@ def _search_query(store, query: str | None) -> str:
     return chosen
 
 
+PUBMED_SEARCH_LIMIT = 10_000      # PubMed returns at most this many records for one search
+
+
+def records_to_screen(store, cfg: dict, *, query: str | None = None,
+                      mindate: str | None = None) -> int:
+    """How many records a run of this search screens: every record PubMed has
+    for it, counted now (free). Refuses a search PubMed cannot return whole."""
+    from living_evidence.tools.sources import pubmed
+    count = pubmed.count_pubmed(_search_query(store, query), api_key=cfg.get("ncbi_api_key"),
+                                mindate=mindate)
+    if count > PUBMED_SEARCH_LIMIT:
+        raise StepError(
+            f"PubMed has {count:,} records for this search and returns at most "
+            f"{PUBMED_SEARCH_LIMIT:,} for one search; narrow the search (by date, for example) "
+            "to screen them all. Nothing was searched or screened.")
+    return count
+
+
 def find_estimate(store, cfg: dict, *, query: str | None = None,
                   mindate: str | None = None) -> dict:
     """The free PubMed count for the search and the cost of screening it, at most."""
@@ -311,7 +329,7 @@ def find_step(store, cfg: dict, cfg_path, *, query: str | None = None, retmax: i
         records, trials, gate=gate_module.SubprocessGate(setup.cmd, env=setup.env),
         store_dir=str(store), judge=judge, query=chosen, scope=scope, excluded_tiers=excluded,
         review_min_confidence=rf.get("min_confidence", find_digest.DEFAULT_REVIEW_MIN_CONFIDENCE),
-        retrieval_audit=audit)
+        retrieval_audit=audit, on_progress=on_progress)
     state = load_state(store)
     state.query = chosen
     record_run(state, result, now=_now())
@@ -334,7 +352,8 @@ def fulltext_step(store, cfg: dict, *, on_progress=None) -> dict:
     result = run_acquire_fulltext(
         store, fetch=pubmed._default_fetch, api_key=cfg.get("ncbi_api_key"),
         oa_fetch=doi_oa._default_fetch, openalex_fetch=doi_oa._default_fetch,
-        pmc_cloud_fetch=pmc_cloud._default_fetch, unpaywall_email=cfg.get("unpaywall_email"))
+        pmc_cloud_fetch=pmc_cloud._default_fetch, unpaywall_email=cfg.get("unpaywall_email"),
+        **({"on_progress": on_progress} if on_progress else {}))
     if state_path(store).exists():
         state = load_state(store)
         record_fulltext_acquisition(state, result, now=_now())

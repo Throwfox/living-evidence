@@ -52,8 +52,8 @@ the protocol's scope; no search run is on record here, so write a PubMed search 
       <div class="actions"><button type="submit" class="secondary">Count records and estimate (free)</button></div>
     </form>
     {% endif %}
-    {% if estimate and estimate.nothing_to_do %}
-    <h3>Nothing to do</h3>
+    {% if estimate and (estimate.nothing_to_do or estimate.too_many) %}
+    <h3>{% if estimate.too_many %}Too many records for one search{% else %}Nothing to do{% endif %}</h3>
     <p>{{ estimate.detail }}</p>
     {% elif estimate %}
     <h3>Estimated cost: {{ money(estimate.expected) }} <span class="muted">(at most {{ money(estimate.high) }})</span></h3>
@@ -61,6 +61,13 @@ the protocol's scope; no search run is on record here, so write a PubMed search 
     <p class="muted small">About {{ estimate.calls }} model calls.
       {% if estimate.remaining_budget is not none %}Budget left: {{ money(estimate.remaining_budget) }}.{% else %}No project budget is set.{% endif %}
       {% if step.restarts_on_rerun %}{{ restart_note }}{% else %}{{ keep_note }}{% endif %}</p>
+    {% if estimate.unpriced_models %}
+    <p class="find-warning">No price is known for {{ estimate.unpriced_models|join(", ") }}, so
+      {% if estimate.unpriced_models|length == 1 %}its{% else %}their{% endif %} calls are left out of
+      this estimate and of the spend, and with a project budget set a run stops at the first of
+      them. Add {% if estimate.unpriced_models|length == 1 %}it{% else %}them{% endif %} under
+      "pricing" in config.json.</p>
+    {% endif %}
     {% if estimate.missing_fulltext %}
     <div class="notice-bar">{{ estimate.missing_fulltext }} studies have no full text on disk. A run would look
       for it online and extract what it finds, which this estimate does not include: if every one
@@ -71,7 +78,8 @@ the protocol's scope; no search run is on record here, so write a PubMed search 
     {% endif %}
     <form method="post" action="/store/{{ slug }}/step/{{ step.key }}/run">
       <input type="hidden" name="confirm" value="yes">
-      {% if step.key == "find" %}<input type="hidden" name="query" value="{{ query }}">{% endif %}
+      {% if step.key == "find" %}<input type="hidden" name="query" value="{{ query }}">
+      <input type="hidden" name="retmax" value="{{ estimate.records }}">{% endif %}
       <div class="actions"><button type="submit">{% if estimate.calls == 0 and not estimate.expected and not estimate.missing_fulltext %}Run (no model calls needed){% else %}Confirm and run{% endif %}</button></div>
     </form>
     {% elif estimate_error %}

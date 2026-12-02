@@ -486,10 +486,11 @@ def overview(request: Request, slug: str, notice: str | None = None,
     def href(key):
         return f"/store/{slug}/protocol" if key == "protocol" else f"/store/{slug}/step/{key}"
 
+    statuses = pipeline.step_statuses(store, state)      # worked out once for the page
     steps = [{"key": step.key, "title": step.title.replace("&", "&amp;"), "paid": step.paid,
-              "status": pipeline.step_status(step.key, store, state), "href": href(step.key),
+              "status": statuses[step.key], "href": href(step.key),
               "description": step.description} for step in pipeline.STEPS]
-    next_key = pipeline.next_step(store, state)
+    next_key = pipeline.next_step(store, state, statuses)
     next_row = next((row for row in steps if row["key"] == next_key), None)
     spent = total_spent(state)
     profile_name, profile_label = _profile_choice(request, state)
@@ -499,7 +500,8 @@ def overview(request: Request, slug: str, notice: str | None = None,
         "imported": imported_checkpoint_context(state),
         "question": state.protocol.research_question if state.protocol else None,
         "steps": steps, "next": next_row,
-        "synthesis_current": pipeline.synthesis_current(store),
+        "synthesis_current": (None if statuses["synthesize"] in ("to run", "waiting")
+                              else statuses["synthesize"] == "done"),
         "spent": spent, "budget": state.budget_usd,
         "remaining": (state.budget_usd - spent) if state.budget_usd is not None else None,
         "spend_rows": _spend_rows(state.spend_usd),
@@ -540,24 +542,29 @@ async def set_profile(request: Request, slug: str, profile: str = Form(...),
                       profile_file: UploadFile | None = None):
     from living_evidence.tools.state.io import save_state
     from living_evidence.tools.synthesis.profile import load_profile
+    import os
     store = store_dir(request, slug)
     state = load_state(store)
-    if profile in SHIPPED_PROFILES:
-        state.synthesis_profile = profile
-        save_state(state, store)
-        return _to_project(slug, f"Grouping profile: {load_profile(profile).title}.")
-    if profile != "upload" or profile_file is None or not profile_file.filename:
+    attached = profile_file is not None and bool(profile_file.filename)
+    if not attached:          # a file, when one is chosen, wins over the list
+        if profile in SHIPPED_PROFILES:
+            state.synthesis_profile = profile
+            save_state(state, store)
+            return _to_project(slug, f"Grouping profile: {load_profile(profile).title}.")
         return _to_project(slug, "Choose a profile, or a profile file to upload.")
     raw = await profile_file.read()
     target = store / "profiles" / (Path(profile_file.filename).stem or "profile")
     target = target.with_suffix(".json")
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_bytes(raw)
+    # Checked under another name first, so a bad file never replaces one in use.
+    trial = target.with_name(f"{target.stem}.checking.json")
+    trial.write_bytes(raw)
     try:
-        loaded = load_profile(target)
+        loaded = load_profile(trial)
     except (OSError, ValueError) as exc:
-        target.unlink(missing_ok=True)
+        trial.unlink(missing_ok=True)
         return _to_project(slug, f"The profile file could not be used: {exc}")
+    os.replace(trial, target)
     state.synthesis_profile = str(target.resolve())
     save_state(state, store)
     return _to_project(slug, f"Grouping profile: {loaded.title or loaded.name} (from {target.name}).")

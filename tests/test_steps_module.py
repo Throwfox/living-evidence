@@ -89,9 +89,12 @@ def test_the_find_step_searches_screens_and_keeps_the_query(project, monkeypatch
         return {"accepted": 3, "queued": 0, "rejected": 2, "total": 5, "trials": 0}
 
     monkeypatch.setattr(fd, "run_find_digest", run_find_digest)
-    result = steps.find_step(store, {}, cfg, query="glp-1 AND fracture", retmax=50)
+    frames = []
+    result = steps.find_step(store, {}, cfg, query="glp-1 AND fracture", retmax=50,
+                             on_progress=frames.append)
     state = load_state(store)
     assert result["accepted"] == 3 and seen["query"] == "glp-1 AND fracture"
+    assert seen["on_progress"] == frames.append          # screening reports its progress
     assert state.query == "glp-1 AND fracture" and state.phases["find"].status.value == "done"
 
 

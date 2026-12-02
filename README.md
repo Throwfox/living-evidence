@@ -312,13 +312,15 @@ the port and `--no-open` leaves the browser closed.
 - **Each step has its own page**: Protocol, Find & screen, Full text, Extract, Fidelity, Code,
   Label, Synthesize, Dashboard, and Refresh. A paid step shows its estimate first, from the same
   dry run as the command line and with no model calls, and runs only when you press **Confirm and
-  run**. Find and Refresh count the PubMed records for free before they estimate; both start
-  from the search last run in the project.
+  run**. Find and Refresh count the PubMed records for free before they estimate, and a run
+  screens every record counted (PubMed returns at most 10,000 for one search); both start from
+  the search last run in the project.
 - **Runs** go on in the background with a progress bar, so you can leave the page and come back.
-  One run per project at a time. **Cancel** stops a run before its next model call. Extract, Code
-  and Label keep finished work, so running them again continues where they stopped; Find,
-  Fidelity and Refresh start over and pay again, and their Cancel button and summary say so. A
-  run also stops when the project budget is used up.
+  One run per project at a time. **Cancel** stops a run before its next model call (Full text:
+  before its next study). Extract, Code and Label keep finished work, so running them again
+  continues where they stopped; Find, Fidelity and Refresh start over and pay again, and their
+  Cancel button and summary say so. A paid run also stops when the project budget is used up;
+  free steps run whatever the budget.
 - **Full text** lists the studies with no full text and why. Fetching open full text is free;
   you can also upload a PDF you have access to, and Extract includes it after you confirm its
   estimate.

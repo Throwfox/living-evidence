@@ -153,3 +153,23 @@ def test_a_run_with_no_project_budget_is_not_capped_but_its_spend_is_kept(tmp_pa
 def test_the_app_has_one_job_registry(app_client):
     client, _, _ = app_client
     assert isinstance(client.app.state.jobs, JobRegistry)
+
+
+def test_a_free_run_is_not_refused_for_budget_and_cannot_spend(tmp_path):
+    from living_evidence.tools.cost.meter import metered_send
+    from living_evidence.tools.state.io import save_state
+    from living_evidence.tools.state.ledger import new_state
+    store = tmp_path / "p"
+    store.mkdir()
+    state = new_state(str(store), now="2026-12-02T00:00:00+00:00")
+    state.budget_usd, state.spend_usd = 1.0, {"label": 1.0}          # used up
+    save_state(state, store)
+    sent = []
+
+    def run(control):
+        metered_send(lambda u, h, b: sent.append(u) or b'{"usage": {"cost": 0.01}}', "u", {}, b"{}")
+
+    registry = JobRegistry()
+    registry.start("p", "synthesize", store, run, paid=False)
+    job = registry.wait("p")
+    assert sent == [] and job.spent_usd == 0

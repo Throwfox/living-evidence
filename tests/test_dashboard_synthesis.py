@@ -393,3 +393,16 @@ console.log(JSON.stringify({page:text(byId.main)}));
     html = html.replace("<script>", '<script>global.location={search:"?app=/store/demo"};', 1)
     out = _page_harness(tmp_path, html, harness_body)
     assert "Questions (" in out["page"]
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+@pytest.mark.parametrize("address", ["javascript:alert(1)", "//evil.example/store/x",
+                                     "https://evil.example/store/x", "/store/demo/../../x",
+                                     "/store/.."])
+def test_an_app_address_that_is_not_a_project_is_ignored(tmp_path, address):
+    from urllib.parse import quote
+    store = _traced_store(tmp_path)
+    html = (store / "dashboard.html").read_text(encoding="utf-8")
+    out = _page_harness(tmp_path, html, 'global.location={search:"?app=%s"};' % quote(address, safe="")
+                        + _CLICK)
+    assert out["href"] is None and "Open this dashboard in the app" in out["page"]

@@ -112,7 +112,8 @@ def build_index_now(request: Request):
         return athena.build_index(athena_dir, index_path, on_progress=say)
 
     try:
-        request.app.state.jobs.start(SETUP_SLUG, "vocab-index", index_path.parent, run)
+        request.app.state.jobs.start(SETUP_SLUG, "vocab-index", index_path.parent, run,
+                                     paid=False)
     except JobBusy:
         pass                     # already building: the page shows it
     return RedirectResponse("/setup", status_code=303)

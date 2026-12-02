@@ -342,8 +342,11 @@ const SV = {population:"",comparator:"",type:"",family:"",drugs:"class",outcomes
 // Inside the app the page is opened as dashboard.html?app=/store/<slug>: study links
 // then open the app's study page; opened on its own, they go to PubMed.
 function appBase(){
+  // Only a project's own address in the app counts: anything else (another site,
+  // a script address) leaves the page as it is outside the app.
   try{const m=/[?&]app=([^&#]+)/.exec((typeof location!=="undefined"&&location.search)||"");
-    return m?decodeURIComponent(m[1]):null;}catch(err){return null;}
+    const base=m?decodeURIComponent(m[1]):null;
+    return base&&/^\/store\/[A-Za-z0-9][A-Za-z0-9._-]*$/.test(base)?base:null;}catch(err){return null;}
 }
 let REDRAW=null;
 // Any estimate opens the finding behind it.
