@@ -149,6 +149,134 @@ def main(argv: list[str] | None = None) -> int:
         session.end()
 
 
+class _StepError(Exception):
+    """A synthesis step cannot start: no vocabulary index, no model key, or no profile."""
+
+
+_DEFAULT_PROFILE = "diabetes-drugs-cancer"
+
+
+def _profile_for(store, cfg: dict, explicit: str | None, *, remember: bool):
+    """The project's grouping profile: the one named now, else the one this
+    project used before, else config `synthesis.profile`, else the shipped
+    default. One named now is remembered for the project when `remember`."""
+    from living_evidence.tools.state.io import load_state, save_state, state_path
+    from living_evidence.tools.synthesis.profile import load_profile
+    state = load_state(store) if state_path(store).exists() else None
+    if explicit and Path(explicit).suffix:
+        explicit = str(Path(explicit).resolve())     # a path keeps working from any folder
+    name = (explicit or (state.synthesis_profile if state else None)
+            or (cfg.get("synthesis") or {}).get("profile") or _DEFAULT_PROFILE)
+    try:
+        profile = load_profile(name)
+    except (OSError, ValueError) as exc:
+        raise _StepError(f"cannot read grouping profile {name}: {exc}") from exc
+    if remember and explicit and state is not None and state.synthesis_profile != explicit:
+        state.synthesis_profile = explicit
+        save_state(state, store)
+    return profile
+
+
+def _synthesis_models(cfg: dict, step: str) -> dict[str, str]:
+    conf = (cfg.get("synthesis") or {}).get(step) or {}
+    return {"model_a": conf.get("model_a", "openai/gpt-6-luna"),
+            "model_b": conf.get("model_b", "anthropic/claude-haiku-5.5"),
+            "judge_model": conf.get("judge_model", "openai/gpt-6.1-terra")}
+
+
+def _open_vocabulary(cfg: dict, cfg_path):
+    from living_evidence.tools.synthesis.athena import VocabularyMissing, open_index
+    try:
+        return open_index(cfg, cfg_path)
+    except (OSError, ValueError, VocabularyMissing) as exc:
+        raise _StepError(str(exc)) from exc
+
+
+def _code_step(store, cfg: dict, cfg_path, *, profile_name: str | None = None,
+               workers: int = 8, dry_run: bool = False) -> dict:
+    """The `code` step, shared by the command and by refresh."""
+    from living_evidence.agent.concept_coder import ConceptCoder
+    from living_evidence.agent.json_chat import JsonChat
+    from living_evidence.tools.cost.prices import price_table
+    from living_evidence.tools.state.io import load_state, save_state, state_path
+    from living_evidence.tools.state.ledger import PhaseState, PhaseStatus
+    from living_evidence.tools.synthesis.code_run import plan_codes, run_codes
+    index = _open_vocabulary(cfg, cfg_path)
+    profile = _profile_for(store, cfg, profile_name, remember=not dry_run)
+    or_key = cfg.get("openrouter_api_key")
+    if not or_key and not dry_run:
+        raise _StepError("openrouter_api_key not set; coding needs a model")
+    models = _synthesis_models(cfg, "code")
+    state = load_state(store) if state_path(store).exists() else None
+    topic = None
+    if state is not None and state.protocol is not None:
+        topic = state.protocol.research_question or state.protocol.scope_string
+    chat = JsonChat(or_key or "dry-run", cache_path=(
+        Path(store) / "_audit" / "model-cache" / "standard-codes.jsonl"))
+    coder = ConceptCoder(chat, index, topic=topic, **models)
+    if dry_run:
+        plan = plan_codes(store, coder, profile, index, prices=price_table(cfg))
+        return {**plan, "models": models, "vocabulary_release": index.release()}
+    result = run_codes(store, coder, profile, index,
+                       vocabulary_release=index.release(), workers=workers)
+    if state is not None:
+        state = load_state(store)
+        # Coding takes the place of the older normalize stage in the ledger.
+        state.phases["normalize"] = PhaseState(
+            status=PhaseStatus.done, last_run=_now(),
+            counts={"claims": result["claims"],
+                    "claims_fully_coded": result["claims_fully_coded"],
+                    "distinct_labels": result["distinct_labels"],
+                    "labels_failed": len(result["labels_failed"])})
+        state.updated = _now()
+        save_state(state, store)
+    return {**result, "profile": profile.name, "vocabulary_release": index.release()}
+
+
+def _label_step(store, cfg: dict, *, workers: int = 8, dry_run: bool = False) -> dict:
+    """The `label` step, shared by the command and by refresh."""
+    from living_evidence.agent.estimate_labeler import EstimateLabeler, StudyDesignLabeler
+    from living_evidence.agent.json_chat import JsonChat
+    from living_evidence.tools.cost.prices import price_table
+    from living_evidence.tools.synthesis.label_run import plan_labels, run_labels
+    or_key = cfg.get("openrouter_api_key")
+    if not or_key and not dry_run:
+        raise _StepError("openrouter_api_key not set; labelling needs a model")
+    models = _synthesis_models(cfg, "label")
+    # Answers are cached in the store, so a rerun pays only for new findings.
+    chat = JsonChat(or_key or "dry-run", cache_path=(
+        Path(store) / "_audit" / "model-cache" / "estimate-labels.jsonl"))
+    labeler = EstimateLabeler(chat, **models)
+    if dry_run:
+        return {**plan_labels(store, labeler, prices=price_table(cfg)), "models": models}
+    return run_labels(store, labeler, workers=workers, study_labeler=StudyDesignLabeler(
+        chat, models["model_a"], models["model_b"]))
+
+
+def _synthesize_step(store, cfg: dict, cfg_path, *, profile_name: str | None = None) -> dict:
+    """The `synthesize` step, shared by the command and by refresh. No model."""
+    from living_evidence.tools.state.io import load_state, save_state, state_path
+    from living_evidence.tools.state.ledger import PhaseState, PhaseStatus
+    from living_evidence.tools.synthesis.synthesize import SYNTHESIS_FILE, run_synthesis
+    index = _open_vocabulary(cfg, cfg_path)
+    profile = _profile_for(store, cfg, profile_name, remember=True)
+    result = run_synthesis(store, profile, index, vocabulary_release=index.release())
+    counts = result["counts"]
+    if state_path(store).exists():
+        state = load_state(store)
+        # Synthesis takes the place of the older roll-up in the ledger.
+        state.phases["aggregate"] = PhaseState(
+            status=PhaseStatus.done, last_run=_now(),
+            counts={"questions": counts["questions"],
+                    "multi_study_questions": counts["multi_study_questions"],
+                    "findings": counts["findings"], "in_questions": counts["in_questions"]})
+        state.updated = _now()
+        save_state(state, store)
+    return {"counts": counts, "path": str(Path(store) / SYNTHESIS_FILE),
+            "profile": profile.name, "vocabulary_release": index.release(),
+            "profile_concepts_missing_from_vocabulary": profile.unresolved(index)}
+
+
 def _cost_stop_note(command: str | None) -> str:
     """What a cost stop means for a rerun. Only extraction resumes."""
     if command == "extract":
@@ -1073,128 +1201,37 @@ def _main(argv: list[str] | None, session) -> int:
 
     if args.command == "synthesize":
         from living_evidence.tools.config import load_config
-        from living_evidence.tools.state.io import load_state, save_state, state_path
-        from living_evidence.tools.state.ledger import PhaseState, PhaseStatus
-        from living_evidence.tools.synthesis.athena import VocabularyMissing, open_index
-        from living_evidence.tools.synthesis.profile import load_profile
-        from living_evidence.tools.synthesis.synthesize import SYNTHESIS_FILE, run_synthesis
         try:
-            cfg = load_config(args.config)
-            profile = load_profile(args.profile or (cfg.get("synthesis") or {}).get("profile")
-                                   or "diabetes-drugs-cancer")
-            index = open_index(cfg, args.config)
-        except (ValueError, OSError, VocabularyMissing) as exc:
+            print(json.dumps(_synthesize_step(args.store, load_config(args.config), args.config,
+                                              profile_name=args.profile)))
+        except (ValueError, _StepError) as exc:
             print(json.dumps({"error": str(exc)}))
             return 1
-        result = run_synthesis(args.store, profile, index, vocabulary_release=index.release())
-        counts = result["counts"]
-        if state_path(args.store).exists():
-            state = load_state(args.store)
-            # Synthesis takes the place of the older roll-up in the ledger.
-            state.phases["aggregate"] = PhaseState(
-                status=PhaseStatus.done, last_run=_now(),
-                counts={"questions": counts["questions"],
-                        "multi_study_questions": counts["multi_study_questions"],
-                        "findings": counts["findings"], "in_questions": counts["in_questions"]})
-            state.updated = _now()
-            save_state(state, args.store)
-        print(json.dumps({
-            "counts": counts, "path": str(Path(args.store) / SYNTHESIS_FILE),
-            "profile": profile.name, "vocabulary_release": index.release(),
-            "profile_concepts_missing_from_vocabulary": profile.unresolved(index)}))
         return 0
 
     if args.command == "code":
-        from living_evidence.agent.concept_coder import ConceptCoder
-        from living_evidence.agent.json_chat import JsonChat
         from living_evidence.tools.config import load_config
-        from living_evidence.tools.cost.prices import price_table
-        from living_evidence.tools.state.io import load_state, save_state, state_path
-        from living_evidence.tools.state.ledger import PhaseState, PhaseStatus
-        from living_evidence.tools.synthesis.athena import VocabularyMissing, open_index
-        from living_evidence.tools.synthesis.code_run import plan_codes, run_codes
-        from living_evidence.tools.synthesis.profile import load_profile
         try:
-            cfg = load_config(args.config)
-            profile = load_profile(args.profile or (cfg.get("synthesis") or {}).get("profile")
-                                   or "diabetes-drugs-cancer")
-            index = open_index(cfg, args.config)
-        except (ValueError, OSError, VocabularyMissing) as exc:
+            result = _code_step(args.store, load_config(args.config), args.config,
+                                profile_name=args.profile, workers=args.workers,
+                                dry_run=args.dry_run)
+        except (ValueError, _StepError) as exc:
             print(json.dumps({"error": str(exc)}))
             return 1
-        or_key = cfg.get("openrouter_api_key")
-        if not or_key and not args.dry_run:
-            print(json.dumps({"error": "openrouter_api_key not set; coding needs a model"}))
-            return 1
-        code_cfg = (cfg.get("synthesis") or {}).get("code") or {}
-        models = {
-            "model_a": code_cfg.get("model_a", "openai/gpt-6-luna"),
-            "model_b": code_cfg.get("model_b", "anthropic/claude-haiku-5.5"),
-            "judge_model": code_cfg.get("judge_model", "openai/gpt-6.1-terra"),
-        }
-        topic = None
-        state = load_state(args.store) if state_path(args.store).exists() else None
-        if state is not None and state.protocol is not None:
-            topic = state.protocol.research_question or state.protocol.scope_string
-        chat = JsonChat(or_key or "dry-run", cache_path=(
-            Path(args.store) / "_audit" / "model-cache" / "standard-codes.jsonl"))
-        coder = ConceptCoder(chat, index, topic=topic, **models)
-        if args.dry_run:
-            plan = plan_codes(args.store, coder, profile, index, prices=price_table(cfg))
-            print(json.dumps({**plan, "models": models, "vocabulary_release": index.release()}))
-            return 0
-        result = run_codes(args.store, coder, profile, index,
-                           vocabulary_release=index.release(), workers=args.workers)
-        if state is not None:
-            state = load_state(args.store)
-            # Coding takes the place of the older normalize stage in the ledger.
-            state.phases["normalize"] = PhaseState(
-                status=PhaseStatus.done, last_run=_now(),
-                counts={"claims": result["claims"],
-                        "claims_fully_coded": result["claims_fully_coded"],
-                        "distinct_labels": result["distinct_labels"],
-                        "labels_failed": len(result["labels_failed"])})
-            state.updated = _now()
-            save_state(state, args.store)
-        if session.meter is not None:
+        if session.meter is not None and not args.dry_run:
             result = {**result, "spent_usd": round(session.meter.spent_usd, 4)}
-        print(json.dumps({**result, "vocabulary_release": index.release()}))
+        print(json.dumps(result))
         return 0
 
     if args.command == "label":
-        from living_evidence.agent.estimate_labeler import EstimateLabeler, StudyDesignLabeler
-        from living_evidence.agent.json_chat import JsonChat
         from living_evidence.tools.config import load_config
-        from living_evidence.tools.cost.prices import price_table
-        from living_evidence.tools.synthesis.label_run import plan_labels, run_labels
-
         try:
-            cfg = load_config(args.config)
-        except ValueError as exc:
+            result = _label_step(args.store, load_config(args.config), workers=args.workers,
+                                 dry_run=args.dry_run)
+        except (ValueError, _StepError) as exc:
             print(json.dumps({"error": str(exc)}))
             return 1
-        or_key = cfg.get("openrouter_api_key")
-        if not or_key and not args.dry_run:
-            print(json.dumps({"error": "openrouter_api_key not set; labelling needs a model"}))
-            return 1
-        label_cfg = (cfg.get("synthesis") or {}).get("label") or {}
-        models = {
-            "model_a": label_cfg.get("model_a", "openai/gpt-6-luna"),
-            "model_b": label_cfg.get("model_b", "anthropic/claude-haiku-5.5"),
-            "judge_model": label_cfg.get("judge_model", "openai/gpt-6.1-terra"),
-        }
-        # Answers are cached in the store, so a rerun pays only for new findings.
-        chat = JsonChat(or_key or "dry-run", cache_path=(
-            Path(args.store) / "_audit" / "model-cache" / "estimate-labels.jsonl"))
-        labeler = EstimateLabeler(chat, **models)
-        if args.dry_run:
-            plan = plan_labels(args.store, labeler, prices=price_table(cfg))
-            print(json.dumps({**plan, "models": models}))
-            return 0
-        result = run_labels(args.store, labeler, workers=args.workers,
-                            study_labeler=StudyDesignLabeler(
-                                chat, models["model_a"], models["model_b"]))
-        if session.meter is not None:
+        if session.meter is not None and not args.dry_run:
             result = {**result, "spent_usd": round(session.meter.spent_usd, 4)}
         print(json.dumps(result))
         return 0
@@ -1449,12 +1486,8 @@ def _main(argv: list[str] | None, session) -> int:
         from living_evidence.tools.pipeline.refresh import run_refresh
         from living_evidence.tools.pipeline import find_digest as _find_digest
         from living_evidence.tools.pipeline.extract_run import run_extract
-        from living_evidence.tools.pipeline.normalize_run import run_normalize
-        from living_evidence.tools.canonical.rollup import build_canonical_questions
         from living_evidence.tools.fidelity.run import run_fidelity
         from living_evidence.tools.fidelity.judge import FakeFidelityJudge
-        from living_evidence.tools.mismatch.compute import build_distance_map
-        from living_evidence.tools.mismatch.cluster import build_clusters
         from living_evidence.tools.dashboard.build import build_dashboard
         from living_evidence.tools.config import load_config
         from living_evidence.tools.sources import pubmed, clinicaltrials
@@ -1465,8 +1498,7 @@ def _main(argv: list[str] | None, session) -> int:
             resolve_excluded_tiers, resolve_focus_name)
         from living_evidence.tools.state.io import state_path, load_state, save_state
         from living_evidence.tools.state.ledger import (
-            record_run, record_extract, record_fidelity, record_normalize,
-            record_aggregate, record_mismatch)
+            record_run, record_extract, record_fidelity)
 
         cfg_path = Path(args.config)
         try:
@@ -1593,61 +1625,20 @@ def _main(argv: list[str] | None, session) -> int:
                              counts=res, now=_now())
             return res
 
-        def _normalize():
-            backend, nz_key = _llm_backend_key(cfg)
-            if not nz_key:
-                key_field = _LLM_BACKEND_KEY_FIELD.get(backend, "openrouter_api_key")
-                from living_evidence.tools.normalize.resilience import NormalizationGateError
-                raise NormalizationGateError(
-                    f"normalization cannot run: no {key_field}; downstream stages are blocked")
-            normalizer = _build_normalizer(cfg, nz_key)
-            res = run_normalize(args.store, normalizer, on_progress=on_progress,
-                                run_config=cfg.get("normalize", {}))
-            st = _state(); record_normalize(st, res, now=_now()); save_state(st, args.store)
-            nz = cfg.get("normalize", {})
-            checkpoint_after(st, args.store, "normalize",
-                             config={"dual": bool(nz.get("dual")), "model": nz.get("model"),
-                                     "a_model": nz.get("a_model"), "b_model": nz.get("b_model"),
-                                     "bioportal_first": bool(nz.get("bioportal_first")),
-                                     "resilience": nz.get("resilience", {})},
-                             counts=res, now=_now())
-            if not res.get("completion_gate_passed", False):
-                from living_evidence.tools.normalize.resilience import NormalizationGateError
-                raise NormalizationGateError("; ".join(
-                    res.get("completion_gate_reasons", []) or
-                    ["normalization completion gate did not pass"]))
-            return res
+        # The synthesis path, as the `code`, `label` and `synthesize` commands run it.
+        # Without a model key the two paid steps are skipped, as extraction is.
+        def _code():
+            if not or_key:
+                return {"skipped_all": "no openrouter_api_key"}
+            return _code_step(args.store, cfg, cfg_path)
 
-        def _canonicalize():
-            res = build_canonical_questions(args.store)
-            st = _state(); record_aggregate(st, res, now=_now()); save_state(st, args.store)
-            checkpoint_after(st, args.store, "canonicalize", config={}, counts=res, now=_now())
-            return res
+        def _label():
+            if not or_key:
+                return {"skipped_all": "no openrouter_api_key"}
+            return _label_step(args.store, cfg)
 
-        def _mismatch():
-            dmap = build_distance_map(args.store, formal_only=True)
-            clus = build_clusters(args.store)
-            out = {"pairs": dmap["pairs"], "clusters": clus["clusters"],
-                   "threshold": clus["threshold"],
-                   "eligible_questions": clus["eligible_questions"],
-                   "excluded_questions": clus["excluded_questions"],
-                   "comparable_pairs": dmap["comparable_pairs"],
-                   "incomparable_pairs": dmap["incomparable_pairs"]}
-            mm_dir = Path(args.store) / "mismatch"; mm_dir.mkdir(parents=True, exist_ok=True)
-            (mm_dir / "map.json").write_text(json.dumps(out, indent=2, ensure_ascii=False) + "\n",
-                                             encoding="utf-8")
-            conflicting = sum(1 for c in clus["clusters"]
-                              if c.get("agreement", {}).get("verdict") == "conflicting")
-            res = {"pairs": len(dmap["pairs"]), "clusters": len(clus["clusters"]),
-                   "conflicting_clusters": conflicting,
-                   "eligible_questions": clus["eligible_questions"],
-                   "excluded_questions": len(clus["excluded_questions"]),
-                   "comparable_pairs": dmap["comparable_pairs"],
-                   "incomparable_pairs": dmap["incomparable_pairs"]}
-            st = _state(); record_mismatch(st, res, now=_now()); save_state(st, args.store)
-            checkpoint_after(st, args.store, "mismatch",
-                             config={"threshold": clus["threshold"]}, counts=res, now=_now())
-            return res
+        def _synthesize():
+            return _synthesize_step(args.store, cfg, cfg_path)
 
         def _dashboard():
             return build_dashboard(args.store)
@@ -1667,8 +1658,8 @@ def _main(argv: list[str] | None, session) -> int:
 
         tail = [("rescreen", _rescreen, False),
                 ("extract", _extract, True), ("fidelity", _fidelity, False),
-                ("normalize", _normalize, True), ("canonicalize", _canonicalize, False),
-                ("mismatch", _mismatch, False), ("dashboard", _dashboard, False)]
+                ("code", _code, True), ("label", _label, True),
+                ("synthesize", _synthesize, False), ("dashboard", _dashboard, False)]
         result = run_refresh(args.store, now=_now(), find_fn=find_fn, tail_stages=tail,
                              since=args.since, full=args.full, on_progress=on_progress)
         finalize_progress(args.store, "refresh")

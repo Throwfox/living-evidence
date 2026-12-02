@@ -15,7 +15,7 @@ What it does, in order (the full pipeline is built — the skill walks you throu
 3. **Phase 2 — Extract.** Resolves full text (PMC open-access XML, or a PDF you drop in `fulltext/`), runs the **dual-extractor + verification judge**, and decomposes each study into `Claim` nodes (grain = outcome × population × intervention) with GRADE / RWE / estimand / synthesis structure.
 4. **Phase 3 — Review.** Generates a self-contained review HTML; you approve / reject / flag / correct each claim against its evidence panel. Decisions persist in a content-keyed overlay that **survives re-find/re-extract**.
 5. **Phase 4 — Synthesize.** `code` (SNOMED CT, RxNorm and ATC codes for every finding, from an Athena vocabulary index) → `label` (each estimate's analysis type, adjustment and direction) → `synthesize` (questions, and one estimate per study and question) → `dashboard`. See [Synthesis](#synthesis) below. The older `normalize`, `canonicalize` and `mismatch` commands still exist but are no longer on this path.
-6. **Phase 5 — Refresh.** `refresh` re-runs the whole chain incrementally (new papers since last run, re-extract only what changed) to keep the synthesis living.
+6. **Phase 5 — Refresh.** `refresh` searches for papers added since the last run, screens and extracts the new ones, then runs `fidelity`, `code`, `label`, `synthesize` and `dashboard`. Studies, labels and codes already paid for are kept and reused; only new or changed findings reach a model.
 
 At any point, `status` reports the phase table, counts, decisions, and the single recommended next action; `decide` logs material choices to the ledger (audit trail).
 
@@ -100,12 +100,12 @@ living-evidence dashboard  --store stores/<slug>
 
 - **`code`** gives every finding standard-vocabulary codes for its population, intervention, comparator and outcome. Two models split each label and pick among candidates retrieved from the vocabulary; a third settles disagreements. Labels are coded once each and cached, so a rerun pays only for new labels. Output: `standard_codes/`, one file per claim.
 - **`label`** records, for each numeric finding, whether it is a main, sensitivity or subgroup analysis, how fully it is adjusted, whether the authors call it primary, and which way round the ratio is. It reads the extracted fields and the quoted sentence, not the article. Output: `estimate_labels/`, with `reviewed: false` on every label.
-- **`synthesize`** groups findings into questions (population group × drug class × comparator class × outcome group), expresses every ratio as the index drug versus the comparator, and picks one estimate per study and question by fixed rules. Nothing is pooled. Output: `synthesis/synthesis.json`.
-- **`dashboard`** shows the questions and, for each, the studies side by side with the rule that picked each estimate.
+- **`synthesize`** groups findings into questions (population group × drug class × comparator class × outcome group), expresses every ratio as the index drug versus the comparator, and picks one estimate per study, question and kind of ratio by fixed rules. Hazard, risk, odds and rate ratios are kept apart and never compared with each other. Nothing is pooled. Labels or codes made for an earlier version of a finding are not used. Output: `synthesis/synthesis.json`.
+- **`dashboard`** shows the questions and, for each, the studies side by side with the rule that picked each estimate. Switches show questions by single drug instead of drug class, and by specific outcome instead of outcome group. The page says so when the synthesis is older than the findings, codes or labels it was built from; run `synthesize` again.
 
 `status` says which of these comes next. The design is in [`docs/specs/2026-12-01-synthesis-design.md`](docs/specs/2026-12-01-synthesis-design.md).
 
-Grouping lists (population groups, drug classes, comparators, outcome groups, the index drug) live in a profile file. `diabetes-drugs-cancer` ships; set `synthesis.profile` in `config.json` to the path of your own for another topic.
+Grouping lists (population groups, drug classes, comparators, outcome groups, the index drug) live in a profile file. `diabetes-drugs-cancer` ships and is the default. For another topic pass `--profile <name or path>` to `code` or `synthesize` once: the project remembers it, and later runs (including `refresh`) use it. `synthesis.profile` in `config.json` sets a default for projects that have not named one.
 
 ### The Athena vocabulary download
 
@@ -165,15 +165,15 @@ LE extract --store "$STORE" --config config.json            # -> {studies_extrac
 LE review-ui --store "$STORE" && open "$STORE/review-$SLUG.html"
 LE reviews import reviews-$SLUG.json --store "$STORE"       # after marking in the UI
 
-# Phase 4: synthesize
-LE normalize     --store "$STORE" --config config.json --bioportal
-LE canonicalize  --store "$STORE"
-LE mismatch      --store "$STORE"
+# Phase 4: synthesize (see "Synthesis" above)
 LE fidelity      --store "$STORE" --config config.json
+LE code          --store "$STORE" --config config.json --dry-run   # then without --dry-run
+LE label         --store "$STORE" --config config.json --dry-run   # then without --dry-run
+LE synthesize    --store "$STORE" --config config.json
 LE dashboard     --store "$STORE" && open "$STORE/dashboard.html"
 
 # Phase 5: living refresh (steady state)
-LE refresh --store "$STORE" --config config.json            # incremental; --full forces all phases
+LE refresh --store "$STORE" --config config.json            # new papers since the last run, through to the dashboard
 
 LE status --store "$STORE" --format text                    # where are we / next action (any time)
 ```
@@ -199,16 +199,16 @@ LE review-ui --store $STORE
 Invoke-Item "$STORE\review-$SLUG.html"
 LE reviews import reviews-$SLUG.json --store $STORE
 
-# Phase 4: synthesize
-LE normalize     --store $STORE --config config.json --bioportal
-LE canonicalize  --store $STORE
-LE mismatch      --store $STORE
+# Phase 4: synthesize (see "Synthesis" above)
 LE fidelity      --store $STORE --config config.json
+LE code          --store $STORE --config config.json --dry-run   # then without --dry-run
+LE label         --store $STORE --config config.json --dry-run   # then without --dry-run
+LE synthesize    --store $STORE --config config.json
 LE dashboard     --store $STORE
 Invoke-Item "$STORE\dashboard.html"
 
 # Phase 5: living refresh (steady state)
-LE refresh --store $STORE --config config.json              # incremental; --full forces all phases
+LE refresh --store $STORE --config config.json              # new papers since the last run, through to the dashboard
 
 LE status --store $STORE --format text                      # where are we / next action (any time)
 ```

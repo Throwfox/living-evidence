@@ -103,6 +103,9 @@ class ProjectState(BaseModel):
     # what command-line runs have spent so far, by command (USD).
     budget_usd: float | None = None
     spend_usd: dict[str, float] = Field(default_factory=dict)
+    # The grouping profile this project's synthesis uses: a shipped name or a
+    # path, remembered from the last `code` or `synthesize` that named one.
+    synthesis_profile: str | None = None
     demo_mode: bool = False
     demo_description: str | None = None
     demo_kind: str | None = None
