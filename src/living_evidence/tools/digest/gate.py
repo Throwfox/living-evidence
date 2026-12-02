@@ -74,7 +74,8 @@ LAUNCHER_MODULE = "living_evidence.tools.digest.cite_gate_launcher"
 # src/living_evidence/tools/digest/gate.py -> parents[4] is the repository root.
 _BUNDLED_TOOL = Path(__file__).resolve().parents[4] / "skills" / "citation-verify"
 _INSTALL_HINT = ("run ./scripts/install.sh from the repository root "
-                 "(it builds skills/citation-verify/.venv)")
+                 "(it builds skills/citation-verify/.venv), or set cite_verify_home in "
+                 "config.json to the directory that holds the citation-verify tool")
 _SELF_CHECK = "--self-check"
 
 
@@ -119,17 +120,25 @@ def resolve_gate(cfg: Mapping[str, Any], config_path: str | Path, *,
     env: dict[str, str] = {}
     if not environ.get("CITE_VERIFY_HOME"):
         configured = cfg.get("cite_verify_home")
+        home: Path | None = None
         if configured:
             home = Path(str(configured)).expanduser()
             if not home.is_absolute():
                 home = config_path.resolve().parent / home
-        else:
+        elif _BUNDLED_TOOL.is_dir():
+            # Only a source checkout has the tool beside the package. An
+            # installed copy does not, and must name it with cite_verify_home.
             home = _BUNDLED_TOOL
-        env["CITE_VERIFY_HOME"] = str(home)
-    # The tool reads its keys from <OBSIDIAN_VAULT>/config.json and caches under
-    # the same directory; point it at the config this run is using.
+        if home is not None:
+            env["CITE_VERIFY_HOME"] = str(home)
+    # The tool reads its keys from <OBSIDIAN_VAULT>/config.json and keeps its
+    # cache under the same directory, so point it at the config this run uses,
+    # but only where it can write: a read-only config directory would make
+    # every lookup fail. Otherwise it falls back to its own home directory.
     if not environ.get("OBSIDIAN_VAULT") and config_path.is_file():
-        env["OBSIDIAN_VAULT"] = str(config_path.resolve().parent)
+        config_dir = config_path.resolve().parent
+        if os.access(config_dir, os.W_OK):
+            env["OBSIDIAN_VAULT"] = str(config_dir)
     return GateSetup(cmd=cmd, env=env, bundled=True)
 
 
@@ -156,6 +165,31 @@ def preflight_gate(setup: GateSetup, *, timeout: float = 60) -> None:
         except (json.JSONDecodeError, AttributeError):
             note = (proc.stderr or proc.stdout).strip()[-300:]
         raise GateUnreachable(f"{note or 'self-check failed'}; {_INSTALL_HINT}")
+
+
+def probe_gate(gate: "CitationGate", studies) -> str | None:
+    """Ask the gate one real question before anything is paid for.
+
+    A gate can start and still be unable to verify anything: its cache
+    directory is not writable, a custom command points at a missing script, or
+    the network is down. Screening comes before gating, so without this check
+    every study would be screened at cost and then queued as unverifiable.
+    Looks up the first available identifier and raises GateUnreachable if the
+    gate gives no verdict; any verdict, even "missing", means it works.
+    Returns the identifier probed, or None when no study has one.
+    """
+    for study in studies:
+        candidates = _candidate_identifiers(study)
+        if not candidates:
+            continue
+        try:
+            gate.verify(candidates[0])
+        except GateUnreachable as exc:
+            raise GateUnreachable(
+                f"the citation gate did not answer a test lookup for {candidates[0]}: {exc}"
+            ) from exc
+        return candidates[0]
+    return None
 
 
 def _candidate_identifiers(study: Study) -> list[str]:

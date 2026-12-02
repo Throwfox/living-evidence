@@ -889,11 +889,16 @@ def find_run(request: Request, slug: str, query: str = Form(...), retmax: int = 
             tiebreaker_enabled=rj.get("tiebreaker_enabled", True))
 
     rf = cfg.get("review_flag", {})
-    result = _find_digest.run_find_digest(records, trials, gate=gate, store_dir=str(store), judge=judge,
-                                          query=query, scope=scope, excluded_tiers=excluded_tiers,
-                                          review_min_confidence=rf.get("min_confidence",
-                                                                       _find_digest.DEFAULT_REVIEW_MIN_CONFIDENCE),
-                                          retrieval_audit=retrieval_audit)
+    try:
+        result = _find_digest.run_find_digest(records, trials, gate=gate, store_dir=str(store), judge=judge,
+                                              query=query, scope=scope, excluded_tiers=excluded_tiers,
+                                              review_min_confidence=rf.get("min_confidence",
+                                                                           _find_digest.DEFAULT_REVIEW_MIN_CONFIDENCE),
+                                              retrieval_audit=retrieval_audit)
+    except GateUnreachable as exc:
+        # Raised by the test lookup made before any screening call.
+        raise HTTPException(
+            400, f"citation gate cannot verify: {exc}. Nothing was screened.")
     record_run(state, result, now=_now())
     save_state(state, store)
     checkpoint_after(state, store, "find",

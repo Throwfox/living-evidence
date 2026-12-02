@@ -8,7 +8,7 @@ import json
 
 from living_evidence.tools.digest.fetch import digest
 from living_evidence.tools.audit import start_run, write_artifact
-from living_evidence.tools.digest.gate import CitationGate, gate_study
+from living_evidence.tools.digest.gate import CitationGate, gate_study, probe_gate
 from living_evidence.tools.find.relevance import (
     JudgeUnreachable, RelevanceJudge, ScreeningProtocol, coerce_protocol,
 )
@@ -123,6 +123,10 @@ def run_find_digest(records: list[SourceRecord], trials: list[TrialRecord],
     # Trials are surveillance only: written as-is, never judged or gated.
     for t in trial_nodes:
         write_node(t, trials_dir / f"{t.trial_id}.json")
+
+    # Fail closed, and before any screening is paid for: if the gate cannot
+    # answer one real lookup, stop here (raises GateUnreachable).
+    probe_gate(gate, studies)
 
     accepted = queued = rejected = flagged = 0
     screening_audit: list[dict] = []

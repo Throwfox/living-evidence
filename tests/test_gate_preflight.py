@@ -156,3 +156,99 @@ def test_refresh_stops_before_anything_when_the_gate_cannot_start(
     assert rc != 0
     out = json.loads(capsys.readouterr().out)
     assert "citation gate cannot start" in out["error"]
+
+
+# --- a gate that starts but cannot verify anything ---------------------------------
+
+def _records(n=3):
+    from living_evidence.tools.sources.records import SourceRecord
+    return [SourceRecord(source="pubmed", venue_type="peer-reviewed-journal",
+                         pmid=str(70000000 + i), doi=f"10.1/coh{i}",
+                         title=f"GLP-1 cancer cohort study {i}", year=2026, abstract="...",
+                         pub_types=["Journal Article"]) for i in range(1, n + 1)]
+
+
+class _CountingJudge:
+    def __init__(self):
+        self.calls = 0
+
+    def judge(self, query, scope, title, abstract):
+        from living_evidence.tools.schema.models import Relevance
+        self.calls += 1
+        return Relevance(relevant=True, confidence=1.0, reason="x", judged_against="s")
+
+
+class _DeadGate:
+    """Starts fine, answers nothing: an unwritable cache, a missing script, no network."""
+
+    def verify(self, identifier):
+        raise GateUnreachable("gate exited 1: cache directory is not writable")
+
+
+def test_no_screening_is_paid_for_when_the_gate_cannot_answer_a_lookup(tmp_path):
+    from living_evidence.tools.pipeline.find_digest import run_find_digest
+    judge = _CountingJudge()
+    store = tmp_path / "store"
+
+    with pytest.raises(GateUnreachable, match="test lookup"):
+        run_find_digest(_records(), [], gate=_DeadGate(), store_dir=store, judge=judge,
+                        query="glp-1 cancer", scope="GLP-1 and cancer")
+
+    assert judge.calls == 0
+    assert not list(store.glob("_queue/*.json"))
+
+
+def test_find_reports_a_gate_that_cannot_verify_and_exits_nonzero(tmp_path, monkeypatch, capsys):
+    cfg = tmp_path / "config.json"
+    # A custom gate whose interpreter exists but whose script does not.
+    cfg.write_text(json.dumps({"citation_verify_cmd": [sys.executable, "no_such_gate.py"]}),
+                   encoding="utf-8")
+    import living_evidence.tools.sources.clinicaltrials as ct
+    import living_evidence.tools.sources.pubmed as pm
+    monkeypatch.setattr(pm, "search_pubmed", lambda *a, **k: _records())
+    monkeypatch.setattr(ct, "search_clinicaltrials", lambda *a, **k: [])
+
+    from living_evidence.tools.schema.cli import main
+    rc = main(["find", "glp-1 cancer", "--scope", "GLP-1 and cancer",
+               "--store", str(tmp_path / "store"), "--config", str(cfg)])
+
+    assert rc != 0
+    out = json.loads(capsys.readouterr().out)
+    assert "citation gate" in out["error"] and "Nothing was screened" in out["error"]
+
+
+def test_tool_is_not_pointed_at_a_config_directory_it_cannot_write(tmp_path):
+    locked = tmp_path / "etc"
+    locked.mkdir()
+    cfg_path = locked / "config.json"
+    cfg_path.write_text("{}", encoding="utf-8")
+    locked.chmod(0o555)
+    try:
+        setup = resolve_gate({}, cfg_path, environ={})
+    finally:
+        locked.chmod(0o755)
+    assert "OBSIDIAN_VAULT" not in setup.env
+
+
+def test_no_default_tool_location_when_the_bundled_copy_is_absent(tmp_path, monkeypatch):
+    # A non-editable install has no skills/ directory beside the package.
+    from living_evidence.tools.digest import gate as gate_module
+    monkeypatch.setattr(gate_module, "_BUNDLED_TOOL", tmp_path / "site-packages-skills")
+    # The launcher runs in a subprocess from this source checkout, where the tool
+    # does exist; pinning its config to a missing file gives it nothing to find,
+    # as in an installed copy.
+    monkeypatch.setenv("LIVING_EVIDENCE_CONFIG", str(tmp_path / "missing.json"))
+    monkeypatch.delenv("CITE_VERIFY_HOME", raising=False)
+    setup = resolve_gate({}, tmp_path / "config.json", environ={})
+    assert "CITE_VERIFY_HOME" not in setup.env
+    with pytest.raises(GateUnreachable, match="cite_verify_home"):
+        preflight_gate(setup)
+
+
+def test_the_shipped_example_config_resolves_to_the_bundled_gate():
+    from living_evidence.tools.config import load_config
+    example = Path(__file__).resolve().parents[1] / "config.example.json"
+    cfg = load_config(example)
+    assert "REPLACE_ME" not in json.dumps(cfg)
+    setup = resolve_gate(cfg, example, environ={})
+    assert setup.bundled and setup.cmd[0] == sys.executable
