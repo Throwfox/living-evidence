@@ -29,3 +29,6 @@ CALL-PREP-RECAP.md
 /references
 /samples
 skills/literature-search/.env
+
+# Athena (OMOP) vocabulary download: several GB, licensed, never committed
+athena/
