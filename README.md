@@ -42,7 +42,7 @@ git clone --branch v1.0-beta https://github.com/Throwfox/living-evidence.git
 cd living-evidence
 ./scripts/install.sh          # builds .venv and the citation gate's own venv, creates config.json
 source .venv/bin/activate
-pytest                        # about 1,730 tests, offline, under a minute
+pytest                        # about 1,830 tests, offline, under a minute
 ```
 
 In a clone you already have: `git fetch --tags && git checkout v1.0-beta`, then run
@@ -140,7 +140,7 @@ To keep the files elsewhere, set `standard_vocab.athena_dir` and `standard_vocab
 
 ## Cost controls
 
-Model calls cost money, so three things guard them. Runs started from the web app respect the project budget and record their spend; the dry run and `--max-cost` are command-line only.
+Model calls cost money, so three things guard them. The web app shows the same dry-run estimate before every paid step and runs it only after you confirm; its runs stop at the project budget and record their spend. `--max-cost` is command-line only.
 
 - **Nothing is extracted again just because the software or the model settings changed.** `extract` pays for a study only when it is new, its last extraction was incomplete, or its full text is new or changed. Studies extracted with an earlier version or recipe are kept as they are; `--reextract-outdated` redoes them.
 - **Dry run.** `living-evidence extract --store stores/<slug> --dry-run` lists the studies that would be extracted, the model calls that would be made and the estimated cost. It calls no model, uses no network and writes nothing. `code` and `label` have the same option.
@@ -160,6 +160,9 @@ living-evidence checkpoint-bundle-import path/to/GLP-1-x-Cancer__dashboard__v1__
 open stores/glp1-cancer/dashboard.html     # Linux: xdg-open; Windows: Invoke-Item
 living-evidence status --store stores/glp1-cancer --format text
 ```
+
+In the web app, put the bundle in `checkpoint-bundles/` and use **All projects → Import
+checkpoint** instead; the dashboard then opens from the project's Dashboard page.
 
 Nothing is extracted again on import: `extract` and `label` dry runs on the imported store show
 no calls to make, and so does `code` once the Athena index is built. Bundles contain article full text: share them only through storage
@@ -285,10 +288,55 @@ LE status --store $STORE --format text                      # where are we / nex
 ### Live smoke (manual, not in CI)
 With valid keys and network, `find` hits PubMed + ClinicalTrials.gov and the OpenRouter judge live. Tests never touch the network (adapters use an injected fetcher; the judge and gate are faked via an injected `post` / `FakeGate`).
 
+## Opening the web app
+
+The web app runs the same pipeline as the command line, one page per step, on your own computer.
+
+```bash
+source .venv/bin/activate
+living-evidence-ui      # opens http://127.0.0.1:8000/ in your browser (the next free port if 8000 is taken)
+```
+
+It answers only on this computer and asks for no sign-in. Ctrl+C stops it; `--port 8765` picks
+the port and `--no-open` leaves the browser closed.
+
+- **Setup** (left menu) checks what the pipeline needs: the OpenRouter key (it says whether the
+  key is set and never shows it), the citation gate, the Athena index (with a button that builds
+  it from your download) and the grouping profile. Each problem comes with a one-line fix.
+- **All projects** lists each project with its next step and spend. **Import checkpoint** opens
+  a bundle placed in `checkpoint-bundles/` as a new project, for example the GLP-1 × cancer
+  bundle.
+- **The project page** shows the steps in pipeline order with their status (done, to run, out of
+  date, waiting), the next step, whether the synthesis is current, the budget and the spend by
+  step, and the grouping profile: cancer, fracture, or a profile file you upload.
+- **Each step has its own page**: Protocol, Find & screen, Full text, Extract, Fidelity, Code,
+  Label, Synthesize, Dashboard, and Refresh. A paid step shows its estimate first, from the same
+  dry run as the command line and with no model calls, and runs only when you press **Confirm and
+  run**. Find and Refresh count the PubMed records for free before they estimate; both start
+  from the search last run in the project.
+- **Runs** go on in the background with a progress bar, so you can leave the page and come back.
+  One run per project at a time. **Cancel** stops a run before its next model call. Extract, Code
+  and Label keep finished work, so running them again continues where they stopped; Find,
+  Fidelity and Refresh start over and pay again, and their Cancel button and summary say so. A
+  run also stops when the project budget is used up.
+- **Full text** lists the studies with no full text and why. Fetching open full text is free;
+  you can also upload a PDF you have access to, and Extract includes it after you confirm its
+  estimate.
+- **Dashboard** shows the synthesis inside the app. Click any estimate to see the finding behind
+  it, with its quote and source (PMID, and the section or table when known), and open the study
+  from there.
+- **Checkpoints** creates a dashboard checkpoint and exports it as a bundle for a colleague.
+
+To open the app from another computer, start it with `--host 0.0.0.0` (or the machine's address);
+it then asks for a sign-in. Create the first account with
+`living-evidence auth create-admin --db auth.sqlite3 --email <your email> --name "<your name>"`,
+which asks for a password. The session cookie is sent over HTTPS only; on a plain-HTTP local
+network add `--no-cookie-secure`. The app is built for one person, not as a shared service.
+
 ## Status
 
 **v1.0-beta** (December 2026): the pipeline runs end to end on a local install, from search to a
-synthesis dashboard. About 1,730 tests, all offline.
+synthesis dashboard. About 1,830 tests, all offline.
 
 - **Find and screen:** PubMed search, dual-reviewer relevance judge, fail-closed citation gate.
 - **Extract:** full text from PubMed Central, open-access DOI or a PDF in `fulltext/`; two
@@ -300,16 +348,20 @@ synthesis dashboard. About 1,730 tests, all offline.
   no pooling. Profiles ship for diabetes and obesity drugs with cancer and with fracture.
 - **Cost:** dry runs, `--max-cost`, project budgets, spend by command in `status`.
 - **Refresh:** new papers since the last run, through to the dashboard.
+- **Web app:** the same pipeline, one page per step, on your own computer: estimates and
+  confirmation before paid steps, background runs with cancel, the dashboard with a click from
+  any estimate to its finding and study. See "Opening the web app".
 
 Tested on two topics: GLP-1 RA and cancer (an imported store of 109 studies, 1,415 findings)
 and GLP-1 RA and fracture (a new search; see "A small topic, end to end").
 
-Not in this release: pooling; review screens for codes and labels; web pages for the synthesis
-steps (the web app is for internal testing); extraction-quality work (some results are captured
+Not in this release: pooling; review screens for codes and labels; the web app for several
+users or as a hosted service; extraction-quality work (some results are captured
 in words only). Known limits planned for after the beta: labels answered by one model are not
 retried; with 8 parallel calls a run can pass its cap by a few calls; the label dry run leaves out
 the abstract pass; `status` does not detect out-of-date codes or labels (the dashboard does);
 `code` rewrites every codes file on each run.
 
-The older `normalize`, `canonicalize` and `mismatch` commands, the review UI and the web app
-remain. Design and build history: `docs/specs/` and `docs/plans/`.
+The older `normalize`, `canonicalize` and `mismatch` commands and the review UI remain, off the
+default path; the web app's older pages for them still open by their addresses but are no longer
+in its menu. Design and build history: `docs/specs/` and `docs/plans/`.
