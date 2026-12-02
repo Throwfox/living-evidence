@@ -106,7 +106,7 @@ def create_app(stores_root: str = "stores", config_path: str = "config.json",
                                           context_processors=[freshness_context, account_context])
 
     from living_evidence.webapp.routes import (
-        auth, checkpoint_transfer, checkpoints, home, overview, pipeline, protocol, stages,
+        auth, checkpoint_transfer, checkpoints, home, overview, pipeline, protocol, setup, stages,
     )
     app.include_router(auth.router)
     app.include_router(home.router)
@@ -114,6 +114,7 @@ def create_app(stores_root: str = "stores", config_path: str = "config.json",
     app.include_router(protocol.router)
     app.include_router(stages.router)
     app.include_router(pipeline.router)
+    app.include_router(setup.router)
     app.include_router(checkpoints.router)
     app.include_router(checkpoint_transfer.router)
     return app
