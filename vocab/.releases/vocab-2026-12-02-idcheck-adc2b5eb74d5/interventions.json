@@ -1,0 +1,503 @@
+[
+  {
+    "code": "alpha-glucosidase-inhibitor",
+    "label": "Alpha-glucosidase inhibitor",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "Alpha-glucosidase inhibitors"
+    ],
+    "crosswalk": {
+      "ATC": "A10BF"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "bariatric-surgery",
+    "label": "Bariatric surgery",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [],
+    "crosswalk": {
+      "SNOMEDCT": "430715008"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "bariatric-surgery-plus-glp1ra-combination",
+    "label": "Combination therapy: bariatric surgery and GLP-1 receptor agonist therapy",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "bariatric surgery plus GLP-1RA",
+      "combined bariatric surgery and GLP-1RA therapy",
+      "bariatric surgery and GLP-1 receptor agonist combination",
+      "bariatric surgery with GLP-1RA initiated after cancer diagnosis",
+      "combined weight loss intervention: bariatric surgery and GLP-1RA"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "dpp4i",
+    "label": "DPP-4 inhibitor (DPP4i)",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "DPP4i",
+      "DPP-4 inhibitor",
+      "dipeptidyl peptidase-4 inhibitor",
+      "DPP4i initiation",
+      "DPP-4i initiation",
+      "gliptin"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "dulaglutide",
+    "label": "Dulaglutide",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "dulaglutide use",
+      "Trulicity",
+      "dulaglutide treatment",
+      "dulaglutide therapy"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "exenatide",
+    "label": "Exenatide",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "exenatide use",
+      "Byetta",
+      "Bydureon",
+      "exenatide extended-release",
+      "exenatide ER"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "germline-ret-mutation-testing",
+    "label": "Germline genetic testing for RET mutations",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "RET germline testing",
+      "germline RET mutation analysis",
+      "hereditary RET mutation testing",
+      "RET proto-oncogene germline sequencing",
+      "Invitae RET germline panel"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "glp1-ra",
+    "label": "GLP-1 receptor agonist",
+    "concept_id": null,
+    "definition": "Any glucagon-like peptide-1 receptor agonist (drug class).",
+    "synonyms": [
+      "GLP-1 RA",
+      "GLP-1 receptor agonist",
+      "glucagon-like peptide-1 receptor agonist",
+      "GLP-1 agonist",
+      "GLP-1"
+    ],
+    "crosswalk": {
+      "ATC": "A10BJ",
+      "MEDDRA": "10083778"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "high-glp1r-expression",
+    "label": "High GLP-1 receptor expression",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "high GLP-1R expression",
+      "elevated GLP-1 receptor expression",
+      "GLP-1R overexpression",
+      "high GLP1R expression",
+      "increased GLP-1 receptor expression"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "insulin",
+    "label": "Insulin",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [],
+    "crosswalk": {
+      "SNOMEDCT": "67866001"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "liraglutide",
+    "label": "Liraglutide",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "liraglutide",
+      "Victoza",
+      "Saxenda"
+    ],
+    "crosswalk": {
+      "RXNORM": "475968",
+      "ATC": "A10BJ02",
+      "SNOMEDCT": "444828003"
+    },
+    "composite": [],
+    "broader": [
+      "glp1-ra"
+    ],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "low-glp1r-expression",
+    "label": "Low GLP-1 receptor expression",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "low GLP-1R expression",
+      "reduced GLP-1 receptor expression",
+      "GLP-1R underexpression",
+      "low GLP1R expression",
+      "decreased GLP-1 receptor expression"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "lung-nodule-biopsy",
+    "label": "Lung nodule biopsy",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "pulmonary nodule biopsy",
+      "lung biopsy",
+      "transthoracic needle biopsy of lung nodule",
+      "CT-guided lung biopsy"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "metastatic-papillary-thyroid-carcinoma",
+    "label": "Metastatic papillary thyroid carcinoma",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "metastatic PTC",
+      "papillary thyroid cancer with metastasis",
+      "stage IV papillary thyroid carcinoma",
+      "disseminated papillary thyroid cancer",
+      "metastatic papillary thyroid cancer"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "metastatic-thyroid-tissue",
+    "label": "Metastatic thyroid tissue",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "metastatic thyroid tissues",
+      "thyroid cancer metastatic tissue",
+      "metastatic thyroid tumor tissue",
+      "thyroid metastasis tissue sample",
+      "metastatic thyroid cancer tissue"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "metformin",
+    "label": "Metformin",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "Metformin monotherapy"
+    ],
+    "crosswalk": {
+      "ATC": "A10BA02",
+      "RXNORM": "6809",
+      "SNOMEDCT": "372567009"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "no-glp1ra-exposure",
+    "label": "No GLP-1 receptor agonist exposure",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "no GLP-1RA exposure",
+      "GLP-1RA unexposed",
+      "no GLP-1 receptor agonist use",
+      "GLP-1RA naive",
+      "no prior GLP-1RA",
+      "GLP-1RA non-user",
+      "unexposed to GLP-1RA",
+      "control (no GLP-1RA)"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "preoperative-assessment-baseline",
+    "label": "Pre-operative assessment (baseline)",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "preoperative assessment",
+      "baseline assessment",
+      "pre-surgical evaluation",
+      "preoperative baseline evaluation",
+      "baseline preoperative workup"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "semaglutide",
+    "label": "Semaglutide",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "semaglutide"
+    ],
+    "crosswalk": {
+      "RXNORM": "1991302",
+      "SNOMEDCT": "764283003",
+      "ATC": "A10BJ06",
+      "MEDDRA": "10064323"
+    },
+    "composite": [],
+    "broader": [
+      "glp1-ra"
+    ],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "sglt2i",
+    "label": "SGLT2 inhibitor (SGLT2i)",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "SGLT2 inhibitor",
+      "SGLT2i",
+      "sodium-glucose cotransporter-2 inhibitor",
+      "SGLT2 inhibitor initiation",
+      "SGLT2i initiation",
+      "gliflozin"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "thiazolidinedione",
+    "label": "Thiazolidinedione (TZD)",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "Thiazolidinediones",
+      "Thiazolidinediones (TZD)"
+    ],
+    "crosswalk": {
+      "ATC": "A10BG"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "thyroid-nodule-fna-with-molecular-testing",
+    "label": "Fine needle aspiration of thyroid nodule with molecular testing",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "FNA of thyroid nodule with molecular testing",
+      "thyroid FNA with molecular analysis",
+      "fine needle aspiration biopsy of thyroid nodule with molecular testing",
+      "thyroid nodule biopsy with molecular testing",
+      "FNA thyroid with molecular profiling"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "tirzepatide",
+    "label": "Tirzepatide",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "tirzepatide"
+    ],
+    "crosswalk": {
+      "RXNORM": "2601723",
+      "SNOMEDCT": "1351584008"
+    },
+    "composite": [],
+    "broader": [
+      "glp1-ra"
+    ],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "total-thyroidectomy-with-central-neck-dissection",
+    "label": "Total thyroidectomy with central neck dissection",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "thyroidectomy with central neck dissection",
+      "total thyroidectomy + CND",
+      "thyroidectomy and central compartment dissection"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "unspecified-intervention",
+    "label": "Unspecified intervention",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "unspecified",
+      "intervention not specified",
+      "NOS",
+      "not otherwise specified",
+      "unknown intervention"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  }
+]

@@ -9,8 +9,6 @@
       "major adverse cardiovascular events"
     ],
     "crosswalk": {
-      "SNOMEDCT": "711434002",
-      "ICD10CM": "Y71",
       "MEDDRA": "10044376"
     },
     "composite": [
@@ -34,7 +32,6 @@
       "any grade 2 or greater cardiac CTCAE"
     ],
     "crosswalk": {
-      "SNOMEDCT": "446421000124109",
       "MEDDRA": "10044376"
     },
     "composite": [],
@@ -52,7 +49,6 @@
       "esophageal cancer diagnosis 3+ years after treatment"
     ],
     "crosswalk": {
-      "SNOMEDCT": "788891004",
       "MEDDRA": "10015362"
     },
     "composite": [],
@@ -71,8 +67,7 @@
       "new thyroid cancer cases"
     ],
     "crosswalk": {
-      "MEDDRA": "10066474",
-      "SNOMEDCT": "39118009"
+      "MEDDRA": "10066474"
     },
     "composite": [],
     "broader": [],
@@ -128,9 +123,7 @@
       "lung nodule cancer determination"
     ],
     "crosswalk": {
-      "MEDDRA": "10049498",
-      "SNOMEDCT": "260922002",
-      "ICD10CM": "Z19"
+      "MEDDRA": "10049498"
     },
     "composite": [],
     "broader": [],
@@ -150,8 +143,7 @@
     ],
     "crosswalk": {
       "MEDDRA": "10071987",
-      "SNOMEDCT": "421617007",
-      "ICD10CM": "G40.834"
+      "SNOMEDCT": "421617007"
     },
     "composite": [],
     "broader": [],
@@ -208,7 +200,6 @@
       "HRAS mutational status medullary thyroid carcinoma"
     ],
     "crosswalk": {
-      "SNOMEDCT": "1332275004",
       "MEDDRA": "10027101"
     },
     "composite": [],
@@ -228,8 +219,7 @@
       "GLP-1 receptor high/low expression classification"
     ],
     "crosswalk": {
-      "MEDDRA": "10090720",
-      "SNOMEDCT": "259426004"
+      "MEDDRA": "10090720"
     },
     "composite": [],
     "broader": [],
@@ -247,10 +237,7 @@
       "CD8+ T lymphocyte enrichment primary tumor CIBERSORT",
       "tumor-infiltrating CD8+ T cells CIBERSORT"
     ],
-    "crosswalk": {
-      "SNOMEDCT": "787198005",
-      "ICD10CM": "C86.61"
-    },
+    "crosswalk": {},
     "composite": [],
     "broader": [],
     "narrower": [],
@@ -290,10 +277,7 @@
       "tumor-infiltrating CD4+ T cells CIBERSORT",
       "memory and resting CD4+ T cell CIBERSORT"
     ],
-    "crosswalk": {
-      "SNOMEDCT": "788570002",
-      "ICD10CM": "C86.61"
-    },
+    "crosswalk": {},
     "composite": [],
     "broader": [],
     "narrower": [],
@@ -310,9 +294,7 @@
       "B cell abundance metastatic lesion",
       "metastatic tissue B cell enrichment"
     ],
-    "crosswalk": {
-      "SNOMEDCT": "1285326006"
-    },
+    "crosswalk": {},
     "composite": [],
     "broader": [],
     "narrower": [],
@@ -330,10 +312,8 @@
       "postoperative CEA level at 3 months"
     ],
     "crosswalk": {
-      "SNOMEDCT": "4821000175104",
       "MEDDRA": "10056902",
-      "ICD10CM": "R97.0",
-      "RXNORM": "1311287"
+      "ICD10CM": "R97.0"
     },
     "composite": [],
     "broader": [],
@@ -352,7 +332,6 @@
       "postoperative calcitonin level at 3 months"
     ],
     "crosswalk": {
-      "SNOMEDCT": "4821000175104",
       "MEDDRA": "10006947"
     },
     "composite": [],
@@ -372,7 +351,6 @@
       "primary tissue myeloid dendritic cell enrichment"
     ],
     "crosswalk": {
-      "SNOMEDCT": "724650000",
       "MEDDRA": "10075332"
     },
     "composite": [],
@@ -392,7 +370,6 @@
       "immunological pathway enrichment GSEA primary tumor"
     ],
     "crosswalk": {
-      "SNOMEDCT": "62299004",
       "MEDDRA": "10083843"
     },
     "composite": [],
@@ -411,9 +388,7 @@
       "immune gene set enrichment metastatic tissue",
       "immunological pathway enrichment GSEA metastatic tumor"
     ],
-    "crosswalk": {
-      "SNOMEDCT": "1285326006"
-    },
+    "crosswalk": {},
     "composite": [],
     "broader": [],
     "narrower": [],
@@ -432,7 +407,6 @@
     ],
     "crosswalk": {
       "SNOMEDCT": "61454008",
-      "ICD10CM": "QA0.014",
       "MEDDRA": "10087459"
     },
     "composite": [],
@@ -474,7 +448,6 @@
       "GLP-1R surface expression flow cytometry"
     ],
     "crosswalk": {
-      "SNOMEDCT": "64444005",
       "MEDDRA": "10065440"
     },
     "composite": [],
@@ -496,7 +469,6 @@
       "GLP-1R-high prognostic gene enrichment"
     ],
     "crosswalk": {
-      "SNOMEDCT": "258270003",
       "MEDDRA": "10091854"
     },
     "composite": [],
@@ -535,11 +507,7 @@
       "GLP-1 receptor expression transcriptomic subtype classification"
     ],
     "crosswalk": {
-      "SNOMEDCT": "706999006",
-      "MEDDRA": "10075644",
-      "ATC": "A10BJ",
-      "ICD10CM": "O26.1",
-      "RXNORM": "1869726"
+      "MEDDRA": "10075644"
     },
     "composite": [],
     "broader": [],

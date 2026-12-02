@@ -1,0 +1,1010 @@
+[
+  {
+    "code": "black-women-breast-imaging-overweight-matched-subgroup",
+    "label": "Black or African American women aged 45-80 years with BMI ≥25 undergoing breast imaging (matched cohort subgroup)",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "Black women with BMI ≥25 breast imaging matched subgroup",
+      "African American women aged 45-80 BMI ≥25 breast imaging matched cohort",
+      "Black or African American overweight women undergoing breast imaging matched subgroup",
+      "race subgroup Black women breast imaging propensity matched cohort"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "cancer-cardiotoxic-therapy-no-prior-hf",
+    "label": "Adult cancer patients receiving cardiotoxic antineoplastic therapy without prior heart failure",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "cancer patients on cardiotoxic chemotherapy without prior heart failure",
+      "adults with cancer receiving cardiotoxic antineoplastic agents no prior HF",
+      "cancer patients cardiotoxic therapy no heart failure history",
+      "oncology patients receiving cardiotoxic treatment without prior HF"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "cirrhosis",
+    "label": "Patients with cirrhosis",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "cirrhosis patients",
+      "liver cirrhosis patients",
+      "hepatic cirrhosis patients",
+      "patients with liver cirrhosis",
+      "cirrhosis cohort"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "cirrhosis-heart-failure",
+    "label": "Patients with cirrhosis and heart failure",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "cirrhosis patients with heart failure",
+      "liver cirrhosis and heart failure",
+      "patients with hepatic cirrhosis and HF",
+      "cirrhosis HF comorbidity",
+      "patients with both cirrhosis and heart failure"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "cirrhosis-liver-cancer",
+    "label": "Patients with cirrhosis and liver cancer",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "cirrhosis patients with liver cancer",
+      "liver cirrhosis with hepatocellular carcinoma",
+      "cirrhosis with HCC",
+      "cirrhosis patients including liver cancer",
+      "hepatic cirrhosis with liver malignancy"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "cirrhosis-meld-high",
+    "label": "Patients with cirrhosis and MELD ≥15",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "cirrhosis patients with MELD score ≥15",
+      "liver cirrhosis high MELD subgroup",
+      "cirrhosis MELD ≥15",
+      "hepatic cirrhosis patients with MELD ≥15",
+      "cirrhosis high MELD score subgroup"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "cirrhosis-no-liver-cancer",
+    "label": "Patients with cirrhosis without liver cancer",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "cirrhosis patients without liver cancer",
+      "liver cirrhosis without hepatocellular carcinoma",
+      "cirrhosis no HCC",
+      "cirrhosis patients excluding liver cancer",
+      "hepatic cirrhosis without liver malignancy"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "cirrhosis-nonobese",
+    "label": "Patients with cirrhosis and BMI <30 kg/m²",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "cirrhosis patients with BMI below 30",
+      "non-obese cirrhosis patients",
+      "cirrhosis BMI <30",
+      "liver cirrhosis patients without obesity",
+      "cirrhosis nonobese subgroup"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "cushings-syndrome-endogenous",
+    "label": "Patients with endogenous Cushing's syndrome",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "endogenous Cushing's syndrome patients",
+      "Cushing's syndrome endogenous",
+      "hypercortisolism endogenous",
+      "patients with endogenous hypercortisolism",
+      "Cushing's disease patients"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "dpp4i-initiators",
+    "label": "DPP4 inhibitor initiators",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "DPP4i initiators",
+      "DPP-4 inhibitor new users",
+      "dipeptidyl peptidase-4 inhibitor initiators",
+      "DPP4 inhibitor new users",
+      "patients initiating DPP4 inhibitors",
+      "DPP-4i initiators",
+      "gliptin initiators"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "glp1r-high-thyroid-carcinoma-samples",
+    "label": "GLP-1R-high primary and metastatic thyroid carcinoma samples",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "GLP-1R high expressing thyroid carcinoma",
+      "thyroid carcinoma samples with high GLP-1 receptor expression",
+      "GLP-1R-high thyroid cancer specimens",
+      "primary and metastatic thyroid carcinoma with high GLP-1R"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "glp1r-high-vs-low-tcga-thyroid-carcinoma-samples",
+    "label": "GLP-1R high vs low TCGA thyroid carcinoma samples",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "TCGA thyroid carcinoma samples stratified by GLP-1R expression",
+      "GLP-1R high expressing vs low expressing thyroid carcinoma TCGA",
+      "thyroid carcinoma TCGA GLP-1R expression subgroups",
+      "GLP-1R expression comparison in TCGA-THCA samples"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "glp1r-low-thyroid-carcinoma-samples",
+    "label": "GLP-1R-low primary and metastatic thyroid carcinoma samples",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "GLP-1R low expressing thyroid carcinoma",
+      "thyroid carcinoma samples with low GLP-1 receptor expression",
+      "GLP-1R-low thyroid cancer specimens",
+      "primary and metastatic thyroid carcinoma with low GLP-1R"
+    ],
+    "crosswalk": {
+      "MEDDRA": "10027477"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "glp1ra-initiators",
+    "label": "GLP-1 receptor agonist initiators",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "GLP-1RA initiators",
+      "GLP1-RA initiators",
+      "GLP-1 receptor agonist new users",
+      "GLP-1RA new users",
+      "patients initiating GLP-1 receptor agonists",
+      "GLP-1RA incident users"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "icsrs-glp1ra-or-tirzepatide",
+    "label": "ICSRs with GLP-1 RAs or tirzepatide",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "individual case safety reports with GLP-1 receptor agonists or tirzepatide",
+      "pharmacovigilance reports GLP-1RA or tirzepatide",
+      "adverse event reports GLP-1 RAs or tirzepatide",
+      "ICSRs GLP-1 receptor agonists tirzepatide",
+      "spontaneous reports GLP-1RA or tirzepatide"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "icsrs-semaglutide-or-tirzepatide",
+    "label": "ICSRs with semaglutide or tirzepatide as suspected drug",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "individual case safety reports with semaglutide or tirzepatide as suspected drug",
+      "pharmacovigilance reports semaglutide or tirzepatide",
+      "adverse event reports semaglutide or tirzepatide suspected drug",
+      "ICSRs semaglutide tirzepatide suspected",
+      "spontaneous reports semaglutide or tirzepatide as suspected drug"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "metastatic-cancer-cardiotoxic-therapy-no-prior-hf",
+    "label": "Adult cancer patients with metastatic cancer receiving cardiotoxic antineoplastic therapy without prior heart failure",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "metastatic cancer patients on cardiotoxic chemotherapy without prior heart failure",
+      "adults with metastatic cancer receiving cardiotoxic antineoplastic agents no prior HF",
+      "metastatic cancer patients cardiotoxic therapy no heart failure history",
+      "oncology patients with metastatic disease receiving cardiotoxic treatment without prior HF"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "mixed-t2d-obesity-glp1ra-subgroup",
+    "label": "Adults with or without type 2 diabetes or obesity (GLP-1RA subgroup)",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "GLP-1RA subgroup",
+      "mixed diabetes and obesity population on GLP-1RA",
+      "adults with or without T2D or obesity receiving GLP-1 receptor agonists",
+      "GLP-1RA treated subgroup with or without diabetes or obesity"
+    ],
+    "crosswalk": {
+      "MEDDRA": "10066389"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "mixed-t2d-obesity-tirzepatide-subgroup",
+    "label": "Adults with or without type 2 diabetes or obesity (tirzepatide subgroup)",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "tirzepatide subgroup",
+      "mixed diabetes and obesity population on tirzepatide",
+      "adults with or without T2D or obesity receiving tirzepatide",
+      "tirzepatide treated subgroup with or without diabetes or obesity"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "obesity-liraglutide-or-sleeve-gastrectomy",
+    "label": "Adults with obesity treated with liraglutide or sleeve gastrectomy",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "obese adults receiving liraglutide",
+      "obese adults undergoing sleeve gastrectomy",
+      "obesity liraglutide vs sleeve gastrectomy"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "obesity-nondiabetic",
+    "label": "Obese nondiabetic adults",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "obese nondiabetic adults",
+      "obesity without diabetes"
+    ],
+    "crosswalk": {
+      "SNOMEDCT": "414915002",
+      "MEDDRA": "10088332"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "obesity-prediabetes-case",
+    "label": "Individual with obesity and prediabetes (case report)",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "55-year-old woman with obesity and prediabetes",
+      "obese patient with prediabetes",
+      "obesity prediabetes case report",
+      "patient with obesity and prediabetes",
+      "overweight individual with prediabetes"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "postmenopausal-obese-women-breast-cancer-stage0-iii",
+    "label": "Postmenopausal obese women with stage 0-III breast cancer",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "postmenopausal obese women with early-stage breast cancer",
+      "obese postmenopausal breast cancer patients stage 0 to III",
+      "postmenopausal women with obesity and stage 0-III breast cancer",
+      "breast cancer stage 0-III postmenopausal obese cohort",
+      "obese postmenopausal women with non-metastatic breast cancer"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "prediabetes",
+    "label": "Adults with prediabetes",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "prediabetes patients",
+      "individuals with prediabetes",
+      "adults with impaired fasting glucose",
+      "adults with impaired glucose tolerance",
+      "prediabetic adults",
+      "prediabetes cohort"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "prostate-cancer",
+    "label": "Prostate cancer",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "prostate cancer",
+      "men with prostate cancer"
+    ],
+    "crosswalk": {
+      "ICD_O": "C61"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "prostate-cancer-arpi",
+    "label": "Men with prostate cancer treated with androgen receptor pathway inhibitors",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "prostate cancer on ARPI",
+      "men with prostate cancer receiving androgen receptor pathway inhibitors",
+      "prostate cancer ARPI treatment",
+      "men with prostate cancer on androgen deprivation therapy with ARPI"
+    ],
+    "crosswalk": {
+      "MEDDRA": "10005003"
+    },
+    "composite": [],
+    "broader": [
+      "prostate-cancer"
+    ],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "sglt2i-initiators",
+    "label": "SGLT2 inhibitor initiators",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "SGLT2i initiators",
+      "SGLT2 inhibitor new users",
+      "sodium-glucose cotransporter-2 inhibitor initiators",
+      "patients initiating SGLT2 inhibitors",
+      "SGLT2i new users"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "skin-cancer-surgery-patients",
+    "label": "Patients undergoing Mohs Micrographic Surgery or wide local excisions for melanoma or nonmelanoma skin cancer",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "Mohs micrographic surgery patients",
+      "wide local excision skin cancer patients",
+      "melanoma surgical patients",
+      "nonmelanoma skin cancer surgery patients",
+      "skin cancer excision cohort",
+      "patients undergoing skin cancer surgery"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "t1d",
+    "label": "Type 1 diabetes",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "T1D",
+      "type 1 diabetes",
+      "type 1 diabetes mellitus",
+      "T1DM",
+      "adults with type 1 diabetes",
+      "patients with type 1 diabetes"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "t2d",
+    "label": "Type 2 diabetes",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "T2D",
+      "type 2 diabetes",
+      "type 2 diabetes mellitus",
+      "T2DM"
+    ],
+    "crosswalk": {
+      "SNOMEDCT": "44054006"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "t2d-breast-cancer-history-tirzepatide-case",
+    "label": "Individual with type 2 diabetes and history of breast cancer on tirzepatide (case report)",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "68-year-old female with type 2 diabetes and breast cancer history on tirzepatide",
+      "T2D patient with prior breast cancer receiving tirzepatide",
+      "type 2 diabetes breast cancer history tirzepatide case report",
+      "patient with T2DM and breast cancer history treated with tirzepatide",
+      "tirzepatide case report type 2 diabetes breast cancer"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "t2d-glp1ra-or-biguanide-initiators",
+    "label": "Adults with type 2 diabetes mellitus, new users of GLP-1 RA or biguanides",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "T2D new users of GLP-1 receptor agonists or biguanides",
+      "type 2 diabetes GLP-1RA or biguanide initiators",
+      "adults with T2DM initiating GLP-1RA or biguanides",
+      "type 2 diabetes mellitus new users GLP-1 RA or biguanides",
+      "T2DM GLP-1RA or metformin new users",
+      "adults aged 18 or older with type 2 diabetes initiating GLP-1RA or biguanides",
+      "type 2 diabetes GLP-1RA or metformin initiators"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "t2d-glp1ra-or-dpp4i-initiators",
+    "label": "Adults with type 2 diabetes mellitus, new users of GLP-1 RA or DPP4i",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "T2D new users of GLP-1 receptor agonists or DPP4 inhibitors",
+      "type 2 diabetes GLP-1RA or DPP4i initiators",
+      "adults with T2DM initiating GLP-1RA or DPP4i",
+      "type 2 diabetes mellitus new users GLP-1 RA or DPP4i",
+      "T2DM GLP-1RA or DPP4i new users",
+      "adults aged 18 or older with type 2 diabetes initiating GLP-1RA or DPP4i"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "t2d-glp1ra-or-sglt2i-initiators",
+    "label": "Adults with type 2 diabetes mellitus, new users of GLP-1 RA or SGLT2i",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "T2D new users of GLP-1 receptor agonists or SGLT2 inhibitors",
+      "type 2 diabetes GLP-1RA or SGLT2i initiators",
+      "adults with T2DM initiating GLP-1RA or SGLT2i",
+      "type 2 diabetes mellitus new users GLP-1 RA or SGLT2i",
+      "T2DM GLP-1RA or SGLT2i new users",
+      "adults aged 18 or older with type 2 diabetes initiating GLP-1RA or SGLT2 inhibitors",
+      "type 2 diabetes GLP-1RA or sodium-glucose cotransporter-2 inhibitor initiators"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "t2d-glp1ra-or-su-initiators",
+    "label": "Adults with type 2 diabetes mellitus, new users of GLP-1 RA or sulfonylureas",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "T2D new users of GLP-1 receptor agonists or sulfonylureas",
+      "type 2 diabetes GLP-1RA or sulfonylurea initiators",
+      "adults with T2DM initiating GLP-1RA or sulfonylureas",
+      "type 2 diabetes mellitus new users GLP-1 RA or SU",
+      "T2DM GLP-1RA or sulfonylurea new users",
+      "adults aged 18 or older with type 2 diabetes initiating GLP-1RA or sulfonylureas"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "t2d-glp1ra-or-tzd-initiators",
+    "label": "Adults with type 2 diabetes mellitus, new users of GLP-1 RA or thiazolidinediones",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "T2D new users of GLP-1 receptor agonists or thiazolidinediones",
+      "type 2 diabetes GLP-1RA or TZD initiators",
+      "adults with T2DM initiating GLP-1RA or thiazolidinediones",
+      "type 2 diabetes mellitus new users GLP-1 RA or TZD",
+      "T2DM GLP-1RA or thiazolidinedione new users",
+      "adults aged 18 or older with type 2 diabetes initiating GLP-1RA or thiazolidinediones"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "t2d-hypertension",
+    "label": "Adults with type 2 diabetes with hypertension",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "type 2 diabetes patients with hypertension",
+      "T2D patients with hypertension",
+      "type 2 diabetes hypertensive subgroup",
+      "T2DM with hypertension",
+      "adults with type 2 diabetes and hypertension"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "t2d-incident-dialysis",
+    "label": "Adults with type 2 diabetes on incident dialysis",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "type 2 diabetes patients initiating dialysis",
+      "T2D incident dialysis cohort",
+      "adults with type 2 diabetes starting dialysis",
+      "T2DM patients on new dialysis",
+      "type 2 diabetes dialysis initiators"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "t2d-incident-dialysis-obese",
+    "label": "Adults with type 2 diabetes on incident dialysis with BMI ≥30 kg/m²",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "type 2 diabetes patients initiating dialysis with BMI ≥30",
+      "T2D incident dialysis obese subgroup",
+      "adults with type 2 diabetes starting dialysis and obesity",
+      "T2DM patients on new dialysis with BMI ≥30 kg/m²",
+      "obese type 2 diabetes dialysis initiators"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "t2d-no-hypertension",
+    "label": "Adults with type 2 diabetes without hypertension",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "type 2 diabetes patients without hypertension",
+      "T2D patients no hypertension",
+      "type 2 diabetes normotensive subgroup",
+      "T2DM without hypertension",
+      "adults with type 2 diabetes and no hypertension history"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "t2d-normal-bmi",
+    "label": "Adults with type 2 diabetes and BMI <30 kg/m²",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "type 2 diabetes patients with normal BMI",
+      "T2D patients with BMI below 30",
+      "type 2 diabetes non-obese subgroup",
+      "T2DM patients BMI <30",
+      "adults with type 2 diabetes without obesity",
+      "type 2 diabetes normal weight subgroup"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "tcga-metastatic-thyroid-carcinoma-samples",
+    "label": "Metastatic TCGA thyroid carcinoma samples",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "TCGA metastatic thyroid carcinoma cohort",
+      "metastatic thyroid carcinoma samples from TCGA",
+      "TCGA-THCA metastatic samples",
+      "metastatic thyroid carcinoma genomic samples from TCGA"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "tcga-pan-cancer-samples",
+    "label": "TCGA pan-cancer samples across 33 cancer types",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "TCGA pan-cancer cohort",
+      "The Cancer Genome Atlas pan-cancer samples",
+      "TCGA 33 cancer types",
+      "pan-cancer TCGA 11160 patients",
+      "TCGA pan-cancer atlas samples"
+    ],
+    "crosswalk": {
+      "MEDDRA": "10007050"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "tcga-primary-thyroid-carcinoma-samples",
+    "label": "Primary TCGA thyroid carcinoma samples",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "TCGA primary thyroid carcinoma cohort",
+      "primary thyroid carcinoma samples from TCGA",
+      "TCGA-THCA primary samples",
+      "primary thyroid carcinoma genomic samples from TCGA"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "tcga-thyroid-carcinoma-samples",
+    "label": "TCGA Thyroid Carcinoma samples",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "TCGA thyroid carcinoma cohort",
+      "The Cancer Genome Atlas thyroid carcinoma samples",
+      "TCGA-THCA samples",
+      "thyroid carcinoma genomic samples from TCGA"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "thyroid-cancer-post-thyroidectomy",
+    "label": "Thyroid cancer patient post-thyroidectomy",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "thyroid carcinoma after thyroidectomy",
+      "mixed medullary and papillary thyroid carcinoma post-thyroidectomy",
+      "thyroid cancer survivor post-surgery",
+      "patient with thyroid cancer following thyroidectomy"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "thyroid-cancer-preoperative-case",
+    "label": "Individual with mixed medullary and papillary thyroid carcinoma, pre-operative (case report)",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "68-year-old female with mixed medullary and papillary thyroid carcinoma pre-operative",
+      "thyroid carcinoma patient pre-surgery case report",
+      "mixed medullary and papillary thyroid cancer pre-operative case",
+      "patient with thyroid carcinoma before thyroidectomy",
+      "pre-operative thyroid cancer case report"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "white-women-breast-imaging-overweight-matched-subgroup",
+    "label": "White women aged 45-80 years with BMI ≥25 undergoing breast imaging (matched cohort subgroup)",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "White women with BMI ≥25 breast imaging matched subgroup",
+      "White women aged 45-80 BMI ≥25 breast imaging matched cohort",
+      "White overweight women undergoing breast imaging matched subgroup",
+      "race subgroup White women breast imaging propensity matched cohort"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "women-breast-imaging-overweight",
+    "label": "Women aged 45-80 years with BMI ≥25 undergoing breast imaging (unmatched cohort)",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "overweight women undergoing breast imaging",
+      "women with BMI ≥25 breast imaging cohort",
+      "women aged 45-80 BMI ≥25 breast imaging unmatched cohort",
+      "breast imaging cohort overweight women",
+      "women with elevated BMI undergoing breast imaging"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "women-breast-imaging-overweight-matched",
+    "label": "Women aged 45-80 years with BMI ≥25 undergoing breast imaging (propensity score-matched cohort)",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "propensity score-matched overweight women undergoing breast imaging",
+      "matched cohort women with BMI ≥25 breast imaging",
+      "women aged 45-80 BMI ≥25 breast imaging matched cohort",
+      "PS-matched breast imaging cohort overweight women",
+      "propensity matched women with elevated BMI undergoing breast imaging"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  }
+]

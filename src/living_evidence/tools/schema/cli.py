@@ -407,6 +407,13 @@ def _main(argv: list[str] | None, session) -> int:
     p_vpromote.add_argument("--store", default=None, help="store dir to record the ledger phase")
     p_vpromote.add_argument("--vocab-root", default=None,
                             help="override vocab directory (default: built-in VOCAB_ROOT)")
+    p_vclear = vsub.add_parser(
+        "clear-ids", help="publish a vocab release without the ontology ids a check file "
+                          "marks wrong (dry-run unless --apply)")
+    p_vclear.add_argument("file", help="check file: one row per id with a verdict")
+    p_vclear.add_argument("--apply", action="store_true", help="write changes (default: dry-run)")
+    p_vclear.add_argument("--vocab-root", default=None,
+                          help="override vocab directory (default: built-in VOCAB_ROOT)")
     p_vreconcile = vsub.add_parser(
         "reconcile", help="build a recommendation-only semantic review package")
     p_vreconcile.add_argument("--vocab-root", default=None)
@@ -1746,6 +1753,24 @@ def _main(argv: list[str] | None, session) -> int:
                 state = load_state(args.store)
                 record_vocab_promote(state, result, now=ts)
                 save_state(state, args.store)
+        print(json.dumps(result))
+        return 0
+
+    if args.command == "vocab" and args.vocab_cmd == "clear-ids":
+        from living_evidence.tools.normalize.crosswalk_corrections import (
+            apply_crosswalk_corrections)
+        try:
+            package = json.loads(Path(args.file).read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            print(json.dumps({"error": f"cannot read check file: {exc}"}))
+            return 1
+        vroot = Path(args.vocab_root) if args.vocab_root else None
+        try:
+            result = apply_crosswalk_corrections(
+                package, vocab_root=vroot, apply=args.apply, now=_now())
+        except ValueError as exc:
+            print(json.dumps({"error": str(exc)}))
+            return 1
         print(json.dumps(result))
         return 0
 

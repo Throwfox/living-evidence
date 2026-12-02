@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "version": "vocab-2026-10-26-grounded-960923b53b1f",
-  "fingerprint": "960923b53b1f74453c6ab3e318fe623dd528af4338031bdc1ace9be5296d6cf9",
-  "release_dir": ".releases/vocab-2026-10-26-grounded-960923b53b1f",
+  "version": "vocab-2026-12-02-idcheck-adc2b5eb74d5",
+  "fingerprint": "adc2b5eb74d5e93cc24f1e0f284ce48b86f8ccc03329c9c7dadad55261c180d5",
+  "release_dir": ".releases/vocab-2026-12-02-idcheck-adc2b5eb74d5",
   "dimensions": [
     "populations",
     "interventions",
@@ -11,897 +11,578 @@
     "data_sources",
     "confounders"
   ],
-  "parent_version": "snapshot-016edda3bbd9",
-  "parent_fingerprint": "016edda3bbd9ff1f103836a86233d2c3072fe6b587a0fe8cd1268b4b9abbaeb2",
-  "delta_id": "vd_grounded_d75246a996d272de76c3",
-  "activated_at": "2026-10-27T01:26:27.205844+00:00",
-  "review_outcomes": [
+  "parent_version": "vocab-2026-10-26-grounded-960923b53b1f",
+  "parent_fingerprint": "960923b53b1f74453c6ab3e318fe623dd528af4338031bdc1ace9be5296d6cf9",
+  "delta_id": "idcheck-2026-12-01",
+  "activated_at": "2026-12-02T04:22:42.551114+00:00",
+  "review_outcomes": [],
+  "crosswalk_corrections": [
     {
-      "proposal_id": "p_77ac722068992fe93c933dfc",
-      "action": "publish",
       "dimension": "comparators",
-      "code": "exenatide",
-      "cross_dimension_conflicts": [
-        {
-          "dimension": "interventions",
-          "code": "exenatide",
-          "code_collision": true,
-          "alias_collision": true
-        },
-        {
-          "dimension": "confounders",
-          "code": "glp1ra-type-exenatide",
-          "code_collision": false,
-          "alias_collision": true
-        }
-      ]
+      "code": "active-comparator",
+      "system": "ATC",
+      "id": "T123",
+      "id_names": "no such code in this vocabulary"
     },
     {
-      "proposal_id": "p_4fd72358ea05f336de1bfaa3",
-      "action": "publish",
       "dimension": "comparators",
-      "code": "placebo",
-      "cross_dimension_conflicts": []
+      "code": "active-comparator",
+      "system": "RXNORM",
+      "id": "1085416",
+      "id_names": "Active Q (Brand Name)"
     },
     {
-      "proposal_id": "p_85c17ad1989aac330c8d8d60",
-      "action": "publish",
       "dimension": "comparators",
-      "code": "semaglutide",
-      "cross_dimension_conflicts": [
-        {
-          "dimension": "interventions",
-          "code": "semaglutide",
-          "code_collision": true,
-          "alias_collision": true
-        },
-        {
-          "dimension": "confounders",
-          "code": "glp1ra-type-semaglutide",
-          "code_collision": false,
-          "alias_collision": true
-        }
-      ]
+      "code": "glp1-after-arpi",
+      "system": "ICD10CM",
+      "id": "Z72.0",
+      "id_names": "Tobacco use (4-char billing code)"
     },
     {
-      "proposal_id": "p_e12ef6800a93cc4c7ab166bd",
-      "action": "publish",
-      "dimension": "confounders",
-      "code": "acute-myocardial-infarction",
-      "cross_dimension_conflicts": []
+      "dimension": "comparators",
+      "code": "glp1-after-arpi",
+      "system": "RXNORM",
+      "id": "1424174",
+      "id_names": "radium chloride Ra-223 (Precise Ingredient)"
     },
     {
-      "proposal_id": "p_4465cb1a67761706d25f7ac9",
-      "action": "publish",
-      "dimension": "confounders",
-      "code": "acute-pancreatitis",
-      "cross_dimension_conflicts": [
-        {
-          "dimension": "outcomes",
-          "code": "acute-pancreatitis",
-          "code_collision": true,
-          "alias_collision": true
-        }
-      ]
+      "dimension": "comparators",
+      "code": "glp1-after-arpi",
+      "system": "SNOMEDCT",
+      "id": "735943004",
+      "id_names": "Sigma-1 receptor agonist (Disposition)"
     },
     {
-      "proposal_id": "p_076899e9260315d5a3190ff6",
-      "action": "publish",
+      "dimension": "comparators",
+      "code": "high-glp1r-expression",
+      "system": "ATC",
+      "id": "A10BJ",
+      "id_names": "Glucagon-like peptide-1 (GLP-1) analogues (ATC 4th)"
+    },
+    {
+      "dimension": "comparators",
+      "code": "high-glp1r-expression",
+      "system": "RXNORM",
+      "id": "1424910",
+      "id_names": "high-density polyethylene (Ingredient)"
+    },
+    {
+      "dimension": "comparators",
+      "code": "low-glp1r-expression",
+      "system": "ATC",
+      "id": "A10BJ",
+      "id_names": "Glucagon-like peptide-1 (GLP-1) analogues (ATC 4th)"
+    },
+    {
+      "dimension": "comparators",
+      "code": "low-glp1r-expression",
+      "system": "RXNORM",
+      "id": "1426403",
+      "id_names": "low-density polyethylene (Ingredient)"
+    },
+    {
+      "dimension": "comparators",
+      "code": "non-user",
+      "system": "ATC",
+      "id": "N06AA",
+      "id_names": "Non-selective monoamine reuptake inhibitors (ATC 4th)"
+    },
+    {
+      "dimension": "comparators",
+      "code": "non-user",
+      "system": "RXNORM",
+      "id": "405348",
+      "id_names": "Tavist Non-Sedating (Brand Name)"
+    },
+    {
+      "dimension": "comparators",
+      "code": "other-tcga-cancer-types",
+      "system": "ATC",
+      "id": "V03",
+      "id_names": "ALL OTHER THERAPEUTIC PRODUCTS (ATC 2nd)"
+    },
+    {
+      "dimension": "comparators",
+      "code": "other-tcga-cancer-types",
+      "system": "RXNORM",
+      "id": "470149",
+      "id_names": "All Clear (Brand Name)"
+    },
+    {
+      "dimension": "comparators",
+      "code": "primary-thyroid-tumors",
+      "system": "RXNORM",
+      "id": "2642811",
+      "id_names": "Niva Thyroid (Brand Name)"
+    },
+    {
       "dimension": "confounders",
       "code": "albumin",
-      "cross_dimension_conflicts": []
+      "system": "ATC",
+      "id": "B05AA01",
+      "id_names": "albumin (ATC 5th)"
     },
     {
-      "proposal_id": "p_d354d2b8212b0b0a1f237a48",
-      "action": "publish",
-      "dimension": "confounders",
-      "code": "alcohol-induced-chronic-pancreatitis",
-      "cross_dimension_conflicts": []
-    },
-    {
-      "proposal_id": "p_0945c8a4d453c62e0a4b5f7c",
-      "action": "publish",
-      "dimension": "confounders",
-      "code": "alpha-glucosidase-inhibitor-use",
-      "cross_dimension_conflicts": []
-    },
-    {
-      "proposal_id": "p_7be6298e61bc76a4066bb9c6",
-      "action": "publish",
-      "dimension": "confounders",
-      "code": "aspirin-use",
-      "cross_dimension_conflicts": []
-    },
-    {
-      "proposal_id": "p_b6cea5eb6941b315ec9a131b",
-      "action": "publish",
-      "dimension": "confounders",
-      "code": "atrial-fibrillation",
-      "cross_dimension_conflicts": []
-    },
-    {
-      "proposal_id": "p_3b06e8c001ae93462a687439",
-      "action": "publish",
-      "dimension": "confounders",
-      "code": "autoimmune-disease",
-      "cross_dimension_conflicts": []
-    },
-    {
-      "proposal_id": "p_a2ad1e9f077897c1a212a614",
-      "action": "publish",
-      "dimension": "confounders",
-      "code": "azathioprine-use",
-      "cross_dimension_conflicts": []
-    },
-    {
-      "proposal_id": "p_985f58720077769e05f17aa0",
-      "action": "publish",
-      "dimension": "confounders",
-      "code": "benign-liver-neoplasm",
-      "cross_dimension_conflicts": []
-    },
-    {
-      "proposal_id": "p_5600414fb3d1495f636a313f",
-      "action": "publish",
-      "dimension": "confounders",
-      "code": "bile-duct-obstruction",
-      "cross_dimension_conflicts": []
-    },
-    {
-      "proposal_id": "p_5d46a8b27e6211ea2f325e0c",
-      "action": "publish",
-      "dimension": "confounders",
-      "code": "cerebral-infarction",
-      "cross_dimension_conflicts": []
-    },
-    {
-      "proposal_id": "p_e7c96510e7820328b3c2b527",
-      "action": "publish",
-      "dimension": "confounders",
-      "code": "chemotherapy",
-      "cross_dimension_conflicts": []
-    },
-    {
-      "proposal_id": "p_c643d764393faf377dee163a",
-      "action": "publish",
-      "dimension": "confounders",
-      "code": "cholangitis",
-      "cross_dimension_conflicts": []
-    },
-    {
-      "proposal_id": "p_57a8b50388749939a5d011d6",
-      "action": "publish",
-      "dimension": "confounders",
-      "code": "cholecystitis",
-      "cross_dimension_conflicts": []
-    },
-    {
-      "proposal_id": "p_88c7767d85b564170a5d328e",
-      "action": "publish",
-      "dimension": "confounders",
-      "code": "cholelithiasis",
-      "cross_dimension_conflicts": []
-    },
-    {
-      "proposal_id": "p_14d05a7809b16000a08b26b2",
-      "action": "publish",
-      "dimension": "confounders",
-      "code": "chronic-hepatitis",
-      "cross_dimension_conflicts": []
-    },
-    {
-      "proposal_id": "p_b54f39931fb24c9e7566576c",
-      "action": "publish",
-      "dimension": "confounders",
-      "code": "chronic-pancreatitis",
-      "cross_dimension_conflicts": []
-    },
-    {
-      "proposal_id": "p_0f9a67d29b691ce17b69dae4",
-      "action": "publish",
-      "dimension": "confounders",
-      "code": "chronic-viral-hepatitis",
-      "cross_dimension_conflicts": []
-    },
-    {
-      "proposal_id": "p_ac0ebad76713844f32a4c02e",
-      "action": "publish",
-      "dimension": "confounders",
-      "code": "cirrhosis",
-      "cross_dimension_conflicts": [
-        {
-          "dimension": "populations",
-          "code": "cirrhosis",
-          "code_collision": true,
-          "alias_collision": false
-        }
-      ]
-    },
-    {
-      "proposal_id": "p_43294f640e4b5329a3326e26",
-      "action": "publish",
-      "dimension": "confounders",
-      "code": "colitis",
-      "cross_dimension_conflicts": []
-    },
-    {
-      "proposal_id": "p_660a5b507ad137d51e3037d7",
-      "action": "publish",
-      "dimension": "confounders",
-      "code": "constipation",
-      "cross_dimension_conflicts": []
-    },
-    {
-      "proposal_id": "p_3d5321c13d369c5edb3ba5f7",
-      "action": "publish",
-      "dimension": "confounders",
-      "code": "country",
-      "cross_dimension_conflicts": []
-    },
-    {
-      "proposal_id": "p_918674a1c2470ae1472c70c9",
-      "action": "publish",
-      "dimension": "confounders",
-      "code": "crohns-disease",
-      "cross_dimension_conflicts": []
-    },
-    {
-      "proposal_id": "p_f1f3a833140f7dc3131171bc",
-      "action": "publish",
-      "dimension": "confounders",
-      "code": "cushings-syndrome",
-      "cross_dimension_conflicts": []
-    },
-    {
-      "proposal_id": "p_ca2ca9ffb34fa4b94349f9dd",
-      "action": "publish",
-      "dimension": "confounders",
-      "code": "cystic-fibrosis",
-      "cross_dimension_conflicts": []
-    },
-    {
-      "proposal_id": "p_66aca79d8c090d25d9e87263",
-      "action": "publish",
-      "dimension": "confounders",
-      "code": "dcis",
-      "cross_dimension_conflicts": []
-    },
-    {
-      "proposal_id": "p_06aeee4f7ef59d312827fd9a",
-      "action": "publish",
-      "dimension": "confounders",
-      "code": "diabetic-nephropathy",
-      "cross_dimension_conflicts": []
-    },
-    {
-      "proposal_id": "p_77b5cd683e491c5c47e9a012",
-      "action": "publish",
-      "dimension": "confounders",
-      "code": "diabetic-neuropathy",
-      "cross_dimension_conflicts": []
-    },
-    {
-      "proposal_id": "p_37ecbf61902aeae52c650e8b",
-      "action": "publish",
-      "dimension": "confounders",
-      "code": "diabetic-retinopathy",
-      "cross_dimension_conflicts": [
-        {
-          "dimension": "outcomes",
-          "code": "diabetic-retinopathy",
-          "code_collision": true,
-          "alias_collision": true
-        }
-      ]
-    },
-    {
-      "proposal_id": "p_04b39fcb1ae7f075c3ad783d",
-      "action": "publish",
-      "dimension": "confounders",
-      "code": "diagnosis",
-      "cross_dimension_conflicts": []
-    },
-    {
-      "proposal_id": "p_2bc47945a29e2b23b55951b0",
-      "action": "publish",
-      "dimension": "confounders",
-      "code": "didanosine-use",
-      "cross_dimension_conflicts": []
-    },
-    {
-      "proposal_id": "p_590c1f99dbf5a584114f6d21",
-      "action": "publish",
-      "dimension": "confounders",
-      "code": "dpp4i-linagliptin",
-      "cross_dimension_conflicts": []
-    },
-    {
-      "proposal_id": "p_8e626bb15d97f8e15c7a7747",
-      "action": "publish",
-      "dimension": "confounders",
-      "code": "dpp4i-sitagliptin",
-      "cross_dimension_conflicts": []
-    },
-    {
-      "proposal_id": "p_351d16c723ce66208f5869e3",
-      "action": "publish",
-      "dimension": "confounders",
-      "code": "family-history-colorectal-polyps",
-      "cross_dimension_conflicts": []
-    },
-    {
-      "proposal_id": "p_95ad7c29dc65407a3a0eddb9",
-      "action": "publish",
-      "dimension": "confounders",
-      "code": "fibrate-use",
-      "cross_dimension_conflicts": []
-    },
-    {
-      "proposal_id": "p_5e69c3674024156afcabdb2b",
-      "action": "publish",
-      "dimension": "confounders",
-      "code": "gallbladder-disease-history",
-      "cross_dimension_conflicts": []
-    },
-    {
-      "proposal_id": "p_c0f7b50f5e840fb579dedeb2",
-      "action": "publish",
-      "dimension": "confounders",
-      "code": "gastric-ulcer",
-      "cross_dimension_conflicts": []
-    },
-    {
-      "proposal_id": "p_9fd51339887de68c0276ed7e",
-      "action": "publish",
-      "dimension": "confounders",
-      "code": "gastrointestinal-bleeding",
-      "cross_dimension_conflicts": []
-    },
-    {
-      "proposal_id": "p_a133c9d987f34dcd45cd56d8",
-      "action": "publish",
-      "dimension": "confounders",
-      "code": "geographic-region",
-      "cross_dimension_conflicts": []
-    },
-    {
-      "proposal_id": "p_845d73dac7695568466aeafb",
-      "action": "publish",
-      "dimension": "confounders",
-      "code": "glomerular-disease",
-      "cross_dimension_conflicts": []
-    },
-    {
-      "proposal_id": "p_b063233d55c3d1819be487cd",
-      "action": "publish",
-      "dimension": "confounders",
-      "code": "glp1ra-type-liraglutide",
-      "cross_dimension_conflicts": [
-        {
-          "dimension": "interventions",
-          "code": "liraglutide",
-          "code_collision": false,
-          "alias_collision": true
-        }
-      ]
-    },
-    {
-      "proposal_id": "p_fcbca253dbca9ae866cf8331",
-      "action": "publish",
-      "dimension": "confounders",
-      "code": "goitre",
-      "cross_dimension_conflicts": []
-    },
-    {
-      "proposal_id": "p_b57cae60dac0563eb10a95db",
-      "action": "publish",
-      "dimension": "confounders",
-      "code": "hdl-cholesterol",
-      "cross_dimension_conflicts": []
-    },
-    {
-      "proposal_id": "p_c719d9c6c683ecb3265b8f49",
-      "action": "publish",
-      "dimension": "confounders",
-      "code": "hepatic-failure",
-      "cross_dimension_conflicts": []
-    },
-    {
-      "proposal_id": "p_f161fbc0a8afb40e7fbcb460",
-      "action": "publish",
-      "dimension": "confounders",
-      "code": "hepatic-fibrosis",
-      "cross_dimension_conflicts": []
-    },
-    {
-      "proposal_id": "p_7471ee1b9b42f22421b679e6",
-      "action": "publish",
-      "dimension": "confounders",
-      "code": "hyperthyroidism",
-      "cross_dimension_conflicts": [
-        {
-          "dimension": "outcomes",
-          "code": "hyperthyroidism",
-          "code_collision": true,
-          "alias_collision": true
-        }
-      ]
-    },
-    {
-      "proposal_id": "p_a7d804fe3640dcd7a04348d7",
-      "action": "publish",
-      "dimension": "confounders",
-      "code": "hypoglycemia",
-      "cross_dimension_conflicts": [
-        {
-          "dimension": "outcomes",
-          "code": "hypoglycemia",
-          "code_collision": true,
-          "alias_collision": true
-        }
-      ]
-    },
-    {
-      "proposal_id": "p_23fd607f5175b74167a4a2fa",
-      "action": "publish",
-      "dimension": "confounders",
-      "code": "hypogonadism",
-      "cross_dimension_conflicts": []
-    },
-    {
-      "proposal_id": "p_14ac71ae90aca72ca57bce0a",
-      "action": "publish",
-      "dimension": "confounders",
-      "code": "hypothyroidism",
-      "cross_dimension_conflicts": [
-        {
-          "dimension": "outcomes",
-          "code": "hypothyroidism",
-          "code_collision": true,
-          "alias_collision": true
-        }
-      ]
-    },
-    {
-      "proposal_id": "p_3840369fc8252d0694e51f48",
-      "action": "publish",
-      "dimension": "confounders",
-      "code": "illicit-drug-use",
-      "cross_dimension_conflicts": []
-    },
-    {
-      "proposal_id": "p_a61345173e32815d3489dae2",
-      "action": "publish",
-      "dimension": "confounders",
-      "code": "immunotherapy",
-      "cross_dimension_conflicts": []
-    },
-    {
-      "proposal_id": "p_9dccc2a1ac3b84d89ff28104",
-      "action": "publish",
-      "dimension": "confounders",
-      "code": "inflammatory-bowel-disease",
-      "cross_dimension_conflicts": []
-    },
-    {
-      "proposal_id": "p_ad68134f2dc0720157a36ab5",
-      "action": "publish",
-      "dimension": "confounders",
-      "code": "ketoacidosis",
-      "cross_dimension_conflicts": []
-    },
-    {
-      "proposal_id": "p_4c19f8cb8948ac1300296c2f",
-      "action": "publish",
-      "dimension": "confounders",
-      "code": "liver-disease",
-      "cross_dimension_conflicts": []
-    },
-    {
-      "proposal_id": "p_27c112ff41cc8b4ed4311e56",
-      "action": "publish",
-      "dimension": "confounders",
-      "code": "liver-fibrosis-cirrhosis",
-      "cross_dimension_conflicts": []
-    },
-    {
-      "proposal_id": "p_bfff6e9cd0573730ac08cd05",
-      "action": "publish",
-      "dimension": "confounders",
-      "code": "marital-status",
-      "cross_dimension_conflicts": []
-    },
-    {
-      "proposal_id": "p_2c229859178180fe7dc3ce25",
-      "action": "publish",
-      "dimension": "confounders",
-      "code": "mercaptopurine-use",
-      "cross_dimension_conflicts": []
-    },
-    {
-      "proposal_id": "p_ac9646e0ececa3ecbb921ddd",
-      "action": "publish",
-      "dimension": "confounders",
-      "code": "myocardial-infarction",
-      "cross_dimension_conflicts": []
-    },
-    {
-      "proposal_id": "p_e7baafc40a619e06ecd25d85",
-      "action": "publish",
-      "dimension": "confounders",
-      "code": "neuropathy",
-      "cross_dimension_conflicts": []
-    },
-    {
-      "proposal_id": "p_9af2d65cf4f83f45c20af1ef",
-      "action": "publish",
-      "dimension": "confounders",
-      "code": "opioid-use",
-      "cross_dimension_conflicts": []
-    },
-    {
-      "proposal_id": "p_d1f88f1672bf9537a563e697",
-      "action": "publish",
-      "dimension": "confounders",
-      "code": "osteoporosis",
-      "cross_dimension_conflicts": []
-    },
-    {
-      "proposal_id": "p_d3575a1b87793c2fbde9eca6",
-      "action": "publish",
-      "dimension": "confounders",
-      "code": "pancreatic-cyst",
-      "cross_dimension_conflicts": []
-    },
-    {
-      "proposal_id": "p_c917fa3b372d555061ca7c4a",
-      "action": "publish",
-      "dimension": "confounders",
-      "code": "pancreatitis-history",
-      "cross_dimension_conflicts": []
-    },
-    {
-      "proposal_id": "p_ef66d31f2733bcd39663c390",
-      "action": "publish",
-      "dimension": "confounders",
-      "code": "physical-environment",
-      "cross_dimension_conflicts": []
-    },
-    {
-      "proposal_id": "p_a2bad50a70594609bbff6ade",
-      "action": "publish",
-      "dimension": "confounders",
-      "code": "pioglitazone-use",
-      "cross_dimension_conflicts": []
-    },
-    {
-      "proposal_id": "p_1c10e30ff52c9842bec68079",
-      "action": "publish",
-      "dimension": "confounders",
-      "code": "place-of-birth",
-      "cross_dimension_conflicts": []
-    },
-    {
-      "proposal_id": "p_d9e7a724777bffbd61e22ff9",
-      "action": "publish",
-      "dimension": "confounders",
-      "code": "polycystic-ovary-syndrome",
-      "cross_dimension_conflicts": []
-    },
-    {
-      "proposal_id": "p_8b6703e4a57d10328aad6b80",
-      "action": "publish",
-      "dimension": "confounders",
-      "code": "portal-hypertension",
-      "cross_dimension_conflicts": []
-    },
-    {
-      "proposal_id": "p_a802f1badf2a9d4cab9849f2",
-      "action": "publish",
-      "dimension": "confounders",
-      "code": "prior-radiation-therapy",
-      "cross_dimension_conflicts": []
-    },
-    {
-      "proposal_id": "p_460392a2633cc1f4a96447cb",
-      "action": "publish",
-      "dimension": "confounders",
-      "code": "prothrombin-time",
-      "cross_dimension_conflicts": []
-    },
-    {
-      "proposal_id": "p_fe6970e0e340206c3632d821",
-      "action": "publish",
       "dimension": "confounders",
       "code": "radiation-therapy",
-      "cross_dimension_conflicts": []
+      "system": "SNOMEDCT",
+      "id": "82107009",
+      "id_names": "Radiation (Physical Force)"
     },
     {
-      "proposal_id": "p_4fd2f206524a9121797e1ad0",
-      "action": "publish",
-      "dimension": "confounders",
-      "code": "radioactive-iodine-therapy",
-      "cross_dimension_conflicts": []
-    },
-    {
-      "proposal_id": "p_ccd0a659ec12bf44cedd7e5f",
-      "action": "publish",
-      "dimension": "confounders",
-      "code": "retinopathy",
-      "cross_dimension_conflicts": []
-    },
-    {
-      "proposal_id": "p_a48cdee2d38468b580bc5162",
-      "action": "publish",
-      "dimension": "confounders",
-      "code": "sglt2i-empagliflozin",
-      "cross_dimension_conflicts": []
-    },
-    {
-      "proposal_id": "p_1cbe397256eb2316fe1146b2",
-      "action": "publish",
-      "dimension": "confounders",
-      "code": "sglt2i-type-canagliflozin",
-      "cross_dimension_conflicts": []
-    },
-    {
-      "proposal_id": "p_62678b2424ded6f7ce2fb0a4",
-      "action": "publish",
-      "dimension": "confounders",
-      "code": "sglt2i-type-dapagliflozin",
-      "cross_dimension_conflicts": []
-    },
-    {
-      "proposal_id": "p_aa59481a9ffbfa09bf97865c",
-      "action": "publish",
-      "dimension": "confounders",
-      "code": "stroke-history",
-      "cross_dimension_conflicts": []
-    },
-    {
-      "proposal_id": "p_12e5b9a6ed122ab068e557d8",
-      "action": "publish",
       "dimension": "confounders",
       "code": "sulfonylurea-use",
-      "cross_dimension_conflicts": [
-        {
-          "dimension": "comparators",
-          "code": "sulfonylurea-therapy",
-          "code_collision": false,
-          "alias_collision": true
-        }
-      ]
+      "system": "ATC",
+      "id": "A10BB07",
+      "id_names": "glipizide; oral (ATC 5th)"
     },
     {
-      "proposal_id": "p_bf60352d003b1a710067847b",
-      "action": "publish",
       "dimension": "confounders",
-      "code": "thyroid-hormone-replacement-therapy",
-      "cross_dimension_conflicts": []
+      "code": "sulfonylurea-use",
+      "system": "RXNORM",
+      "id": "4821",
+      "id_names": "glipizide (Ingredient)"
     },
     {
-      "proposal_id": "p_eec870ecf05b12e47e0cd1f0",
-      "action": "publish",
       "dimension": "confounders",
-      "code": "tumor-size",
-      "cross_dimension_conflicts": []
+      "code": "sulfonylurea-use",
+      "system": "SNOMEDCT",
+      "id": "387143009",
+      "id_names": "Glipizide (Substance)"
     },
     {
-      "proposal_id": "p_42be717805dcc6ed22549138",
-      "action": "publish",
-      "dimension": "confounders",
-      "code": "ulcerative-colitis",
-      "cross_dimension_conflicts": []
-    },
-    {
-      "proposal_id": "p_a34af848ae38beb131030257",
-      "action": "publish",
-      "dimension": "confounders",
-      "code": "valproic-acid-use",
-      "cross_dimension_conflicts": []
-    },
-    {
-      "proposal_id": "p_69e9bf3acf84003fc7642ae7",
-      "action": "publish",
       "dimension": "interventions",
-      "code": "alpha-glucosidase-inhibitor",
-      "cross_dimension_conflicts": [
-        {
-          "dimension": "confounders",
-          "code": "alpha-glucosidase-inhibitor-use",
-          "code_collision": false,
-          "alias_collision": true
-        }
-      ]
+      "code": "germline-ret-mutation-testing",
+      "system": "ATC",
+      "id": "V04CA",
+      "id_names": "Tests for diabetes (ATC 4th)"
     },
     {
-      "proposal_id": "p_315aea606630572d93d71bce",
-      "action": "publish",
       "dimension": "interventions",
-      "code": "bariatric-surgery",
-      "cross_dimension_conflicts": []
+      "code": "germline-ret-mutation-testing",
+      "system": "RXNORM",
+      "id": "T045",
+      "id_names": "no such code in this vocabulary"
     },
     {
-      "proposal_id": "p_90b568115edd881cd9dde17c",
-      "action": "publish",
       "dimension": "interventions",
-      "code": "insulin",
-      "cross_dimension_conflicts": []
+      "code": "glp1-ra",
+      "system": "ICD10CM",
+      "id": "T44.4X6",
+      "id_names": "Underdosing of predominantly alpha-adrenoreceptor agonists (6-char nonbill code)"
     },
     {
-      "proposal_id": "p_3d8282f68135b36c3d2e3dd7",
-      "action": "publish",
       "dimension": "interventions",
-      "code": "metformin",
-      "cross_dimension_conflicts": []
+      "code": "glp1-ra",
+      "system": "RXNORM",
+      "id": "1424174",
+      "id_names": "radium chloride Ra-223 (Precise Ingredient)"
     },
     {
-      "proposal_id": "p_30f7ec912cedbe98daf82a22",
-      "action": "publish",
       "dimension": "interventions",
-      "code": "thiazolidinedione",
-      "cross_dimension_conflicts": []
+      "code": "glp1-ra",
+      "system": "SNOMEDCT",
+      "id": "229047005",
+      "id_names": "mg Ra equivalent (Qualifier Value)"
     },
     {
-      "proposal_id": "p_53317e8bec0fbef7cd1f00fe",
-      "action": "publish",
-      "dimension": "outcomes",
-      "code": "acute-gastritis",
-      "cross_dimension_conflicts": []
+      "dimension": "interventions",
+      "code": "high-glp1r-expression",
+      "system": "ATC",
+      "id": "A10BJ",
+      "id_names": "Glucagon-like peptide-1 (GLP-1) analogues (ATC 4th)"
     },
     {
-      "proposal_id": "p_f8875d5befb8ce3f47d62f61",
-      "action": "publish",
-      "dimension": "outcomes",
-      "code": "acute-kidney-injury",
-      "cross_dimension_conflicts": []
+      "dimension": "interventions",
+      "code": "high-glp1r-expression",
+      "system": "RXNORM",
+      "id": "1424910",
+      "id_names": "high-density polyethylene (Ingredient)"
     },
     {
-      "proposal_id": "p_e4c008ca42e73bd11032c0a7",
-      "action": "publish",
-      "dimension": "outcomes",
-      "code": "amyloidosis",
-      "cross_dimension_conflicts": []
+      "dimension": "interventions",
+      "code": "low-glp1r-expression",
+      "system": "ATC",
+      "id": "A10BJ",
+      "id_names": "Glucagon-like peptide-1 (GLP-1) analogues (ATC 4th)"
     },
     {
-      "proposal_id": "p_ca462b8d96cf2c93a1470b34",
-      "action": "publish",
-      "dimension": "outcomes",
-      "code": "cardiovascular-disease",
-      "cross_dimension_conflicts": []
+      "dimension": "interventions",
+      "code": "low-glp1r-expression",
+      "system": "RXNORM",
+      "id": "1426403",
+      "id_names": "low-density polyethylene (Ingredient)"
     },
     {
-      "proposal_id": "p_4bbbd985f327df6b6cef7c7e",
-      "action": "publish",
-      "dimension": "outcomes",
-      "code": "chronic-pancreatitis",
-      "cross_dimension_conflicts": [
-        {
-          "dimension": "confounders",
-          "code": "chronic-pancreatitis",
-          "code_collision": true,
-          "alias_collision": true
-        }
-      ]
+      "dimension": "interventions",
+      "code": "lung-nodule-biopsy",
+      "system": "ATC",
+      "id": "R07AA",
+      "id_names": "Lung surfactants (ATC 4th)"
     },
     {
-      "proposal_id": "p_2619f59da2176a2b7eaf8d6e",
-      "action": "publish",
-      "dimension": "outcomes",
-      "code": "colectomy",
-      "cross_dimension_conflicts": []
+      "dimension": "interventions",
+      "code": "lung-nodule-biopsy",
+      "system": "RXNORM",
+      "id": "1370464",
+      "id_names": "beef lung preparation (Ingredient)"
     },
     {
-      "proposal_id": "p_ce58053c3fe7e63af101839b",
-      "action": "publish",
-      "dimension": "outcomes",
-      "code": "esophageal-cancer-incidence",
-      "cross_dimension_conflicts": []
+      "dimension": "interventions",
+      "code": "metastatic-papillary-thyroid-carcinoma",
+      "system": "RXNORM",
+      "id": "2642811",
+      "id_names": "Niva Thyroid (Brand Name)"
     },
     {
-      "proposal_id": "p_dc2301f09f1891b8bee8878d",
-      "action": "publish",
-      "dimension": "outcomes",
-      "code": "hepatic-failure",
-      "cross_dimension_conflicts": [
-        {
-          "dimension": "confounders",
-          "code": "hepatic-failure",
-          "code_collision": true,
-          "alias_collision": true
-        }
-      ]
+      "dimension": "interventions",
+      "code": "metastatic-thyroid-tissue",
+      "system": "RXNORM",
+      "id": "2642811",
+      "id_names": "Niva Thyroid (Brand Name)"
     },
     {
-      "proposal_id": "p_d42eb766d630ae9a43e6b799",
-      "action": "publish",
-      "dimension": "outcomes",
-      "code": "hysterectomy",
-      "cross_dimension_conflicts": []
+      "dimension": "interventions",
+      "code": "preoperative-assessment-baseline",
+      "system": "RXNORM",
+      "id": "2636589",
+      "id_names": "respiratory syncytial virus pre-fusion F protein (Ingredient)"
     },
     {
-      "proposal_id": "p_c5dfe889ad728dbb3d04724d",
-      "action": "publish",
-      "dimension": "outcomes",
-      "code": "inadequate-bowel-preparation",
-      "cross_dimension_conflicts": []
+      "dimension": "interventions",
+      "code": "thyroid-nodule-fna-with-molecular-testing",
+      "system": "RXNORM",
+      "id": "2642811",
+      "id_names": "Niva Thyroid (Brand Name)"
     },
     {
-      "proposal_id": "p_279de7a38994b01a76788bb2",
-      "action": "publish",
-      "dimension": "outcomes",
-      "code": "laryngeal-cancer-incidence",
-      "cross_dimension_conflicts": []
+      "dimension": "interventions",
+      "code": "tirzepatide",
+      "system": "ATC",
+      "id": "C02AC",
+      "id_names": "Imidazoline receptor agonists (ATC 4th)"
     },
     {
-      "proposal_id": "p_621e165c1fcb96fc7f4cf96c",
-      "action": "publish",
-      "dimension": "outcomes",
-      "code": "liver-cancer-incidence",
-      "cross_dimension_conflicts": []
+      "dimension": "interventions",
+      "code": "total-thyroidectomy-with-central-neck-dissection",
+      "system": "ATC",
+      "id": "A03BA04",
+      "id_names": "belladonna total alkaloids; oral (ATC 5th)"
     },
     {
-      "proposal_id": "p_bcf140b5243469f189718dcc",
-      "action": "publish",
-      "dimension": "outcomes",
-      "code": "lymphoid-leukemia-incidence",
-      "cross_dimension_conflicts": []
+      "dimension": "interventions",
+      "code": "total-thyroidectomy-with-central-neck-dissection",
+      "system": "RXNORM",
+      "id": "1251763",
+      "id_names": "Colgate Total Mouthwash (Brand Name)"
     },
     {
-      "proposal_id": "p_0a8b2ae8913a8a14cf9bfa6b",
-      "action": "publish",
-      "dimension": "outcomes",
-      "code": "masld-incidence",
-      "cross_dimension_conflicts": []
+      "dimension": "interventions",
+      "code": "unspecified-intervention",
+      "system": "RXNORM",
+      "id": "1804020",
+      "id_names": "hydroxypropyl cellulose, unspecified (Ingredient)"
     },
     {
-      "proposal_id": "p_e440f0eb8b18df8ecb828e84",
-      "action": "publish",
       "dimension": "outcomes",
-      "code": "non-hodgkin-lymphoma-incidence",
-      "cross_dimension_conflicts": []
+      "code": "MACE",
+      "system": "ICD10CM",
+      "id": "Y71",
+      "id_names": "Cardiovascular devices associated with adverse incidents (3-char nonbill code)"
     },
     {
-      "proposal_id": "p_9c0fb2ed33214adf485dac11",
-      "action": "publish",
       "dimension": "outcomes",
-      "code": "pancreatic-cancer-incidence",
-      "cross_dimension_conflicts": []
+      "code": "MACE",
+      "system": "SNOMEDCT",
+      "id": "711434002",
+      "id_names": "Common Terminology Criteria for Adverse Events (Staging / Scales)"
     },
     {
-      "proposal_id": "p_b8f8d0e2a2403d8c8a5f59d8",
-      "action": "publish",
       "dimension": "outcomes",
-      "code": "peptic-ulcer",
-      "cross_dimension_conflicts": []
+      "code": "bcell-enrichment-metastatic-tissue",
+      "system": "SNOMEDCT",
+      "id": "1285326006",
+      "id_names": "Number of metastatic neoplasms in excised tissue specimen (Observable Entity)"
     },
     {
-      "proposal_id": "p_5d8b9ee38dcacde00f1a5511",
-      "action": "publish",
       "dimension": "outcomes",
-      "code": "stroke-incidence",
-      "cross_dimension_conflicts": [
-        {
-          "dimension": "confounders",
-          "code": "stroke-history",
-          "code_collision": false,
-          "alias_collision": true
-        }
-      ]
+      "code": "calcitonin-level-3mo-postoperative",
+      "system": "SNOMEDCT",
+      "id": "4821000175104",
+      "id_names": "Three months (Qualifier Value)"
     },
     {
-      "proposal_id": "p_b9ec80566c104d6de9e58fe4",
-      "action": "publish",
       "dimension": "outcomes",
-      "code": "thyroid-dysfunction",
-      "cross_dimension_conflicts": []
+      "code": "cd4-tcell-enrichment-cibersort",
+      "system": "ICD10CM",
+      "id": "C86.61",
+      "id_names": "Primary cutaneous CD30-positive T-cell proliferations, in remission (5-char billing code)"
     },
     {
-      "proposal_id": "p_3db2eb46a479c10312c57a07",
-      "action": "publish",
       "dimension": "outcomes",
-      "code": "uterine-cancer-incidence",
-      "cross_dimension_conflicts": []
+      "code": "cd4-tcell-enrichment-cibersort",
+      "system": "SNOMEDCT",
+      "id": "788570002",
+      "id_names": "Primary cutaneous CD4-positive small/medium T-cell lymphoproliferative disorder (Morph Abnormality)"
+    },
+    {
+      "dimension": "outcomes",
+      "code": "cd8-tcell-enrichment-cibersort",
+      "system": "ICD10CM",
+      "id": "C86.61",
+      "id_names": "Primary cutaneous CD30-positive T-cell proliferations, in remission (5-char billing code)"
+    },
+    {
+      "dimension": "outcomes",
+      "code": "cd8-tcell-enrichment-cibersort",
+      "system": "SNOMEDCT",
+      "id": "787198005",
+      "id_names": "Primary cutaneous acral CD8 positive T-cell lymphoma (Morph Abnormality)"
+    },
+    {
+      "dimension": "outcomes",
+      "code": "cea-level-3mo-postoperative",
+      "system": "RXNORM",
+      "id": "1311287",
+      "id_names": "calcitonin (Ingredient)"
+    },
+    {
+      "dimension": "outcomes",
+      "code": "cea-level-3mo-postoperative",
+      "system": "SNOMEDCT",
+      "id": "4821000175104",
+      "id_names": "Three months (Qualifier Value)"
+    },
+    {
+      "dimension": "outcomes",
+      "code": "ctcae-cardiac-ge2",
+      "system": "SNOMEDCT",
+      "id": "446421000124109",
+      "id_names": "Common terminology criteria for adverse events grade 2 (Clinical Finding)"
+    },
+    {
+      "dimension": "outcomes",
+      "code": "esophageal-cancer-dx-ge3y-post-treatment",
+      "system": "SNOMEDCT",
+      "id": "788891004",
+      "id_names": "Chronic pain after cancer treatment (Clinical Finding)"
+    },
+    {
+      "dimension": "outcomes",
+      "code": "gene-enrichment-glp1r-high-proliferation-tumor-prognostic",
+      "system": "SNOMEDCT",
+      "id": "258270003",
+      "id_names": "High risk tumor (Staging / Scales)"
+    },
+    {
+      "dimension": "outcomes",
+      "code": "gene-enrichment-glp1r-low-immune-related",
+      "system": "ICD10CM",
+      "id": "QA0.014",
+      "id_names": "Neurodevelopmental disorders, related to pathogenic variants in synapse related genes (6-char nonbill code)"
+    },
+    {
+      "dimension": "outcomes",
+      "code": "glp1r-expression-high-vs-low",
+      "system": "SNOMEDCT",
+      "id": "259426004",
+      "id_names": "Plasma membrane high affinity low density lipoprotein receptor (Substance)"
+    },
+    {
+      "dimension": "outcomes",
+      "code": "glp1r-protein-expression-flow-cytometry",
+      "system": "SNOMEDCT",
+      "id": "64444005",
+      "id_names": "Flow cytometry (Procedure)"
+    },
+    {
+      "dimension": "outcomes",
+      "code": "hras-somatic-mutation-status-mtc",
+      "system": "SNOMEDCT",
+      "id": "1332275004",
+      "id_names": "Medullary thyroid carcinoma (Morph Abnormality)"
+    },
+    {
+      "dimension": "outcomes",
+      "code": "immune-pathway-enrichment-gsea-metastatic-tissue",
+      "system": "SNOMEDCT",
+      "id": "1285326006",
+      "id_names": "Number of metastatic neoplasms in excised tissue specimen (Observable Entity)"
+    },
+    {
+      "dimension": "outcomes",
+      "code": "immune-pathway-enrichment-gsea-primary-tissue",
+      "system": "SNOMEDCT",
+      "id": "62299004",
+      "id_names": "Primary immune response (Observable Entity)"
+    },
+    {
+      "dimension": "outcomes",
+      "code": "lung-nodule-malignancy-status",
+      "system": "ICD10CM",
+      "id": "Z19",
+      "id_names": "Hormone sensitivity malignancy status (3-char nonbill code)"
+    },
+    {
+      "dimension": "outcomes",
+      "code": "lung-nodule-malignancy-status",
+      "system": "SNOMEDCT",
+      "id": "260922002",
+      "id_names": "Lung status (Attribute)"
+    },
+    {
+      "dimension": "outcomes",
+      "code": "myeloid-dc-enrichment-primary-tissue",
+      "system": "SNOMEDCT",
+      "id": "724650000",
+      "id_names": "Primary follicular dendritic cell sarcoma (Disorder)"
+    },
+    {
+      "dimension": "outcomes",
+      "code": "ret-mutation-men2-status",
+      "system": "ICD10CM",
+      "id": "G40.834",
+      "id_names": "Dravet syndrome, intractable, without status epilepticus (6-char billing code)"
+    },
+    {
+      "dimension": "outcomes",
+      "code": "thyroid-cancer-incidence",
+      "system": "SNOMEDCT",
+      "id": "39118009",
+      "id_names": "High incidence antibody (Substance)"
+    },
+    {
+      "dimension": "outcomes",
+      "code": "transcriptomic-clustering-glp1r-expression",
+      "system": "ATC",
+      "id": "A10BJ",
+      "id_names": "Glucagon-like peptide-1 (GLP-1) analogues (ATC 4th)"
+    },
+    {
+      "dimension": "outcomes",
+      "code": "transcriptomic-clustering-glp1r-expression",
+      "system": "ICD10CM",
+      "id": "O26.1",
+      "id_names": "Low weight gain in pregnancy (4-char nonbill code)"
+    },
+    {
+      "dimension": "outcomes",
+      "code": "transcriptomic-clustering-glp1r-expression",
+      "system": "RXNORM",
+      "id": "1869726",
+      "id_names": "ethyl menthane carboxamide, 1R,3R,4S (Ingredient)"
+    },
+    {
+      "dimension": "outcomes",
+      "code": "transcriptomic-clustering-glp1r-expression",
+      "system": "SNOMEDCT",
+      "id": "706999006",
+      "id_names": "Expression (Model Comp)"
+    },
+    {
+      "dimension": "populations",
+      "code": "glp1r-high-thyroid-carcinoma-samples",
+      "system": "SNOMEDCT",
+      "id": "709191009",
+      "id_names": "Metastatic papillary thyroid carcinoma (Morph Abnormality)"
+    },
+    {
+      "dimension": "populations",
+      "code": "glp1r-high-vs-low-tcga-thyroid-carcinoma-samples",
+      "system": "SNOMEDCT",
+      "id": "255031003",
+      "id_names": "Anaplastic thyroid carcinoma (Disorder)"
+    },
+    {
+      "dimension": "populations",
+      "code": "glp1r-low-thyroid-carcinoma-samples",
+      "system": "SNOMEDCT",
+      "id": "709191009",
+      "id_names": "Metastatic papillary thyroid carcinoma (Morph Abnormality)"
+    },
+    {
+      "dimension": "populations",
+      "code": "mixed-t2d-obesity-glp1ra-subgroup",
+      "system": "ICD10CM",
+      "id": "E11.10",
+      "id_names": "Type 2 diabetes mellitus with ketoacidosis without coma (5-char billing code)"
+    },
+    {
+      "dimension": "populations",
+      "code": "mixed-t2d-obesity-glp1ra-subgroup",
+      "system": "SNOMEDCT",
+      "id": "1481000119100",
+      "id_names": "Diabetes mellitus type 2 without retinopathy (Disorder)"
+    },
+    {
+      "dimension": "populations",
+      "code": "mixed-t2d-obesity-tirzepatide-subgroup",
+      "system": "SNOMEDCT",
+      "id": "1481000119100",
+      "id_names": "Diabetes mellitus type 2 without retinopathy (Disorder)"
+    },
+    {
+      "dimension": "populations",
+      "code": "obesity-liraglutide-or-sleeve-gastrectomy",
+      "system": "SNOMEDCT",
+      "id": "427074001",
+      "id_names": "Laparoscopic sleeve gastrectomy (Procedure)"
+    },
+    {
+      "dimension": "populations",
+      "code": "obesity-nondiabetic",
+      "system": "ATC",
+      "id": "A10BX16",
+      "id_names": "tirzepatide; parenteral (ATC 5th)"
+    },
+    {
+      "dimension": "populations",
+      "code": "obesity-nondiabetic",
+      "system": "ICD10CM",
+      "id": "E15",
+      "id_names": "Nondiabetic hypoglycemic coma (3-char billing code)"
+    },
+    {
+      "dimension": "populations",
+      "code": "obesity-nondiabetic",
+      "system": "RXNORM",
+      "id": "2601723",
+      "id_names": "tirzepatide (Ingredient)"
+    },
+    {
+      "dimension": "populations",
+      "code": "prostate-cancer-arpi",
+      "system": "SNOMEDCT",
+      "id": "28995006",
+      "id_names": "Treated with (Attribute)"
+    },
+    {
+      "dimension": "populations",
+      "code": "tcga-metastatic-thyroid-carcinoma-samples",
+      "system": "SNOMEDCT",
+      "id": "709191009",
+      "id_names": "Metastatic papillary thyroid carcinoma (Morph Abnormality)"
+    },
+    {
+      "dimension": "populations",
+      "code": "tcga-pan-cancer-samples",
+      "system": "SNOMEDCT",
+      "id": "386604001",
+      "id_names": "Cancer registrar (Social Context)"
+    },
+    {
+      "dimension": "populations",
+      "code": "tcga-thyroid-carcinoma-samples",
+      "system": "SNOMEDCT",
+      "id": "255031003",
+      "id_names": "Anaplastic thyroid carcinoma (Disorder)"
+    },
+    {
+      "dimension": "populations",
+      "code": "thyroid-cancer-post-thyroidectomy",
+      "system": "SNOMEDCT",
+      "id": "1148695005",
+      "id_names": "Post-thyroidectomy hypoparathyroidism (Disorder)"
     }
   ]
 }
