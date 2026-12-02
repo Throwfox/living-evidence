@@ -35,3 +35,20 @@ def test_the_study_page_lists_the_findings_with_their_quotes(demo):
     assert "Title of s_1" in page and "PMID" in page
     assert "thyroid cancer" in page and "q" in page            # the finding and its quote
     assert client.get("/store/demo/studies/s_missing").status_code == 404
+
+
+def test_a_dashboard_built_by_an_earlier_version_says_to_run_synthesize_again(demo):
+    import json
+    client, store = demo
+    path = store / "synthesis" / "synthesis.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    for estimate in data["estimates"].values():
+        estimate.pop("source_quote", None)
+    path.write_text(json.dumps(data), encoding="utf-8")
+    page = client.get("/store/demo/step/dashboard").text
+    assert "built by an earlier version" in page and "Run Synthesize again" in page
+
+
+def test_a_current_dashboard_does_not_ask_for_a_rebuild(demo):
+    client, _ = demo
+    assert "built by an earlier version" not in client.get("/store/demo/step/dashboard").text

@@ -1,4 +1,8 @@
 <section class="card" id="dashboard-frame">
+  {% if has_dashboard and dashboard_outdated %}
+  <div class="notice-bar">This dashboard was built by an earlier version, so its estimates do not open
+    their findings yet. <a href="/store/{{ slug }}/step/synthesize">Run Synthesize again</a> (free) to rebuild it.</div>
+  {% endif %}
   {% if has_dashboard %}
   <p class="muted small">{% if synthesis_current is sameas false %}The synthesis is out of date: findings, codes or labels changed after it was built. Run Synthesize to rebuild it and this dashboard.{% else %}Click any estimate to see the finding behind it, its quote and source, and the study.{% endif %}
     <a href="/store/{{ slug }}/dashboard/view?app=/store/{{ slug }}" target="_blank">Open in its own tab</a></p>

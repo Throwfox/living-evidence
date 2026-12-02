@@ -44,6 +44,17 @@ def _back(slug: str, key: str, notice: str | None = None) -> RedirectResponse:
     return RedirectResponse(target, status_code=303)
 
 
+def _synthesis_lacks_sources(store: Path) -> bool:
+    """True for a synthesis made before estimates carried their source (quote,
+    section, PMID), so its dashboard cannot trace an estimate to its finding."""
+    path = store / "synthesis" / "synthesis.json"
+    try:
+        estimates = json.loads(path.read_text(encoding="utf-8")).get("estimates") or {}
+    except (OSError, ValueError):
+        return False
+    return bool(estimates) and not any("source_quote" in item for item in estimates.values())
+
+
 def run_status(request: Request, slug: str, store: Path) -> dict:
     """What the run panel shows: the current or last run of this project."""
     job = request.app.state.jobs.get(slug)
@@ -109,6 +120,7 @@ def step_page(request: Request, slug: str, key: str, notice: str | None = None,
     templates = request.app.state.templates
     return templates.TemplateResponse(request, "pipeline/step.html", {
         "fulltext": fulltext, "has_dashboard": (store / "dashboard.html").is_file(),
+        "dashboard_outdated": key == "dashboard" and _synthesis_lacks_sources(store),
         "watermark": watermark,
         "later_steps": ([{"key": item.key, "title": item.title,
                           "status": pipeline.step_status(item.key, store, state)}
