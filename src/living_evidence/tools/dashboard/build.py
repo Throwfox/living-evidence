@@ -122,9 +122,17 @@ def _claims(store: Path, claim_nodes=None) -> list:
     return out
 
 
-def _synthesis_staleness(store: Path) -> list[str] | None:
+def _synthesis_staleness(store: Path, synthesis: dict | None = None) -> list[str] | None:
     """What the synthesis was built from that has changed since: findings, codes
-    or labels newer than synthesis.json. None when it is current or absent."""
+    or labels. None when it is current or absent. A synthesis records the
+    content it was built from; one made before that is judged by file times."""
+    recorded = (synthesis or {}).get("inputs")
+    if isinstance(recorded, dict):
+        from living_evidence.tools.synthesis.synthesize import input_fingerprints
+        now = input_fingerprints(store)
+        changed = [name for name in ("findings", "codes", "labels")
+                   if recorded.get(name) != now.get(name)]
+        return changed or None
     try:
         built = (store / "synthesis" / "synthesis.json").stat().st_mtime
     except OSError:
@@ -200,7 +208,8 @@ def assemble_payload(store_dir, *, claim_nodes=None) -> dict:
         "present": {"mismatch": mismatch is not None, "synthesis": synthesis is not None},
         "synthesis_status": synthesis_status,
         "synthesis": synthesis,
-        "synthesis_stale": _synthesis_staleness(store) if synthesis is not None else None,
+        "synthesis_stale": (_synthesis_staleness(store, synthesis)
+                            if synthesis is not None else None),
     }
 
 

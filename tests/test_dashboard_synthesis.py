@@ -280,15 +280,34 @@ console.log(JSON.stringify({page:text(byId.main)}));
     assert "semaglutide vs DPP-4 inhibitors" in out["page"]
 
 
-def test_a_synthesis_older_than_its_findings_is_flagged(tmp_path):
-    import os
+def test_a_synthesis_built_from_other_findings_is_flagged(tmp_path):
     store = _real_store(tmp_path)
-    target = store / "synthesis" / "synthesis.json"
-    os.utime(target, (1_000_000_000, 1_000_000_000))       # built long before the findings
+    claim = store / "claims" / "c_hr1.json"
+    data = json.loads(claim.read_text(encoding="utf-8"))
+    data["finding"]["value"] = 0.5                          # the finding changed after synthesis
+    claim.write_text(json.dumps(data), encoding="utf-8")
     result = build_dashboard(store)
-    assert result["synthesis_stale"] == ["findings", "codes", "labels"]
+    assert result["synthesis_stale"] == ["findings"]
     page = (store / "dashboard.html").read_text(encoding="utf-8")
     assert "Run synthesize again" in page
+
+
+def test_codes_and_labels_changed_after_the_synthesis_are_flagged(tmp_path):
+    store = _real_store(tmp_path)
+    for folder in ("standard_codes", "estimate_labels"):
+        path = store / folder / "c_hr1.json"
+        data = json.loads(path.read_text(encoding="utf-8"))
+        data["reviewed"] = True
+        path.write_text(json.dumps(data), encoding="utf-8")
+    assert build_dashboard(store)["synthesis_stale"] == ["codes", "labels"]
+
+
+def test_file_times_alone_do_not_make_a_synthesis_stale(tmp_path):
+    """Copying or importing a store rewrites every file; only content counts."""
+    import os
+    store = _real_store(tmp_path)
+    os.utime(store / "synthesis" / "synthesis.json", (1_000_000_000, 1_000_000_000))
+    assert build_dashboard(store).get("synthesis_stale") is None
 
 
 def test_a_fresh_synthesis_is_not_flagged(tmp_path):

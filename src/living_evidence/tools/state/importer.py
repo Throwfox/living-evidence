@@ -50,6 +50,8 @@ _PHASE_TO_STATE: dict[str, str | None] = {
     "aggregate": "aggregate",
     "mismatch": "mismatch",
     "fidelity": "fidelity",
+    # The synthesis path: coded, labelled and synthesised, with its dashboard.
+    "dashboard": "aggregate",
 }
 
 _NEXT_STAGE = {
@@ -64,6 +66,7 @@ _NEXT_STAGE = {
     "aggregate": "mismatch",
     "mismatch": "dashboard",
     "fidelity": "normalize",
+    "dashboard": "refresh",
 }
 
 _STATE_STAGE_ORDER = {
@@ -464,7 +467,13 @@ def inspect_checkpoint(source_store: str | Path, phase: str, version: int,
                    "resume at Extract before downstream processing.")
 
     normalization_gate_passed = True
-    if stage_order >= _STATE_STAGE_ORDER["normalize"]:
+    if phase == "dashboard":
+        # The synthesis path replaces the older normalization gate.
+        if not (source_checkpoint / "synthesis" / "synthesis.json").is_file():
+            _add_issue(issues, "error", "dashboard_synthesis_missing",
+                       "A dashboard checkpoint must hold synthesis/synthesis.json.",
+                       source_checkpoint / "synthesis")
+    elif stage_order >= _STATE_STAGE_ORDER["normalize"]:
         try:
             require_normalization_completion(source_checkpoint)
         except NormalizationGateError as exc:

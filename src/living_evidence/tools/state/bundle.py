@@ -46,6 +46,7 @@ _PHASE_TO_STATE: dict[str, str | None] = {
     "aggregate": "aggregate",
     "mismatch": "mismatch",
     "fidelity": "fidelity",
+    "dashboard": "aggregate",
 }
 
 

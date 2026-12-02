@@ -579,6 +579,13 @@ def _main(argv: list[str] | None, session) -> int:
     p_rrecord.add_argument("--correct", action="append", default=[],
                            metavar="PATH=RAW", help="repeatable; split on the first '='")
 
+    p_ckpt_new = sub.add_parser(
+        "checkpoint-create",
+        help="snapshot the store as a checkpoint (e.g. --phase dashboard after synthesize), "
+             "ready for checkpoint-export")
+    p_ckpt_new.add_argument("--store", required=True)
+    p_ckpt_new.add_argument("--phase", required=True, choices=["dashboard"])
+
     p_ckpts = sub.add_parser("checkpoints", help="list checkpoints recorded for a store")
     p_ckpts.add_argument("--store", required=True)
     p_ckpts.add_argument("--phase", default=None,
@@ -1864,6 +1871,33 @@ def _main(argv: list[str] | None, session) -> int:
             record_review(state, rollup, now=_now())
             save_state(state, args.store)
         print(json.dumps({"recorded": args.content_key, "rollup": rollup}))
+        return 0
+
+    if args.command == "checkpoint-create":
+        from living_evidence.tools.state.io import state_path, load_state
+        store = Path(args.store)
+        if not state_path(store).exists():
+            print(json.dumps({"error": f"no state.json in {store}; run `init` first"}))
+            return 1
+        synthesis_file = store / "synthesis" / "synthesis.json"
+        if not synthesis_file.is_file():
+            print(json.dumps({"error": "no synthesis in this store: run `synthesize` "
+                                       "(and `dashboard`) before a dashboard checkpoint"}))
+            return 1
+        if not (store / "dashboard.html").is_file():
+            from living_evidence.tools.dashboard.build import build_dashboard
+            build_dashboard(store)
+        counts = (json.loads(synthesis_file.read_text(encoding="utf-8")).get("counts") or {})
+        state = load_state(store)
+        version = checkpoint_after(
+            state, store, "dashboard",
+            config={"profile": state.synthesis_profile},
+            counts={key: counts.get(key) for key in (
+                "findings", "studies", "questions", "multi_study_questions",
+                "questions_with_two_ratios")},
+            now=_now())
+        print(json.dumps({"phase": "dashboard", "version": version,
+                          "checkpoint": str(store / "_checkpoints" / "dashboard" / f"v{version}")}))
         return 0
 
     if args.command == "checkpoints":

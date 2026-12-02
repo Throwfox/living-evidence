@@ -28,6 +28,7 @@ _STAGE_ACTION = {
     "mismatch": "Continue the imported project with `mismatch`.",
     "fidelity": "Continue the imported project with `fidelity`.",
     "dashboard": "Continue the imported project with `dashboard`.",
+    "refresh": "The imported project is complete; open its dashboard, or run `refresh` for new papers.",
 }
 
 

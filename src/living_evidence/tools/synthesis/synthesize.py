@@ -19,13 +19,13 @@ from typing import Any
 
 from living_evidence.tools.claims.curation import active_claim_paths
 from living_evidence.tools.schema.mdio import read_node
-from living_evidence.tools.synthesis.codes import read_codes
+from living_evidence.tools.synthesis.codes import CODES_DIR, read_codes
 from living_evidence.tools.synthesis.direction import (
     DirectionInput, decide_direction, express_as_index, stated_orientation,
 )
 from living_evidence.tools.synthesis.grouping import BINS, Grouper, Placement
 from living_evidence.tools.synthesis.label_run import label_is_current
-from living_evidence.tools.synthesis.labels import read_label, read_study_label
+from living_evidence.tools.synthesis.labels import LABELS_DIR, read_label, read_study_label
 from living_evidence.tools.synthesis.measures import (
     RATIO_FAMILIES, invert_ratio, is_subdistribution, measure_family,
 )
@@ -84,9 +84,32 @@ def _study_reference_class(store: Path, study_id: str,
     return classes.pop() if len(classes) == 1 and None not in classes else None
 
 
+def input_fingerprints(store_dir: str | Path) -> dict[str, str]:
+    """One digest per kind of input the synthesis is built from: the active
+    findings, their codes and their labels. Content only, so copying or
+    importing a store, which rewrites every file, changes none of them."""
+    store = Path(store_dir)
+
+    def digest(paths) -> str:
+        total = hashlib.sha256()
+        for path in sorted(paths, key=lambda p: p.relative_to(store).as_posix()):
+            try:
+                data = path.read_bytes()
+            except OSError:
+                continue
+            total.update(path.relative_to(store).as_posix().encode("utf-8") + b"\0")
+            total.update(hashlib.sha256(data).digest())
+        return total.hexdigest()
+
+    return {"findings": digest(active_claim_paths(store)),
+            "codes": digest((store / CODES_DIR).glob("*.json")),
+            "labels": digest((store / LABELS_DIR).rglob("*.json"))}
+
+
 def run_synthesis(store_dir: str | Path, profile: Profile,
                   vocabulary: Vocabulary, *, vocabulary_release: str | None = None) -> dict[str, Any]:
     store = Path(store_dir)
+    inputs = input_fingerprints(store)
     grouper = Grouper(profile, vocabulary)
     studies = _studies(store)
     claims = [read_node(path) for path in active_claim_paths(store)]
@@ -221,6 +244,7 @@ def run_synthesis(store_dir: str | Path, profile: Profile,
         "profile": {"name": profile.name, "title": profile.title, "index": profile.index.label,
                     "rollups": [r.model_dump() for r in profile.drugs.rollups]},
         "vocabulary_release": vocabulary_release,
+        "inputs": inputs,
         "labels": {**labels, "bins": ({"benign_or_precursor": profile.outcomes.near_scope_label}
                                       if profile.outcomes.near_scope_label else {})},
         "composites": {c.key: {"definition": c.definition, "per_study": c.per_study,
