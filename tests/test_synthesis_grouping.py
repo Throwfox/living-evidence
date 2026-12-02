@@ -49,11 +49,18 @@ CONCEPTS = [
     C(330, "SNOMED", "430715008", "Bariatric operative procedure"),
     C(331, "SNOMED", "87604009", "Sleeve resection of stomach"),
     C(332, "SNOMED", "LIFE", "Lifestyle education"),
+    # Two site anchors that share a descendant. The profile lists melanoma before
+    # skin; skin has the smaller concept id.
+    C(340, "SNOMED", "372130007", "Malignant neoplasm of skin"),
+    C(341, "SNOMED", "372244006", "Malignant melanoma"),
+    C(342, "SNOMED", "MSK", "Malignant melanoma of skin"),
+    C(343, "SNOMED", "NMSC", "Non-melanoma skin cancer"),
 ]
 PARENTS = {101: [100], 102: [101], 103: [101], 104: [101], 107: [101], 105: [100], 106: [105],
            110: [102], 111: [106], 112: [106], 113: [104],
            200: [110, 111], 201: [102], 202: [103], 203: [113], 204: [112], 205: [107],
-           301: [300], 302: [301], 303: [302], 304: [301], 305: [300], 306: [301]}
+           301: [300], 302: [301], 303: [302], 304: [301], 305: [300], 306: [301],
+           340: [301], 341: [301], 342: [340, 341], 343: [340]}
 GROUPER = Grouper(load_profile(), InMemoryVocabulary(CONCEPTS, PARENTS))
 
 
@@ -255,3 +262,18 @@ def test_codes_round_trip_through_the_store(tmp_path):
     codes = _codes(vocabulary_release="athena 2026-01")
     write_codes(tmp_path, codes)
     assert read_codes(tmp_path, "c_1") == codes and read_codes(tmp_path, "c_none") is None
+
+
+def test_a_concept_under_two_sites_goes_to_the_site_the_profile_lists_first():
+    placement = _place(outcome=(342,))
+    assert placement.outcome.key == "melanoma"          # not skin, whose concept id is smaller
+
+
+def test_an_outcome_naming_two_cancers_goes_to_the_site_that_covers_both():
+    placement = _place(outcome=(342, 343))              # melanoma and non-melanoma skin cancer
+    assert placement.outcome.key == "skin" and placement.outcome.specific is None
+
+
+def test_an_outcome_naming_cancers_with_no_common_site_is_any_cancer():
+    placement = _place(outcome=(306, 302))              # breast and thyroid
+    assert placement.outcome.key == "any_cancer" and placement.outcome.specific is None

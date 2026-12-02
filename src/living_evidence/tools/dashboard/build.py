@@ -122,6 +122,29 @@ def _claims(store: Path, claim_nodes=None) -> list:
     return out
 
 
+def _synthesis_staleness(store: Path) -> list[str] | None:
+    """What the synthesis was built from that has changed since: findings, codes
+    or labels newer than synthesis.json. None when it is current or absent."""
+    try:
+        built = (store / "synthesis" / "synthesis.json").stat().st_mtime
+    except OSError:
+        return None
+    from living_evidence.tools.claims.curation import active_claim_paths
+    sources = (("findings", active_claim_paths(store)),
+               ("codes", (store / "standard_codes").glob("*.json")),
+               ("labels", (store / "estimate_labels").rglob("*.json")))
+    newer = []
+    for name, paths in sources:
+        for path in paths:
+            try:
+                if path.stat().st_mtime > built:
+                    newer.append(name)
+                    break
+            except OSError:
+                continue
+    return newer or None
+
+
 def assemble_payload(store_dir, *, claim_nodes=None) -> dict:
     store = Path(store_dir)
     mismatch = _load_json(store / "mismatch" / "map.json")
@@ -177,6 +200,7 @@ def assemble_payload(store_dir, *, claim_nodes=None) -> dict:
         "present": {"mismatch": mismatch is not None, "synthesis": synthesis is not None},
         "synthesis_status": synthesis_status,
         "synthesis": synthesis,
+        "synthesis_stale": _synthesis_staleness(store) if synthesis is not None else None,
     }
 
 
@@ -248,6 +272,8 @@ def build_dashboard(store_dir, out_path=None) -> dict:
     tabs = (["overview", "synthesis"] if payload["present"]["synthesis"]
             else ["overview", "comparisons", "questions"])
     result = {"path": str(out), "tabs": tabs, "counts": payload["counts"]}
+    if payload["synthesis_stale"]:
+        result["synthesis_stale"] = payload["synthesis_stale"]
     if payload["synthesis_status"].get("incomplete"):
         result["watermark"] = payload["synthesis_status"].get("watermark")
         result["normalization_exclusions"] = payload["synthesis_status"].get(

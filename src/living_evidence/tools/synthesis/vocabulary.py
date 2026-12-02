@@ -67,7 +67,8 @@ def is_under(vocabulary: Vocabulary, concept_id: int, anchors: Iterable[int]) ->
 
 
 def nearest(vocabulary: Vocabulary, concept_id: int, anchors: Iterable[int]) -> int | None:
-    """The closest of the anchors at or above the concept, or None."""
+    """The closest of the anchors at or above the concept, or None. Anchors at the
+    same distance are decided by their order in `anchors`."""
     above = vocabulary.ancestors(concept_id)
-    candidates = [(above[a], a) for a in anchors if a in above]
-    return min(candidates)[1] if candidates else None
+    candidates = [(above[a], order, a) for order, a in enumerate(anchors) if a in above]
+    return min(candidates)[2] if candidates else None

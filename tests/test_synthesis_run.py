@@ -9,7 +9,8 @@ from living_evidence.tools.schema.models import (
 )
 from living_evidence.tools.synthesis.codes import CodedFacet, StandardCodes, write_codes
 from living_evidence.tools.synthesis.labels import (
-    EstimateLabel, LabelSource, StudyDesignLabel, write_label, write_study_label,
+    EstimateLabel, LabelSource, StudyDesignLabel, inputs_sha256, label_inputs, write_label,
+    write_study_label,
 )
 from living_evidence.tools.synthesis.profile import load_profile
 from living_evidence.tools.synthesis.synthesize import run_synthesis
@@ -37,7 +38,7 @@ class _Store:
     def finding(self, claim_id, study_id, *, intervention=(GLP1, "GLP-1 RA use"),
                 comparator=(DPP4, "DPP-4 inhibitor users"), outcome=(THYROID,), value=0.8,
                 ci=(0.6, 0.95), effect="HR", stated=None, label=None, words=None,
-                source="TriNetX"):
+                source="TriNetX", outcome_label="thyroid cancer"):
         finding = (Finding(effect=effect, value=value, ci=list(ci) if ci else None, quote="q")
                    if value is not None else Finding(direction=words or "no association"))
         claim = Claim(
@@ -45,21 +46,23 @@ class _Store:
             population=Facet(label="Adults with type 2 diabetes"),
             intervention=Facet(label=intervention[1]),
             comparator=Facet(label=comparator[1]) if comparator else None,
-            outcome=Facet(label="thyroid cancer"), finding=finding,
+            outcome=Facet(label=outcome_label), finding=finding,
             estimate_attributes=EstimateAttributes(comparison_direction=stated),
             rwe=RWEMethods(data_source_name=source))
         write_node(claim, self.root / "claims" / f"{claim_id}.json")
         write_codes(self.root, StandardCodes(
             claim_id=claim_id, study_id=study_id,
-            population=CodedFacet(label="p", concept_ids=[T2D], status="coded"),
+            population=CodedFacet(label="Adults with type 2 diabetes", concept_ids=[T2D],
+                                  status="coded"),
             intervention=CodedFacet(label=intervention[1], concept_ids=[intervention[0]],
                                     status="coded"),
             comparator=(CodedFacet(label=comparator[1], concept_ids=[comparator[0]],
                                    status="coded") if comparator else None),
-            outcome=CodedFacet(label="o", concept_ids=list(outcome), status="coded")))
+            outcome=CodedFacet(label=outcome_label, concept_ids=list(outcome), status="coded")))
         if label is not None:
             write_label(self.root, EstimateLabel(
-                claim_id=claim_id, study_id=study_id, source=SOURCE, inputs_sha256="x",
+                claim_id=claim_id, study_id=study_id, source=SOURCE,
+                inputs_sha256=inputs_sha256(label_inputs(claim)),
                 **{"analysis_type": "main", "adjustment": "fully_adjusted",
                    "population_scope": "whole", "orientation": "as_listed", **label}))
 
@@ -90,8 +93,13 @@ def store(tmp_path):
     return s
 
 
-def _question(result, outcome="thyroid"):
-    return next(q for q in result["questions"] if q["key"]["outcome"] == outcome)
+def _question(result, outcome="thyroid", level=None):
+    questions = result["levels"][level] if level else result["questions"]
+    return next(q for q in questions if q["key"]["outcome"] == outcome)
+
+
+def _pick(row, family="HR"):
+    return next((p for p in row["picks"] if p["family"] == family), None)
 
 
 def test_one_question_gathers_the_studies_that_address_it(store):
@@ -106,8 +114,9 @@ def test_one_question_gathers_the_studies_that_address_it(store):
 
 def test_the_main_analysis_is_picked_and_the_rule_is_recorded(store):
     study = _question(run_synthesis(store.root, load_profile(), VOCAB))["studies"][0]
-    assert study["primary"] == "c_main" and study["decided_by"] == "analysis_type"
-    assert study["secondary"] == ["c_sens"] and study["data_source"] == "TriNetX"
+    pick = _pick(study)
+    assert pick["primary"] == "c_main" and pick["decided_by"] == "analysis_type"
+    assert pick["secondary"] == ["c_sens"] and study["data_source"] == "TriNetX"
 
 
 def test_a_reversed_estimate_is_shown_as_index_versus_comparator(store):
@@ -123,12 +132,13 @@ def test_a_silent_finding_takes_its_direction_from_the_study_design(store):
     result = run_synthesis(store.root, load_profile(), VOCAB)
     estimate = result["estimates"]["c_silent"]
     assert estimate["direction_source"] == "from_study_design" and estimate["inverted"] is False
-    assert _question(result)["studies"][2]["primary"] == "c_silent"
+    assert _pick(_question(result)["studies"][2])["primary"] == "c_silent"
 
 
 def test_a_single_drug_pick_is_marked(store):
     study = _question(run_synthesis(store.root, load_profile(), VOCAB))["studies"][3]
-    assert study["primary"] == "c_sema" and study["single_drug_estimate"] is True
+    pick = _pick(study)
+    assert pick["primary"] == "c_sema" and pick["single_drug_estimate"] is True
     assert study["other_measures"] == ["c_rd"] and study["in_words"] == ["c_words"]
 
 
@@ -144,7 +154,7 @@ def test_a_study_with_no_usable_ratio_is_still_listed_and_counted(store):
     s.finding("c_only_words", "s_5", value=None, words="no association")
     q = _question(run_synthesis(s.root, load_profile(), VOCAB))
     last = q["studies"][-1]
-    assert last["study_id"] == "s_5" and last["primary"] is None
+    assert last["study_id"] == "s_5" and last["picks"] == []
     assert q["n_studies"] == 5 and q["n_with_ratio"] == 4
 
 
@@ -156,7 +166,7 @@ def test_an_estimate_of_unknown_direction_is_left_out_of_the_comparison(store):
     assert result["estimates"]["c_unknown"]["direction_source"] == "unknown"
     assert "c_unknown" in result["bins"]["direction_unknown"]
     study = _question(result)["studies"][-1]
-    assert study["study_id"] == "s_6" and study["primary"] is None
+    assert study["study_id"] == "s_6" and study["picks"] == []
 
 
 def test_a_claim_without_codes_is_not_coded(store):
@@ -179,3 +189,94 @@ def test_running_twice_gives_the_same_result(store):
     first = run_synthesis(store.root, load_profile(), VOCAB)
     second = run_synthesis(store.root, load_profile(), VOCAB)
     assert first["questions"] == second["questions"] and first["bins"] == second["bins"]
+
+
+def test_each_ratio_type_has_its_own_pick_and_count(tmp_path):
+    s = _Store(tmp_path / "store")
+    for study_id in ("s_b", "s_c"):
+        s.study(study_id)
+    # s_b: an OR from the main analysis and an HR from a subgroup.
+    s.finding("c_or", "s_b", effect="OR", value=0.50, ci=(0.30, 0.80), label={})
+    s.finding("c_hr_sub", "s_b", value=0.90, ci=(0.70, 1.10), label={"analysis_type": "subgroup"})
+    s.finding("c_hr", "s_c", value=1.10, ci=(0.90, 1.30), label={})
+    result = run_synthesis(s.root, load_profile(), VOCAB)
+    q = _question(result)
+    s_b, s_c = q["studies"]
+    assert [(p["family"], p["primary"]) for p in s_b["picks"]] == [("HR", "c_hr_sub"), ("OR", "c_or")]
+    assert [(p["family"], p["primary"]) for p in s_c["picks"]] == [("HR", "c_hr")]
+    assert q["by_family"] == {"HR": 2, "OR": 1} and q["n_with_ratio"] == 2
+    assert result["counts"]["questions_with_two_ratios"] == 1
+
+
+def test_two_studies_with_different_ratio_types_are_not_comparable(tmp_path):
+    s = _Store(tmp_path / "store")
+    for study_id in ("s_b", "s_c"):
+        s.study(study_id)
+    s.finding("c_or", "s_b", effect="OR", value=0.50, ci=(0.30, 0.80), label={})
+    s.finding("c_hr", "s_c", value=1.10, ci=(0.90, 1.30), label={})
+    result = run_synthesis(s.root, load_profile(), VOCAB)
+    assert _question(result)["by_family"] == {"HR": 1, "OR": 1}
+    assert result["counts"]["questions_with_two_ratios"] == 0
+
+
+def test_a_label_made_for_other_fields_is_not_used(store):
+    # The finding was labelled when it read the other way round; it has since changed.
+    from living_evidence.tools.synthesis.labels import read_label
+    stale = read_label(store.root, "c_silent").model_copy(update={
+        "orientation": "reversed", "inputs_sha256": "made-for-an-earlier-version"})
+    write_label(store.root, stale)
+    result = run_synthesis(store.root, load_profile(), VOCAB)
+    estimate = result["estimates"]["c_silent"]
+    assert estimate["analysis"] is None and estimate["inverted"] is not True
+    assert result["counts"]["stale_labels"] == 1
+
+
+def test_codes_made_for_other_labels_are_not_used(store):
+    from living_evidence.tools.synthesis.codes import read_codes
+    codes = read_codes(store.root, "c_main")
+    write_codes(store.root, codes.model_copy(update={
+        "outcome": codes.outcome.model_copy(update={"label": "breast cancer"})}))
+    result = run_synthesis(store.root, load_profile(), VOCAB)
+    assert "c_main" in result["bins"]["not_coded"]
+    assert result["counts"]["stale_codes"] == 1
+
+
+def test_single_drugs_form_their_own_questions_at_the_drug_level(store):
+    result = run_synthesis(store.root, load_profile(), VOCAB)
+    by_drug = [q for q in result["levels"]["drug|group"] if q["key"]["outcome"] == "thyroid"]
+    assert sorted(q["key"]["index_class"] for q in by_drug) == ["A10BJ", "drug:semaglutide"]
+    sema = next(q for q in by_drug if q["key"]["index_class"] == "drug:semaglutide")
+    assert [row["study_id"] for row in sema["studies"]] == ["s_4"]
+    assert _pick(sema["studies"][0])["single_drug_estimate"] is False
+    assert result["labels"]["class"]["drug:semaglutide"] == "semaglutide"
+    assert result["levels"]["class|group"] == result["questions"]
+
+
+def test_a_pick_for_a_narrower_outcome_is_marked_and_has_its_own_question(tmp_path):
+    s = _Store(tmp_path / "store")
+    s.study("s_m")
+    s.finding("c_mtc", "s_m", outcome=(303,), outcome_label="medullary thyroid carcinoma",
+              value=0.7, ci=(0.5, 0.9), label={})
+    result = run_synthesis(s.root, load_profile(), VOCAB)
+    pick = _pick(_question(result)["studies"][0])
+    assert pick["narrower_outcome"] == "Medullary thyroid carcinoma"
+    specific = _question(result, outcome="concept:303", level="class|specific")
+    assert _pick(specific["studies"][0])["narrower_outcome"] is None
+    assert result["labels"]["outcome"]["concept:303"] == "Medullary thyroid carcinoma"
+
+
+def test_one_comparison_reported_both_ways_ends_up_one_way_round(tmp_path):
+    """Review focus 1, through the whole step: a study reports the same comparison in
+    both orders in different findings, and both come out as GLP-1 RA vs DPP-4i."""
+    s = _Store(tmp_path / "store")
+    s.study("s_1")
+    s.finding("c_fwd", "s_1", value=0.80, ci=(0.60, 0.95), stated="GLP-1 RA vs DPP-4 inhibitors",
+              label={})
+    s.finding("c_back", "s_1", intervention=(DPP4, "DPP-4 inhibitor users"),
+              comparator=(GLP1, "GLP-1 RA use"), value=1.25, ci=(1.05, 1.67),
+              stated="DPP-4 inhibitors vs GLP-1 RA", label={"analysis_type": "sensitivity"})
+    result = run_synthesis(s.root, load_profile(), VOCAB)
+    assert result["estimates"]["c_back"]["value"] == pytest.approx(0.8)
+    assert result["estimates"]["c_back"]["interval"] == pytest.approx([1 / 1.67, 1 / 1.05])
+    pick = _pick(_question(result)["studies"][0])
+    assert pick["primary"] == "c_fwd" and pick["secondary"] == ["c_back"]

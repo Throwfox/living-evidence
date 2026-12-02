@@ -27,11 +27,13 @@ SYNTHESIS = {
         "key": {"population": "t2d", "index_class": "A10BJ", "comparator_class": "A10BH",
                 "outcome": "thyroid", "outcome_type": "new"},
         "label": "Type 2 diabetes: GLP-1 analogues vs DPP-4 inhibitors, Thyroid cancer (new cancer)",
-        "n_studies": 1, "n_with_ratio": 1,
+        "n_studies": 1, "n_with_ratio": 1, "by_family": {"HR": 1},
         "studies": [{"study_id": "s_1", "title": "A cohort study", "year": 2025, "pmid": "1",
-                     "data_source": "TriNetX", "primary": "c_1", "decided_by": "analysis_type",
-                     "single_drug_estimate": False, "secondary": [], "other_measures": [],
-                     "direction_unknown": [], "in_words": []}],
+                     "data_source": "TriNetX",
+                     "picks": [{"family": "HR", "primary": "c_1", "decided_by": "analysis_type",
+                                "single_drug_estimate": False, "narrower_outcome": None,
+                                "secondary": []}],
+                     "other_measures": [], "direction_unknown": [], "in_words": []}],
     }],
     "estimates": {"c_1": {"claim_id": "c_1", "study_id": "s_1", "numeric": True, "family": "HR",
                           "value": 0.8, "interval": [0.6, 0.95], "inverted": False,
@@ -120,9 +122,12 @@ def _rich_synthesis():
         q = json.loads(json.dumps(base))
         q["id"] = qid
         q["key"].update(index_class=index_class, comparator_class=comparator_class)
-        q["studies"][0].update(study_id=study_id, primary=claim_id, secondary=["c_1"],
-                               other_measures=["c_rd"], direction_unknown=["c_unknown"],
-                               in_words=["c_words"], single_drug_estimate=True)
+        q["studies"][0].update(study_id=study_id, other_measures=["c_rd"],
+                               direction_unknown=["c_unknown"], in_words=["c_words"])
+        q["studies"][0]["picks"] = [{"family": "HR", "primary": claim_id,
+                                     "decided_by": "analysis_type", "single_drug_estimate": True,
+                                     "narrower_outcome": "Medullary thyroid carcinoma",
+                                     "secondary": ["c_1"]}]
         return q
 
     data["questions"] += [question("q_2", "A10BJ", "A10BK", "s_2", "c_2"),
@@ -176,7 +181,8 @@ for(let i=0;i<60;i++){
   else{c.onclick();acted++;}
 }
 // Then a known state: any comparator, tirzepatide rolled up, detail on.
-Object.assign(SV,{population:"",comparator:"*",type:"",family:"",rollup:true,detail:true,open:null});
+Object.assign(SV,{population:"",comparator:"*",type:"",family:"",drugs:"class",outcomes:"group",
+  rollup:true,detail:true,open:null});
 byId.main.children=[];tabSynthesis(byId.main);
 console.log(JSON.stringify({acted,final:text(byId.main)}));
 """ % (json.dumps(data), script), encoding="utf-8")
@@ -188,3 +194,103 @@ console.log(JSON.stringify({acted,final:text(byId.main)}));
     assert "single-drug estimate" in out["final"] and "direction from study design" in out["final"]
     assert "Findings that form no question" in out["final"]
     assert "any comparator" in out["final"] and "GLP-1 RA including tirzepatide" in out["final"]
+
+
+# --- the page on real output of the synthesis step ------------------------------------------
+
+def _page_harness(tmp_path, html, body):
+    """Run the page's own script in a minimal stand-in for the browser, then `body`."""
+    data = re.search(r'<script type="application/json" id="data">(.*?)</script>', html, re.S).group(1)
+    script = re.search(r"<script>(.*?)</script>", html, re.S).group(1)
+    harness = tmp_path / "page.js"
+    harness.write_text("""
+function node(tag){const n={tag,children:[],style:{},className:"",textContent:"",hidden:false,
+  appendChild(c){this.children.push(c);return c;},set innerHTML(v){this.children=[];},
+  get innerHTML(){return "";},setAttribute(){},addEventListener(){}};return n;}
+const byId={data:{textContent:%s},nav:node("nav"),main:node("main"),hsub:node("span"),
+  "incomplete-banner":node("div")};
+global.document={getElementById:id=>byId[id],createElement:node,createTextNode:t=>({text:t})};
+%s
+function walk(n,out){if(!n||!n.children)return out;out.push(n);n.children.forEach(c=>walk(c,out));return out;}
+function text(n){return (n.textContent||"")+(n.children||[]).map(text).join(" ");}
+%s
+""" % (json.dumps(data), script, body), encoding="utf-8")
+    run = subprocess.run(["node", str(harness)], capture_output=True, text=True, timeout=60)
+    assert run.returncode == 0, run.stderr[-2500:]
+    return json.loads(run.stdout)
+
+
+def _real_store(tmp_path):
+    from living_evidence.tools.synthesis.profile import load_profile
+    from living_evidence.tools.synthesis.synthesize import run_synthesis
+    from tests.test_synthesis_run import DPP4, GLP1, SEMA, VOCAB, _Store
+    s = _Store(tmp_path / "store")
+    for study_id in ("s_1", "s_2", "s_3", "s_4"):
+        s.study(study_id)
+    s.finding("c_hr1", "s_1", value=0.80, ci=(0.60, 0.95), label={})
+    s.finding("c_or1", "s_1", effect="OR", value=0.50, ci=(0.30, 0.80), label={})
+    s.finding("c_hr2", "s_2", value=1.20, ci=(0.90, 1.60), label={})
+    s.finding("c_hr3", "s_3", value=3.00, ci=(1.50, 6.00), label={})
+    s.finding("c_mtc", "s_4", outcome=(303,), outcome_label="medullary thyroid carcinoma",
+              value=0.70, ci=(0.50, 0.90), label={})
+    s.finding("c_sema", "s_4", intervention=(SEMA, "semaglutide"), value=0.60, ci=(0.40, 0.90),
+              label={"analysis_type": "sensitivity"})
+    run_synthesis(s.root, load_profile(), VOCAB)
+    return s.root
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_the_page_shows_each_ratio_type_in_its_own_section(tmp_path):
+    store = _real_store(tmp_path)
+    build_dashboard(store)
+    out = _page_harness(tmp_path, (store / "dashboard.html").read_text(encoding="utf-8"), """
+byId.nav.children[1].onclick();
+const card=walk(byId.main,[]).filter(n=>n.tag==="h4").map(n=>n.textContent);
+console.log(JSON.stringify({headings:card,page:text(byId.main)}));
+""")
+    assert out["headings"][:2] == ["Hazard ratios (4)", "Odds ratios (1)"]
+    assert "HR 0.80" in out["page"] and "OR 0.50" in out["page"]
+    assert "narrower outcome: Medullary thyroid carcinoma" in out["page"]
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_rows_of_one_section_share_one_scale(tmp_path):
+    store = _real_store(tmp_path)
+    build_dashboard(store)
+    out = _page_harness(tmp_path, (store / "dashboard.html").read_text(encoding="utf-8"), """
+byId.nav.children[1].onclick();
+const nulls=walk(byId.main,[]).filter(n=>n.className==="forest")
+  .map(f=>f.children.find(c=>c.className==="null").style.left);
+console.log(JSON.stringify({nulls}));
+""")
+    hazard = out["nulls"][:4]                   # the four rows of the hazard-ratio section
+    assert len(set(hazard)) == 1
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_the_drug_switch_shows_single_drug_questions(tmp_path):
+    store = _real_store(tmp_path)
+    build_dashboard(store)
+    out = _page_harness(tmp_path, (store / "dashboard.html").read_text(encoding="utf-8"), """
+byId.nav.children[1].onclick();
+const select=walk(byId.main,[]).find(n=>n.tag==="select" && n.children.some(o=>o.value==="drug"));
+select.value="drug";select.onchange();
+console.log(JSON.stringify({page:text(byId.main)}));
+""")
+    assert "semaglutide vs DPP-4 inhibitors" in out["page"]
+
+
+def test_a_synthesis_older_than_its_findings_is_flagged(tmp_path):
+    import os
+    store = _real_store(tmp_path)
+    target = store / "synthesis" / "synthesis.json"
+    os.utime(target, (1_000_000_000, 1_000_000_000))       # built long before the findings
+    result = build_dashboard(store)
+    assert result["synthesis_stale"] == ["findings", "codes", "labels"]
+    page = (store / "dashboard.html").read_text(encoding="utf-8")
+    assert "Run synthesize again" in page
+
+
+def test_a_fresh_synthesis_is_not_flagged(tmp_path):
+    store = _real_store(tmp_path)
+    assert build_dashboard(store).get("synthesis_stale") is None

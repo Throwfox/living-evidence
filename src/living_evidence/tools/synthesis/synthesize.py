@@ -24,6 +24,7 @@ from living_evidence.tools.synthesis.direction import (
     DirectionInput, decide_direction, express_as_index, stated_orientation,
 )
 from living_evidence.tools.synthesis.grouping import BINS, Grouper, Placement
+from living_evidence.tools.synthesis.label_run import label_is_current
 from living_evidence.tools.synthesis.labels import read_label, read_study_label
 from living_evidence.tools.synthesis.measures import (
     RATIO_FAMILIES, is_subdistribution, measure_family,
@@ -33,6 +34,9 @@ from living_evidence.tools.synthesis.profile import Profile
 from living_evidence.tools.synthesis.vocabulary import Vocabulary
 
 SYNTHESIS_FILE = Path("synthesis") / "synthesis.json"
+# Questions at four levels of detail: drug class or single drug, by outcome group
+# or specific outcome. The first is the default view.
+LEVELS = ("class|group", "drug|group", "class|specific", "drug|specific")
 _OUTCOME_TYPES = {
     "new": "new cancer", "cancer_death": "cancer death",
     "after_diagnosis:all_cause_death": "after diagnosis: death from any cause",
@@ -84,8 +88,12 @@ def run_synthesis(store_dir: str | Path, profile: Profile,
     claims = [read_node(path) for path in active_claim_paths(store)]
 
     placements: dict[str, Placement] = {}
+    stale_codes = 0
     for claim in claims:
         codes = read_codes(store, claim.claim_id)
+        if codes is not None and not _codes_match(codes, claim):
+            stale_codes += 1              # coded for labels the claim no longer has
+            codes = None
         placements[claim.claim_id] = grouper.place(codes) if codes else Placement("not_coded")
 
     # What each study compares, and which class each of its arm labels belongs to.
@@ -109,13 +117,19 @@ def run_synthesis(store_dir: str | Path, profile: Profile,
 
     estimates: dict[str, dict[str, Any]] = {}
     bins: dict[str, list[str]] = {name: [] for name in (*BINS, "direction_unknown")}
-    by_question: dict[tuple, dict[str, list[str]]] = defaultdict(lambda: defaultdict(list))
+    placed: list[tuple[str, str, Placement]] = []
+    fresh: dict[str, Any] = {}
+    stale_labels = 0
     for claim in claims:
         placement = placements[claim.claim_id]
         finding = claim.finding
         numeric = finding is not None and finding.value is not None
         family = measure_family(finding.effect) if numeric else None
         label = read_label(store, claim.claim_id)
+        if label is not None and not label_is_current(label, claim):
+            stale_labels += 1             # made for an earlier version of this finding
+            label = None
+        fresh[claim.claim_id] = label
         record: dict[str, Any] = {
             "claim_id": claim.claim_id, "study_id": claim.study_id,
             "numeric": numeric, "family": family,
@@ -149,7 +163,7 @@ def run_synthesis(store_dir: str | Path, profile: Profile,
                         if placement.index_is_comparator
                         else (placement.intervention, placement.comparator))
         record["index_drug"], record["comparator_drug"] = index.specific_label, other.specific_label
-        by_question[placement.question][claim.study_id].append(claim.claim_id)
+        placed.append((claim.claim_id, claim.study_id, placement))
         if numeric and family in RATIO_FAMILIES:
             statement = claim.estimate_attributes.comparison_direction
             reference = reference_class.get(claim.study_id)
@@ -181,46 +195,11 @@ def run_synthesis(store_dir: str | Path, profile: Profile,
         estimates[claim.claim_id] = record
 
     labels = _labels(profile, placements)
-    questions = []
-    for key in sorted(by_question):
-        population, index_class, comparator_class, outcome, outcome_type = key
-        rows = []
-        for study_id in sorted(by_question[key]):
-            claim_ids = sorted(by_question[key][study_id])
-            comparable = [c for c in claim_ids if estimates[c]["value"] is not None]
-            pick = choose_primary([_candidate(estimates[c], read_label(store, c))
-                                   for c in comparable])
-            rows.append({
-                **studies.get(study_id, {"study_id": study_id}),
-                "data_source": (sources[study_id].most_common(1)[0][0]
-                                if sources[study_id] else None),
-                "primary": pick.claim_id if pick else None,
-                "decided_by": pick.decided_by if pick else None,
-                "single_drug_estimate": bool(pick and pick.single_drug_estimate),
-                "secondary": [c for c in comparable if not pick or c != pick.claim_id],
-                "other_measures": [c for c in claim_ids if estimates[c]["numeric"]
-                                   and estimates[c]["family"] not in RATIO_FAMILIES],
-                "direction_unknown": [c for c in claim_ids if estimates[c]["numeric"]
-                                      and estimates[c]["family"] in RATIO_FAMILIES
-                                      and estimates[c]["value"] is None],
-                "in_words": [c for c in claim_ids if not estimates[c]["numeric"]],
-            })
-        questions.append({
-            "id": "q_" + hashlib.sha256("|".join(key).encode("utf-8")).hexdigest()[:10],
-            "key": {"population": population, "index_class": index_class,
-                    "comparator_class": comparator_class, "outcome": outcome,
-                    "outcome_type": outcome_type},
-            "label": (f"{labels['population'].get(population, population)}: "
-                      f"{labels['class'].get(index_class, index_class)} vs "
-                      f"{labels['class'].get(comparator_class, comparator_class)}, "
-                      f"{labels['outcome'].get(outcome, outcome)} "
-                      f"({_OUTCOME_TYPES.get(outcome_type, outcome_type)})"),
-            "n_studies": len(rows),
-            "n_with_ratio": sum(row["primary"] is not None for row in rows),
-            "studies": rows,
-        })
+    context = _Context(estimates, fresh, studies, sources, labels)
+    levels = {level: _questions(level, placed, context) for level in LEVELS}
+    questions = levels[LEVELS[0]]
 
-    in_questions = sum(len(ids) for per_study in by_question.values() for ids in per_study.values())
+    in_questions = len(placed)
     result = {
         "generated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "profile": {"name": profile.name, "title": profile.title, "index": profile.index.label,
@@ -230,6 +209,7 @@ def run_synthesis(store_dir: str | Path, profile: Profile,
         "composites": {c.key: {"definition": c.definition, "per_study": c.per_study,
                                "reviewed": c.reviewed} for c in profile.outcomes.composites},
         "questions": questions,
+        "levels": levels,
         "estimates": estimates,
         "bins": {name: sorted(ids) for name, ids in bins.items()},
         "counts": {
@@ -238,7 +218,10 @@ def run_synthesis(store_dir: str | Path, profile: Profile,
             "in_questions": in_questions,
             "questions": len(questions),
             "multi_study_questions": sum(q["n_studies"] > 1 for q in questions),
-            "questions_with_two_ratios": sum(q["n_with_ratio"] > 1 for q in questions),
+            # Two studies with the same kind of ratio: HR, RR, OR and IRR are never compared.
+            "questions_with_two_ratios": sum(any(n > 1 for n in q["by_family"].values())
+                                             for q in questions),
+            "stale_codes": stale_codes, "stale_labels": stale_labels,
             "binned": {name: len(ids) for name, ids in bins.items()},
             "direction": dict(Counter(e["direction_source"] for e in estimates.values()
                                       if e["direction_source"])),
@@ -252,10 +235,118 @@ def run_synthesis(store_dir: str | Path, profile: Profile,
     return result
 
 
-def _candidate(estimate: dict[str, Any], label) -> Candidate:
+def _codes_match(codes, claim) -> bool:
+    """True when the codes were made for the labels the claim has now."""
+    for coded, facet in ((codes.population, claim.population),
+                         (codes.intervention, claim.intervention),
+                         (codes.comparator, claim.comparator), (codes.outcome, claim.outcome)):
+        if (coded is None) != (facet is None):
+            return False
+        if coded is not None and coded.label != facet.label:
+            return False
+    return True
+
+
+class _Context:
+    """What every level of questions is built from."""
+
+    def __init__(self, estimates, labels_by_claim, studies, sources, names):
+        self.estimates, self.labels_by_claim = estimates, labels_by_claim
+        self.studies, self.sources, self.names = studies, sources, names
+
+
+def _question_key(placement: Placement, level: str) -> tuple[tuple, bool, bool, bool]:
+    """(question key, estimate at the question's own level, narrower by drug,
+    narrower by outcome) for one placed finding at one level of detail."""
+    drugs, outcomes = level.split("|")
+    population, index_key, other_key, outcome_key, outcome_type = placement.question
+    index, other = ((placement.comparator, placement.intervention) if placement.index_is_comparator
+                    else (placement.intervention, placement.comparator))
+    narrower_drug = bool(index.specific or other.specific)
+    narrower_outcome = placement.outcome.specific is not None
+    if drugs == "drug":
+        index_key = f"drug:{index.specific}" if index.specific else index_key
+        other_key = f"drug:{other.specific}" if other.specific else other_key
+        narrower_drug = False
+    if outcomes == "specific":
+        if narrower_outcome:
+            outcome_key = f"concept:{placement.outcome.specific}"
+        narrower_outcome = False
+    return ((population, index_key, other_key, outcome_key, outcome_type),
+            not (narrower_drug or narrower_outcome), narrower_drug, narrower_outcome)
+
+
+def _questions(level: str, placed: list[tuple[str, str, Placement]],
+               ctx: _Context) -> list[dict[str, Any]]:
+    """The questions at one level: per study, one pick for each kind of ratio."""
+    estimates = ctx.estimates
+    by_question: dict[tuple, dict[str, list[str]]] = defaultdict(lambda: defaultdict(list))
+    scope: dict[str, tuple[bool, bool, bool]] = {}
+    for claim_id, study_id, placement in placed:
+        key, at_level, narrower_drug, narrower_outcome = _question_key(placement, level)
+        by_question[key][study_id].append(claim_id)
+        scope[claim_id] = (at_level, narrower_drug, narrower_outcome)
+    names = ctx.names
+    questions = []
+    for key in sorted(by_question):
+        population, index_class, comparator_class, outcome, outcome_type = key
+        rows = []
+        for study_id in sorted(by_question[key]):
+            claim_ids = sorted(by_question[key][study_id])
+            picks = []
+            for family in RATIO_FAMILIES:
+                comparable = [c for c in claim_ids if estimates[c]["value"] is not None
+                              and estimates[c]["family"] == family]
+                if not comparable:
+                    continue
+                pick = choose_primary([
+                    _candidate(estimates[c], ctx.labels_by_claim.get(c), *scope[c][:2])
+                    for c in comparable])
+                picks.append({
+                    "family": family, "primary": pick.claim_id, "decided_by": pick.decided_by,
+                    "single_drug_estimate": pick.single_drug_estimate,
+                    "narrower_outcome": (estimates[pick.claim_id]["specific_outcome"]
+                                         if scope[pick.claim_id][2] else None),
+                    "secondary": [c for c in comparable if c != pick.claim_id],
+                })
+            rows.append({
+                **ctx.studies.get(study_id, {"study_id": study_id}),
+                "data_source": (ctx.sources[study_id].most_common(1)[0][0]
+                                if ctx.sources[study_id] else None),
+                "picks": picks,
+                "other_measures": [c for c in claim_ids if estimates[c]["numeric"]
+                                   and estimates[c]["family"] not in RATIO_FAMILIES],
+                "direction_unknown": [c for c in claim_ids if estimates[c]["numeric"]
+                                      and estimates[c]["family"] in RATIO_FAMILIES
+                                      and estimates[c]["value"] is None],
+                "in_words": [c for c in claim_ids if not estimates[c]["numeric"]],
+            })
+        by_family = Counter(pick["family"] for row in rows for pick in row["picks"])
+        seed = "|".join(key) if level == LEVELS[0] else level + "|" + "|".join(key)
+        questions.append({
+            "id": "q_" + hashlib.sha256(seed.encode("utf-8")).hexdigest()[:10],
+            "key": {"population": population, "index_class": index_class,
+                    "comparator_class": comparator_class, "outcome": outcome,
+                    "outcome_type": outcome_type},
+            "label": (f"{names['population'].get(population, population)}: "
+                      f"{names['class'].get(index_class, index_class)} vs "
+                      f"{names['class'].get(comparator_class, comparator_class)}, "
+                      f"{names['outcome'].get(outcome, outcome)} "
+                      f"({_OUTCOME_TYPES.get(outcome_type, outcome_type)})"),
+            "n_studies": len(rows),
+            "n_with_ratio": sum(bool(row["picks"]) for row in rows),
+            "by_family": {family: by_family[family] for family in RATIO_FAMILIES
+                          if by_family[family]},
+            "studies": rows,
+        })
+    return questions
+
+
+def _candidate(estimate: dict[str, Any], label, at_question_level: bool,
+               single_drug: bool) -> Candidate:
     return Candidate(
         claim_id=estimate["claim_id"],
-        at_question_level=estimate["at_question_level"], single_drug=estimate["single_drug"],
+        at_question_level=at_question_level, single_drug=single_drug,
         analysis_type=label.analysis_type if label else "unclear",
         population_scope=label.population_scope if label else "unclear",
         adjustment=label.adjustment if label else "unclear",
@@ -273,6 +364,11 @@ def _labels(profile: Profile, placements: dict[str, Placement]) -> dict[str, dic
         for arm in (placement.intervention, placement.comparator):
             if arm is not None:
                 classes[arm.key] = arm.label
+                if arm.specific:
+                    classes[f"drug:{arm.specific}"] = arm.specific_label or arm.specific
         if placement.outcome is not None:
             outcomes[placement.outcome.key] = placement.outcome.label
+            if placement.outcome.specific is not None:
+                outcomes[f"concept:{placement.outcome.specific}"] = (
+                    placement.outcome.specific_label or str(placement.outcome.specific))
     return {"population": population, "class": classes, "outcome": outcomes}

@@ -100,6 +100,12 @@ def _is_current(existing: EstimateLabel | None, digest: str) -> bool:
             existing.source.prompt_version == PROMPT_VERSION)
 
 
+def label_is_current(label: EstimateLabel | None, claim) -> bool:
+    """True when the label was made from this claim's present fields by the
+    present prompt; a label made for an earlier version of the finding is not."""
+    return _is_current(label, inputs_sha256(label_inputs(claim)))
+
+
 def plan_labels(store_dir: str | Path, labeler, *,
                 prices: PriceTable | None = None) -> dict[str, Any]:
     """Dry run: what the label pass would do and roughly what it would cost.

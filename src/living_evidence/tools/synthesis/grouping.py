@@ -197,6 +197,25 @@ class Grouper:
             return self._profile.outcomes.any_key, self._profile.outcomes.any_label, None, None
         return f"concept:{concept_id}", name, None, None
 
+    def _site_of(self, concept_ids: list[int]) -> tuple[str, str, int | None, str | None]:
+        """The site of an outcome that names one or more in-scope concepts. Several
+        concepts at one site give that site; at different sites, the nearest site
+        that covers them all; with none, the profile's "any" group."""
+        sites = [self._site(c) for c in concept_ids]
+        if len({site[0] for site in sites}) == 1:
+            key, label, specific, name = sites[0]
+            return (key, label, specific, name) if len(concept_ids) == 1 else (key, label, None, None)
+        covering = []
+        for order, (anchor, site) in enumerate(self._site_anchor.items()):
+            above = [self._vocab.ancestors(c) for c in concept_ids]
+            if all(anchor in a for a in above):
+                covering.append((max(a[anchor] for a in above), order, site))
+        if covering:
+            site = min(covering)[2]
+            return site.key, site.label, None, None
+        outcomes = self._profile.outcomes
+        return outcomes.any_key, outcomes.any_label, None, None
+
     def _outcome(self, facet: CodedFacet, cohort_cancers: list[int]) -> OutcomeGroup | str:
         """The outcome group, or the name of the bin the finding belongs in."""
         if facet.negative_control:
@@ -209,7 +228,7 @@ class Grouper:
             return "not_coded"
 
         if cohort_cancers:
-            key, label, _, _ = self._site(cohort_cancers[0])
+            key, label, _, _ = self._site_of(cohort_cancers)
             if cancer_death:
                 kind = "cancer_death"
             elif is_death:
@@ -227,7 +246,7 @@ class Grouper:
                 return "outside_question"
             return OutcomeGroup(composite.key, composite.label, "new")
         if in_scope:
-            key, label, specific, specific_label = self._site(in_scope[0])
+            key, label, specific, specific_label = self._site_of(in_scope)
             return OutcomeGroup(key, label, "cancer_death" if cancer_death else "new",
                                 specific, specific_label)
         if cancer_death:
