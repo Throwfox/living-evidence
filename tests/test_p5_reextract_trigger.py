@@ -207,3 +207,78 @@ def test_failed_new_recipe_does_not_stamp_old_claims_as_current(tmp_path):
     saved = read_node(tmp_path / "studies/s_1.json")
     assert saved.claims == previous.claims
     assert saved.extraction_coverage == previous.extraction_coverage
+
+
+def _empty_answer_extractor(calls):
+    """A full extractor whose model finds nothing to extract."""
+    from living_evidence.agent.dual_extractor import DualExtractorReconciler
+
+    def post(_url, _headers, body):
+        calls.append(json.loads(body)["model"])
+        return json.dumps({"choices": [{"message": {"content": "[]"}}]}).encode()
+
+    return DualExtractorReconciler("k", "model-a", "model-b", "model-j", post=post,
+                                   sleep=lambda _s: None)
+
+
+def test_a_study_with_nothing_to_extract_is_not_paid_for_on_every_run(tmp_path):
+    _seed(tmp_path)
+    calls = []
+    first = run_extract(tmp_path, _empty_answer_extractor(calls), scope="kidney outcomes")
+    assert read_node(tmp_path / "studies/s_1.json").claims == []
+    paid_for = len(calls)
+    assert paid_for > 0 and first["studies_extracted"] == 1
+
+    second = run_extract(tmp_path, _empty_answer_extractor(calls), scope="kidney outcomes")
+
+    assert len(calls) == paid_for
+    assert second["skipped"] == 1
+
+
+def _state_with_changed_protocol(store):
+    from living_evidence.tools.state.io import save_state
+    from living_evidence.tools.state.ledger import Picos, Protocol, new_state, record_extract, set_protocol
+    state = new_state(str(store), now="2026-01-01")
+    set_protocol(state, Protocol(research_question="old", picos=Picos(), scope_string="old"),
+                 now="2026-01-01")
+    record_extract(state, {}, now="2026-01-01")
+    set_protocol(state, Protocol(research_question="new", picos=Picos(), scope_string="new"),
+                 now="2026-02-01")
+    save_state(state, store)
+
+
+def test_a_changed_protocol_forces_each_study_once_even_if_the_run_never_finishes(tmp_path):
+    # After a protocol change every study is extracted again. If that run is cut
+    # short (a cost cap), the studies it finished must not be forced, and paid
+    # for, again on every later run.
+    for study_id in ("s_1", "s_2"):
+        (tmp_path / "studies").mkdir(exist_ok=True)
+        (tmp_path / "fulltext").mkdir(exist_ok=True)
+        write_node(_study(study_id=study_id, claims=["c_old"],
+                          extracted_schema_version=SCHEMA_VERSION,
+                          provenance=Provenance(fetched="full-text")),
+                   tmp_path / "studies" / f"{study_id}.json")
+        (tmp_path / "fulltext" / f"{study_id}.txt").write_text(f"text of {study_id}",
+                                                               encoding="utf-8")
+    _state_with_changed_protocol(tmp_path)
+    extracted = []
+
+    class StopsAfterOne(FakeExtractor):
+        def extract(self, full_text, scope, title, study_type=None):
+            if len(extracted) >= 1:
+                raise KeyboardInterrupt("stand-in for a cost stop")
+            extracted.append(full_text)
+            return super().extract(full_text, scope, title, study_type=study_type)
+
+    with pytest.raises(KeyboardInterrupt):
+        run_extract(tmp_path, StopsAfterOne(_drafts()), sleep=lambda *a: None)
+    assert extracted == ["text of s_1"]
+
+    class Recording(FakeExtractor):
+        def extract(self, full_text, scope, title, study_type=None):
+            extracted.append(full_text)
+            return super().extract(full_text, scope, title, study_type=study_type)
+
+    run_extract(tmp_path, Recording(_drafts()), sleep=lambda *a: None)
+
+    assert extracted == ["text of s_1", "text of s_2"]     # s_1 was not forced again

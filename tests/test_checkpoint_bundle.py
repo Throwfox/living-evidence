@@ -391,3 +391,39 @@ def test_extract_rejects_invalid_bundle_without_creating_directory(tmp_path):
     with pytest.raises(CheckpointBundleError):
         extract_bundle_payload(invalid, destination)
     assert not destination.exists()
+
+
+def test_restoring_a_checkpoint_does_not_rewind_the_budget(tmp_path):
+    # The snapshot was taken before any money was recorded. Restoring it must
+    # not hand the project its spent budget back.
+    from living_evidence.tools.state.checkpoint import restore_checkpoint
+    store = _seed_checkpoint(tmp_path)
+    state = load_state(store)
+    state.budget_usd = 50.0
+    state.spend_usd = {"find": 3.0, "extract": 45.0}
+    save_state(state, store)
+
+    restore_checkpoint(store, "extract", 4)
+
+    restored = load_state(store)
+    assert restored.budget_usd == 50.0
+    assert restored.spend_usd == {"find": 3.0, "extract": 45.0}
+
+
+def test_an_imported_project_starts_with_no_spend_and_no_budget(tmp_path):
+    # Spend belongs to the project that paid it, not to a copy made from its bundle.
+    source = _seed_checkpoint(tmp_path)
+    state = load_state(source)
+    state.budget_usd = 50.0
+    state.spend_usd = {"extract": 45.0}
+    save_state(state, source)
+    record_checkpoint(state, "extract", config={}, counts={}, now=NOW, version=5)
+    snapshot_store(source, "extract", 5)
+    save_state(state, source)
+    exported = export_checkpoint(source, "extract", 5, output=tmp_path / "bundles", now=NOW)
+
+    target = tmp_path / "imported-store"
+    import_checkpoint_bundle(exported.bundle_path, target, now=NOW)
+
+    imported = load_state(target)
+    assert imported.spend_usd == {} and imported.budget_usd is None
