@@ -81,6 +81,11 @@ def test_the_synthesis_uses_the_profiles_own_wording(tmp_path):
     assert result["questions"][0]["label"].endswith("Hip (new fracture)")
 
 
+def test_fractures_at_several_sites_with_no_common_site_are_other_combined_fractures():
+    placement = Grouper(PROFILE, VOCAB).place(_codes((13, 14)))    # hip and vertebral
+    assert (placement.outcome.key, placement.outcome.label) == ("combined", "Other combined fractures")
+
+
 def test_the_cancer_profile_keeps_its_wording(tmp_path):
     cancer = load_profile()
     assert cancer.outcomes.type_labels == {} and cancer.outcomes.near_scope_label is None

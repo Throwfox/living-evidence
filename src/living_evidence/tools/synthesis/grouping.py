@@ -80,6 +80,8 @@ class Grouper:
     # --- population ---------------------------------------------------------------
 
     def _population(self, facet: CodedFacet) -> tuple[str, str]:
+        if not facet.concept_ids:
+            return "not_coded", "Not coded"
         if not facet.negated:
             for group, anchors in self._populations:
                 if any(is_under(self._vocab, cid, anchors) for cid in facet.concept_ids):
@@ -213,8 +215,9 @@ class Grouper:
         if covering:
             site = min(covering)[2]
             return site.key, site.label, None, None
+        # Several named sites are not the same outcome as "any": their own group.
         outcomes = self._profile.outcomes
-        return outcomes.any_key, outcomes.any_label, None, None
+        return outcomes.combined_key, outcomes.combined_label, None, None
 
     def _outcome(self, facet: CodedFacet, cohort_cancers: list[int]) -> OutcomeGroup | str:
         """The outcome group, or the name of the bin the finding belongs in."""

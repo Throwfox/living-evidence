@@ -27,13 +27,17 @@ from living_evidence.tools.synthesis.grouping import BINS, Grouper, Placement
 from living_evidence.tools.synthesis.label_run import label_is_current
 from living_evidence.tools.synthesis.labels import read_label, read_study_label
 from living_evidence.tools.synthesis.measures import (
-    RATIO_FAMILIES, is_subdistribution, measure_family,
+    RATIO_FAMILIES, invert_ratio, is_subdistribution, measure_family,
 )
 from living_evidence.tools.synthesis.primary import Candidate, choose_primary
 from living_evidence.tools.synthesis.profile import Profile
 from living_evidence.tools.synthesis.vocabulary import Vocabulary
 
 SYNTHESIS_FILE = Path("synthesis") / "synthesis.json"
+
+
+class NothingCoded(ValueError):
+    """No finding has standard codes that match its present labels."""
 # Questions at four levels of detail: drug class or single drug, by outcome group
 # or specific outcome. The first is the default view.
 LEVELS = ("class|group", "drug|group", "class|specific", "drug|specific")
@@ -88,13 +92,18 @@ def run_synthesis(store_dir: str | Path, profile: Profile,
     claims = [read_node(path) for path in active_claim_paths(store)]
 
     placements: dict[str, Placement] = {}
-    stale_codes = 0
+    stale_codes = coded = 0
     for claim in claims:
         codes = read_codes(store, claim.claim_id)
         if codes is not None and not _codes_match(codes, claim):
             stale_codes += 1              # coded for labels the claim no longer has
             codes = None
         placements[claim.claim_id] = grouper.place(codes) if codes else Placement("not_coded")
+        coded += codes is not None
+    if not coded:
+        raise NothingCoded(
+            "no finding has standard codes yet (or its codes were made for labels it no longer "
+            "has): run `code` first; `code --dry-run` shows what it would cost")
 
     # What each study compares, and which class each of its arm labels belongs to.
     pairs: dict[str, set] = defaultdict(set)
@@ -116,7 +125,8 @@ def run_synthesis(store_dir: str | Path, profile: Profile,
                        for study_id in pairs}
 
     estimates: dict[str, dict[str, Any]] = {}
-    bins: dict[str, list[str]] = {name: [] for name in (*BINS, "direction_unknown")}
+    bins: dict[str, list[str]] = {name: [] for name in (*BINS, "direction_unknown",
+                                                        "invalid_value")}
     placed: list[tuple[str, str, Placement]] = []
     fresh: dict[str, Any] = {}
     stale_labels = 0
@@ -149,7 +159,7 @@ def run_synthesis(store_dir: str | Path, profile: Profile,
                          if label else None),
             "single_drug": placement.single_drug, "at_question_level": placement.at_question_level,
             "index_drug": None, "comparator_drug": None, "specific_outcome": None,
-            "value": None, "interval": None, "inverted": None,
+            "value": None, "interval": None, "inverted": None, "invalid_value": False,
             "direction_source": None, "direction_reason": None, "bin": placement.bin,
         }
         if placement.outcome is not None:
@@ -164,7 +174,11 @@ def run_synthesis(store_dir: str | Path, profile: Profile,
                         else (placement.intervention, placement.comparator))
         record["index_drug"], record["comparator_drug"] = index.specific_label, other.specific_label
         placed.append((claim.claim_id, claim.study_id, placement))
-        if numeric and family in RATIO_FAMILIES:
+        if numeric and family in RATIO_FAMILIES and invert_ratio(finding.value, finding.ci)[0] is None:
+            # Zero or below cannot be a ratio, whichever way round it was reported.
+            record["invalid_value"] = True
+            bins["invalid_value"].append(claim.claim_id)
+        elif numeric and family in RATIO_FAMILIES:
             statement = claim.estimate_attributes.comparison_direction
             reference = reference_class.get(claim.study_id)
             direction = decide_direction(DirectionInput(
@@ -321,7 +335,9 @@ def _questions(level: str, placed: list[tuple[str, str, Placement]],
                                    and estimates[c]["family"] not in RATIO_FAMILIES],
                 "direction_unknown": [c for c in claim_ids if estimates[c]["numeric"]
                                       and estimates[c]["family"] in RATIO_FAMILIES
-                                      and estimates[c]["value"] is None],
+                                      and estimates[c]["value"] is None
+                                      and not estimates[c]["invalid_value"]],
+                "invalid_value": [c for c in claim_ids if estimates[c]["invalid_value"]],
                 "in_words": [c for c in claim_ids if not estimates[c]["numeric"]],
             })
         by_family = Counter(pick["family"] for row in rows for pick in row["picks"])
@@ -361,6 +377,7 @@ def _candidate(estimate: dict[str, Any], label, at_question_level: bool,
 def _labels(profile: Profile, placements: dict[str, Placement]) -> dict[str, dict[str, str]]:
     """Display names for every key that appears in a question."""
     population = {g.key: g.label for g in (*profile.populations, profile.population_other)}
+    population["not_coded"] = "Not coded"
     classes: dict[str, str] = {}
     outcomes: dict[str, str] = {}
     for placement in placements.values():

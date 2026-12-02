@@ -146,6 +146,9 @@ def test_command_line_synthesize_runs_and_records_the_phase(athena, tmp_path, ca
     write_node(Claim(claim_id="c_1", study_id="s_1", frame="PICO", population=Facet(label="p"),
                      intervention=Facet(label="i"), outcome=Facet(label="o"),
                      finding=Finding(effect="HR", value=1.0)), store / "claims" / "c_1.json")
+    from living_evidence.tools.synthesis.codes import CodedFacet, StandardCodes, write_codes
+    write_codes(store, StandardCodes(claim_id="c_1", study_id="s_1", population=CodedFacet(label="p"),
+                                     intervention=CodedFacet(label="i"), outcome=CodedFacet(label="o")))
     capsys.readouterr()
 
     # Without an index the command says how to build one.

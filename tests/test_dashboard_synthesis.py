@@ -294,3 +294,22 @@ def test_a_synthesis_older_than_its_findings_is_flagged(tmp_path):
 def test_a_fresh_synthesis_is_not_flagged(tmp_path):
     store = _real_store(tmp_path)
     assert build_dashboard(store).get("synthesis_stale") is None
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_an_invalid_ratio_is_shown_as_an_invalid_value(tmp_path):
+    from living_evidence.tools.synthesis.profile import load_profile
+    from living_evidence.tools.synthesis.synthesize import run_synthesis
+    from tests.test_synthesis_run import VOCAB, _Store
+    s = _Store(tmp_path / "store")
+    s.study("s_1")
+    s.finding("c_ok", "s_1", value=0.8, ci=(0.6, 0.95), label={})
+    s.study("s_2")
+    s.finding("c_zero", "s_2", value=0.0, ci=(0.5, 0.9), label={})
+    run_synthesis(s.root, load_profile(), VOCAB)
+    build_dashboard(s.root)
+    out = _page_harness(tmp_path, (s.root / "dashboard.html").read_text(encoding="utf-8"), """
+byId.nav.children[1].onclick();
+console.log(JSON.stringify({page:text(byId.main)}));
+""")
+    assert "Invalid value" in out["page"] and "invalid value" in out["page"]

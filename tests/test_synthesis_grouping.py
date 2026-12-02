@@ -91,7 +91,7 @@ def test_a_class_level_finding_lands_in_its_question():
 
 @pytest.mark.parametrize("population,group", [
     ((320,), "t2d"), ((320, 321), "t2d"),          # requiring type 2 diabetes wins over weight
-    ((321,), "obesity"), ((322,), "prediabetes"), ((323,), "other"), ((), "other"),
+    ((321,), "obesity"), ((322,), "prediabetes"), ((323,), "other"), ((), "not_coded"),
 ])
 def test_population_group(population, group):
     assert _place(population=population).question[0] == group
@@ -274,6 +274,13 @@ def test_an_outcome_naming_two_cancers_goes_to_the_site_that_covers_both():
     assert placement.outcome.key == "skin" and placement.outcome.specific is None
 
 
-def test_an_outcome_naming_cancers_with_no_common_site_is_any_cancer():
+def test_an_outcome_naming_cancers_with_no_common_site_is_other_combined_cancers():
     placement = _place(outcome=(306, 302))              # breast and thyroid
-    assert placement.outcome.key == "any_cancer" and placement.outcome.specific is None
+    assert placement.outcome.key == "combined" and placement.outcome.specific is None
+    assert placement.outcome.label == "Other combined cancers"
+
+
+def test_an_uncoded_population_is_not_coded_not_mixed_or_other():
+    placement = _place(population=CodedFacet(label="Unreadable cohort", status="uncoded"))
+    assert placement.population == ("not_coded", "Not coded")
+    assert placement.bin is None                        # the finding still forms a question

@@ -280,3 +280,29 @@ def test_one_comparison_reported_both_ways_ends_up_one_way_round(tmp_path):
     assert result["estimates"]["c_back"]["interval"] == pytest.approx([1 / 1.67, 1 / 1.05])
     pick = _pick(_question(result)["studies"][0])
     assert pick["primary"] == "c_fwd" and pick["secondary"] == ["c_back"]
+
+
+@pytest.mark.parametrize("value", [0.0, -0.4])
+def test_a_ratio_of_zero_or_below_is_an_invalid_value_not_an_unknown_direction(store, value):
+    s = store
+    s.study("s_7")
+    s.finding("c_bad", "s_7", value=value, ci=(0.5, 0.9), stated="GLP-1 RA vs DPP-4 inhibitors",
+              label={})
+    result = run_synthesis(s.root, load_profile(), VOCAB)
+    assert "c_bad" in result["bins"]["invalid_value"]
+    assert "c_bad" not in result["bins"]["direction_unknown"]
+    row = _question(result)["studies"][-1]
+    assert row["invalid_value"] == ["c_bad"] and row["direction_unknown"] == []
+    assert result["counts"]["binned"]["invalid_value"] == 1
+
+
+def test_nothing_coded_stops_the_synthesis_with_a_clear_message(tmp_path):
+    from living_evidence.tools.synthesis.synthesize import NothingCoded
+    s = _Store(tmp_path / "store")
+    s.study("s_1")
+    s.finding("c_1", "s_1", label={})
+    for path in (s.root / "standard_codes").glob("*.json"):
+        path.unlink()
+    with pytest.raises(NothingCoded, match="run `code` first"):
+        run_synthesis(s.root, load_profile(), VOCAB)
+    assert not (s.root / "synthesis" / "synthesis.json").exists()

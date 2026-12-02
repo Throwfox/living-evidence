@@ -257,10 +257,14 @@ def _synthesize_step(store, cfg: dict, cfg_path, *, profile_name: str | None = N
     """The `synthesize` step, shared by the command and by refresh. No model."""
     from living_evidence.tools.state.io import load_state, save_state, state_path
     from living_evidence.tools.state.ledger import PhaseState, PhaseStatus
-    from living_evidence.tools.synthesis.synthesize import SYNTHESIS_FILE, run_synthesis
+    from living_evidence.tools.synthesis.synthesize import (
+        SYNTHESIS_FILE, NothingCoded, run_synthesis)
     index = _open_vocabulary(cfg, cfg_path)
     profile = _profile_for(store, cfg, profile_name, remember=True)
-    result = run_synthesis(store, profile, index, vocabulary_release=index.release())
+    try:
+        result = run_synthesis(store, profile, index, vocabulary_release=index.release())
+    except NothingCoded as exc:
+        raise _StepError(str(exc)) from exc
     counts = result["counts"]
     if state_path(store).exists():
         state = load_state(store)
@@ -283,6 +287,10 @@ def _cost_stop_note(command: str | None) -> str:
         return ("Stopped before the next model call. Studies already finished and chunks "
                 "already extracted are kept and are not paid for again; run the command "
                 "again with a higher cap to continue.")
+    if command in ("code", "label"):
+        return ("Stopped before the next model call. Every answer already received is saved "
+                "and is not paid for again; run the command again with a higher cap to "
+                "continue from where it stopped.")
     return ("Stopped before the next model call. This stage does not resume: running it "
             "again starts it from the beginning and pays again for the calls already "
             "made, so raise the cap before re-running.")

@@ -168,6 +168,8 @@
     "near_scope_label": "Falls, osteoporosis or low bone density",
     "any_key": "any_fracture",
     "any_label": "Any fracture",
+    "combined_key": "combined",
+    "combined_label": "Other combined fractures",
     "death": [
       {
         "vocabulary": "SNOMED",

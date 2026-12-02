@@ -330,7 +330,8 @@ const RULE_TEXT = {
 const BIN_TEXT = Object.assign({
   outside_question:"Outside the question",benign_or_precursor:"Benign or precursor lesions",
   within_class:"Comparisons within the index class",negative_control:"Negative-control outcomes",
-  no_comparator:"No comparator",not_coded:"Not coded",direction_unknown:"Direction unknown"},
+  no_comparator:"No comparator",not_coded:"Not coded",direction_unknown:"Direction unknown",
+  invalid_value:"Invalid value (a ratio of zero or below)"},
   (S && S.labels && S.labels.bins) || {});
 const FAMILIES = ["HR","RR","OR","IRR"];
 const FAMILY_TEXT = {HR:"Hazard ratios",RR:"Risk ratios",OR:"Odds ratios",IRR:"Incidence rate ratios"};
@@ -488,6 +489,7 @@ function questionCard(m){
       if((r.picks||[]).length) why.push("ratios of another kind only");
       if(r.other_measures.length) why.push("other measures only");
       if(r.direction_unknown.length) why.push("direction unknown");
+      if((r.invalid_value||[]).length) why.push("invalid value");
       if(r.in_words.length) why.push("reported in words");
       line.appendChild(el("span","kv",why.join(" · ")||"—"));
       card.appendChild(line);
@@ -497,6 +499,7 @@ function questionCard(m){
     m.rows.forEach(r=>{
       r.other_measures.forEach(c=>card.appendChild(estimateLine(c,"other measure")));
       r.direction_unknown.forEach(c=>card.appendChild(estimateLine(c,"direction unknown")));
+      (r.invalid_value||[]).forEach(c=>card.appendChild(estimateLine(c,"invalid value")));
       r.in_words.forEach(c=>card.appendChild(estimateLine(c,"in words")));
     });
   }

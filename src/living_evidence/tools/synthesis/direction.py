@@ -21,16 +21,60 @@ from living_evidence.tools.synthesis.measures import invert_ratio, ratio_interva
 _SEPARATOR = re.compile(
     r"\s+(?:vs\.?|versus|compared\s+(?:with|to)|relative\s+to|against)\s+", re.IGNORECASE)
 _TOKEN = re.compile(r"[a-z]+|\d+")
-_NEGATION = {"non", "no", "not", "never", "without", "unexposed", "nonuser", "nonusers",
-             "nonuse", "control", "controls", "placebo"}
+# Spellings of one drug class (or procedure) written several ways, brought to one
+# form before the words are compared: "DPP-4i", "DPP4 inhibitors" and "dipeptidyl
+# peptidase-4 inhibitor" all become "dpp4".
+_ALIASES = tuple((re.compile(pattern), replacement) for pattern, replacement in (
+    (r"glucagon[\s-]*like\s+peptide[\s-]*1(?:\s+receptor)?(?:\s+agonists?|\s+analogues?|\s+analogs?)?",
+     " glp1 "),
+    (r"\bglp[\s_-]*1[\s_-]*(?:ras?|receptor\s+agonists?|agonists?|analogues?|analogs?)?(?![a-z])",
+     " glp1 "),
+    (r"dipeptidyl[\s-]*peptidase[\s-]*(?:4|iv)(?:\s+inhibitors?)?", " dpp4 "),
+    (r"\bdpp[\s_-]*(?:4|iv)[\s_-]*(?:is|i|inhibitors?)?(?![a-z])", " dpp4 "),
+    (r"sodium[\s-]*glucose\s+co-?transporter[\s-]*2(?:\s+inhibitors?)?", " sglt2 "),
+    (r"\bsglt[\s_-]*2[\s_-]*(?:is|i|inhibitors?)?(?![a-z])", " sglt2 "),
+    (r"\bsulph?onylureas?\b|\bsus?\b", " sulfonylurea "),
+    (r"\bthiazolidinediones?\b|\btzds?\b|\bglitazones?\b", " thiazolidinedione "),
+    (r"\b(?:bms|mbs)\b|\bbariatric\s+(?:and\s+)?metabolic\s+surgery\b"
+     r"|\bmetabolic\s+(?:and\s+)?bariatric\s+surgery\b", " bariatric surgery "),
+))
+
+
+_BRACKETS = re.compile(r"\([^()]*\)")
+
+
+def _drop_restated_comparisons(label: str) -> str:
+    """Bracketed text in an arm label that restates the comparison ("ever-use vs
+    never-use") describes the contrast, not the arm, so it is left out."""
+    def keep(match: re.Match) -> str:
+        restates = _SEPARATOR.search(f" {match.group(0)[1:-1]} ")
+        return " " if restates else match.group(0)
+    return _BRACKETS.sub(keep, label)
+
+
+def _singular(word: str) -> str:
+    """'insulins' and 'insulin' compare equal; short words are left alone."""
+    return word[:-1] if len(word) > 3 and word.endswith("s") and not word.endswith("ss") else word
+
+
+_NEGATION = {_singular(w) for w in (
+    "non", "no", "not", "never", "without", "unexposed", "nonexposed", "untreated", "neither",
+    "nor", "nonuser", "nonusers", "nonuse", "control", "controls", "placebo")}
 # Words that describe taking a drug rather than which drug it is.
-_FILLER = {"use", "user", "users", "using", "used", "initiator", "initiators", "initiation",
-           "new", "group", "arm", "cohort", "treated", "treatment", "therapy", "exposure",
-           "exposed", "patients", "the", "of", "with", "a", "an", "and", "or", "in", "on"}
+_FILLER = {_singular(w) for w in (
+    "use", "user", "users", "using", "used", "initiator", "initiators", "initiation",
+    "new", "ever", "current", "only", "alone", "group", "arm", "cohort", "treated",
+    "treatment", "therapy", "exposure", "exposed", "patients", "the", "of", "with", "a", "an",
+    "and", "or", "in", "on")}
+# A side that says only this refers to the claim's comparator arm, whatever it is.
+_REFERENCE = {"comparator", "reference", "referent"}
 
 
 def _tokens(text: str) -> set[str]:
-    return set(_TOKEN.findall(text.lower().replace("_", " ")))
+    text = text.lower().replace("_", " ")
+    for pattern, replacement in _ALIASES:
+        text = pattern.sub(replacement, text)
+    return {_singular(word) for word in _TOKEN.findall(text)}
 
 
 def _is_negated(tokens: set[str]) -> bool:
@@ -46,8 +90,10 @@ def _fit(side: set[str], arm: set[str]) -> float:
         return 0.0
     words = side - _FILLER - _NEGATION
     if not words:
-        # A side such as "control" or "non-users" fits any arm of the same kind.
-        return 1.0 if _is_negated(side) else 0.0
+        # A side such as "control" or "non-users" fits any arm that takes no drug, and
+        # one such as "users" or "exposed" any arm that does: when the two arms differ
+        # that way it names one of them, and when they do not the two fits tie.
+        return 1.0
     return len(words & arm) / len(words)
 
 
@@ -62,13 +108,21 @@ def stated_orientation(stated: str | None, intervention: str | None,
     """
     if not stated or not intervention or not comparator:
         return None
-    parts = _SEPARATOR.split(stated.strip())
+    # A remark in brackets ("HR < 1 favours surgery") is not part of the comparison.
+    parts = _SEPARATOR.split(_BRACKETS.sub(" ", stated).strip())
     if len(parts) != 2:
         return None
     first, second = _tokens(parts[0]), _tokens(parts[1])
-    arm_i, arm_c = _tokens(intervention), _tokens(comparator)
-    first_i, first_c = _fit(first, arm_i), _fit(first, arm_c)
-    second_i, second_c = _fit(second, arm_i), _fit(second, arm_c)
+    arm_i = _tokens(_drop_restated_comparisons(intervention))
+    arm_c = _tokens(_drop_restated_comparisons(comparator))
+
+    def fits(side: set[str]) -> tuple[float, float]:
+        words = side - _FILLER - _NEGATION
+        if words and words <= _REFERENCE:
+            return 0.0, 1.0                   # "vs comparator" names the comparator arm
+        return _fit(side, arm_i), _fit(side, arm_c)
+
+    (first_i, first_c), (second_i, second_c) = fits(first), fits(second)
     if first_i > first_c and second_c > second_i:
         return "as_listed"
     if first_c > first_i and second_i > second_c:

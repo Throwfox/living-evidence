@@ -88,6 +88,9 @@ class Outcomes(BaseModel):
     # needs its own (the defaults are written for cancer).
     type_labels: dict[str, str] = Field(default_factory=dict)
     near_scope_label: str | None = None
+    # An outcome naming several sites that no listed site covers.
+    combined_key: str = "combined"
+    combined_label: str = "Other combined outcomes"
 
 
 class Index(BaseModel):

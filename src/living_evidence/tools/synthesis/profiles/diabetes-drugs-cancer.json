@@ -152,6 +152,8 @@
     ],
     "any_key": "any_cancer",
     "any_label": "Any cancer",
+    "combined_key": "combined",
+    "combined_label": "Other combined cancers",
     "death": [
       {
         "vocabulary": "SNOMED",

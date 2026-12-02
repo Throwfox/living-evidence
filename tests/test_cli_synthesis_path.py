@@ -7,13 +7,14 @@ import pytest
 from living_evidence.tools.schema.cli import main
 from living_evidence.tools.schema.mdio import write_node
 from living_evidence.tools.schema.models import Claim, Facet, Finding, Study
+from living_evidence.tools.synthesis.codes import CodedFacet, StandardCodes, write_codes
 from tests.test_synthesis_athena import athena  # noqa: F401  (fixture)
 
 SHIPPED = (Path(__file__).resolve().parents[1] / "src" / "living_evidence" / "tools" /
            "synthesis" / "profiles" / "diabetes-drugs-cancer.json")
 
 
-def _project(tmp_path, athena_dir):
+def _project(tmp_path, athena_dir, *, coded=True):
     cfg = tmp_path / "config.json"
     cfg.write_text(json.dumps({"standard_vocab": {"athena_dir": str(athena_dir),
                                                   "index_path": "idx.sqlite"}}), encoding="utf-8")
@@ -26,6 +27,10 @@ def _project(tmp_path, athena_dir):
     write_node(Claim(claim_id="c_1", study_id="s_1", frame="PICO", population=Facet(label="p"),
                      intervention=Facet(label="i"), outcome=Facet(label="o"),
                      finding=Finding(effect="HR", value=1.0)), store / "claims" / "c_1.json")
+    if coded:
+        write_codes(store, StandardCodes(
+            claim_id="c_1", study_id="s_1", population=CodedFacet(label="p"),
+            intervention=CodedFacet(label="i"), outcome=CodedFacet(label="o")))
     assert main(["vocab-index", "build", "--config", str(cfg)]) == 0
     return cfg, store
 
@@ -96,3 +101,21 @@ def test_refresh_synthesis_stages_do_the_real_steps(athena, tmp_path, monkeypatc
     result = stages["synthesize"]()
     assert result["counts"]["findings"] == 1
     assert (store / "synthesis" / "synthesis.json").exists()
+
+
+def test_synthesize_refuses_when_nothing_is_coded(athena, tmp_path, capsys):
+    cfg, store = _project(tmp_path, athena, coded=False)
+    capsys.readouterr()
+    assert main(["synthesize", "--store", str(store), "--config", str(cfg)]) == 1
+    error = json.loads(capsys.readouterr().out)["error"]
+    assert "run `code` first" in error
+    state = json.loads((store / "state.json").read_text(encoding="utf-8"))
+    assert state["phases"]["aggregate"]["status"] != "done"
+
+
+@pytest.mark.parametrize("command", ["code", "label"])
+def test_a_cost_stop_in_code_or_label_says_saved_answers_are_reused(command):
+    from living_evidence.tools.schema.cli import _cost_stop_note
+    note = _cost_stop_note(command)
+    assert "saved" in note and "not paid for again" in note
+    assert "pays again" not in note
