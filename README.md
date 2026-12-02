@@ -27,7 +27,7 @@ At any point, `status` reports the phase table, counts, decisions, and the singl
 - `src/living_evidence/agent/` — swappable LLM backend (OpenRouter relevance judges now; pi later). The `/living-evidence` skill is the current orchestration layer over this.
 - [`docs/specs/webapp-design.md`](docs/specs/webapp-design.md) — current Webapp architecture, user workflow, route responsibilities, backend integrations, persistence, and local-development notes.
 - [`docs/checkpoint-transfer-user-guide.md`](docs/checkpoint-transfer-user-guide.md) — operator instructions for checkpoint-bundle export and import through the CLI and Web Interface.
-- `stores/<slug>/` — per-project Markdown data store: `studies/`, `_queue/`, `_rejected/`, `trials/`, and `state.json`. Gitignored (data, not code).
+- `stores/<slug>/` — per-project data store of JSON files: `studies/`, `claims/`, `_queue/`, `_rejected/`, `trials/`, `state.json`, and after synthesis `standard_codes/`, `estimate_labels/`, `synthesis/`. Gitignored (data, not code).
 - `docs/specs/` — design and build specs.
 
 ## Setup
@@ -39,7 +39,7 @@ git clone https://github.com/Throwfox/living-evidence.git
 cd living-evidence
 ./scripts/install.sh          # builds .venv and the citation gate's own venv, creates config.json
 source .venv/bin/activate
-pytest                        # about 1,260 tests, offline, under a minute
+pytest                        # about 1,730 tests, offline, under a minute
 ```
 
 Then put your API keys in `config.json` (gitignored). The script is safe to run again: it reuses the environments and never overwrites `config.json`.
@@ -133,6 +133,37 @@ Model calls cost money, so three things guard them. Runs started from the web ap
 
 Spend is what OpenRouter reports for each call (the `claude-cli` backend for `normalize` has no per-call cost and is not counted). Estimates use averages recorded on this project's October 2026 extraction runs, so treat them as approximate.
 
+## A small topic, end to end
+
+The commands below are the ones used to test this release on a new topic (GLP-1 RA and fracture
+risk, PubMed limited to recent publications). Every paid step has a dry run; the project budget
+stops the whole run at a cap.
+
+```bash
+LE() { python -m living_evidence.tools.schema.cli "$@"; }
+STORE=stores/glp1-fracture
+
+LE init "$STORE" --query "GLP-1 RA and fracture risk"
+LE intent --store "$STORE" --from protocol.json          # research question, PICOS, inclusion/exclusion, scope
+LE budget --store "$STORE" --set 50                      # stop everything at $50 of model calls
+
+LE find --query-file query.txt --store "$STORE" --config config.json --retmax 100
+LE acquire-fulltext --store "$STORE" --config config.json  # free: fetch open full text first ...
+LE extract --store "$STORE" --config config.json --dry-run # ... so the dry run can price the extraction
+LE extract  --store "$STORE" --config config.json
+LE fidelity --store "$STORE" --config config.json
+LE code     --store "$STORE" --config config.json --profile diabetes-drugs-fracture --dry-run
+LE code     --store "$STORE" --config config.json --profile diabetes-drugs-fracture
+LE label    --store "$STORE" --config config.json --dry-run
+LE label    --store "$STORE" --config config.json
+LE synthesize --store "$STORE" --config config.json      # uses the profile the project remembers
+LE dashboard  --store "$STORE" && open "$STORE/dashboard.html"
+```
+
+On that topic the search returned 24 records; 11 were accepted, 6 had open full text and were
+extracted (169 findings), and the whole run cost $9.40. Studies without open full text are listed
+by `extract` with recovery routes; drop a PDF in `$STORE/fulltext/` to include one.
+
 ## Bundled skills
 
 [`skills/`](skills/) holds the Claude Code skills that drive this repo, so a collaborator gets the full workflow, not just the CLI:
@@ -215,29 +246,36 @@ LE status --store $STORE --format text                      # where are we / nex
 
 - Accepted (gate-verified, judge-relevant) studies land in `stores/<slug>/studies/`; off-topic in `_rejected/` (with a `relevance.reason`); citation-unverifiable in `_queue/`.
 - The relevance judge is **fail-OPEN** (a study is kept and marked unjudged on judge outage); the citation gate is **fail-CLOSED** (unverifiable → `_queue/`). Opposite roles.
-- `normalize --bioportal` grounds facet codes in verified BioPortal ontology ids before the LLM fallback (needs `bioportal_api_key`; degrades to LLM-only with a warning if absent). One-time bulk crosswalk backfill of the whole vocab: `LE crosswalk --config config.json`.
+- (Older path, off the default pipeline.) `normalize --bioportal` grounds facet codes in verified BioPortal ontology ids before the LLM fallback (needs `bioportal_api_key`; degrades to LLM-only with a warning if absent). One-time bulk crosswalk backfill of the whole vocab: `LE crosswalk --config config.json`.
 
 ### Live smoke (manual, not in CI)
 With valid keys and network, `find` hits PubMed + ClinicalTrials.gov and the OpenRouter judge live. Tests never touch the network (adapters use an injected fetcher; the judge and gate are faked via an injected `post` / `FakeGate`).
 
 ## Status
 
-Full pipeline **P0–P5 shipped**, plus a post-P5 interactive-review UX track. **566 tests** (offline). Built:
+**v1.0-beta** (December 2026): the pipeline runs end to end on a local install, from search to a
+synthesis dashboard. About 1,730 tests, all offline.
 
-- **P0** schema spine · **P1** find + digest · **P1.5** publication-primary pivot · **P1.6/P1.7** single → dual-reviewer relevance judge · state ledger + `/living-evidence` skill
-- **P2** EXTRACT (PMC full-text/PDF, dual-extractor + verification judge, claim decomposition) · extraction schema **Tier-1** (GRADE/Synthesis/5-attr estimand/RWE) + **Tier-2** (RCT methods/Transparency)
-- **P3** normalization **Tier-1** (vocab + LLM coding + CanonicalQuestion rollup) + **Tier-2** (validate-only enums, list coding, dual-normalizer, BioPortal crosswalk) · **mismatch map + same-question clusters** (the crux) · RWD design-focus presets
-- **P4** dashboard (`dashboard.html`) + headline-fidelity audit + headline-vs-headline cross-study
-- **P5** living/incremental `refresh`
-- **BioPortal full normalizer backend** — verified ontology-id grounding before the LLM fallback (live-validated)
+- **Find and screen:** PubMed search, dual-reviewer relevance judge, fail-closed citation gate.
+- **Extract:** full text from PubMed Central, open-access DOI or a PDF in `fulltext/`; two
+  extractors, a reconciling judge and claim-level verification. Existing studies are not
+  extracted again unless asked.
+- **Synthesis:** standard-vocabulary codes (SNOMED CT, RxNorm, ATC from an Athena download),
+  estimate labels, questions by population × drug class × comparator × outcome group, one
+  estimate per study and kind of ratio, every ratio as the index drug versus the comparator,
+  no pooling. Profiles ship for diabetes and obesity drugs with cancer and with fracture.
+- **Cost:** dry runs, `--max-cost`, project budgets, spend by command in `status`.
+- **Refresh:** new papers since the last run, through to the dashboard.
 
-Post-P5 (the interactive-review UX track):
+Tested on two topics: GLP-1 RA and cancer (an imported store of 109 studies, 1,415 findings)
+and GLP-1 RA and fracture (a new search; see "A small topic, end to end").
 
-- **PDF ingestion** — PyMuPDF full-text extraction for non-PMC papers dropped in `fulltext/`
-- **Progress tracking** — stage- and per-item progress frames on long-running phases (extract/normalize/fidelity/refresh) surfaced through `status`
-- **Interactive in-session review** — `review-queue` (tiered/grouped flagged claims) + `reviews record` (merge-safe single-verdict overlay writes)
-- **Study-type ontology** — 2-level `study_class`/`study_design` classifier driving class-based screening + a Layer-2 judge backstop
-- **Text-facet corrections** — relabel text facets with `was`-lineage, then re-normalize from the corrected label
-- **Review-UI normalization transparency** — facet code chips/ontology links, full-text locator, vocab panel + `LE vocab promote` (provisional-only, dry-run default)
+Not in this release: pooling; review screens for codes and labels; web pages for the synthesis
+steps (the web app is for internal testing); extraction-quality work (some results are captured
+in words only). Known limits planned for after the beta: labels answered by one model are not
+retried; with 8 parallel calls a run can pass its cap by a few calls; the label dry run leaves out
+the abstract pass; `status` does not detect out-of-date codes or labels (the dashboard does);
+`code` rewrites every codes file on each run.
 
-Deferred (explicit-request-only): comprehensive mismatch-aware judge, target-PICO/weighted-axes/ontology-distance mismatch, COMET core-outcomes, scheduler, graph-DB backend, multi-domain corpus, rct-extractor/synthesis-ingestion/trial-surveillance. See `docs/specs/` + `docs/plans/`.
+The older `normalize`, `canonicalize` and `mismatch` commands, the review UI and the web app
+remain. Design and build history: `docs/specs/` and `docs/plans/`.
