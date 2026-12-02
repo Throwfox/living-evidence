@@ -1,0 +1,435 @@
+{
+  "name": "diabetes-drugs-cancer",
+  "title": "Diabetes and obesity drugs and cancer",
+  "index": {
+    "label": "GLP-1 RA",
+    "classes": [
+      "A10BJ",
+      "tirzepatide"
+    ]
+  },
+  "populations": [
+    {
+      "key": "t2d",
+      "label": "Type 2 diabetes",
+      "any_of": [
+        {
+          "vocabulary": "SNOMED",
+          "code": "44054006",
+          "name": "Type 2 diabetes mellitus"
+        }
+      ]
+    },
+    {
+      "key": "obesity",
+      "label": "Obesity or overweight",
+      "any_of": [
+        {
+          "vocabulary": "SNOMED",
+          "code": "414916001",
+          "name": "Obesity"
+        },
+        {
+          "vocabulary": "SNOMED",
+          "code": "238131007",
+          "name": "Overweight"
+        }
+      ]
+    },
+    {
+      "key": "prediabetes",
+      "label": "Prediabetes",
+      "any_of": [
+        {
+          "vocabulary": "SNOMED",
+          "code": "714628002",
+          "name": "Prediabetes"
+        }
+      ]
+    }
+  ],
+  "population_other": {
+    "key": "other",
+    "label": "Mixed or other"
+  },
+  "drugs": {
+    "atc_level": 4,
+    "collapse": [
+      "A10A"
+    ],
+    "own_class": [
+      {
+        "key": "tirzepatide",
+        "label": "Tirzepatide",
+        "ingredient": {
+          "vocabulary": "RxNorm",
+          "code": "2601723",
+          "name": "tirzepatide"
+        }
+      }
+    ],
+    "rollups": [
+      {
+        "key": "glp1_incl_tirzepatide",
+        "label": "GLP-1 RA including tirzepatide",
+        "members": [
+          "A10BJ",
+          "tirzepatide"
+        ]
+      }
+    ]
+  },
+  "non_drug_comparators": [
+    {
+      "key": "non_use",
+      "label": "Non-use"
+    },
+    {
+      "key": "placebo_usual_care",
+      "label": "Placebo or usual care"
+    },
+    {
+      "key": "bariatric_surgery",
+      "label": "Bariatric surgery",
+      "any_of": [
+        {
+          "vocabulary": "SNOMED",
+          "code": "430715008",
+          "name": "Bariatric operative procedure"
+        },
+        {
+          "vocabulary": "SNOMED",
+          "code": "87604009",
+          "name": "Sleeve resection of stomach"
+        },
+        {
+          "vocabulary": "SNOMED",
+          "code": "173747005",
+          "name": "Roux-en-Y gastrojejunostomy"
+        }
+      ]
+    }
+  ],
+  "comparator_other": {
+    "key": "other",
+    "label": "Other"
+  },
+  "outcomes": {
+    "scope": [
+      {
+        "vocabulary": "SNOMED",
+        "code": "363346000",
+        "name": "Malignant neoplastic disease"
+      }
+    ],
+    "near_scope": [
+      {
+        "vocabulary": "SNOMED",
+        "code": "55342001",
+        "name": "Neoplastic disease"
+      }
+    ],
+    "any_key": "any_cancer",
+    "any_label": "Any cancer",
+    "death": [
+      {
+        "vocabulary": "SNOMED",
+        "code": "419620001",
+        "name": "Death"
+      }
+    ],
+    "sites": [
+      {
+        "key": "thyroid",
+        "label": "Thyroid cancer",
+        "any_of": [
+          {
+            "vocabulary": "SNOMED",
+            "code": "363478007",
+            "name": "Malignant tumor of thyroid gland"
+          }
+        ]
+      },
+      {
+        "key": "pancreas",
+        "label": "Pancreatic cancer",
+        "any_of": [
+          {
+            "vocabulary": "SNOMED",
+            "code": "363418001",
+            "name": "Malignant tumor of pancreas"
+          }
+        ]
+      },
+      {
+        "key": "liver",
+        "label": "Liver cancer",
+        "any_of": [
+          {
+            "vocabulary": "SNOMED",
+            "code": "93870000",
+            "name": "Malignant neoplasm of liver"
+          }
+        ]
+      },
+      {
+        "key": "biliary",
+        "label": "Biliary tract cancer",
+        "any_of": [
+          {
+            "vocabulary": "SNOMED",
+            "code": "363415003",
+            "name": "Malignant tumor of biliary tract"
+          }
+        ]
+      },
+      {
+        "key": "colorectal",
+        "label": "Colorectal cancer",
+        "any_of": [
+          {
+            "vocabulary": "SNOMED",
+            "code": "363510005",
+            "name": "Malignant tumor of large intestine"
+          }
+        ]
+      },
+      {
+        "key": "stomach",
+        "label": "Stomach cancer",
+        "any_of": [
+          {
+            "vocabulary": "SNOMED",
+            "code": "363349007",
+            "name": "Malignant tumor of stomach"
+          }
+        ]
+      },
+      {
+        "key": "esophagus",
+        "label": "Esophageal cancer",
+        "any_of": [
+          {
+            "vocabulary": "SNOMED",
+            "code": "363402007",
+            "name": "Malignant tumor of esophagus"
+          }
+        ]
+      },
+      {
+        "key": "breast",
+        "label": "Breast cancer",
+        "any_of": [
+          {
+            "vocabulary": "SNOMED",
+            "code": "254837009",
+            "name": "Malignant tumor of breast"
+          }
+        ]
+      },
+      {
+        "key": "uterus",
+        "label": "Uterine cancer",
+        "any_of": [
+          {
+            "vocabulary": "SNOMED",
+            "code": "371973000",
+            "name": "Malignant neoplasm of uterus"
+          }
+        ]
+      },
+      {
+        "key": "cervix",
+        "label": "Cervical cancer",
+        "any_of": [
+          {
+            "vocabulary": "SNOMED",
+            "code": "363354003",
+            "name": "Malignant tumor of cervix"
+          }
+        ]
+      },
+      {
+        "key": "ovary",
+        "label": "Ovarian cancer",
+        "any_of": [
+          {
+            "vocabulary": "SNOMED",
+            "code": "363443007",
+            "name": "Malignant neoplasm of ovary"
+          }
+        ]
+      },
+      {
+        "key": "prostate",
+        "label": "Prostate cancer",
+        "any_of": [
+          {
+            "vocabulary": "SNOMED",
+            "code": "399068003",
+            "name": "Malignant neoplasm of prostate"
+          }
+        ]
+      },
+      {
+        "key": "kidney",
+        "label": "Kidney cancer",
+        "any_of": [
+          {
+            "vocabulary": "SNOMED",
+            "code": "363518003",
+            "name": "Malignant tumor of kidney"
+          }
+        ]
+      },
+      {
+        "key": "bladder",
+        "label": "Bladder cancer",
+        "any_of": [
+          {
+            "vocabulary": "SNOMED",
+            "code": "399326009",
+            "name": "Malignant neoplasm of urinary bladder"
+          }
+        ]
+      },
+      {
+        "key": "lung",
+        "label": "Lung cancer",
+        "any_of": [
+          {
+            "vocabulary": "SNOMED",
+            "code": "363358000",
+            "name": "Malignant neoplasm of lung"
+          }
+        ]
+      },
+      {
+        "key": "head_neck",
+        "label": "Head and neck cancer",
+        "any_of": [
+          {
+            "vocabulary": "SNOMED",
+            "code": "255056009",
+            "name": "Malignant tumor of head and neck"
+          }
+        ]
+      },
+      {
+        "key": "brain",
+        "label": "Brain cancer",
+        "any_of": [
+          {
+            "vocabulary": "SNOMED",
+            "code": "428061005",
+            "name": "Malignant neoplasm of brain"
+          }
+        ]
+      },
+      {
+        "key": "melanoma",
+        "label": "Melanoma",
+        "any_of": [
+          {
+            "vocabulary": "SNOMED",
+            "code": "372244006",
+            "name": "Malignant melanoma"
+          }
+        ]
+      },
+      {
+        "key": "skin",
+        "label": "Skin cancer",
+        "any_of": [
+          {
+            "vocabulary": "SNOMED",
+            "code": "372130007",
+            "name": "Malignant neoplasm of skin"
+          }
+        ]
+      },
+      {
+        "key": "myeloma",
+        "label": "Multiple myeloma",
+        "any_of": [
+          {
+            "vocabulary": "SNOMED",
+            "code": "109989006",
+            "name": "Multiple myeloma"
+          }
+        ]
+      },
+      {
+        "key": "leukemia",
+        "label": "Leukemia",
+        "any_of": [
+          {
+            "vocabulary": "SNOMED",
+            "code": "93143009",
+            "name": "Leukemia"
+          }
+        ]
+      },
+      {
+        "key": "lymphoma",
+        "label": "Lymphoma",
+        "any_of": [
+          {
+            "vocabulary": "SNOMED",
+            "code": "118600007",
+            "name": "Malignant lymphoma"
+          }
+        ]
+      }
+    ],
+    "composites": [
+      {
+        "key": "obesity_associated_cancers",
+        "label": "Obesity-associated cancers",
+        "patterns": [
+          "obesity[- ]?(associated|related)\\s+cancer",
+          "adiposity[- ]related\\s+cancer",
+          "\\bORCs?\\b",
+          "\\bOACs?\\b"
+        ],
+        "not_patterns": [
+          "site[- ]specific"
+        ],
+        "definition": "First diagnosis of any cancer from the study's obesity-associated list. Reference list: IARC 2016, 13 sites. Lists differ by study.",
+        "per_study": {
+          "38967919": "13 IARC sites, analysed one by one (no composite HR)",
+          "40599584": "13 IARC sites (ORC)",
+          "40903861": "12 sites: IARC list without meningioma (composite OAC)",
+          "40841345": "9 sites common in older adults: thyroid, pancreas, bladder, colorectal, lung, kidney, breast, endometrium, prostate (lung, bladder, prostate are not IARC sites)",
+          "40427123": "women only, 4 sites: breast, colorectal, endometrial, ovarian (SEER); also advanced stage",
+          "41178701": "'all adiposity-related': 24 sites incl. melanoma, cervix, head and neck; 'traditional': 13 sites incl. brain, no meningioma",
+          "41969188": "any OAC per the paper's reference [20]; list in the supplement"
+        }
+      },
+      {
+        "key": "non_melanoma_skin_cancer",
+        "label": "Non-melanoma skin cancer",
+        "patterns": [
+          "non[- ]?melanoma skin"
+        ],
+        "not_patterns": [
+          "negative control"
+        ],
+        "definition": "Basal cell and cutaneous squamous cell carcinoma; melanoma excluded.",
+        "per_study": {
+          "42521622": "NMSC as reported"
+        }
+      },
+      {
+        "key": "cancer_death",
+        "label": "Cancer death",
+        "kind": "cancer_death",
+        "patterns": [
+          "\\bcancer(-| )(specific |related )?(death|mortality)",
+          "death (from|due to) (cancer|malignan)"
+        ],
+        "definition": "Death with cancer as the underlying cause."
+      }
+    ]
+  }
+}
