@@ -143,3 +143,76 @@ def test_the_topic_comes_from_the_project_not_from_the_prompt():
     assert "TOPIC: fracture risk" in user
     # The pilot's prompt said what its studies were about; this one must not.
     assert "studies of GLP-1" not in system and "TOPIC line" in system
+
+
+GLP1_CLASS = {"concept_id": 5, "name": "GLP-1 analogues", "vocab": "ATC", "code": "A10BJ",
+              "class": "ATC 4th", "parents": []}
+OBESITY = {"concept_id": 7, "name": "Obesity", "vocab": "SNOMED", "code": "414916001",
+           "class": "Disorder", "parents": []}
+
+
+def test_a_split_answer_of_the_wrong_shape_counts_as_no_answer():
+    coder, _, index = _coder({("m/a", "split"): {**SPLIT, "core_terms": True},
+                              ("m/b", "split"): SPLIT,
+                              ("m/a", "pick"): {"concept_ids": [2]},
+                              ("m/b", "pick"): {"concept_ids": [2]}})
+    code = coder.code("outcome", "Thyroid cancer incidence")
+    assert code.status == "coded" and code.concept_ids == [2]
+    assert [term for term, _, _ in index.asked] == ["malignant neoplasm of thyroid gland"]
+
+    broken, _, _ = _coder({("m/a", "split"): {"core_terms": 3}, ("m/b", "split"): ["not", "an object"]})
+    assert broken.code("outcome", "Thyroid cancer incidence").status == "failed"
+
+
+def test_a_single_term_given_as_text_is_read_as_one_term():
+    coder, _, index = _coder({("m/a", "split"): {**SPLIT, "core_terms": "thyroid cancer"},
+                              ("m/b", "split"): {**SPLIT, "core_terms": "thyroid cancer"},
+                              ("m/a", "pick"): {"concept_ids": [2]},
+                              ("m/b", "pick"): {"concept_ids": [2]}})
+    coder.code("outcome", "Thyroid cancer")
+    assert [term for term, _, _ in index.asked] == ["thyroid cancer"]
+
+
+def test_negation_is_read_only_from_a_true_value():
+    users = {"core_terms": ["glucagon-like peptide-1 receptor agonist"],
+             "concept_type": "drug_class", "negated": "false"}
+    coder, _, _ = _coder({("m/a", "split"): users, ("m/b", "split"): {**users, "negated": False},
+                          ("m/a", "pick"): {"concept_ids": [5]},
+                          ("m/b", "pick"): {"concept_ids": [5]}},
+                         index=_Index([GLP1_CLASS]))
+    code = coder.code("intervention", "GLP-1 receptor agonist users")
+    assert code.status == "coded" and code.negated is False
+
+
+def test_models_that_disagree_on_non_use_leave_the_arm_uncoded():
+    term = ["glucagon-like peptide-1 receptor agonist"]
+    coder, calls, _ = _coder({
+        ("m/a", "split"): {"core_terms": term, "concept_type": "non_use", "negated": True},
+        ("m/b", "split"): {"core_terms": term, "concept_type": "drug_class", "negated": False}},
+        index=_Index([GLP1_CLASS]))
+    code = coder.code("comparator", "GLP-1 RA non-initiators or users")
+    assert code.status == "disagreed" and code.concept_ids == []
+    assert [kind for _, kind in calls] == ["split", "split"]          # nothing picked
+
+
+def test_a_population_answer_that_negates_a_condition_is_not_used():
+    coder, _, index = _coder({
+        ("m/a", "split"): {"core_terms": ["obesity"], "concept_type": "condition", "negated": False},
+        ("m/b", "split"): {"core_terms": ["obesity", "diabetes mellitus"],
+                           "concept_type": "condition", "negated": True},
+        ("m/a", "pick"): {"concept_ids": [7]}, ("m/b", "pick"): {"concept_ids": [7]}},
+        index=_Index([OBESITY]))
+    code = coder.code("population", "Adults with obesity without diabetes")
+    assert code.status == "coded" and code.concept_ids == [7] and code.negated is False
+    assert [term for term, _, _ in index.asked] == ["obesity"]
+
+    only_absent, _, _ = _coder({
+        ("m/a", "split"): {"core_terms": ["diabetes mellitus"], "concept_type": "condition", "negated": True},
+        ("m/b", "split"): {"core_terms": ["diabetes mellitus"], "concept_type": "condition", "negated": True}})
+    assert only_absent.code("population", "People without diabetes").status == "unspecified"
+
+
+def test_the_split_prompt_keeps_absent_conditions_out_of_a_population():
+    from living_evidence.agent.concept_coder import SPLIT_SYSTEM, SPLIT_VERSION
+    assert "population_detail" in SPLIT_SYSTEM and "NOT have" in SPLIT_SYSTEM
+    assert SPLIT_VERSION != "split-v2"          # the instruction changed, so the cache key did

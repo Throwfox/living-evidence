@@ -140,7 +140,12 @@ class EstimateLabeler:
         verdict = self._chat.ask(self.judge_model, JUDGE_SYSTEM, judge_user, PROMPT_VERSION,
                                  max_tokens=500)
         if verdict.ok and verdict.json is not None:
-            return ModelLabel(**_coerce(verdict.json), agreement="judged", models=models,
+            # The judge settles only the fields in dispute; what both reviewers
+            # agreed on stands.
+            ruled = _coerce(verdict.json)
+            settled = {name: first[name] if first[name] == second[name] else ruled[name]
+                       for name in _FIELDS}
+            return ModelLabel(**settled, agreement="judged", models=models,
                               judge=self.judge_model)
         # No verdict: keep what the two agree on, and leave the rest unanswered.
         merged = {name: first[name] if first[name] == second[name]
@@ -171,6 +176,9 @@ class StudyDesignLabeler:
         self.model_a, self.model_b = model_a, model_b
 
     def label(self, abstract: str, arms: list[str]) -> tuple[str | None, list[str]]:
+        """The reference arm both models name, or None when they do not agree or
+        the abstract does not say. Raises LabelerUnreachable when a model gave no
+        usable answer, so an outage is never recorded as "the abstract does not say"."""
         user = "GROUPS:\n" + "\n".join(f"- {arm}" for arm in arms) + f"\n\nABSTRACT:\n{abstract}"
         names: list[str | None] = []
         models: list[str] = []
@@ -178,7 +186,7 @@ class StudyDesignLabeler:
             reply = self._chat.ask(model, STUDY_SYSTEM, user, STUDY_PROMPT_VERSION,
                                    max_tokens=300)
             if not (reply.ok and reply.json is not None):
-                return None, models
+                raise LabelerUnreachable(f"{model} gave no usable answer")
             models.append(model)
             name = reply.json.get("reference")
             names.append(name if isinstance(name, str) and name in arms else None)

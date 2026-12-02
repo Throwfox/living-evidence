@@ -98,3 +98,16 @@ def test_the_model_sees_the_extracted_fields_and_is_told_not_to_guess_direction(
     system, user = (m["content"] for m in seen[0]["messages"])
     assert "DPP-4 inhibitors" in user and "HR 1.20 (0.90-1.60)" in user
     assert "Do not guess" in system
+
+
+def test_the_judge_settles_only_the_fields_the_reviewers_disagree_on():
+    # Both reviewers read the ratio as listed; they differ only on adjustment.
+    labeler, calls = _labeler({
+        "model/a": GOOD, "model/b": {**GOOD, "adjustment": "partly_adjusted"},
+        "model/judge": {**GOOD, "adjustment": "partly_adjusted", "orientation": "reversed",
+                        "analysis_type": "sensitivity"}})
+    label = labeler.label(INPUTS)
+    assert label.adjustment == "partly_adjusted" and label.agreement == "judged"
+    assert label.orientation == "as_listed"          # agreed by both, never overturned
+    assert label.analysis_type == "main"
+    assert calls == ["model/a", "model/b", "model/judge"]

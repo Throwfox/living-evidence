@@ -153,3 +153,34 @@ def test_an_answer_that_is_not_one_of_the_arms_is_no_answer():
     assert invented.label(ABSTRACT, [DPP4, GLP1])[0] is None
     silent = _study_labeler({"model/a": {"reference": None}, "model/b": {"reference": None}})
     assert silent.label(ABSTRACT, [DPP4, GLP1])[0] is None
+
+
+def test_a_model_outage_in_the_abstract_pass_is_not_stored_as_no_answer(tmp_path):
+    from living_evidence.agent.estimate_labeler import LabelerUnreachable
+
+    class _Down(_StudyLabeler):
+        def label(self, abstract, arms):
+            self.calls.append((abstract, tuple(arms)))
+            raise LabelerUnreachable("down")
+
+    store = _store(tmp_path, [_claim("c_1")])
+    result = run_labels(store, _ClaimLabeler(), study_labeler=_Down())
+    assert read_study_label(store, "s_1") is None
+    assert result["study_design"]["abstract_failures"] == 1
+
+    back_up = _StudyLabeler(answer=DPP4)
+    run_labels(store, _ClaimLabeler(), study_labeler=back_up)
+    assert len(back_up.calls) == 1 and read_study_label(store, "s_1").model_reference == DPP4
+
+
+def test_the_study_labeler_reports_an_outage_instead_of_no_answer():
+    from living_evidence.agent.estimate_labeler import LabelerUnreachable
+
+    def post(url, headers, body):
+        if json.loads(body)["model"] == "model/b":
+            raise OSError("down")
+        return json.dumps({"choices": [{"message": {"content": json.dumps({"reference": DPP4})},
+                                        "finish_reason": "stop"}]}).encode()
+    chat = JsonChat("k", post=post, sleep=lambda _s: None, max_attempts=1)
+    with pytest.raises(LabelerUnreachable):
+        StudyDesignLabeler(chat, "model/a", "model/b").label(ABSTRACT, [DPP4, GLP1])

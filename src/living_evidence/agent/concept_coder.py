@@ -20,7 +20,7 @@ from typing import Any
 
 from living_evidence.agent.json_chat import JsonChat
 
-SPLIT_VERSION = "split-v2"
+SPLIT_VERSION = "split-v3"
 PICK_VERSION = "pick-v2"
 CONCEPT_TYPES = ("condition", "drug", "drug_class", "procedure", "non_use", "placebo",
                  "usual_care", "composite", "unspecified")
@@ -39,12 +39,12 @@ concept_type: one of condition, drug, drug_class, procedure, non_use, placebo, u
 - composite: a named group of several outcomes or drugs that must stay together ("obesity-associated cancers", "MACE", "insulin and/or metformin"). core_terms = the group name; list members in qualifiers.members if the label names them.
 - unspecified: the label states no clinical concept (e.g. a population described only as "new users" or "matched cohort").
 
-negated: true when the label says the concept is ABSENT ("without diabetes", "non-users").
+negated: true when an intervention or comparator arm is defined by NOT receiving the drug ("non-users", "never used"). Never true for a population (see the facet rules).
 
 qualifiers: everything that is not the concept, using only these keys and leaving out empty ones: time_window, analysis, subgroup, population_detail, dose_or_duration, members (list).
 
 Facet rules:
-- population: the core concept is the defining disease or condition of the cohort (a cancer diagnosis if the cohort is cancer patients). A cohort defined by two conditions gets both. Drug use that defines the cohort goes to qualifiers.population_detail.
+- population: the core concept is the defining disease or condition the cohort HAS (a cancer diagnosis if the cohort is cancer patients). A cohort defined by two conditions gets both. A condition the cohort does NOT have ("without diabetes", "free of cancer at baseline", "no prior stroke") is not a core term: put it in qualifiers.population_detail and leave negated false. Drug use that defines the cohort goes to qualifiers.population_detail.
 - intervention / comparator: the core concept is the active ingredient(s) or drug class, or the procedure. "initiation", "use", "users", "treatment" are not concepts.
 - outcome: "cancer incidence" or "any cancer" -> "malignant neoplastic disease"; all-cause mortality -> "death"; death from a named cause -> two terms, "death" and the cause. Incidence, risk and cumulative-incidence wording is not part of the concept.
 Never output codes or identifiers."""
@@ -70,7 +70,7 @@ class LabelCode:
     concept_ids: list[int] = field(default_factory=list)
     concept_type: str = "unspecified"
     negated: bool = False
-    status: str = "failed"        # coded | none_fits | unspecified | failed
+    status: str = "failed"        # coded | none_fits | unspecified | failed | disagreed
     agreement: str = "none"       # agreed | judged | none
     terms: list[str] = field(default_factory=list)
 
@@ -91,26 +91,57 @@ class ConceptCoder:
         return all(self._chat.is_cached(model, SPLIT_SYSTEM, user, SPLIT_VERSION)
                    for model in (self.model_a, self.model_b))
 
-    def _split(self, facet: str, label: str) -> tuple[list[str], str, bool] | None:
+    @staticmethod
+    def _terms(value: Any) -> list[str] | None:
+        """The core terms of one answer, or None when the answer cannot be used."""
+        if value is None:
+            return []
+        if isinstance(value, str):
+            value = [value]
+        if not isinstance(value, list):
+            return None
+        return [term.strip().lower() for term in value if isinstance(term, str) and term.strip()]
+
+    @staticmethod
+    def _arm_kind(kind: str, negated: bool) -> str:
+        if negated or kind == "non_use":
+            return "non_use"
+        return "placebo_usual_care" if kind in ("placebo", "usual_care") else "active"
+
+    def _split(self, facet: str, label: str) -> tuple[list[str], str, bool] | str | None:
+        """(terms, concept type, negated) from the two answers; None when neither
+        answer can be used; "disagreed" when the answers describe different kinds
+        of arm (non-use, placebo or usual care, an active treatment)."""
         user = self._split_user(facet, label)
-        terms: list[str] = []
-        types: Counter[str] = Counter()
-        negated = False
-        answered = 0
+        answers: list[tuple[list[str], str, bool]] = []
         for model in (self.model_a, self.model_b):
             reply = self._chat.ask(model, SPLIT_SYSTEM, user, SPLIT_VERSION, max_tokens=500)
-            if not (reply.ok and reply.json is not None):
+            if not (reply.ok and isinstance(reply.json, dict)):
                 continue
-            answered += 1
-            for term in reply.json.get("core_terms") or []:
-                if isinstance(term, str) and term.strip() and term.strip().lower() not in terms:
-                    terms.append(term.strip().lower())
+            terms = self._terms(reply.json.get("core_terms"))
+            if terms is None:
+                continue
             kind = reply.json.get("concept_type")
-            types[kind if kind in CONCEPT_TYPES else "unspecified"] += 1
-            negated = negated or bool(reply.json.get("negated"))
-        if not answered:
+            answers.append((terms, kind if kind in CONCEPT_TYPES else "unspecified",
+                            reply.json.get("negated") is True))
+        if not answers:
             return None
-        return terms, types.most_common(1)[0][0], negated
+        if facet == "population":
+            # A cohort is described by what it has. An answer that negates may hold
+            # the condition the cohort was chosen NOT to have, so it is not used.
+            answers = [answer for answer in answers if not answer[2]]
+            if not answers:
+                return [], "unspecified", False
+        elif facet in ("intervention", "comparator"):
+            if len({self._arm_kind(kind, negated) for _, kind, negated in answers}) > 1:
+                return "disagreed"
+        terms: list[str] = []
+        for answer_terms, _, _ in answers:
+            terms.extend(term for term in answer_terms if term not in terms)
+        kinds = [kind for _, kind, _ in answers]
+        named = [kind for kind in kinds if kind != "unspecified"]
+        kind = Counter(named or kinds).most_common(1)[0][0]
+        return terms, kind, all(negated for _, _, negated in answers)
 
     @staticmethod
     def _render(facet: str, label: str, terms: list[str], kind: str, negated: bool,
@@ -139,6 +170,8 @@ class ConceptCoder:
         split = self._split(facet, label)
         if split is None:
             return LabelCode(status="failed")
+        if split == "disagreed":
+            return LabelCode(status="disagreed")
         terms, kind, negated = split
         if kind in ("placebo", "usual_care"):
             return LabelCode(concept_type=kind, status="coded", terms=terms)

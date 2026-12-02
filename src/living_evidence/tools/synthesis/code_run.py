@@ -102,7 +102,8 @@ def _facet(label: str, code) -> CodedFacet:
     coded = code.status == "coded"
     return CodedFacet(label=label, concept_ids=list(code.concept_ids) if coded else [],
                       negated=code.negated, concept_type=code.concept_type,
-                      status="coded" if coded else "uncoded", source="label")
+                      status="coded" if coded else "uncoded", source="label",
+                      coder_status=code.status)
 
 
 def run_codes(store_dir: str | Path, coder, profile: Profile, vocabulary: Vocabulary, *,
@@ -122,20 +123,35 @@ def run_codes(store_dir: str | Path, coder, profile: Profile, vocabulary: Vocabu
             for_models.append(key)
 
     failed: list[list[str]] = []
+    disagreed: list[list[str]] = []
+    errors: list[list[str]] = []
     statuses: Counter[str] = Counter()
 
     def code_one(key: tuple[str, str]):
-        return key, coder.code(*key)
+        # One label that cannot be coded must not stop the others. A cost stop is
+        # not an Exception, so it still ends the run.
+        try:
+            return key, coder.code(*key), None
+        except Exception as exc:
+            return key, None, f"{type(exc).__name__}: {exc}"
 
     # A cost stop raised in a worker surfaces here, from the iterator.
     with ThreadPoolExecutor(max_workers=max(1, int(workers))) as pool:
-        for done, (key, code) in enumerate(pool.map(code_one, for_models), 1):
+        for done, (key, code, error) in enumerate(pool.map(code_one, for_models), 1):
             if on_progress is not None:
                 on_progress({"phase": "code", "i": done, "n": len(for_models), "item": key[1][:60]})
-            statuses[code.status] += 1
-            if code.status == "failed":
+            if code is None:
+                errors.append([*key, error])
+                code_status = "failed"
+                coded[key] = CodedFacet(label=key[1], coder_status="failed")
+            else:
+                code_status = code.status
+                coded[key] = _facet(key[1], code)
+            statuses[code_status] += 1
+            if code_status == "failed":
                 failed.append(list(key))
-            coded[key] = _facet(key[1], code)
+            elif code_status == "disagreed":
+                disagreed.append(list(key))
 
     def facet_for(claim, name: str) -> CodedFacet | None:
         value = getattr(claim, name)
@@ -167,7 +183,10 @@ def run_codes(store_dir: str | Path, coder, profile: Profile, vocabulary: Vocabu
     for claim in claims:
         population = drafts[claim.claim_id]["population"]
         usual = by_study.get(claim.study_id)
-        if population.concept_ids or population.status == "coded" or not usual:
+        # Only a label that names no condition is filled in; one the models could
+        # not code stays uncoded, so the failure shows.
+        if (population.concept_ids or population.status == "coded" or not usual
+                or population.coder_status != "unspecified"):
             continue
         concept_ids, count = usual.most_common(1)[0]
         if count / sum(usual.values()) >= _DOMINANT_SHARE:
@@ -192,5 +211,6 @@ def run_codes(store_dir: str | Path, coder, profile: Profile, vocabulary: Vocabu
         "claims": len(claims), "claims_fully_coded": fully,
         "distinct_labels": len(labels), "decided_by_rule": len(labels) - len(for_models),
         "label_results": dict(statuses), "labels_failed": sorted(failed),
+        "labels_disagreed": sorted(disagreed), "label_errors": sorted(errors),
         "populations_inherited_from_study": inherited,
     }

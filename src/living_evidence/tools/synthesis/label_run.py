@@ -156,7 +156,7 @@ def _study_design_labels(store: Path, claims: list, bodies: dict[str, str | None
     for claim in claims:
         if claim.comparator is not None and measure_family(claim.finding.effect) != "other":
             by_study.setdefault(claim.study_id, []).append(claim)
-    from_stated = from_abstract = asked = 0
+    from_stated = from_abstract = asked = failures = 0
     for study_id, study_claims in sorted(by_study.items()):
         references: Counter[str] = Counter()
         unsettled = 0
@@ -188,15 +188,19 @@ def _study_design_labels(store: Path, claims: list, bodies: dict[str, str | None
         if already or study_labeler is None or not abstract:
             from_abstract += int(bool(existing and existing.model_reference))
             continue
-        reference, models = study_labeler.label(abstract, arms)
         asked += 1
+        try:
+            reference, models = study_labeler.label(abstract, arms)
+        except LabelerUnreachable:
+            failures += 1                 # nothing written: the next run asks again
+            continue
         write_study_label(store, StudyDesignLabel(
             study_id=study_id, model_reference=reference,
             source=LabelSource(models=models, agreement="agreed" if reference else "none",
                                prompt_version=STUDY_PROMPT_VERSION)))
         from_abstract += int(reference is not None)
     return {"from_stated_findings": from_stated, "from_abstract": from_abstract,
-            "abstracts_read": asked}
+            "abstracts_read": asked, "abstract_failures": failures}
 
 
 def run_labels(store_dir: str | Path, labeler, *, study_labeler=None,

@@ -159,3 +159,27 @@ def test_the_dry_run_counts_labels_for_the_models_and_writes_nothing(tmp_path):
     assert plan["decided_by_rule"] == 1 and plan["already_coded"] == 1 and plan["to_code"] == 3
     assert plan["estimated_cost_usd"]["expected"] > 0
     assert coder.calls == [] and not codes_dir(store).exists()
+
+
+def test_one_label_that_raises_does_not_stop_the_run(tmp_path):
+    class _Raising(_Coder):
+        def code(self, facet, label):
+            if label == "Thyroid cancer":
+                raise TypeError("'bool' object is not iterable")
+            return super().code(facet, label)
+
+    store = _store(tmp_path, [_claim("c_1"), _claim("c_2", outcome="Breast cancer mortality")])
+    result = _run(store, _Raising())
+    assert result["labels_failed"] == [["outcome", "Thyroid cancer"]]
+    assert read_codes(store, "c_1").outcome.status == "uncoded"
+    assert read_codes(store, "c_2").outcome.status == "coded"
+
+
+def test_a_population_the_models_failed_on_is_not_filled_from_the_study(tmp_path):
+    store = _store(tmp_path, [_claim("c_1"), _claim("c_2"),
+                              _claim("c_3", population="Unreadable cohort description")])
+    result = _run(store)
+    population = read_codes(store, "c_3").population
+    assert population.status == "uncoded" and population.concept_ids == []
+    assert population.coder_status == "failed"
+    assert result["populations_inherited_from_study"] == 0

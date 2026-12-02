@@ -27,6 +27,9 @@ class CodedFacet(BaseModel):
     negative_control: bool = False
     status: str = "uncoded"               # coded | uncoded
     source: str = "label"                 # label | context | study | rule
+    # What the coder answered for the label: coded | unspecified | none_fits |
+    # failed | disagreed (None when a rule decided).
+    coder_status: str | None = None
 
 
 class StandardCodes(BaseModel):
