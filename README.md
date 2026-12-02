@@ -34,17 +34,30 @@ At any point, `status` reports the phase table, counts, decisions, and the singl
 
 Works on macOS and Linux. You need Python 3.12 or newer (`brew install python@3.12`, or `sudo apt install python3.12 python3.12-venv`).
 
+**1. Install the release.** Install from the `v1.0-beta` tag: `main` is still at `v0.9` and does
+not have the synthesis steps.
+
 ```bash
-git clone https://github.com/Throwfox/living-evidence.git
+git clone --branch v1.0-beta https://github.com/Throwfox/living-evidence.git
 cd living-evidence
 ./scripts/install.sh          # builds .venv and the citation gate's own venv, creates config.json
 source .venv/bin/activate
 pytest                        # about 1,730 tests, offline, under a minute
 ```
 
-Then put your API keys in `config.json` (gitignored). The script is safe to run again: it reuses the environments and never overwrites `config.json`.
+In a clone you already have: `git fetch --tags && git checkout v1.0-beta`, then run
+`./scripts/install.sh` again. The script is safe to run again: it reuses the environments and
+never overwrites `config.json`. To install by hand instead: `pip install -e ".[dev]"` into a
+Python 3.11+ environment, then build the citation gate's environment as described below.
 
-To install by hand instead: `pip install -e ".[dev]"` into a Python 3.11+ environment, then build the citation gate's environment as described below.
+**2. Add your OpenRouter key.** Every paid step (screening, extraction, fidelity, `code`,
+`label`) calls models through OpenRouter. Create a key at https://openrouter.ai/keys and put it
+in `config.json` (gitignored; never commit it) as `"openrouter_api_key"`. An NCBI key
+(https://www.ncbi.nlm.nih.gov/account/) is optional and raises PubMed's rate limit.
+
+**3. Download the Athena vocabularies** for `code` and `synthesize`, and build their index: see
+[The Athena vocabulary download](#the-athena-vocabulary-download) below. Opening a dashboard
+someone else built does not need them.
 
 `config.json` keys you will normally set:
 
@@ -52,6 +65,7 @@ To install by hand instead: `pip install -e ".[dev]"` into a Python 3.11+ enviro
 {
   "ncbi_api_key": "…",
   "openrouter_api_key": "…",
+  "standard_vocab": {"athena_dir": "athena", "index_path": ".cache/athena-index.sqlite"},
   "relevance_judge": {
     "reviewer_a_model": "anthropic/claude-haiku-4.5",
     "reviewer_b_model": "google/gemini-3-flash-preview",
@@ -62,6 +76,7 @@ To install by hand instead: `pip install -e ".[dev]"` into a Python 3.11+ enviro
 ```
 
 - A value left as `REPLACE_ME` counts as not set; it is never sent to a service.
+- `standard_vocab` says where the Athena files and their index are; the values above are the defaults, so you can leave the block out if you use them.
 - `relevance_judge` configures the dual-reviewer judge. If `openrouter_api_key` is absent, `find` runs with judging disabled (nothing is screened out). If the block is omitted, the CLI falls back per-key to the model trio above.
 
 ## Citation gate (required, on by default)
@@ -132,6 +147,25 @@ Model calls cost money, so three things guard them. Runs started from the web ap
 - **Caps.** `--max-cost USD` on `find`, `extract`, `fidelity`, `code`, `label`, `normalize` and `refresh` stops a run once its model calls have cost that much. `living-evidence budget --store stores/<slug> --set 50` caps the whole project, and `status` shows what has been spent. A run that reaches a cap exits with code 3. `extract` keeps the studies and chunks it finished and continues from there when run again; the other stages start again from the beginning, so raise the cap before re-running them.
 
 Spend is what OpenRouter reports for each call (the `claude-cli` backend for `normalize` has no per-call cost and is not counted). Estimates use averages recorded on this project's October 2026 extraction runs, so treat them as approximate.
+
+## Opening a shared project (the GLP-1 × cancer bundle)
+
+A project can be shared as a checkpoint bundle (`.lecp.zip`). A bundle exported at the dashboard
+stage holds the findings, their codes and labels, the synthesis, the dashboard and the saved
+model answers, so opening it needs no model calls and no Athena download:
+
+```bash
+living-evidence checkpoint-bundle-import path/to/GLP-1-x-Cancer__dashboard__v1__….lecp.zip \
+    --target-store stores/glp1-cancer
+open stores/glp1-cancer/dashboard.html     # Linux: xdg-open; Windows: Invoke-Item
+living-evidence status --store stores/glp1-cancer --format text
+```
+
+Nothing is extracted again on import: `extract` and `label` dry runs on the imported store show
+no calls to make, and so does `code` once the Athena index is built. Bundles contain article full text: share them only through storage
+approved for that, never through git (`checkpoint-bundles/` is git-ignored). To make one:
+`living-evidence checkpoint-create --store stores/<slug> --phase dashboard`, then
+`living-evidence checkpoint-export --store stores/<slug> --phase dashboard --version <n>`.
 
 ## A small topic, end to end
 
