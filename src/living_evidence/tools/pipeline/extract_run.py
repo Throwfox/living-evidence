@@ -130,7 +130,9 @@ def _read_fulltext(path: Path) -> str:
         figures = transcription_text(path, raw)
         return f"{text}\n\n{figures}" if figures else text
     if path.suffix.lower() == ".pdf":
-        return pdf_bytes_to_text(raw)
+        text = pdf_bytes_to_text(raw)
+        figures = transcription_text(path, raw)
+        return f"{text}\n\n{figures}" if figures else text
     return raw.decode("utf-8", "replace")
 
 

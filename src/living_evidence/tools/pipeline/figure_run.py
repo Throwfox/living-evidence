@@ -1,14 +1,14 @@
 """The figure-reading step: copy the numbers printed in a paper's figures and
 image-only tables into text the extract step can read.
 
-For every study whose stored full text is PMC XML: list the images the XML names,
-fetch them from the public PMC bucket (open or text-mining licence only), have two
-models copy each image, keep what both copied, and save the result beside the full
-text. `extract` then reads that text after the paper's own (see
+For a study whose stored full text is PMC XML: list the images the XML names and
+fetch them from the public PMC bucket (open or text-mining licence only). For a
+study whose full text is a PDF: find the pictures inside the file (figures held as
+raster images; their numbers are not in the PDF's text) and render them. Either
+way two models copy each image, what both copied is kept, and the result is saved
+beside the full text. `extract` then reads that text after the paper's own (see
 `tools/extract/figure_text.py`). Run this step before `extract`: text added later
 changes the paper, so a study already extracted is extracted again.
-
-PDF full texts are not read here.
 """
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ from living_evidence.tools.cost.prices import PriceTable, price_table, token_cos
 from living_evidence.tools.extract.figure_text import HEADING, figures_dir, load_readings, readings_path
 from living_evidence.tools.pipeline.extract_run import local_fulltext_path
 from living_evidence.tools.schema.mdio import read_node
-from living_evidence.tools.sources import doi_oa, pmc_figures
+from living_evidence.tools.sources import doi_oa, pdf_figures, pmc_figures
 
 DEFAULT_MODEL_A = "google/gemini-3-flash-preview"
 DEFAULT_MODEL_B = "anthropic/claude-sonnet-4.6"
@@ -41,7 +41,7 @@ def figure_models(cfg: dict[str, Any]) -> dict[str, str]:
             "model_b": section.get("reader_b_model") or DEFAULT_MODEL_B}
 
 
-def _xml_studies(store: Path):
+def _fulltext_studies(store: Path):
     """(study id, full-text path or None, why it is skipped) for every study."""
     fulltext_dir = store / "fulltext"
     for node in sorted((store / "studies").glob("s_*.json")):
@@ -52,8 +52,8 @@ def _xml_studies(store: Path):
         path = local_fulltext_path(fulltext_dir, study.study_id, study=study)
         if path is None:
             yield study.study_id, None, "no local full text"
-        elif path.suffix.lower() != ".xml":
-            yield study.study_id, None, f"full text is {path.suffix.lower().lstrip('.') or 'not XML'}"
+        elif path.suffix.lower() not in (".xml", ".pdf"):
+            yield study.study_id, None, f"full text is {path.suffix.lower().lstrip('.') or 'of an unknown kind'}"
         else:
             yield study.study_id, path, ""
 
@@ -77,18 +77,21 @@ def plan_figures(store_dir: str | Path, models: dict[str, str], *,
     prices = price_table(None) if prices is None else prices
     store = Path(store_dir)
     skipped: Counter[str] = Counter()
-    images = already = xml = 0
-    for _sid, path, why in _xml_studies(store):
+    images = already = xml = pdf = 0
+    for _sid, path, why in _fulltext_studies(store):
         if path is None:
             skipped[why] += 1
             continue
-        xml += 1
         raw = path.read_bytes()
+        is_pdf = path.suffix.lower() == ".pdf"
         try:
-            listed = pmc_figures.jats_images(raw)["images"]
+            listed = (pdf_figures.pdf_images(raw, render=False) if is_pdf
+                      else pmc_figures.jats_images(raw)["images"])
         except Exception:
-            skipped["XML could not be parsed"] += 1
+            skipped["PDF could not be read" if is_pdf else "XML could not be parsed"] += 1
             continue
+        pdf += is_pdf
+        xml += not is_pdf
         saved = load_readings(path, raw)
         for image in listed:
             images += 1
@@ -103,10 +106,11 @@ def plan_figures(store_dir: str | Path, models: dict[str, str], *,
         else:
             expected += cost
     report: dict[str, Any] = {
-        "dry_run": True, "studies_with_xml": xml, "studies_skipped": dict(skipped), "images": images,
+        "dry_run": True, "studies_with_xml": xml, "studies_with_pdf": pdf,
+        "studies_skipped": dict(skipped), "images": images,
         "already_read": already, "planned_calls": 2 * todo, "models": models,
         "estimated_cost_usd": {"expected": round(expected, 4), "high": round(expected * _HIGH_FACTOR, 4)},
-        "note": "images are counted from the stored XML; licence and availability are checked in the real run"}
+        "note": "images are counted from the stored files; for XML, licence and availability are checked in the real run"}
     if unpriced:
         report["unpriced_models"] = sorted(unpriced)
     return report
@@ -120,21 +124,29 @@ def run_figures(store_dir: str | Path, reader: FigureReader, *,
     totals: Counter[str] = Counter()
     skipped: Counter[str] = Counter()
     per_study: list[dict[str, Any]] = []
-    for sid, path, why in _xml_studies(store):
+    for sid, path, why in _fulltext_studies(store):
         if path is None:
             skipped[why] += 1
             continue
         raw = path.read_bytes()
+        is_pdf = path.suffix.lower() == ".pdf"
         try:
-            listing = pmc_figures.jats_images(raw)
+            listing = ({"images": pdf_figures.pdf_images(raw)} if is_pdf
+                       else pmc_figures.jats_images(raw))
         except Exception as exc:
-            skipped["XML could not be parsed"] += 1
-            per_study.append({"study_id": sid, "status": f"XML could not be parsed: {exc}"[:160]})
+            reason = "PDF could not be read" if is_pdf else "XML could not be parsed"
+            skipped[reason] += 1
+            per_study.append({"study_id": sid, "status": f"{reason}: {exc}"[:160]})
             continue
         if not listing["images"]:
-            skipped["no figure or image table in the XML"] += 1
+            skipped["no figure picture in the PDF" if is_pdf
+                    else "no figure or image table in the XML"] += 1
             continue
-        version = pmc_figures.open_version(listing["pmcid"], listing["version_id"], fetch=fetch)
+        if is_pdf:
+            # The pictures are in the stored file itself: nothing is fetched.
+            version = {"allowed": True, "version_id": None, "license": None}
+        else:
+            version = pmc_figures.open_version(listing["pmcid"], listing["version_id"], fetch=fetch)
         if not version["allowed"]:
             skipped[version["reason"]] += 1
             per_study.append({"study_id": sid, "status": version["reason"], "images": len(listing["images"])})
@@ -147,9 +159,14 @@ def run_figures(store_dir: str | Path, reader: FigureReader, *,
             if on_progress is not None:
                 on_progress({"study_id": sid, "i": number, "n": len(listing["images"]), "item": image["label"]})
             old = _saved_item(saved, image["href"])
-            item: dict[str, Any] = {**image, "readings": {}, "rows": [], "disputed": []}
+            item: dict[str, Any] = {**{k: v for k, v in image.items() if k not in ("image", "media_type")},
+                                    "readings": {}, "rows": [], "disputed": []}
             try:
-                data, name, media_type = pmc_figures.fetch_image(version["version_id"], image["href"], fetch=fetch)
+                if is_pdf:
+                    data, name, media_type = image["image"], f"{image['href']}.png", image["media_type"]
+                else:
+                    data, name, media_type = pmc_figures.fetch_image(
+                        version["version_id"], image["href"], fetch=fetch)
             except Exception as exc:
                 item.update(status="image_not_found", error=f"{type(exc).__name__}: {exc}"[:200])
                 items.append(item)
@@ -190,7 +207,8 @@ def run_figures(store_dir: str | Path, reader: FigureReader, *,
             items.append(item)
         text = "\n\n".join([HEADING, *blocks]) if blocks else ""
         record = {"schema_version": 1, "study_id": sid, "source_file": path.name,
-                  "source_sha256": hashlib.sha256(raw).hexdigest(), "pmc_version": version["version_id"],
+                  "source_sha256": hashlib.sha256(raw).hexdigest(),
+                  "source_kind": "pdf" if is_pdf else "xml", "pmc_version": version["version_id"],
                   "license": version["license"], "reader": recipe, "items": items, "text": text,
                   "updated_at_epoch": time.time()}
         target = readings_path(path)

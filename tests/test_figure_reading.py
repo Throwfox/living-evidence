@@ -158,7 +158,7 @@ def paper(tmp_path, monkeypatch):
     path = tmp_path / "store" / "fulltext" / "versions" / "s_1" / "extract-1.xml"
     path.parent.mkdir(parents=True)
     path.write_bytes(JATS)
-    monkeypatch.setattr(figure_run, "_xml_studies", lambda _store: [("s_1", path, "")])
+    monkeypatch.setattr(figure_run, "_fulltext_studies", lambda _store: [("s_1", path, "")])
     return path
 
 
@@ -239,3 +239,77 @@ def test_the_dry_run_counts_images_without_network_or_model(paper):
     _run(paper, _Models(), _Web())
     plan = figure_run.plan_figures(paper.parents[3], {"model_a": "m/a", "model_b": "m/b"})
     assert (plan["already_read"], plan["planned_calls"]) == (2, 0)
+
+
+# --- PDF full texts ---------------------------------------------------------------
+
+def _pdf(*, scanned=False, panels=1) -> bytes:
+    """A two-page PDF: page 1 has text, a logo, a figure of `panels` pictures and its
+    caption; page 2 is text only (or one scanned picture)."""
+    fitz = pytest.importorskip("fitz")
+    doc = fitz.open()
+    page = doc.new_page(width=595, height=842)
+    page.insert_text((60, 60), "A study of drug X. " * 3, fontsize=10)
+    page.insert_textbox(fitz.Rect(60, 80, 535, 180), "Results. The main estimates are in Fig. 1. " * 8, fontsize=10)
+    picture = fitz.Pixmap(fitz.csRGB, fitz.IRect(0, 0, 400, 240), False)
+    picture.set_rect(picture.irect, (200, 220, 240))
+    page.insert_image(fitz.Rect(20, 20, 50, 50), pixmap=picture)                   # a logo
+    width = (475 - 6 * (panels - 1)) / panels
+    for n in range(panels):
+        x0 = 60 + n * (width + 6)
+        page.insert_image(fitz.Rect(x0, 200, x0 + width, 440), pixmap=picture, keep_proportion=False)
+    page.insert_textbox(fitz.Rect(60, 450, 535, 500),
+                        "Fig.\u00a01 Hazard ratios by subgroup. HR, hazard ratio.", fontsize=9)
+    second = doc.new_page(width=595, height=842)
+    if scanned:
+        second.insert_image(second.rect, pixmap=picture, keep_proportion=False)
+    else:
+        second.insert_textbox(fitz.Rect(60, 60, 535, 300), "Discussion. " * 60, fontsize=10)
+    return doc.tobytes()
+
+
+def test_pictures_in_a_pdf_are_found_with_their_captions():
+    from living_evidence.tools.sources.pdf_figures import pdf_images
+    found = pdf_images(_pdf())
+    assert [(i["kind"], i["label"], i["page"], i["href"]) for i in found] == [("figure", "Fig. 1", 1, "page1-image1")]
+    assert found[0]["caption"].startswith("Hazard ratios by subgroup.")
+    assert found[0]["image"].startswith(b"\x89PNG") and found[0]["media_type"] == "image/png"
+    assert pdf_images(_pdf(), render=False)[0]["image"] is None
+
+
+def test_panels_of_one_figure_are_one_picture_and_a_scanned_page_is_not_a_figure():
+    from living_evidence.tools.sources.pdf_figures import pdf_images
+    assert [i["label"] for i in pdf_images(_pdf(panels=2), render=False)] == ["Fig. 1"]
+    assert [i["page"] for i in pdf_images(_pdf(scanned=True), render=False)] == [1]
+
+
+def test_a_pdf_full_text_is_read_and_its_figures_follow_the_text(tmp_path, monkeypatch):
+    path = tmp_path / "store" / "fulltext" / "versions" / "s_2" / "extract-1.pdf"
+    path.parent.mkdir(parents=True)
+    path.write_bytes(_pdf())
+    monkeypatch.setattr(figure_run, "_fulltext_studies", lambda _store: [("s_2", path, "")])
+    sent = []
+
+    def post(_url, _headers, body):
+        payload = json.loads(body)
+        sent.append(payload["messages"][1]["content"])
+        return json.dumps({"choices": [{"message": {"content": json.dumps(FOREST_A)}, "finish_reason": "stop"}],
+                           "usage": {"prompt_tokens": 900, "completion_tokens": 300}}).encode()
+
+    def no_network(url):
+        raise AssertionError(f"a PDF's pictures are in the file; nothing should be fetched: {url}")
+
+    reader = FigureReader("k", "m/a", "m/b", post=post, sleep=lambda _s: None)
+    before = extract_run._read_fulltext(path)
+    result = figure_run.run_figures(tmp_path / "store", reader, fetch=no_network)
+    assert (result["studies_read"], result["read"], result["rows_kept"]) == (1, 1, 2)
+    assert sent[0][0]["text"].startswith("LABEL: Fig. 1\nCAPTION: Hazard ratios by subgroup.")
+    assert sent[0][1]["image_url"]["url"].startswith("data:image/png;base64,")
+    saved = json.loads(readings_path(path).read_text())
+    assert saved["source_kind"] == "pdf" and saved["items"][0]["page"] == 1 and "image" not in saved["items"][0]
+    assert (path.parents[2] / "figures" / "s_2" / "images" / "page1-image1.png").read_bytes().startswith(b"\x89PNG")
+    text = extract_run._read_fulltext(path)
+    assert text.startswith(before) and "Table read from the image of Fig. 1." in text[len(before):]
+    assert "0.625 (0.609, 0.641)" in text
+    plan = figure_run.plan_figures(tmp_path / "store", {"model_a": "m/a", "model_b": "m/b"})
+    assert (plan["studies_with_pdf"], plan["images"], plan["already_read"]) == (1, 1, 1)
