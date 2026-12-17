@@ -22,6 +22,7 @@ import hashlib
 import json
 from collections import Counter
 
+from living_evidence.tools.extract.figure_text import transcription_text
 from living_evidence.tools.extract.claims import (
     build_claims, build_synthesis, build_transparency)
 from living_evidence.tools.claim_policy import (
@@ -123,7 +124,11 @@ class FulltextResolution:
 def _read_fulltext(path: Path) -> str:
     raw = path.read_bytes()
     if path.suffix.lower() == ".xml":
-        return pmc.jats_to_text(raw)
+        text = pmc.jats_to_text(raw)
+        # What the figure-reading step copied from this file's figure and table
+        # images follows the paper's own text, so every later step can read it.
+        figures = transcription_text(path, raw)
+        return f"{text}\n\n{figures}" if figures else text
     if path.suffix.lower() == ".pdf":
         return pdf_bytes_to_text(raw)
     return raw.decode("utf-8", "replace")
@@ -282,6 +287,28 @@ def local_fulltext(fulltext_dir: Path, study_id: str, *, study=None) -> str | No
                     automated=automated)["extraction_allowed"]:
                 continue
         return text
+    return None
+
+
+def local_fulltext_path(fulltext_dir: Path, study_id: str, *, study=None) -> Path | None:
+    """The file `local_fulltext` reads for this Study, or None."""
+    if _fulltext_index_error(fulltext_dir):
+        return None
+    indexed = _indexed_path(fulltext_dir, study_id)
+    for path in _candidate_paths(fulltext_dir, study_id):
+        if path == indexed and _index_hash_check(fulltext_dir, study_id, path):
+            continue
+        try:
+            text = _read_fulltext(path)
+        except (OSError, IngestError):
+            continue
+        if study is not None:
+            automated = path.suffix.lower() in {".xml", ".pdf"} or path == indexed
+            if not check_identity(
+                    study, _metadata_for(path, text),
+                    automated=automated)["extraction_allowed"]:
+                continue
+        return path
     return None
 
 

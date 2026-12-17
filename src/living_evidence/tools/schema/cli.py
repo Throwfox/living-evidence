@@ -289,6 +289,16 @@ def _main(argv: list[str] | None, session) -> int:
     p_code.add_argument("--max-cost", type=float, default=None, metavar="USD",
                         help=_MAX_COST_HELP)
 
+    p_figures = sub.add_parser(
+        "read-figures",
+        help="copy the numbers printed in figures and image-only tables into text for extract")
+    p_figures.add_argument("--store", required=True)
+    p_figures.add_argument("--config", default="config.json")
+    p_figures.add_argument("--dry-run", action="store_true",
+                           help="count the images and estimate the cost; no network, no model")
+    p_figures.add_argument("--max-cost", type=float, default=None, metavar="USD",
+                           help=_MAX_COST_HELP)
+
     p_budget = sub.add_parser("budget", help="show or set the project's cap on model spend")
     p_budget.add_argument("--store", required=True)
     p_budget.add_argument("--set", type=float, default=None, metavar="USD", dest="set_usd",
@@ -1100,6 +1110,19 @@ def _main(argv: list[str] | None, session) -> int:
         except (ValueError, StepError) as exc:
             print(json.dumps({"error": str(exc)}))
             return 1
+        return 0
+
+    if args.command == "read-figures":
+        from living_evidence.tools.config import load_config
+        from living_evidence.tools.pipeline.figure_run import figures_step
+        try:
+            result = figures_step(args.store, load_config(args.config), dry_run=args.dry_run)
+        except (ValueError, StepError) as exc:
+            print(json.dumps({"error": str(exc)}))
+            return 1
+        if session.meter is not None and not args.dry_run:
+            result = {**result, "spent_usd": round(session.meter.spent_usd, 4)}
+        print(json.dumps(result))
         return 0
 
     if args.command == "code":
