@@ -28,7 +28,7 @@ from living_evidence.tools.synthesis.vocabulary import Vocabulary
 FACETS = ("population", "intervention", "comparator", "outcome")
 # For the dry-run estimate: (prompt, completion) tokens per call and how often
 # the two reviewers are expected to differ. The real cost is metered.
-_SPLIT_TOKENS, _PICK_TOKENS, _JUDGE_TOKENS = (1150, 150), (700, 80), (800, 80)
+_SPLIT_TOKENS, _PICK_TOKENS, _JUDGE_TOKENS = (1150, 150), (700, 80), (1150, 80)
 _JUDGE_RATE = 0.15
 _HIGH_FACTOR = 1.5
 # A study's population is inherited when at least this share of its coded

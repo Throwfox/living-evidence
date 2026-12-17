@@ -282,3 +282,55 @@ def test_every_term_gets_its_best_candidates_offered():
         "comparator", "SGLT2 inhibitor, DPP-4 inhibitor, or sulfonylurea")
     assert all(f"id={i} " in offered[0] for i in (1, 2, 3))
     assert code.concept_ids == [1, 2, 3]
+
+
+# --- the judge's question (judge-v4) ------------------------------------------
+
+def _judge_question(label, pick_a, pick_b):
+    """The user message the judge receives when the two reviewers answer pick_a and pick_b."""
+    asked = []
+
+    def post(url, headers, body):
+        payload = json.loads(body)
+        system, user = payload["messages"][0]["content"], payload["messages"][1]["content"]
+        if "Two reviewers disagreed" in system:
+            asked.append(user)
+            answer = {"concept_ids": [2]}
+        elif "CANDIDATES" in user:
+            answer = pick_a if payload["model"] == "m/a" else pick_b
+        else:
+            answer = SPLIT
+        return json.dumps({"choices": [{"message": {"content": json.dumps(answer)},
+                                        "finish_reason": "stop"}]}).encode()
+
+    chat = JsonChat("k", post=post, sleep=lambda _s: None, max_attempts=1)
+    ConceptCoder(chat, _Index(), "m/a", "m/b", "m/judge", topic="a topic").code("outcome", label)
+    return asked[0]
+
+
+def test_the_judge_sees_both_answers_unnamed_with_concept_names_and_reasons():
+    a = {"concept_ids": [2], "reason": "thyroid cancer is the exact concept"}
+    b = {"concept_ids": [], "none_fits": True, "reason": "no candidate fits"}
+    question = _judge_question("Thyroid cancer incidence", a, b)
+    lines = question.split("\n")[-2:]
+    assert [line[:10] for line in lines] == ["ANSWER A: ", "ANSWER B: "]
+    assert sorted(line[10:] for line in lines) == sorted([
+        "id=2 Malignant tumor of thyroid gland | reason: thyroid cancer is the exact concept",
+        "none of the candidates | reason: no candidate fits"])
+    assert "Reviewer" not in question and "m/a" not in question and "m/b" not in question
+    assert question == _judge_question("Thyroid cancer incidence", a, b)   # same label, same question
+
+
+def test_which_answer_comes_first_does_not_follow_the_reviewer():
+    a, b = {"concept_ids": [2]}, {"concept_ids": [1]}
+    first = {_judge_question(f"Thyroid cancer, cohort {n}", a, b).split("\n")[-2] for n in range(12)}
+    assert first == {"ANSWER A: id=2 Malignant tumor of thyroid gland",
+                     "ANSWER A: id=1 Malignant neoplastic disease"}
+
+
+def test_the_judge_has_its_own_prompt_version_so_saved_picks_stay_valid():
+    from living_evidence.agent.concept_coder import (
+        JUDGE_SYSTEM, JUDGE_VERSION, PICK_SYSTEM, PICK_VERSION,
+    )
+    assert JUDGE_VERSION != PICK_VERSION and PICK_VERSION == "pick-v3"
+    assert JUDGE_SYSTEM.startswith(PICK_SYSTEM) and "What the code is for" in JUDGE_SYSTEM
