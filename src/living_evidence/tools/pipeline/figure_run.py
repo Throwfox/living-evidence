@@ -175,12 +175,18 @@ def run_figures(store_dir: str | Path, reader: FigureReader, *,
             else:
                 result = agree(a["answer"], b["answer"])
                 item.update(status=result["status"], rows=result["rows"], disputed=result["disputed"])
-                block = render(image["label"], image["caption"], result["rows"])
+                # A flow chart or design diagram holds cohort sizes and dates, which the
+                # methods text already gives; it is kept in the record, not in the text.
+                if result["rows"] and a["answer"].get("kind") == b["answer"].get("kind") == "diagram":
+                    item["status"] = "diagram"
+                block = "" if item["status"] == "diagram" else render(
+                    image["label"], image["caption"], result["rows"])
                 if block:
                     blocks.append(block)
             totals[item["status"]] += 1
-            totals["rows_kept"] += len(item["rows"])
-            totals["rows_or_cells_disputed"] += len(item["disputed"])
+            if item["status"] == "read":
+                totals["rows_kept"] += len(item["rows"])
+                totals["rows_or_cells_disputed"] += len(item["disputed"])
             items.append(item)
         text = "\n\n".join([HEADING, *blocks]) if blocks else ""
         record = {"schema_version": 1, "study_id": sid, "source_file": path.name,
@@ -196,11 +202,12 @@ def run_figures(store_dir: str | Path, reader: FigureReader, *,
         totals["studies_with_text_added"] += bool(text)
         per_study.append({"study_id": sid, "status": "read", "images": len(items),
                           "by_status": dict(Counter(i["status"] for i in items)),
-                          "rows_kept": sum(len(i["rows"]) for i in items),
-                          "disputed": sum(len(i["disputed"]) for i in items), "characters_added": len(text)})
+                          "rows_kept": sum(len(i["rows"]) for i in items if i["status"] == "read"),
+                          "disputed": sum(len(i["disputed"]) for i in items if i["status"] == "read"),
+                          "characters_added": len(text)})
     return {"reader": recipe, **{k: totals[k] for k in (
         "studies_read", "studies_with_text_added", "readings_made", "readings_reused", "read",
-        "no_printed_numbers", "readers_disagree", "reader_failed", "image_not_found", "rows_kept",
+        "no_printed_numbers", "diagram", "readers_disagree", "reader_failed", "image_not_found", "rows_kept",
         "rows_or_cells_disputed")}, "studies_skipped": dict(skipped), "studies": per_study}
 
 

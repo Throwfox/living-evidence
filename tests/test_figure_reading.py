@@ -200,6 +200,24 @@ def test_numbers_the_readers_disagree_on_do_not_reach_the_text(paper):
     assert "0.625 (0.609, 0.641)" in text
 
 
+def test_a_flow_diagram_is_recorded_but_adds_no_text(paper):
+    class Diagrams(_Models):
+        def post(self, url, headers, body):
+            reply = json.loads(super().post(url, headers, body))
+            answer = json.loads(reply["choices"][0]["message"]["content"])
+            if "Fig. 1" in json.loads(body)["messages"][1]["content"][0]["text"]:
+                answer = {"kind": "diagram", "numbers_printed": True, "rows": [row("Matched cohort", n="2,110")]}
+            reply["choices"][0]["message"]["content"] = json.dumps(answer)
+            return json.dumps(reply).encode()
+
+    result = _run(paper, Diagrams(), _Web())
+    saved = json.loads(readings_path(paper).read_text())
+    assert [i["status"] for i in saved["items"]] == ["diagram", "read"] and saved["items"][0]["rows"]
+    assert (result["diagram"], result["read"], result["rows_kept"]) == (1, 1, 1)
+    text = extract_run._read_fulltext(paper)
+    assert "2,110" not in text and "Table read from the image of Table 1." in text
+
+
 def test_readings_of_another_file_version_are_not_used(paper):
     _run(paper, _Models(), _Web())
     paper.write_bytes(JATS.replace(b"The main result", b"The corrected result"))
