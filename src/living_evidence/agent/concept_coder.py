@@ -25,7 +25,7 @@ from living_evidence.agent.json_chat import JsonChat
 
 SPLIT_VERSION = "split-v3"
 PICK_VERSION = "pick-v3"
-JUDGE_VERSION = "judge-v4"      # its own version: a change to the judge leaves saved picks valid
+JUDGE_VERSION = "judge-v5"      # its own version: a change to the judge leaves saved picks valid
 CONCEPT_TYPES = ("condition", "drug", "drug_class", "procedure", "non_use", "placebo",
                  "usual_care", "composite", "unspecified")
 
@@ -73,7 +73,7 @@ What the code is for: findings from different studies are grouped by these codes
 How to decide:
 - Test each answer against the label on its own merits. An answer is not better for being shorter, longer or listed first.
 - Every concept in the answer you give must be named by the label. Reject a concept that is narrower than the label states. For a population or an outcome, also reject a concept the label says is excluded; for a non-use arm the rule above still holds, the drug that was not used is the concept.
-- "None of the candidates" is right only when no candidate names the label's concept or a broader concept that contains it. When one answer is "none" and the other offers a candidate, test that candidate against the label before you agree with "none".
+- "None of the candidates" is the right answer when no candidate names the label's concept. A less specific candidate is acceptable only one step up: the same event or condition, named less precisely ("malignant neoplasm of liver" for a subtype of liver cancer). A candidate so broad that it would put different outcomes in one group ("disease of liver" for a named liver event, "survival time" for progression-free survival) is worse than "none". When one answer is "none" and the other offers a candidate, test that candidate against the label before you agree with "none".
 - When two candidates name the same concept, prefer the disorder, finding, procedure or drug concept to an observable entity or a situation."""
 
 

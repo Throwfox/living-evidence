@@ -9,7 +9,7 @@ from typing import Any
 
 from living_evidence.agent.openrouter_judge import _default_post, _strip_fences
 from living_evidence.tools.extract.chunks import (
-    DEFAULT_MAX_CHARS, DEFAULT_MAX_CHUNKS, DEFAULT_OVERLAP_CHARS,
+    DEFAULT_MAX_CHARS, DEFAULT_MAX_CHUNKS, DEFAULT_MAX_TABLE_ESTIMATES, DEFAULT_OVERLAP_CHARS,
     ChunkPlanError, SourceChunk, anchor_draft, consolidate_drafts, plan_chunks,
     repair_draft_evidence,
 )
@@ -285,6 +285,7 @@ class OpenRouterClaimExtractor:
                 "max_chars": self._max_chunk_chars,
                 "overlap_chars": self._overlap_chars,
                 "max_chunks": self._max_chunks,
+                "max_table_estimates": DEFAULT_MAX_TABLE_ESTIMATES,
             },
         }
         return hashlib.sha256(json.dumps(

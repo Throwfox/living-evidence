@@ -295,7 +295,8 @@ def test_dual_extractor_checkpoints_successful_chunks_and_resumes_only_failures(
         payload = json.loads(body)
         model = payload["model"]
         calls[model] += 1
-        if model == "b" and calls["b"] == 2 and fail_second_b["value"]:
+        # A chunk is lost only when both extractors fail on it.
+        if model in ("a", "b") and calls[model] == 2 and fail_second_b["value"]:
             raise OSError("second chunk temporarily unavailable")
         return _resp("[]")
 

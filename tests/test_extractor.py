@@ -199,11 +199,12 @@ def test_dual_extractor_reviewer_failure_trace_is_current_not_stale():
         return _resp(json.dumps([DRAFT]))
     ex = DualExtractorReconciler("k", "a", "b", "judge", post=post)
     ex.extract("first", "s", "T")
-    with pytest.raises(ExtractorUnreachable):
-        ex.extract("second", "s", "T")
-    assert len(ex.last_trace) == 1
-    assert ex.last_trace[0]["role"] == "extractor_a"
+    # One extractor failing no longer loses the chunk: the other's drafts are kept.
+    # The trace must still be this extraction's own, with the current failure in it.
+    ex.extract("second", "s", "T")
+    assert [t["role"] for t in ex.last_trace] == ["extractor_a", "extractor_b", "single_extractor"]
     assert "current A failure" in ex.last_trace[0]["error"]
+    assert ex.last_trace[2]["kept"] == "extractor_b" and ex.last_trace[2]["failed"] == "extractor_a"
 
 
 def _system_sent(post_calls):

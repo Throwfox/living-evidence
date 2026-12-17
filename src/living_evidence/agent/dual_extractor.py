@@ -35,7 +35,7 @@ from living_evidence.agent.openrouter_judge import _default_post, _strip_fences
 from living_evidence.agent.study_context import OpenRouterStudyContext, card_text
 from living_evidence.tools.extract.chunks import mark_chunk_checkpoints_failed
 from living_evidence.tools.extract.chunks import (
-    DEFAULT_MAX_CHARS, DEFAULT_MAX_CHUNKS, DEFAULT_OVERLAP_CHARS,
+    DEFAULT_MAX_CHARS, DEFAULT_MAX_CHUNKS, DEFAULT_MAX_TABLE_ESTIMATES, DEFAULT_OVERLAP_CHARS,
     ChunkPlanError, SourceChunk, anchor_draft, consolidate_drafts, plan_chunks,
     repair_draft_evidence, study_context_source, table_header_for_chunk,
 )
@@ -198,6 +198,7 @@ class DualExtractorReconciler:
                 "max_chars": self._max_chunk_chars,
                 "overlap_chars": self._overlap_chars,
                 "max_chunks": self._max_chunks,
+                "max_table_estimates": DEFAULT_MAX_TABLE_ESTIMATES,
             },
         }
         return hashlib.sha256(json.dumps(
@@ -433,64 +434,75 @@ class DualExtractorReconciler:
                 continue
             chunk_trace_start = len(self.last_trace)
             context = self._chunk_context(full_text, chunk)
-            self._a.last_trace = []
-            try:
-                drafts_a, trace_a = self._a.extract_chunk(
-                    chunk, scope, title, study_type=study_type, context=context)
-            except ExtractorUnreachable as exc:
-                trace = self._a.last_trace[-1] if self._a.last_trace else {
-                    "error": "extractor A failed without trace", "chunk": chunk.reference()}
-                self.last_trace.append({**trace, "role": "extractor_a"})
-                failure_trace = self.last_trace[chunk_trace_start:]
+            # Both extractors are asked even when the first fails: a chunk is lost
+            # only when neither gives a usable answer.
+            answers: dict[str, list[dict[str, Any]] | None] = {}
+            errors: dict[str, str] = {}
+            for role, extractor in (("extractor_a", self._a), ("extractor_b", self._b)):
+                extractor.last_trace = []
+                try:
+                    found, found_trace = extractor.extract_chunk(
+                        chunk, scope, title, study_type=study_type, context=context)
+                except ExtractorUnreachable as exc:
+                    trace = extractor.last_trace[-1] if extractor.last_trace else {
+                        "error": f"{role.replace('_', ' ')} failed without trace",
+                        "chunk": chunk.reference()}
+                    self.last_trace.append({**trace, "role": role})
+                    answers[role], errors[role] = None, str(exc)
+                    continue
+                self.last_trace.append({**found_trace, "role": role})
+                answers[role] = found
+            if len(errors) == 2:
+                error = "; ".join(f"{role}: {text}" for role, text in errors.items())
                 self._save_chunk_checkpoint(
                     chunk, status="failure", drafts=None,
-                    call_trace=failure_trace, error=str(exc))
+                    call_trace=self.last_trace[chunk_trace_start:], error=error)
                 failed_chunks.append({
                     "chunk_id": chunk.chunk_id, "ordinal": chunk.ordinal,
-                    "error": str(exc),
+                    "error": error,
                 })
                 continue
-            self.last_trace.append({**trace_a, "role": "extractor_a"})
-            self._b.last_trace = []
-            try:
-                drafts_b, trace_b = self._b.extract_chunk(
-                    chunk, scope, title, study_type=study_type, context=context)
-            except ExtractorUnreachable as exc:
-                trace = self._b.last_trace[-1] if self._b.last_trace else {
-                    "error": "extractor B failed without trace", "chunk": chunk.reference()}
-                self.last_trace.append({**trace, "role": "extractor_b"})
-                failure_trace = self.last_trace[chunk_trace_start:]
-                self._save_chunk_checkpoint(
-                    chunk, status="failure", drafts=None,
-                    call_trace=failure_trace, error=str(exc))
-                failed_chunks.append({
-                    "chunk_id": chunk.chunk_id, "ordinal": chunk.ordinal,
-                    "error": str(exc),
-                })
-                continue
-            self.last_trace.append({**trace_b, "role": "extractor_b"})
+            drafts_a, drafts_b = answers["extractor_a"], answers["extractor_b"]
+            single = None if not errors else ("extractor_b" if drafts_a is None else "extractor_a")
 
             judge_started = time.perf_counter()
             self._last_judge_trace = []
             try:
-                try:
-                    final, judge_trace = self._judge(chunk, scope, title, drafts_a, drafts_b,
-                                                     context=context)
-                    self.last_trace.extend(judge_trace)
-                    chunk_drafts = [anchor_draft(d, chunk) for d in final]
-                except ExtractorUnreachable as exc:
-                    self.last_trace.extend(self._last_judge_trace or [{
-                        "role": "judge", "backend": "openrouter", "model": self._judge_model,
-                        "prompt_version": _JUDGE_PROMPT_VERSION, "attempt": 1,
-                        "latency_ms": round((time.perf_counter() - judge_started) * 1000, 3),
-                        "error": str(exc)[:500], "output": None, "chunk": chunk.reference(),
-                    }])
-                    # Judge down: keep A's chunk drafts, flagging all scientific fields.
+                if single is not None:
+                    # One extractor gave no usable answer for this chunk. Keep the
+                    # other's drafts with every scientific field flagged for review;
+                    # there is nothing for the judge to compare.
+                    failed_role = next(iter(errors))
+                    self.last_trace.append({
+                        "role": "single_extractor", "backend": "deterministic", "model": None,
+                        "prompt_version": None, "attempt": 0, "latency_ms": 0, "error": None,
+                        "output": None, "chunk": chunk.reference(), "kept": single,
+                        "failed": failed_role, "failure": errors[failed_role][:500],
+                    })
                     chunk_drafts = [
                         {**d, "_review": sorted(set([
                             *list(d.get("_review") or []), *_all_field_names(d)]))}
-                        for d in drafts_a
+                        for d in (drafts_b if drafts_a is None else drafts_a)
                     ]
+                else:
+                    try:
+                        final, judge_trace = self._judge(chunk, scope, title, drafts_a, drafts_b,
+                                                         context=context)
+                        self.last_trace.extend(judge_trace)
+                        chunk_drafts = [anchor_draft(d, chunk) for d in final]
+                    except ExtractorUnreachable as exc:
+                        self.last_trace.extend(self._last_judge_trace or [{
+                            "role": "judge", "backend": "openrouter", "model": self._judge_model,
+                            "prompt_version": _JUDGE_PROMPT_VERSION, "attempt": 1,
+                            "latency_ms": round((time.perf_counter() - judge_started) * 1000, 3),
+                            "error": str(exc)[:500], "output": None, "chunk": chunk.reference(),
+                        }])
+                        # Judge down: keep A's chunk drafts, flagging all scientific fields.
+                        chunk_drafts = [
+                            {**d, "_review": sorted(set([
+                                *list(d.get("_review") or []), *_all_field_names(d)]))}
+                            for d in drafts_a
+                        ]
                 invalid = self._invalid_draft_reason(chunk_drafts)
             except Exception as exc:  # noqa: BLE001
                 # Whatever went wrong while shaping the models' answers into

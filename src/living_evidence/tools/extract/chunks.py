@@ -20,6 +20,18 @@ from typing import Any
 DEFAULT_MAX_CHARS = 12_000
 DEFAULT_OVERLAP_CHARS = 1_200
 DEFAULT_MAX_CHUNKS = 64
+# A table dense with estimates is cut at row ends so that no piece holds more than
+# this many intervals. One extractor writes about 1,400 characters per estimate, so
+# a 65-row table with two hazard ratios a row overran its reply twice (pilot of
+# 17 December 2026) and the whole chunk was lost.
+DEFAULT_MAX_TABLE_ESTIMATES = 40
+_INTERVAL = re.compile(r"\d\.\d+\s*(?:,|-|–|—|−|to)\s*[-−]?\d*\.\d+")
+
+
+def interval_count(text: str) -> int:
+    """How many 'low, high' pairs with decimals a piece of text prints: a cheap
+    count of the estimates in a table."""
+    return len(_INTERVAL.findall(text))
 
 
 @dataclass(frozen=True)
@@ -156,51 +168,82 @@ def _safe_cut(text: str, start: int, target: int, hard_end: int) -> int:
     return max(start + 1, cut)
 
 
-def _core_ranges(text: str, blocks: list[TextBlock], max_chars: int
+def _table_pieces(block: TextBlock, max_estimates: int) -> list[tuple[int, int]]:
+    """Cut a table at row ends so that no piece prints more than max_estimates intervals."""
+    pieces: list[tuple[int, int]] = []
+    start = position = block.start_char
+    count = 0
+    for line in block.text.split("\n"):
+        found = interval_count(line)
+        if position > start and count + found > max_estimates:
+            pieces.append((start, position))
+            start, count = position, 0
+        count += found
+        position += len(line) + 1
+    pieces.append((start, block.end_char))
+    return pieces
+
+
+def _core_ranges(text: str, blocks: list[TextBlock], max_chars: int,
+                 max_table_estimates: int | None = None
                  ) -> list[tuple[int, int, int, int, str | None]]:
     ranges: list[tuple[int, int, int, int, str | None]] = []
     group_start: int | None = None
     group_end: int | None = None
     first_block = last_block = -1
     section: str | None = None
+    group_estimates = 0
 
     def flush() -> None:
-        nonlocal group_start, group_end, first_block, last_block, section
+        nonlocal group_start, group_end, first_block, last_block, section, group_estimates
         if group_start is not None and group_end is not None:
             ranges.append((group_start, group_end, first_block, last_block, section))
         group_start = group_end = None
         first_block = last_block = -1
         section = None
+        group_estimates = 0
 
     for block in blocks:
-        if block.end_char - block.start_char > max_chars:
+        estimates = interval_count(block.text) if max_table_estimates and block.kind == "table" else 0
+        dense = bool(max_table_estimates) and estimates > max_table_estimates
+        if dense or block.end_char - block.start_char > max_chars:
             flush()
-            start = block.start_char
-            while start < block.end_char:
-                cut = _safe_cut(text, start, start + max_chars, block.end_char)
-                ranges.append((start, cut, block.index, block.index, block.section))
-                start = cut
+            pieces = (_table_pieces(block, max_table_estimates) if dense
+                      else [(block.start_char, block.end_char)])
+            for piece_start, piece_end in pieces:
+                start = piece_start
+                while start < piece_end:
+                    cut = _safe_cut(text, start, start + max_chars, piece_end)
+                    ranges.append((start, cut, block.index, block.index, block.section))
+                    start = cut
             continue
         if group_start is None:
             group_start, group_end = block.start_char, block.end_char
             first_block = last_block = block.index
             section = block.section
+            group_estimates = estimates
             continue
-        if block.end_char - group_start <= max_chars:
+        # Several small tables together must not exceed the limit either.
+        fits = not (max_table_estimates and estimates
+                    and group_estimates + estimates > max_table_estimates)
+        if fits and block.end_char - group_start <= max_chars:
             group_end = block.end_char
             last_block = block.index
+            group_estimates += estimates
             continue
         flush()
         group_start, group_end = block.start_char, block.end_char
         first_block = last_block = block.index
         section = block.section
+        group_estimates = estimates
     flush()
     return ranges
 
 
 def plan_chunks(text: str | None, *, max_chars: int = DEFAULT_MAX_CHARS,
                 overlap_chars: int = DEFAULT_OVERLAP_CHARS,
-                max_chunks: int = DEFAULT_MAX_CHUNKS) -> ChunkPlan:
+                max_chunks: int = DEFAULT_MAX_CHUNKS,
+                max_table_estimates: int | None = DEFAULT_MAX_TABLE_ESTIMATES) -> ChunkPlan:
     source = text or ""
     if max_chars < 1:
         raise ValueError("max_chars must be positive")
@@ -210,7 +253,7 @@ def plan_chunks(text: str | None, *, max_chars: int = DEFAULT_MAX_CHARS,
         raise ValueError("max_chunks must be positive")
     document_sha = hashlib.sha256(source.encode("utf-8")).hexdigest()
     blocks = text_blocks(source)
-    cores = _core_ranges(source, blocks, max_chars)
+    cores = _core_ranges(source, blocks, max_chars, max_table_estimates)
     if len(cores) > max_chunks:
         raise ChunkPlanError(
             f"document needs {len(cores)} chunks, exceeding configured maximum {max_chunks}"
@@ -220,13 +263,23 @@ def plan_chunks(text: str | None, *, max_chars: int = DEFAULT_MAX_CHARS,
     previous: SourceChunk | None = None
     for ordinal, (core_start, core_end, block_start, block_end, section) in enumerate(cores, 1):
         start = core_start
-        if previous is not None and overlap_chars:
+        # The rows of a table are not context for what follows them: a chunk that
+        # starts inside a table gets the table's heading instead (see
+        # table_header_for_chunk), and an overlap never reaches back into a table.
+        # Repeating rows only makes the models extract the same estimates twice.
+        inside_table = any(b.kind == "table" and b.start_char < core_start < b.end_char
+                           for b in blocks)
+        if previous is not None and overlap_chars and not inside_table:
             candidate = max(previous.core_start_char, core_start - overlap_chars)
+            tables = [b for b in blocks if b.kind == "table"
+                      and b.end_char > candidate and b.end_char <= core_start]
+            if tables:
+                candidate = tables[-1].end_char
             prior_blocks = [b for b in blocks
                             if b.start_char >= candidate and b.end_char <= core_start]
             if prior_blocks:
                 candidate = prior_blocks[0].start_char
-            start = max(previous.start_char, candidate)
+            start = min(core_start, max(previous.start_char, candidate))
             if core_end - start > max_chars:
                 start = core_end - max_chars
         end = core_end
