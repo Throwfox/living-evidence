@@ -54,6 +54,7 @@ def plan_extract(store_dir: str | Path, extractor, scope: str | None = None, *,
     cannot_chunk: list[dict[str, Any]] = []
     chunk_chars: list[int] = []        # chunks that would be sent to the extraction models
     chunk_chars_all: list[int] = []    # every chunk of a listed study: its claims get verified
+    context_chars: list[int] = []      # study context cards that would be written
     up_to_date = kept_outdated = no_local_fulltext = studies = 0
 
     for study_path in sorted((store / "studies").glob("s_*.json")):
@@ -92,6 +93,10 @@ def plan_extract(store_dir: str | Path, extractor, scope: str | None = None, *,
             cannot_chunk.append({**entry, "error": str(exc)})
             continue
         to_call = [int(c["chars"]) for c in work if not c["cached"]]
+        describe_card = getattr(extractor, "context_work", None)
+        card = describe_card(text, study.title) if callable(describe_card) else None
+        if card and not card["cached"] and work:
+            context_chars.append(int(card["chars"]))
         chunk_chars.extend(to_call)
         chunk_chars_all.extend(int(c["chars"]) for c in work)
         would_extract.append({**entry, "chunks": len(work),
@@ -107,6 +112,9 @@ def plan_extract(store_dir: str | Path, extractor, scope: str | None = None, *,
         "cannot_chunk": cannot_chunk,
         "chunk_chars": chunk_chars,
         "chunk_chars_all": chunk_chars_all,
+        "context_chars": context_chars,
+        "judge_mode": getattr(extractor, "judge_mode", "rewrite"),
+        "study_context": bool(getattr(extractor, "study_context", False)),
     }
 
 
@@ -121,9 +129,12 @@ def with_estimate(plan: Mapping[str, Any], models: Mapping[str, str], prices: Pr
     # not cached, so it is paid for every chunk of every listed study.
     estimate = estimate_extraction(
         plan["chunk_chars"], models, prices, verify=verify,
-        verify_chunk_chars=plan.get("chunk_chars_all", plan["chunk_chars"]))
+        verify_chunk_chars=plan.get("chunk_chars_all", plan["chunk_chars"]),
+        context_chars=plan.get("context_chars", ()),
+        judge_mode=plan.get("judge_mode", "rewrite"),
+        study_context=bool(plan.get("study_context", False)))
     report = {key: value for key, value in plan.items()
-              if key not in ("chunk_chars", "chunk_chars_all")}
+              if key not in ("chunk_chars", "chunk_chars_all", "context_chars")}
     report["chunks_to_send"] = len(plan["chunk_chars"])
     report["planned_calls"] = estimate["calls"]
     report["estimated_cost_usd"] = {"expected": estimate["expected_usd"],

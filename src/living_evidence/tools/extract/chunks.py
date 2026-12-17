@@ -266,6 +266,83 @@ def plan_chunks(text: str | None, *, max_chars: int = DEFAULT_MAX_CHARS,
     )
 
 
+# --- Reading context for the extractor ----------------------------------------
+# Both helpers return text the extractor reads beside a chunk. Neither changes a
+# chunk, so chunk identities, quotes and offsets still refer to the source.
+
+TABLE_HEADER_MAX_CHARS = 1_500
+_TABLE_HEADER_ROWS = 2       # rendered tables do not mark header rows; two cover most
+_TABLE_HEADER_MAX_LINES = 6
+STUDY_CONTEXT_MAX_CHARS = 18_000
+_NUMBERING = re.compile(r"^(?:[0-9]+(?:\.[0-9]+)*\.?|[ivxlc]+\.)\s+")
+_SKIPPED_SECTIONS = frozenset({"introduction", "background", "introduction and background",
+                               "background and aims", "background and objectives"})
+_RESULTS_SECTIONS = frozenset({"results", "results and discussion", "findings"})
+
+
+def _heading_name(value: str) -> str:
+    """'## 3.1. Results of X' -> 'results of x'."""
+    name = " ".join(value.lstrip().lstrip("#").split()).casefold()
+    return _NUMBERING.sub("", name).rstrip(":. ")
+
+
+def _heading_level(value: str) -> int:
+    stripped = value.lstrip()
+    return max(1, len(stripped) - len(stripped.lstrip("#")))
+
+
+def table_header_for_chunk(source: str | None, chunk: SourceChunk, *,
+                           max_chars: int = TABLE_HEADER_MAX_CHARS) -> str | None:
+    """The opening lines of the table this chunk starts inside, or None.
+
+    A table longer than one chunk is cut into pieces, and every piece after the
+    first loses the table's label, caption and column headings, so its rows are
+    bare numbers. This returns those opening lines (label and caption, then the
+    first rows, which carry the column headings) for the extractor to read
+    beside the chunk."""
+    text = source or ""
+    for block in text_blocks(text):
+        if block.kind != "table" or not block.start_char < chunk.start_char < block.end_char:
+            continue
+        header: list[str] = []
+        rows = 0
+        for line in block.text.split("\n")[:_TABLE_HEADER_MAX_LINES]:
+            if " | " in line:
+                if rows >= _TABLE_HEADER_ROWS:
+                    break
+                rows += 1
+            header.append(line)
+        value = "\n".join(header).strip()
+        if len(value) > max_chars:
+            value = value[:max_chars].rstrip() + " …"
+        return value or None
+    return None
+
+
+def study_context_source(source: str | None, *,
+                         max_chars: int = STUDY_CONTEXT_MAX_CHARS) -> str:
+    """The part of a paper that says who was compared with whom.
+
+    Everything before the Results heading (title, abstract, methods), leaving
+    out the Introduction or Background and their subsections, which describe
+    other studies. Without a Results heading, the same rule from the start of
+    the text. Capped at `max_chars`."""
+    kept: list[str] = []
+    skip_level: int | None = None
+    for block in text_blocks(source or ""):
+        if block.kind == "heading":
+            name, level = _heading_name(block.text), _heading_level(block.text)
+            if name in _RESULTS_SECTIONS:
+                break
+            if skip_level is not None and level <= skip_level:
+                skip_level = None
+            if skip_level is None and name in _SKIPPED_SECTIONS:
+                skip_level = level
+        if skip_level is None:
+            kept.append(block.text)
+    return "\n\n".join(kept)[:max_chars]
+
+
 def _quotes(draft: dict[str, Any]) -> list[tuple[str, str]]:
     result: list[tuple[str, str]] = []
     for name in ("population", "intervention", "comparator", "outcome", "finding"):

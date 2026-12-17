@@ -1002,6 +1002,8 @@ def _main(argv: list[str] | None, session) -> int:
             "extractor_b": ex.get("extractor_b_model", "google/gemini-3-flash-preview"),
             "judge": ex.get("judge_model", "anthropic/claude-sonnet-4.6"),
         }
+        if ex.get("study_context", True) is not False:
+            models["study_context"] = ex.get("study_context_model", models["extractor_a"])
         # Verification is folded into extract (dual verifier + judge); per-key
         # fallback to the extract trio. Skipped only if explicitly disabled.
         models.update({
@@ -1019,6 +1021,9 @@ def _main(argv: list[str] | None, session) -> int:
             overlap_chars=int(chunking.get("overlap_chars", 1200)),
             max_chunks=int(chunking.get("max_chunks", 64)),
             max_attempts=int(ex.get("max_attempts", 2)),
+            study_context="study_context" in models,
+            context_model=models.get("study_context"),
+            judge_mode=ex.get("judge_mode", "decisions"),
         )
 
         if args.dry_run:

@@ -1167,7 +1167,10 @@ def _run_extract(request: Request, store: Path):
         judge_model=ex.get("judge_model", "anthropic/claude-sonnet-4.6"),
         max_chunk_chars=int(chunking.get("max_chars", 12000)),
         overlap_chars=int(chunking.get("overlap_chars", 1200)),
-        max_chunks=int(chunking.get("max_chunks", 64)))
+        max_chunks=int(chunking.get("max_chunks", 64)),
+        study_context=ex.get("study_context", True) is not False,
+        context_model=ex.get("study_context_model"),
+        judge_mode=ex.get("judge_mode", "decisions"))
 
     from living_evidence.agent.dual_verifier import DualVerifier
     vf = cfg.get("verify", {})

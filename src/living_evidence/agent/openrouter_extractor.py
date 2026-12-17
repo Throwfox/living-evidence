@@ -17,6 +17,8 @@ from living_evidence.tools.extract.extractor import ExtractorUnreachable
 
 _ENDPOINT = "https://openrouter.ai/api/v1/chat/completions"
 PROMPT_VERSION = "claim-extraction-v6-protocol-scope"
+# With the study context card and the label rules (see agent/study_context.py).
+CONTEXT_PROMPT_VERSION = "claim-extraction-v7-context-labels"
 _MAX_RAW_RESPONSE_CHARS = 2000
 
 # A compatibility name imported by older modules.  It now means a per-call
@@ -150,12 +152,61 @@ _BASE_TAIL = (
 )
 
 
-def _system_for(study_type: str | None) -> str:
+# Appended when the extractor reads a study context card. Pilot-tested
+# 2026-11-18 (patch 0002), made protocol-neutral. Rule 11 keeps only "copy
+# numbers exactly": the pilot's "prefer the table when text and table differ"
+# was left out because the team's annotation rules prefer the text.
+LABEL_RULES = (
+    "LABEL RULES. These rules decide how every \"label\" is written.\n"
+    "1. A label must be understandable on its own by a reader who has not seen the "
+    "paper, and must name the actual concept.\n"
+    "2. intervention and comparator: name the drug, drug class or procedure the group "
+    "received. For a group defined by NOT receiving something, say what was not "
+    "received, e.g. \"No statin use (propensity-matched non-users)\". Never write only "
+    "\"control group\", \"controls\", \"comparator\", \"comparison group\", \"non-users\", "
+    "\"reference group\", \"matched cohort\", \"unexposed\" or \"usual care\" without "
+    "saying what that group did or did not receive.\n"
+    "3. population: name the disease or condition that defines the cohort, e.g. "
+    "\"Adults with type 2 diabetes\" or \"Adults with obesity without diabetes\". A drug "
+    "that people started, or a database name, is not a population.\n"
+    "4. outcome: name the event. For a composite outcome, list its components in "
+    "parentheses, e.g. \"Major adverse cardiovascular events (myocardial infarction, "
+    "stroke, cardiovascular death)\".\n"
+    "5. When the passage uses shorthand such as \"the control group\", \"the comparator "
+    "cohort\", \"users vs non-users\" or \"the primary outcome\", take the full "
+    "definition from the STUDY CONTEXT block, which comes from this paper's own "
+    "abstract and methods. If neither the passage nor the STUDY CONTEXT says what a "
+    "group received, keep the paper's wording and add \"(not defined)\".\n"
+    "6. Keep subgroup, time window and analysis type out of the four labels: put the "
+    "subgroup or analysis set in \"analysis_population\" and the time window in "
+    "\"time_frame\". Word the same concept identically across all claims of this paper.\n"
+    "7. Each label's \"quote\" is still a verbatim span of the Paper text. If the "
+    "passage only has shorthand, quote the shorthand and write the full meaning in "
+    "the label.\n"
+    "8. Extract claims only from the Paper text block, never from the STUDY CONTEXT or "
+    "TABLE HEADING blocks. Do not create one claim per outcome or group listed in "
+    "STUDY CONTEXT: emit a claim only when the Paper text itself reports a result for "
+    "it (a number, or an explicit statement of the finding), and never emit a claim "
+    "whose finding has no quote.\n"
+    "COMPLETENESS RULES.\n"
+    "9. Report every effect estimate that the Paper text gives with a confidence "
+    "interval or p-value: primary, secondary, safety, subgroup and sensitivity "
+    "results, in prose and in tables, also when the outcome is outside the Scope. "
+    "Mark relevance in \"claim_relevance\" instead of leaving results out.\n"
+    "10. When one sentence or one table row lists several estimates (several "
+    "outcomes, cohorts or comparators), emit one claim for each estimate.\n"
+    "11. Copy numbers exactly as printed, with all their decimals."
+)
+
+
+def _system_for(study_type: str | None, label_rules: bool = False) -> str:
     """Base own-findings rule + JSON spec, with the study-type tier block spliced
-    in. Unknown/None study_type -> base only (generic, backward-compatible)."""
+    in. Unknown/None study_type -> base only (generic, backward-compatible).
+    `label_rules` appends LABEL_RULES (used with a study context card)."""
     tier = _TIER_BLOCKS.get(study_type or "")
     parts = [_BASE_HEAD] + ([tier] if tier else []) + [_BASE_TAIL]
-    return " ".join(parts)
+    system = " ".join(parts)
+    return f"{system}\n\n{LABEL_RULES}" if label_rules else system
 
 
 def _json_array(text: str) -> list[Any]:
@@ -194,9 +245,11 @@ class OpenRouterClaimExtractor:
                  overlap_chars: int = DEFAULT_OVERLAP_CHARS,
                  max_chunks: int = DEFAULT_MAX_CHUNKS,
                  max_attempts: int = 1,
-                 sleep: Callable[[float], None] = time.sleep):
+                 sleep: Callable[[float], None] = time.sleep,
+                 label_rules: bool = False):
         self._api_key = api_key
         self._model = model
+        self._label_rules = bool(label_rules)
         self._post = post
         self._max_chunk_chars = max_chunk_chars
         self._overlap_chars = overlap_chars
@@ -206,6 +259,11 @@ class OpenRouterClaimExtractor:
         self.last_trace: list[dict[str, Any]] = []
         self.last_chunk_plan: dict[str, Any] | None = None
         self.last_metadata_conflicts: list[str] = []
+
+    @property
+    def prompt_version(self) -> str:
+        # Read at call time, so a changed module constant changes the recipe.
+        return CONTEXT_PROMPT_VERSION if self._label_rules else PROMPT_VERSION
 
     def extraction_signature(self, scope: str | None, title: str | None,
                              study_type: str | None = None) -> str:
@@ -218,8 +276,8 @@ class OpenRouterClaimExtractor:
             "signature_version": 1,
             "backend": "openrouter-single",
             "model": self._model,
-            "prompt_version": PROMPT_VERSION,
-            "system": _system_for(study_type),
+            "prompt_version": self.prompt_version,
+            "system": _system_for(study_type, self._label_rules),
             "scope": scope,
             "title": title,
             "study_type": study_type,
@@ -248,7 +306,7 @@ class OpenRouterClaimExtractor:
             }
             self.last_trace = [{
                 "role": "extractor", "backend": "openrouter", "model": self._model,
-                "prompt_version": PROMPT_VERSION, "attempt": 0,
+                "prompt_version": self.prompt_version, "attempt": 0,
                 "latency_ms": 0, "error": f"chunk_plan_error: {exc}", "output": None,
             }]
             raise ExtractorUnreachable(f"chunk plan failed: {exc}") from exc
@@ -273,14 +331,19 @@ class OpenRouterClaimExtractor:
         return final
 
     def extract_chunk(self, chunk: SourceChunk, scope: str | None,
-                      title: str | None, study_type: str | None = None
+                      title: str | None, study_type: str | None = None,
+                      context: str | None = None
                       ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
-        """Run exactly one bounded call for a preplanned source chunk."""
+        """Run exactly one bounded call for a preplanned source chunk.
+
+        `context` (study context card, table heading) is read beside the chunk;
+        claims and quotes still come only from the chunk's Paper text."""
         text = chunk.text
         user = (
             f"Scope: {scope or '(none)'}\n\n"
             f"Title: {title or '(no title)'}\n\n"
-            f"Source chunk: {chunk.chunk_id} ({chunk.ordinal})\n"
+            + (f"{context}\n\n" if context else "")
+            + f"Source chunk: {chunk.chunk_id} ({chunk.ordinal})\n"
             f"Section: {chunk.section or '(unknown)'}\n"
             f"Paper text:\n{text or '(no text)'}\n\n"
             "Extract the claims as the specified JSON array."
@@ -288,7 +351,7 @@ class OpenRouterClaimExtractor:
         payload = json.dumps({
             "model": self._model,
             "messages": [
-                {"role": "system", "content": _system_for(study_type)},
+                {"role": "system", "content": _system_for(study_type, self._label_rules)},
                 {"role": "user", "content": user},
             ],
             "temperature": 0,
@@ -341,7 +404,7 @@ class OpenRouterClaimExtractor:
                     })
                     trace = {
                         "role": "extractor", "backend": "openrouter",
-                        "model": self._model, "prompt_version": PROMPT_VERSION,
+                        "model": self._model, "prompt_version": self.prompt_version,
                         "attempt": attempt,
                         "latency_ms": sum(x["latency_ms"] for x in attempt_history),
                         "error": None, "output": drafts, "chunk": chunk.reference(),
@@ -354,7 +417,7 @@ class OpenRouterClaimExtractor:
 
         trace = {
             "role": "extractor", "backend": "openrouter", "model": self._model,
-            "prompt_version": PROMPT_VERSION, "attempt": self._max_attempts,
+            "prompt_version": self.prompt_version, "attempt": self._max_attempts,
             "latency_ms": sum(x["latency_ms"] for x in attempt_history),
             "error": str(last_exception)[:500] if last_exception else last_error[:500],
             "output": (attempt_history[-1].get("raw_response")
