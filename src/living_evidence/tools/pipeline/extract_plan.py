@@ -21,7 +21,7 @@ from living_evidence.tools.extract.chunks import ChunkPlanError, plan_chunks
 from living_evidence.tools.extract.extractor import ExtractorUnreachable
 from living_evidence.tools.pipeline.extract_run import (
     KEPT_OUTDATED, extraction_decision, fulltext_extraction_pending, local_fulltext,
-    protocol_context, protocol_forces, recipe_is_current, source_text_changed,
+    claims_signature, protocol_context, protocol_forces, recipe_is_current, source_text_changed,
 )
 from living_evidence.tools.schema.mdio import read_node
 
@@ -42,7 +42,8 @@ def _chunk_work(extractor, checkpoint_root: Path, study, text: str,
 
 def plan_extract(store_dir: str | Path, extractor, scope: str | None = None, *,
                  force_extract: bool = False,
-                 reextract_outdated: bool = False) -> dict[str, Any]:
+                 reextract_outdated: bool = False,
+                 numeric_claims_only: bool = False) -> dict[str, Any]:
     """List the studies a run would extract, with the chunks it would send."""
     store = Path(store_dir)
     protocol = protocol_context(store, scope)
@@ -65,8 +66,9 @@ def plan_extract(store_dir: str | Path, extractor, scope: str | None = None, *,
         if text is None:
             no_local_fulltext += 1
             continue
-        signature = (signature_fn(scope, study.title, study.study_type)
-                     if callable(signature_fn) else None)
+        signature = claims_signature(
+            signature_fn(scope, study.title, study.study_type) if callable(signature_fn) else None,
+            numeric_claims_only=numeric_claims_only)
         previous = study.extraction_coverage or {}
         text_hash = hashlib.sha256(text.encode("utf-8")).hexdigest()
         should_extract, reason = extraction_decision(

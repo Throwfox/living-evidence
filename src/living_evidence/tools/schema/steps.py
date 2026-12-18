@@ -406,7 +406,8 @@ def extract_step(store, cfg: dict, *, dry_run: bool = False, force_extract: bool
     state = _state_of(store)
     scope = state.protocol.scope_string if state and state.protocol else None
     if dry_run:
-        plan = plan_extract(store, extractor, scope=scope)
+        plan = plan_extract(store, extractor, scope=scope,
+                            numeric_claims_only=cfg.get("extract", {}).get("numeric_claims_only") is True)
         return with_estimate(plan, models, price_table(cfg), verify=verify_enabled)
     verifier = None
     if verify_enabled:
@@ -419,7 +420,8 @@ def extract_step(store, cfg: dict, *, dry_run: bool = False, force_extract: bool
                          openalex_fetch=doi_oa._default_fetch,
                          pmc_cloud_fetch=pmc_cloud._default_fetch,
                          unpaywall_email=cfg.get("unpaywall_email"),
-                         force_extract=force_extract, on_progress=on_progress)
+                         force_extract=force_extract, on_progress=on_progress,
+                         numeric_claims_only=cfg.get("extract", {}).get("numeric_claims_only") is True)
     state = load_state(store)
     record_extract(state, result, now=_now())
     save_state(state, store)

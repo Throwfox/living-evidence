@@ -423,6 +423,16 @@ def _canonical_with_offsets(value: str) -> tuple[str, list[int]]:
         source_character = value[source_offset]
         if source_character in {"\u00ad", "\u200b", "\ufeff"}:
             source_offset += 1
+            if source_character == "\u00ad":
+                # A soft hyphen marks where the printer broke a word. At a line
+                # end the word goes on in the next line: ``second\u00ad\nary``
+                # is ``secondary``, so the line break is not a space.
+                probe, line_break = source_offset, False
+                while probe < len(value) and value[probe].isspace():
+                    line_break = line_break or value[probe] in "\r\n"
+                    probe += 1
+                if line_break and probe < len(value) and value[probe].isalnum():
+                    source_offset = probe
             continue
         if source_character.isspace():
             whitespace_start = source_offset
@@ -454,25 +464,65 @@ def _canonical_with_offsets(value: str) -> tuple[str, list[int]]:
     return "".join(characters), offsets
 
 
-def source_quote_matches(source: str, quote: str, *, unique: bool = False
-                         ) -> list[tuple[int, int]]:
-    """Return exact source ranges equal after safe Unicode/whitespace folding.
+# A quote shorter than this (without its spaces) is never matched loosely.
+LOOSE_QUOTE_MIN_CHARS = 20
 
-    Returned ranges always slice the original source; normalized/model text is
-    never stored as if it were a verbatim source span.
+
+def _loose_with_offsets(canonical: str, offsets: list[int]) -> tuple[str, list[int]]:
+    """A canonical text without its spaces and without the hyphens that join
+    two letters, each kept character still pointing at its place in the source.
+
+    For the differences a line break leaves in text taken from a PDF. A word
+    hyphenated at a line end prints as ``pancre-`` + ``atitis``; a converter
+    that joins lines can turn ``all-`` + ``cause`` into ``allcause``; a model
+    asked to quote writes the word as it reads it. Letters, digits, decimal
+    points, signs and every other mark must still be the same, in the same
+    order, so this is not a fuzzy match.
     """
-    needle, _ = _canonical_with_offsets(quote.strip())
-    haystack, offsets = _canonical_with_offsets(source)
-    if not needle or not offsets:
-        return []
+    kept = [(c, o) for c, o in zip(canonical, offsets) if c != " "]
+    characters: list[str] = []
+    places: list[int] = []
+    for index, (character, place) in enumerate(kept):
+        if (character == "-" and 0 < index < len(kept) - 1
+                and kept[index - 1][0].isalpha() and kept[index + 1][0].isalpha()):
+            continue
+        characters.append(character)
+        places.append(place)
+    return "".join(characters), places
+
+
+def _positions(haystack: str, needle: str) -> list[int]:
     positions: list[int] = []
     cursor = 0
     while True:
         position = haystack.find(needle, cursor)
         if position < 0:
-            break
+            return positions
         positions.append(position)
         cursor = position + max(1, len(needle))
+
+
+def source_quote_matches(source: str, quote: str, *, unique: bool = False
+                         ) -> list[tuple[int, int]]:
+    """Return exact source ranges equal after safe Unicode/whitespace folding.
+
+    Returned ranges always slice the original source; normalized/model text is
+    never stored as if it were a verbatim source span. When that finds nothing,
+    a quote of at least LOOSE_QUOTE_MIN_CHARS characters is looked for again
+    with spaces and word-joining hyphens ignored (see `_loose_with_offsets`).
+    """
+    needle, needle_offsets = _canonical_with_offsets(quote.strip())
+    haystack, offsets = _canonical_with_offsets(source)
+    if not needle or not offsets:
+        return []
+    positions = _positions(haystack, needle)
+    if not positions:
+        loose_needle, _ = _loose_with_offsets(needle, needle_offsets)
+        if len(loose_needle) < LOOSE_QUOTE_MIN_CHARS:
+            return []
+        haystack, offsets = _loose_with_offsets(haystack, offsets)
+        needle = loose_needle
+        positions = _positions(haystack, needle)
     if unique and len(positions) != 1:
         return []
     return [(offsets[position], offsets[position + len(needle) - 1] + 1)

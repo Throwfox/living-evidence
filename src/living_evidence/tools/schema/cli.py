@@ -1041,7 +1041,8 @@ def _main(argv: list[str] | None, session) -> int:
             from living_evidence.tools.cost.prices import price_table
             from living_evidence.tools.pipeline.extract_plan import plan_extract, with_estimate
             plan = plan_extract(args.store, extractor, scope=scope,
-                                reextract_outdated=args.reextract_outdated)
+                                reextract_outdated=args.reextract_outdated,
+                                numeric_claims_only=ex.get("numeric_claims_only") is True)
             print(json.dumps(with_estimate(plan, models, price_table(cfg),
                                            verify=verify_enabled)))
             return 0
@@ -1063,7 +1064,8 @@ def _main(argv: list[str] | None, session) -> int:
                              pmc_cloud_fetch=pmc_cloud._default_fetch,
                              unpaywall_email=cfg.get("unpaywall_email"),
                              on_progress=on_progress,
-                             reextract_outdated=args.reextract_outdated)
+                             reextract_outdated=args.reextract_outdated,
+                             numeric_claims_only=ex.get("numeric_claims_only") is True)
         finalize_progress(args.store, "extract")
 
         if state is not None:

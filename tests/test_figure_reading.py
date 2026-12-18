@@ -320,12 +320,13 @@ def test_a_pdf_full_text_is_read_and_its_figures_follow_the_text(tmp_path, monke
 # it. The pictures are only in the PDF, so the figure step reads them from there and
 # the readings follow the text.
 
-def test_the_figures_of_an_uploaded_pdf_are_read_and_follow_its_text(tmp_path):
+def test_the_figures_of_an_uploaded_pdf_are_read_and_follow_its_text(tmp_path, monkeypatch):
     from living_evidence.tools.ingest.run import run_ingest
     from living_evidence.tools.schema.mdio import write_node
     from living_evidence.tools.schema.models import Study, VenueType
 
     doi, title = "10.1234/upload.0001", "A study of drug X and cancer in adults"
+    monkeypatch.setattr(extract_run, "pdf_structured_text", lambda raw: None)   # no converter, at first
     store = tmp_path / "store"
     (store / "studies").mkdir(parents=True)
     (store / "fulltext" / "ingest").mkdir(parents=True)
@@ -364,9 +365,17 @@ def test_the_figures_of_an_uploaded_pdf_are_read_and_follow_its_text(tmp_path):
     assert saved["source_file"] == text_file.name and saved["source_kind"] == "pdf"
     assert saved["pictures_file"] == "s_9.pdf" and len(saved["pictures_sha256"]) == 64
 
+    # The paper's own text is rebuilt from the uploaded PDF where that works, and is
+    # the stored text otherwise (as so far in this test); the figure readings follow
+    # either one.
     text = extract_run.local_fulltext(fulltext, "s_9")
     assert text.startswith(paper_text)
     assert "Table read from the image of Fig. 1." in text and "0.625 (0.609, 0.641)" in text
+    monkeypatch.setattr(extract_run, "pdf_structured_text",
+                        lambda raw: ("## Results\n\nRebuilt from the uploaded PDF.\n", {"pages": 2}))
+    text = extract_run.local_fulltext(fulltext, "s_9")
+    assert text.startswith("## Results\n\nRebuilt from the uploaded PDF.")
+    assert "Table read from the image of Fig. 1." in text and paper_text not in text
     assert figure_run.plan_figures(store, models)["already_read"] == 1
 
 
