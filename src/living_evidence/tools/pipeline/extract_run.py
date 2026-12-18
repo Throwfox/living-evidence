@@ -134,7 +134,11 @@ def _read_fulltext(path: Path) -> str:
         text = pdf_bytes_to_text(raw)
         figures = transcription_text(path, raw)
         return f"{text}\n\n{figures}" if figures else text
-    return raw.decode("utf-8", "replace")
+    # The text made from a PDF a user uploaded: its figures were read from that
+    # PDF (see `uploaded_pdf_path`) and the readings are kept beside this text.
+    text = raw.decode("utf-8", "replace")
+    figures = transcription_text(path, raw)
+    return f"{text}\n\n{figures}" if figures else text
 
 
 def _load_fulltext_index(fulltext_dir: Path) -> dict:
@@ -313,6 +317,25 @@ def local_fulltext_path(fulltext_dir: Path, study_id: str, *, study=None) -> Pat
                 continue
         return path
     return None
+
+
+def uploaded_pdf_path(fulltext_dir: Path, study_id: str, path: Path) -> Path | None:
+    """The PDF a user uploaded for this Study, when `path` is the text that was
+    made from it; None for any other full text.
+
+    Filing an uploaded PDF stores its text as the active version and keeps the
+    PDF under ingest/processed/, with both hashes in the index. The figure-reading
+    step needs the PDF itself: the pictures are not in the text.
+    """
+    if _indexed_path(fulltext_dir, study_id) != path:
+        return None
+    relative = _indexed_entry(fulltext_dir, study_id).get("source_path")
+    if not isinstance(relative, str) or not relative.lower().endswith(".pdf"):
+        return None
+    if _index_hash_check(fulltext_dir, study_id, path):     # text or PDF changed since filing
+        return None
+    source = (fulltext_dir / relative).resolve()
+    return source if source.is_file() else None
 
 
 def fulltext_source_expected(fulltext_dir: Path, study_id: str) -> bool:

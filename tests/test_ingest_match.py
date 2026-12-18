@@ -92,3 +92,27 @@ def test_stored_decorated_pmid_is_normalized_for_exact_match():
     studies = [("s_1", {"pmid": "PMID: 42233686"}, "Title")]
     result = match_study("PMID: 42233686", studies)
     assert (result.study_id, result.method) == ("s_1", "pmid")
+
+
+def test_a_doi_in_the_first_pages_footer_matches():
+    """Two-column first pages run past 5,000 characters before the footer's DOI."""
+    text = "Title\n" + "body text " * 540 + "\nDOI: 10.1210/clinem/dgag223\n\fpage two"
+    assert len(text.split("\f")[0]) > 5000
+    assert match_study(text, _STUDIES).method == "doi"
+
+
+def test_a_short_first_page_does_not_hide_the_doi_on_the_next():
+    text = "Title and authors\fAm J Example 2026;1:1-9. https://doi.org/10.1210/clinem/dgag223\nINTRODUCTION"
+    assert match_study(text, _STUDIES).method == "doi"
+
+
+def test_a_doi_on_the_third_page_or_after_8000_characters_cannot_match():
+    third_page = "Page one\fPage two\fCited: 10.1210/clinem/dgag223"
+    far = "x" * 8100 + " 10.1210/clinem/dgag223"
+    assert match_study(third_page, _STUDIES).study_id is None
+    assert match_study(far, _STUDIES).study_id is None
+
+
+def test_a_reference_list_on_the_second_page_cannot_match():
+    letter = "A short letter.\nSome text.\nReferences\n1. Someone. 10.1210/clinem/dgag223"
+    assert match_study(letter, _STUDIES).study_id is None

@@ -313,3 +313,73 @@ def test_a_pdf_full_text_is_read_and_its_figures_follow_the_text(tmp_path, monke
     assert "0.625 (0.609, 0.641)" in text
     plan = figure_run.plan_figures(tmp_path / "store", {"model_a": "m/a", "model_b": "m/b"})
     assert (plan["studies_with_pdf"], plan["images"], plan["already_read"]) == (1, 1, 1)
+
+
+# --- PDFs a user uploaded ---------------------------------------------------------
+# Filing an uploaded PDF stores its text as the full text and keeps the PDF beside
+# it. The pictures are only in the PDF, so the figure step reads them from there and
+# the readings follow the text.
+
+def test_the_figures_of_an_uploaded_pdf_are_read_and_follow_its_text(tmp_path):
+    from living_evidence.tools.ingest.run import run_ingest
+    from living_evidence.tools.schema.mdio import write_node
+    from living_evidence.tools.schema.models import Study, VenueType
+
+    doi, title = "10.1234/upload.0001", "A study of drug X and cancer in adults"
+    store = tmp_path / "store"
+    (store / "studies").mkdir(parents=True)
+    (store / "fulltext" / "ingest").mkdir(parents=True)
+    write_node(Study(study_id="s_9", venue_type=VenueType.peer_reviewed_journal,
+                     identifiers={"doi": doi, "pmid": "7654321"}, title=title),
+               store / "studies" / "s_9.json")
+    (store / "fulltext" / "ingest" / "7654321.pdf").write_bytes(_pdf())
+    paper_text = f"{title}\nDOI: {doi}\nResults. The main estimates are in Fig. 1."
+    filed = run_ingest(store, pdf_to_text=lambda _path: paper_text)
+    assert [m["study_id"] for m in filed["matched"]] == ["s_9"]
+
+    fulltext = store / "fulltext"
+    text_file = extract_run.local_fulltext_path(fulltext, "s_9")
+    assert text_file.suffix == ".txt"
+    assert extract_run.uploaded_pdf_path(fulltext, "s_9", text_file) == (
+        fulltext / "ingest" / "processed" / "s_9.pdf").resolve()
+
+    models = {"model_a": "m/a", "model_b": "m/b"}
+    plan = figure_run.plan_figures(store, models)
+    assert (plan["studies_with_pdf"], plan["studies_with_uploaded_pdf"], plan["images"]) == (1, 1, 1)
+    assert plan["studies_skipped"] == {}
+
+    def post(_url, _headers, body):
+        assert json.loads(body)["messages"][1]["content"][1]["image_url"]["url"].startswith(
+            "data:image/png;base64,")
+        return json.dumps({"choices": [{"message": {"content": json.dumps(FOREST_A)}, "finish_reason": "stop"}],
+                           "usage": {"prompt_tokens": 900, "completion_tokens": 300}}).encode()
+
+    def no_network(url):
+        raise AssertionError(f"an uploaded PDF's pictures are in the file: {url}")
+
+    reader = FigureReader("k", "m/a", "m/b", post=post, sleep=lambda _s: None)
+    result = figure_run.run_figures(store, reader, fetch=no_network)
+    assert (result["studies_read"], result["read"], result["rows_kept"]) == (1, 1, 2)
+    saved = json.loads(readings_path(text_file).read_text())
+    assert saved["source_file"] == text_file.name and saved["source_kind"] == "pdf"
+    assert saved["pictures_file"] == "s_9.pdf" and len(saved["pictures_sha256"]) == 64
+
+    text = extract_run.local_fulltext(fulltext, "s_9")
+    assert text.startswith(paper_text)
+    assert "Table read from the image of Fig. 1." in text and "0.625 (0.609, 0.641)" in text
+    assert figure_run.plan_figures(store, models)["already_read"] == 1
+
+
+def test_a_plain_text_full_text_without_an_uploaded_pdf_is_still_skipped(tmp_path):
+    from living_evidence.tools.schema.mdio import write_node
+    from living_evidence.tools.schema.models import Study, VenueType
+
+    store = tmp_path / "store"
+    (store / "studies").mkdir(parents=True)
+    (store / "fulltext").mkdir(parents=True)
+    write_node(Study(study_id="s_8", venue_type=VenueType.peer_reviewed_journal,
+                     identifiers={"pmid": "1111111"}, title="Typed notes"),
+               store / "studies" / "s_8.json")
+    (store / "fulltext" / "s_8.txt").write_text("Typed notes. PMID: 1111111. Some text.", encoding="utf-8")
+    plan = figure_run.plan_figures(store, {"model_a": "m/a", "model_b": "m/b"})
+    assert plan["studies_skipped"] == {"full text is txt": 1} and plan["images"] == 0

@@ -3,8 +3,9 @@ image-only tables into text the extract step can read.
 
 For a study whose stored full text is PMC XML: list the images the XML names and
 fetch them from the public PMC bucket (open or text-mining licence only). For a
-study whose full text is a PDF: find the pictures inside the file (figures held as
-raster images; their numbers are not in the PDF's text) and render them. Either
+study whose full text is a PDF, or the text of a PDF a user uploaded: find the
+pictures inside the PDF (figures held as raster images; their numbers are not in
+the PDF's text) and render them. Either
 way two models copy each image, what both copied is kept, and the result is saved
 beside the full text. `extract` then reads that text after the paper's own (see
 `tools/extract/figure_text.py`). Run this step before `extract`: text added later
@@ -23,7 +24,7 @@ from typing import Any
 from living_evidence.agent.figure_reader import READ_VERSION, FigureReader, agree, render
 from living_evidence.tools.cost.prices import PriceTable, price_table, token_cost
 from living_evidence.tools.extract.figure_text import HEADING, figures_dir, load_readings, readings_path
-from living_evidence.tools.pipeline.extract_run import local_fulltext_path
+from living_evidence.tools.pipeline.extract_run import local_fulltext_path, uploaded_pdf_path
 from living_evidence.tools.schema.mdio import read_node
 from living_evidence.tools.sources import doi_oa, pdf_figures, pmc_figures
 
@@ -52,10 +53,18 @@ def _fulltext_studies(store: Path):
         path = local_fulltext_path(fulltext_dir, study.study_id, study=study)
         if path is None:
             yield study.study_id, None, "no local full text"
-        elif path.suffix.lower() not in (".xml", ".pdf"):
+        elif _pictures_file(store, study.study_id, path) is None:
             yield study.study_id, None, f"full text is {path.suffix.lower().lstrip('.') or 'of an unknown kind'}"
         else:
             yield study.study_id, path, ""
+
+
+def _pictures_file(store: Path, study_id: str, path: Path) -> Path | None:
+    """The file a study's pictures come from: its XML or PDF full text itself, or
+    the PDF a user uploaded when the full text is the text made from it."""
+    if path.suffix.lower() in (".xml", ".pdf"):
+        return path
+    return uploaded_pdf_path(store / "fulltext", study_id, path)
 
 
 def _usable(reading: Any, model: str) -> bool:
@@ -77,21 +86,24 @@ def plan_figures(store_dir: str | Path, models: dict[str, str], *,
     prices = price_table(None) if prices is None else prices
     store = Path(store_dir)
     skipped: Counter[str] = Counter()
-    images = already = xml = pdf = 0
-    for _sid, path, why in _fulltext_studies(store):
+    images = already = xml = pdf = uploaded = 0
+    for sid, path, why in _fulltext_studies(store):
         if path is None:
             skipped[why] += 1
             continue
         raw = path.read_bytes()
-        is_pdf = path.suffix.lower() == ".pdf"
+        pictures = _pictures_file(store, sid, path) or path
+        is_pdf = pictures.suffix.lower() == ".pdf"
         try:
-            listed = (pdf_figures.pdf_images(raw, render=False) if is_pdf
-                      else pmc_figures.jats_images(raw)["images"])
+            pictures_raw = raw if pictures == path else pictures.read_bytes()
+            listed = (pdf_figures.pdf_images(pictures_raw, render=False) if is_pdf
+                      else pmc_figures.jats_images(pictures_raw)["images"])
         except Exception:
             skipped["PDF could not be read" if is_pdf else "XML could not be parsed"] += 1
             continue
         pdf += is_pdf
         xml += not is_pdf
+        uploaded += pictures != path
         saved = load_readings(path, raw)
         for image in listed:
             images += 1
@@ -107,6 +119,7 @@ def plan_figures(store_dir: str | Path, models: dict[str, str], *,
             expected += cost
     report: dict[str, Any] = {
         "dry_run": True, "studies_with_xml": xml, "studies_with_pdf": pdf,
+        "studies_with_uploaded_pdf": uploaded,
         "studies_skipped": dict(skipped), "images": images,
         "already_read": already, "planned_calls": 2 * todo, "models": models,
         "estimated_cost_usd": {"expected": round(expected, 4), "high": round(expected * _HIGH_FACTOR, 4)},
@@ -129,10 +142,12 @@ def run_figures(store_dir: str | Path, reader: FigureReader, *,
             skipped[why] += 1
             continue
         raw = path.read_bytes()
-        is_pdf = path.suffix.lower() == ".pdf"
+        pictures = _pictures_file(store, sid, path) or path
+        is_pdf = pictures.suffix.lower() == ".pdf"
         try:
-            listing = ({"images": pdf_figures.pdf_images(raw)} if is_pdf
-                       else pmc_figures.jats_images(raw))
+            pictures_raw = raw if pictures == path else pictures.read_bytes()
+            listing = ({"images": pdf_figures.pdf_images(pictures_raw)} if is_pdf
+                       else pmc_figures.jats_images(pictures_raw))
         except Exception as exc:
             reason = "PDF could not be read" if is_pdf else "XML could not be parsed"
             skipped[reason] += 1
@@ -211,6 +226,11 @@ def run_figures(store_dir: str | Path, reader: FigureReader, *,
                   "source_kind": "pdf" if is_pdf else "xml", "pmc_version": version["version_id"],
                   "license": version["license"], "reader": recipe, "items": items, "text": text,
                   "updated_at_epoch": time.time()}
+        if pictures != path:
+            # The readings belong to the text (source_file); the pictures came from
+            # the uploaded PDF that text was made from.
+            record.update(pictures_file=pictures.name,
+                          pictures_sha256=hashlib.sha256(pictures_raw).hexdigest())
         target = readings_path(path)
         target.parent.mkdir(parents=True, exist_ok=True)
         temporary = target.with_suffix(".tmp")
