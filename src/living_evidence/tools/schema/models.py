@@ -87,12 +87,25 @@ class DataAsset(BaseModel):
     linkage: str | None = None
 
 
+class SourceDisagreement(BaseModel):
+    """The paper prints two different numbers for one result: one in the prose,
+    one in a table or figure. The prose number is the one to use; this keeps both
+    so a later step can show the reader that the paper disagrees with itself."""
+    text_value: str | None = None     # the numbers as the prose prints them
+    other_value: str | None = None    # the numbers as the table or figure prints them
+    other_source: str | None = None   # where the other numbers are, e.g. "Table 2"
+    other_quote: str | None = None    # the span of the table or figure, as the model copied it
+    noted_by: str | None = None       # "extractor" | "verifier"
+
+
 class Finding(BaseModel):
     effect: str | None = None  # "HR" | "OR" | "RR"
     value: float | None = None
     ci: list[float] | None = None
     direction: str | None = None
     quote: str | None = None
+    # Set only when the prose and a table or figure disagree on this result.
+    source_disagreement: SourceDisagreement | None = None
 
 
 class AbsoluteEffect(BaseModel):

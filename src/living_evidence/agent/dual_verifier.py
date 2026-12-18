@@ -16,7 +16,8 @@ from typing import Any
 from living_evidence.agent.openrouter_extractor import _ENDPOINT
 from living_evidence.agent.openrouter_judge import _default_post
 from living_evidence.agent.openrouter_verifier import (
-    OpenRouterClaimVerifier, _RESPONSE_FORMAT, _claim_brief, _request_verdict,
+    DISAGREEMENT_RULE, OpenRouterClaimVerifier, _RESPONSE_FORMAT, _claim_brief,
+    _request_verdict,
 )
 from living_evidence.tools.extract.verifier import VerifierUnreachable
 from living_evidence.tools.extract.chunks import claim_evidence_context
@@ -27,16 +28,32 @@ _SEVERITY = {"verified": 0, "unsupported": 1, "mismatch": 2}
 
 _JUDGE_SYSTEM = (
     "Two verifiers (A and B) independently judged whether an extracted CLAIM is "
-    "supported by the paper's SOURCE TEXT. Adjudicate. Prefer numbers in results / "
-    "GRADE tables over prose; a table value contradicting the claim's finding for "
-    "this exact intervention/outcome is a MISMATCH. Respond with ONLY a JSON "
+    "supported by the paper's SOURCE TEXT. Adjudicate. The finding must be what the "
+    "source reports for the result the claim's labels describe (this exact "
+    "intervention, comparator, outcome, population or subgroup, time point and "
+    "analysis); a number the source gives for a different result is a MISMATCH. "
+    + DISAGREEMENT_RULE + " Respond with ONLY a JSON "
     "object {\"status\": \"verified\"|\"mismatch\"|\"unsupported\", "
     "\"cause\": \"supported\"|\"source_conflict\"|\"model_error\"|"
     "\"missing_supplement\"|\"qualitative_evidence\"|"
     "\"insufficient_claim_content\"|\"source_not_found\", \"reason\": "
-    "\"<short>\", \"source_value\": \"<value or null>\"}. A grounded "
+    "\"<short>\", \"source_value\": \"<value or null>\", \"text_value\": "
+    "\"<str or null>\", \"other_value\": \"<str or null>\", \"other_source\": "
+    "\"<str or null>\"}. A grounded "
     "qualitative finding is verified with cause qualitative_evidence."
 )
+
+
+def _keep_disagreement(chosen: dict[str, Any], *others: dict[str, Any]) -> dict[str, Any]:
+    """The chosen verdict, with the paper's two numbers when it or another
+    verdict on the same claim reported them. It is a note for a later step, so
+    one reader noticing is enough to keep it."""
+    if chosen.get("disagreement"):
+        return chosen
+    for other in others:
+        if other.get("disagreement"):
+            return {**chosen, "disagreement": other["disagreement"]}
+    return chosen
 
 
 def _public_verdict(verdict: dict[str, Any]) -> dict[str, Any]:
@@ -85,7 +102,7 @@ class DualVerifier:
                 ("verifier_b", _exception_meta(exc)),
             ], exc) from exc
         if va["status"] == vb["status"] and va.get("cause") == vb.get("cause"):
-            return self._with_meta(va, [
+            return self._with_meta(_keep_disagreement(va, vb), [
                 ("verifier_a", va.get("_meta", {})),
                 ("verifier_b", vb.get("_meta", {})),
             ])
@@ -94,12 +111,12 @@ class DualVerifier:
         except VerifierUnreachable as exc:
             # Judge down: take the more-severe verdict (don't drop a flag).
             chosen = va if _SEVERITY[va["status"]] >= _SEVERITY[vb["status"]] else vb
-            return self._with_meta(chosen, [
+            return self._with_meta(_keep_disagreement(chosen, va, vb), [
                 ("verifier_a", va.get("_meta", {})),
                 ("verifier_b", vb.get("_meta", {})),
                 ("judge", _exception_meta(exc)),
             ], failure_type="judge_unreachable_fallback")
-        return self._with_meta(judged, [
+        return self._with_meta(_keep_disagreement(judged, va, vb), [
             ("verifier_a", va.get("_meta", {})),
             ("verifier_b", vb.get("_meta", {})),
             ("judge", judged.get("_meta", {})),

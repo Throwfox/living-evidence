@@ -24,7 +24,8 @@ from collections import Counter
 
 from living_evidence.tools.extract.figure_text import transcription_text
 from living_evidence.tools.extract.claims import (
-    build_claims, build_synthesis, build_transparency)
+    build_claims, build_synthesis, build_transparency, printed_value_has,
+    source_disagreement)
 from living_evidence.tools.claim_policy import (
     default_verification_cause, disposition_counts, verification_cause_valid,
 )
@@ -1109,6 +1110,24 @@ def resolve_fulltext(study, fulltext_dir: Path, fetch, api_key, sleep=None, *,
                               attempts=attempts)
 
 
+def _noted_disagreement(claim, reported):
+    """The claim's finding with the paper's two printed numbers added, when the
+    verifier reported them, they involve this claim's own estimate, and the
+    extractor had not already noted them. None otherwise. A verifier reads a
+    window of the paper and may report a disagreement about a neighbouring
+    result; that one is dropped. Only the note is added: the claim's own number
+    and its ids stay as they are."""
+    finding = claim.finding
+    if finding is None or finding.value is None or finding.source_disagreement is not None:
+        return None
+    mark = source_disagreement(reported, noted_by="verifier")
+    if mark is None or not any(
+            printed_value_has(side, finding.value)
+            for side in (mark.text_value, mark.other_value) if side):
+        return None
+    return finding.model_copy(update={"source_disagreement": mark})
+
+
 def _verify_claim(claim, source_text, verifier, input_reference: dict | None = None):
     """Run the verifier over a built claim; stamp extraction_check and flag a
     mismatch/unsupported verdict for review. Fail-OPEN: verifier down keeps the
@@ -1173,6 +1192,9 @@ def _verify_claim(claim, source_text, verifier, input_reference: dict | None = N
         input_reference=input_reference,
         call_trace=meta.get("call_trace") or [],
     )}
+    noted = _noted_disagreement(claim, v.get("disagreement"))
+    if noted is not None:
+        upd["finding"] = noted
     mismatched = status in ("mismatch", "unsupported")
     if mismatched or invalid_cause:
         reasons = list(claim.review_reasons) + [

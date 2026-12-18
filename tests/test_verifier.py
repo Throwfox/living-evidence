@@ -38,7 +38,7 @@ def test_openrouter_verifier_parses_verdict():
     assert v["_meta"]["backend"] == "openrouter"
     assert v["_meta"]["model"] == "m" and v["_meta"]["attempts"] == 1
     assert v["_meta"]["call_trace"][0]["outcome"] == "success"
-    assert v["_meta"]["call_trace"][0]["prompt_version"] == "claim-verification-v2-cause"
+    assert v["_meta"]["call_trace"][0]["prompt_version"] == "claim-verification-v3-prose-first"
     assert captured["body"]["response_format"]["type"] == "json_schema"
     assert captured["body"]["provider"]["require_parameters"] is True
 

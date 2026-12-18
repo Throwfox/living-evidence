@@ -72,7 +72,8 @@ def hierarchy_identity(claim: Claim) -> dict[str, str]:
     estimate_payload = {
         "estimand_id": estimand_id,
         "analysis": claim.estimate_attributes.model_dump(),
-        "finding_fallback": (claim.finding.model_dump(exclude={"quote"})
+        "finding_fallback": (claim.finding.model_dump(
+            exclude={"quote", "source_disagreement"})
                              if claim.finding else None),
         "evidence_fallback": [span.model_dump(exclude={"quote"})
                               for span in claim.evidence],

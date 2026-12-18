@@ -18,7 +18,7 @@ from living_evidence.tools.extract.extractor import ExtractorUnreachable
 _ENDPOINT = "https://openrouter.ai/api/v1/chat/completions"
 PROMPT_VERSION = "claim-extraction-v6-protocol-scope"
 # With the study context card and the label rules (see agent/study_context.py).
-CONTEXT_PROMPT_VERSION = "claim-extraction-v7-context-labels"
+CONTEXT_PROMPT_VERSION = "claim-extraction-v8-text-first"
 _MAX_RAW_RESPONSE_CHARS = 2000
 
 # A compatibility name imported by older modules.  It now means a per-call
@@ -154,8 +154,12 @@ _BASE_TAIL = (
 
 # Appended when the extractor reads a study context card. Pilot-tested
 # 2026-11-18 (patch 0002), made protocol-neutral. Rule 11 keeps only "copy
-# numbers exactly": the pilot's "prefer the table when text and table differ"
-# was left out because the team's annotation rules prefer the text.
+# numbers exactly". Rule 12 (2026-12-18, the team's decision): when the prose
+# and a table or figure disagree, the prose number is the claim's number and
+# both numbers are kept in finding.source_disagreement, so a later step can
+# show that the paper disagrees with itself. An extractor sees one chunk, so
+# this only covers prose and tables that are close together; the verifier has
+# the matching rule (agent/openrouter_verifier.py).
 LABEL_RULES = (
     "LABEL RULES. These rules decide how every \"label\" is written.\n"
     "1. A label must be understandable on its own by a reader who has not seen the "
@@ -195,7 +199,20 @@ LABEL_RULES = (
     "Mark relevance in \"claim_relevance\" instead of leaving results out.\n"
     "10. When one sentence or one table row lists several estimates (several "
     "outcomes, cohorts or comparators), emit one claim for each estimate.\n"
-    "11. Copy numbers exactly as printed, with all their decimals."
+    "11. Copy numbers exactly as printed, with all their decimals.\n"
+    "12. When the prose and a table or figure of the Paper text print different "
+    "numbers for the same result (same groups, outcome, population or subgroup, time "
+    "point and analysis), the prose decides. A \"Table read from the image\" block "
+    "counts as a figure. Write the prose numbers in \"finding\" with the prose quote, "
+    "emit no second claim for the table or figure numbers, and add inside "
+    "\"finding\" the key \"source_disagreement\": {\"text_value\": \"<the prose "
+    "estimate and interval as printed>\", \"other_value\": \"<the table or figure "
+    "estimate and interval as printed>\", \"other_source\": \"<where they are, e.g. "
+    "Table 2>\", "
+    "\"other_quote\": \"<verbatim span of the table or figure>\"}. Numbers that "
+    "differ only because one is printed with fewer decimals (0.67 and 0.665) are the "
+    "same number, not a disagreement. Leave \"source_disagreement\" out in every "
+    "other case."
 )
 
 
