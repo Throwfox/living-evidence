@@ -16,9 +16,9 @@ from living_evidence.tools.extract.chunks import (
 from living_evidence.tools.extract.extractor import ExtractorUnreachable
 
 _ENDPOINT = "https://openrouter.ai/api/v1/chat/completions"
-PROMPT_VERSION = "claim-extraction-v6-protocol-scope"
+PROMPT_VERSION = "claim-extraction-v6.1-all-outcomes"
 # With the study context card and the label rules (see agent/study_context.py).
-CONTEXT_PROMPT_VERSION = "claim-extraction-v10-effect-estimates-only"
+CONTEXT_PROMPT_VERSION = "claim-extraction-v11-all-outcomes"
 _MAX_RAW_RESPONSE_CHARS = 2000
 
 # A compatibility name imported by older modules.  It now means a per-call
@@ -71,8 +71,14 @@ _TIER_BLOCKS = {
         '"heterogeneity_q_p": num|null, "pub_bias_assessed": bool|null, '
         '"registration_id": str|null}.'
     ),
+    # 2026-12-19: this read "Extract the study's own primary and secondary outcome
+    # estimates.", which contradicts label rule 9 (safety results are extracted too).
+    # With it, extractor A left out every adverse-event hazard ratio of a development
+    # paper (7 of its 23 reference estimates) on each of three calls at temperature 0;
+    # with this wording it reported all 7.
     "primary": (
-        "Extract the study's own primary and secondary outcome estimates."
+        "Extract every effect estimate the study itself reports, for all of its "
+        "outcomes: primary, secondary and safety (adverse event) outcomes alike."
     ),
     "rct": (
         "This paper is a RANDOMIZED CONTROLLED TRIAL: capture each primary and "

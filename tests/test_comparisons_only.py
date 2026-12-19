@@ -46,7 +46,7 @@ def test_the_extractor_is_told_to_leave_whole_cohort_numbers_out():
     # the example is made up, not taken from a development paper
     assert "renal: n = 128" not in LABEL_RULES and "1.9%" not in LABEL_RULES
     assert OpenRouterClaimExtractor("k", "m", label_rules=True).prompt_version == \
-        "claim-extraction-v10-effect-estimates-only"
+        "claim-extraction-v11-all-outcomes"
 
 
 def test_the_decision_judge_drops_them_too_and_its_prompt_is_in_the_recipe():

@@ -217,7 +217,11 @@ def test_extractor_specializes_system_prompt_by_study_type():
     assert "CASE REPORT" not in base and "SYSTEMATIC REVIEW" not in base
     assert "CASE REPORT" in _system_for("case_report")
     assert "SYSTEMATIC REVIEW" in _system_for("synthesis")
-    assert "primary and secondary" in _system_for("primary")
+    primary = _system_for("primary")
+    assert "for all of its outcomes: primary, secondary and safety (adverse event) outcomes alike" in primary
+    # the old sentence named primary and secondary outcomes only; the extractor then
+    # left safety results out, against label rule 9
+    assert "primary and secondary outcome estimates" not in primary
     # all tiers keep the base own-findings rule
     for st in (None, "case_report", "synthesis", "primary"):
         assert "cited works" in _system_for(st)
