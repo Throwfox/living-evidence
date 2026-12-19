@@ -820,14 +820,26 @@ def claim_evidence_context(claim: Any, source_text: str | None, *,
     Claims get a whole-document quote search and are accepted only when the
     source is itself bounded; a long source with neither anchors nor locatable
     quotes is never silently reduced to its prefix.
+
+    When the finding's own quote could not be located (text taken from a PDF:
+    a sentence broken by a caption or running head, a table row put together
+    from its cells), the places where the claim's estimate and interval are
+    printed are added, ahead of the other spans. Without them the verifier read
+    windows around the population or outcome quotes only, never saw the result
+    and called real results unsupported (2026-12-19: 18 of 139 claims in the
+    first six studies of the full run; all 18 were verified once the passage
+    was shown). A number printed nowhere adds nothing, so a claim whose numbers
+    are not in the paper stays unsupported.
     """
     source = source_text or ""
     if not source:
         return None, "source text is empty"
     source_sha = hashlib.sha256(source.encode("utf-8")).hexdigest()
     ranges: list[tuple[int, int]] = []
+    printed: list[tuple[int, int]] = []
     evidence = list(getattr(claim, "evidence", None) or [])
     if evidence:
+        finding_located = False
         for item in evidence:
             if not getattr(item, "valid", False):
                 continue
@@ -841,7 +853,12 @@ def claim_evidence_context(claim: Any, source_text: str | None, *,
             if start < 0 or end > len(source) or start >= end or source[start:end] != quote:
                 return None, "claim evidence offset or quote is stale"
             ranges.append((max(0, start - window_chars), min(len(source), end + window_chars)))
-        if not ranges:
+            finding_located = finding_located or getattr(item, "field", None) == "finding"
+        if not finding_located:
+            printed = [(max(0, start - window_chars), min(len(source), end + window_chars))
+                       for start, end in printed_estimate_spans(
+                           getattr(claim, "finding", None), source)]
+        if not ranges and not printed:
             return None, "claim has no valid source evidence span"
     else:
         quotes: list[str] = []
@@ -864,16 +881,13 @@ def claim_evidence_context(claim: Any, source_text: str | None, *,
                 return source, None
             return None, "long source has no resolvable Claim evidence"
 
-    ranges.sort()
-    merged: list[list[int]] = []
-    for start, end in ranges:
-        if merged and start <= merged[-1][1]:
-            merged[-1][1] = max(merged[-1][1], end)
-        else:
-            merged.append([start, end])
+    # The passages that print the estimate come first, so the budget cannot cut them;
+    # each stretch of the source is shown once.
+    merged = _merge_ranges(printed + ranges)
+    with_estimate = [m for m in merged if any(s < m[1] and e > m[0] for s, e in printed)]
     pieces: list[str] = []
     used = 0
-    for start, end in merged:
+    for start, end in with_estimate + [m for m in merged if m not in with_estimate]:
         allowance = max_chars - used
         if allowance <= 0:
             break
@@ -883,6 +897,70 @@ def claim_evidence_context(claim: Any, source_text: str | None, *,
     if not pieces:
         return None, "evidence context exceeded configured verifier budget"
     return "\n\n".join(pieces), None
+
+
+def _merge_ranges(ranges: list[tuple[int, int]]) -> list[list[int]]:
+    merged: list[list[int]] = []
+    for start, end in sorted(ranges):
+        if merged and start <= merged[-1][1]:
+            merged[-1][1] = max(merged[-1][1], end)
+        else:
+            merged.append([start, end])
+    return merged
+
+
+_MAX_PRINTED_SPANS = 3
+
+
+def _printed_forms(number: float, scale: int, suffix: str) -> list[str]:
+    """How a paper may print a number: with trailing zeros ("0.9" as "0.90"),
+    without the leading zero (".63"), or as a percentage of it ("-3.2%" for a
+    risk difference of -0.032). The sign is left out: it only locates the text."""
+    x = abs(float(number)) * scale
+    raw = f"{x:.6f}".rstrip("0").rstrip(".") or "0"
+    decimals = len(raw.split(".")[1]) if "." in raw else 0
+    forms = {raw} | {f"{x:.{k}f}" for k in range(decimals, 4)}
+    forms |= {form[1:] for form in forms if form.startswith("0.")}
+    return sorted((form + suffix for form in forms), key=len, reverse=True)
+
+
+def _number_pattern(forms: list[str]) -> re.Pattern[str]:
+    # not inside a longer number: "0.9" must not be found in "0.95" or "10.9"
+    return re.compile(r"(?<![\d.])(?:" + "|".join(re.escape(f) for f in forms) + r")(?!\d)")
+
+
+def printed_estimate_spans(finding: Any, source: str) -> list[tuple[int, int]]:
+    """Where the source prints this finding's estimate with its interval: the
+    estimate within 60 characters before the lower bound and the upper bound
+    within 30 characters after it, as in "HR 0.63 (95% CI 0.58-0.68)",
+    ".63 (.58-.68)" or a table cell. At most three places; none when the finding
+    has no value or interval, or when the numbers are not printed like that."""
+    value = getattr(finding, "value", None)
+    interval = getattr(finding, "ci", None)
+    if value is None or not isinstance(interval, (list, tuple)) or len(interval) != 2 \
+            or any(bound is None for bound in interval):
+        return []
+    # as given; as percentages ("-3.2% (-3.7%, -2.7%)"); as percentages with one sign
+    # for the whole interval ("-3.2 (-3.7 to -2.7)%")
+    for scale, suffix in ((1, ""), (100, "%"), (100, "")):
+        low = _number_pattern(_printed_forms(interval[0], scale, suffix))
+        high = _number_pattern(_printed_forms(interval[1], scale, suffix))
+        estimate = _number_pattern(_printed_forms(value, scale, suffix))
+        spans: list[tuple[int, int]] = []
+        for match in low.finditer(source):
+            upper = high.search(source, match.end())
+            if upper is None or upper.start() > match.end() + 30:
+                continue
+            first = next((m for m in estimate.finditer(source, max(0, match.start() - 60))
+                          if m.end() <= match.start()), None)
+            if first is None:
+                continue
+            spans.append((first.start(), upper.end()))
+            if len(spans) == _MAX_PRINTED_SPANS:
+                break
+        if spans:
+            return spans
+    return []
 
 
 def mark_chunk_checkpoints_failed(checkpoint_root: Path | None, error: str) -> int:
