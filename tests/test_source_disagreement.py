@@ -125,7 +125,7 @@ def test_the_verifier_no_longer_prefers_tables_over_prose():
     for name in ("text_value", "other_value", "other_source"):
         assert schema["properties"][name] == {"type": ["string", "null"]}
         assert name in schema["required"]
-    assert openrouter_verifier.PROMPT_VERSION == "claim-verification-v4-subgroup-in-brief"
+    assert openrouter_verifier.PROMPT_VERSION == "claim-verification-v5-analysis-in-brief"
 
 
 def test_the_verifier_returns_the_two_numbers_it_reported():

@@ -72,7 +72,7 @@ _SYSTEM = (
 
 _VALID_STATUSES = ("verified", "mismatch", "unsupported")
 _MAX_RAW_RESPONSE_CHARS = 2_000
-PROMPT_VERSION = "claim-verification-v4-subgroup-in-brief"
+PROMPT_VERSION = "claim-verification-v5-analysis-in-brief"
 _RESPONSE_FORMAT = {
     "type": "json_schema", "json_schema": {
         "name": "claim_verification", "strict": True,
@@ -238,6 +238,12 @@ def _claim_brief(c: Claim) -> str:
     if attributes is not None and (attributes.analysis_population or attributes.time_frame):
         brief += (f"\nanalysis_population={attributes.analysis_population!r}"
                   f"\ntime_frame={attributes.time_frame!r}")
+    # Which analysis the number is from, when the extractor named it (primary,
+    # sensitivity, a named model). With the two lines above and not this one, the
+    # verifier read "propensity score matched cohort" as the primary analysis and
+    # rejected a correctly named complementary-model result (dev W2-03, 2026-12-19).
+    if attributes is not None and attributes.analysis_id:
+        brief += f"\nanalysis_id={attributes.analysis_id!r}"
     if c.grade is not None:
         g = c.grade
         brief += (f"\nGRADE: certainty={g.overall_certainty}; "
