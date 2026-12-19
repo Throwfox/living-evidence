@@ -48,6 +48,11 @@ _SYSTEM = (
     "intervention, comparator, outcome, population or subgroup, time point and "
     "analysis. A number that the source gives for a different result (another "
     "subgroup, time point, outcome or analysis than the labels say) is a MISMATCH; "
+    "The claim's population names the study cohort; when the result is for a subgroup "
+    "or an analysis set (for example men, age 65 or older, the propensity-matched "
+    "cohort, a sensitivity analysis) the claim says so in analysis_population, and it "
+    "gives the time window in time_frame. Read the labels together with these two "
+    "when you decide which result of the source the claim describes; "
     "(3) the claim is coherent — a real, specific intervention and outcome from THIS "
     "study, not an estimate the paper merely cites from other work. Actively try to "
     "find a number in the source that contradicts the claim's finding. "
@@ -67,7 +72,7 @@ _SYSTEM = (
 
 _VALID_STATUSES = ("verified", "mismatch", "unsupported")
 _MAX_RAW_RESPONSE_CHARS = 2_000
-PROMPT_VERSION = "claim-verification-v3-prose-first"
+PROMPT_VERSION = "claim-verification-v4-subgroup-in-brief"
 _RESPONSE_FORMAT = {
     "type": "json_schema", "json_schema": {
         "name": "claim_verification", "strict": True,
@@ -225,6 +230,14 @@ def _claim_brief(c: Claim) -> str:
                if fn else "null")
     brief = (f"intervention={f(c.intervention)}\ncomparator={f(c.comparator)}\n"
              f"outcome={f(c.outcome)}\npopulation={f(c.population)}\nfinding={finding}")
+    # The extractor keeps the subgroup or analysis set and the time window out of the
+    # four labels (label rule 6) and writes them here. Without these two lines the
+    # verifier could not tell a subgroup's result from the whole cohort's and called
+    # correctly labelled subgroup results a mismatch (2026-12-19).
+    attributes = c.estimate_attributes
+    if attributes is not None and (attributes.analysis_population or attributes.time_frame):
+        brief += (f"\nanalysis_population={attributes.analysis_population!r}"
+                  f"\ntime_frame={attributes.time_frame!r}")
     if c.grade is not None:
         g = c.grade
         brief += (f"\nGRADE: certainty={g.overall_certainty}; "
