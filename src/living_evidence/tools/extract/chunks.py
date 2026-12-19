@@ -331,6 +331,10 @@ _NUMBERING = re.compile(r"^(?:[0-9]+(?:\.[0-9]+)*\.?|[ivxlc]+\.)\s+")
 _SKIPPED_SECTIONS = frozenset({"introduction", "background", "introduction and background",
                                "background and aims", "background and objectives"})
 _RESULTS_SECTIONS = frozenset({"results", "results and discussion", "findings"})
+_METHODS_SECTIONS = frozenset({"methods", "method", "materials and methods",
+                               "methods and materials", "patients and methods",
+                               "subjects and methods", "participants and methods",
+                               "research design and methods", "study design and methods"})
 
 
 def _heading_name(value: str) -> str:
@@ -379,14 +383,30 @@ def study_context_source(source: str | None, *,
     Everything before the Results heading (title, abstract, methods), leaving
     out the Introduction or Background and their subsections, which describe
     other studies. Without a Results heading, the same rule from the start of
-    the text. Capped at `max_chars`."""
+    the text. Capped at `max_chars`.
+
+    A structured abstract prints its own "Results" line, which PDF text shows
+    as a heading. A Results heading with a Methods heading and then another
+    Results heading still to come is the abstract's: reading goes on to the
+    paper's own Results. (Stopping there sent one paper's title page alone.)"""
+    blocks = list(text_blocks(source or ""))
+    names = [_heading_name(b.text) if b.kind == "heading" else None for b in blocks]
+    paper_results = len(blocks)          # blocks from here on are the paper's Results
+    for index, name in enumerate(names):
+        if name not in _RESULTS_SECTIONS:
+            continue
+        methods = next((i for i in range(index + 1, len(names))
+                        if names[i] in _METHODS_SECTIONS), None)
+        if methods is None or not any(n in _RESULTS_SECTIONS for n in names[methods + 1:]):
+            paper_results = index
+            break
     kept: list[str] = []
     skip_level: int | None = None
-    for block in text_blocks(source or ""):
+    for index, block in enumerate(blocks):
+        if index >= paper_results:
+            break
         if block.kind == "heading":
-            name, level = _heading_name(block.text), _heading_level(block.text)
-            if name in _RESULTS_SECTIONS:
-                break
+            name, level = names[index], _heading_level(block.text)
             if skip_level is not None and level <= skip_level:
                 skip_level = None
             if skip_level is None and name in _SKIPPED_SECTIONS:
