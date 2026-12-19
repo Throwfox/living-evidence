@@ -103,7 +103,10 @@ _DECISION_JUDGE_SYSTEM = (
     "4. Drop a draft whose finding the paper attributes to ANOTHER cited study "
     "(literature reviewed in the introduction, background or discussion) rather than "
     "a result THIS study produced; for a case report keep only the case observation. "
-    "Give the reason.\n"
+    "Also drop, in a study that compares groups, a draft whose number describes the "
+    "whole cohort without splitting it by the compared groups (how many participants "
+    "in all developed an outcome, baseline characteristics, sample size, follow-up "
+    "time). Give the reason.\n"
     "5. Every draft id must appear exactly once: in one claim's \"from\", or in "
     "\"drop\".\n"
     "Respond with ONLY this JSON object: "
@@ -111,7 +114,7 @@ _DECISION_JUDGE_SYSTEM = (
     '"review": ["finding"]}], "drop": [{"id": "B2", "reason": "..."}]}. '
     '"take", "review" and "drop" may be empty.'
 )
-_DECISION_JUDGE_PROMPT_VERSION = "claim-reconciliation-v6-decisions"
+_DECISION_JUDGE_PROMPT_VERSION = "claim-reconciliation-v7-decisions"
 JUDGE_MODES = ("decisions", "rewrite")
 # Review reasons that anchoring recomputes; a decided claim starts without them.
 _ANCHOR_REASONS = ("unresolved source quote", "source quote normalized",

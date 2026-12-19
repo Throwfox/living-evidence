@@ -109,7 +109,7 @@ def claims_signature(extraction_signature: str | None, *, numeric_claims_only: b
     """
     if extraction_signature is None or not numeric_claims_only:
         return extraction_signature
-    return hashlib.sha256(f"{extraction_signature}|claims:numeric-only".encode()).hexdigest()
+    return hashlib.sha256(f"{extraction_signature}|claims:numeric-only-v2".encode()).hexdigest()
 
 
 def draft_has_number(draft: Any) -> bool:
@@ -118,6 +118,21 @@ def draft_has_number(draft: Any) -> bool:
     finding = draft.get("finding") if isinstance(draft, dict) else None
     value = finding.get("value") if isinstance(finding, dict) else None
     return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def draft_number_is_unnamed(draft: Any) -> bool:
+    """True when a draft has a number but neither a measure ("effect") nor an
+    interval: nothing says what the number is. In the 2026-12 stores (about 2,700
+    numeric claims) every such claim was a descriptive figure, e.g. one cancer's
+    share of the whole cohort ("renal: n = 128, 0.1%"), never a comparison."""
+    if not draft_has_number(draft):
+        return False
+    finding = draft["finding"]
+    effect = finding.get("effect")
+    ci = finding.get("ci")
+    has_ci = isinstance(ci, (list, tuple)) and any(
+        isinstance(x, (int, float)) and not isinstance(x, bool) for x in ci)
+    return not (isinstance(effect, str) and effect.strip()) and not has_ci
 
 
 def recipe_is_current(previous_coverage: dict | None, extraction_signature: str | None) -> bool:
@@ -1576,7 +1591,8 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
 
     With `numeric_claims_only`, a draft whose finding has no numeric value (a
     result stated in words only) is dropped before claims are built: it is not
-    verified and not stored. The number dropped is in the result.
+    verified and not stored. So is a draft whose number has neither a measure nor
+    an interval (`draft_number_is_unnamed`). The numbers dropped are in the result.
 
     Which studies are extracted is decided by `extraction_decision`. Studies
     extracted with an earlier version or recipe are kept unless
@@ -1600,6 +1616,7 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
 
     extracted = partially_extracted = claims_written = flagged_claims = 0
     claims_without_number_dropped = 0
+    claims_with_unnamed_number_dropped = 0
     unreachable = verify_mismatches = 0
     verifier_technical_failures = claim_id_collision_claims = 0
     verification_attempted = verification_evaluable = 0
@@ -1785,6 +1802,9 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
         if numeric_claims_only:
             claim_drafts = [draft for draft in drafts if draft_has_number(draft)]
             claims_without_number_dropped += len(drafts) - len(claim_drafts)
+            named = [draft for draft in claim_drafts if not draft_number_is_unnamed(draft)]
+            claims_with_unnamed_number_dropped += len(claim_drafts) - len(named)
+            claim_drafts = named
         try:
             claims = build_claims(study.study_id, claim_drafts, fetched="full-text",
                                   study_key=study_content_key(study.identifiers),
@@ -1982,6 +2002,7 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
             "claims": claims_written,
             "numeric_claims_only": bool(numeric_claims_only),
             "claims_without_number_dropped": claims_without_number_dropped,
+            "claims_with_unnamed_number_dropped": claims_with_unnamed_number_dropped,
             "flagged_claims": flagged_claims, "verify_mismatches": verify_mismatches,
             "verifier_technical_failures": verifier_technical_failures,
             "verification_attempted": verification_attempted,
