@@ -832,7 +832,9 @@ def test_verifier_verified_no_flag(tmp_path):
     from living_evidence.tools.extract.verifier import FakeVerifier
     (tmp_path / "studies").mkdir(); (tmp_path / "fulltext").mkdir()
     _mkstudy(tmp_path, "s_vvv2222222", "40000011", "x")
-    (tmp_path / "fulltext" / "s_vvv2222222.txt").write_text("full text")
+    # the paper prints the claim's interval: a verified claim whose interval is printed
+    # nowhere is not passed (tests/test_printed_interval_rule.py)
+    (tmp_path / "fulltext" / "s_vvv2222222.txt").write_text("full text: HR 0.82 (95% CI 0.71-0.95)")
     vf = FakeVerifier(default={"status": "verified", "reason": "grounded", "source_value": None})
     r = run_extract(tmp_path, FakeExtractor([DRAFT]), fetch=None, verifier=vf)
     assert r["verify_mismatches"] == 0

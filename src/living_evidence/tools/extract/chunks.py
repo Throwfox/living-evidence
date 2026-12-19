@@ -949,6 +949,39 @@ def _number_pattern(forms: list[str]) -> re.Pattern[str]:
     return re.compile(r"(?<![\d.])(?:" + "|".join(re.escape(f) for f in forms) + r")(?!\d)")
 
 
+def _decimal_points(source: str) -> str:
+    """Some journals print the decimal point as a middle dot ("0·63"). One
+    character for one, so positions in the result are positions in the source."""
+    return source.replace("\u00b7", ".")
+
+
+def interval_printed(finding: Any, source: str | None) -> bool | None:
+    """Does the source print this finding's confidence interval: the lower bound
+    followed within 30 characters by the upper bound, as given, with trailing
+    zeros, without the leading zero, or as percentages. None when the finding
+    has no interval or there is no source (nothing to check).
+
+    Extractors sometimes write an interval the paper does not print: the average
+    of a printed range, an interval from the neighbouring comparison, a number
+    put on a conclusion sentence. Two verifiers accepted 9 such claims among the
+    3,159 verified claims with an interval in the 94-paper run of 2026-12-19;
+    every claim this check flagged there and on the five dev papers was one of
+    those, none a format it does not know."""
+    interval = getattr(finding, "ci", None)
+    if not source or not isinstance(interval, (list, tuple)) or len(interval) != 2 \
+            or any(bound is None for bound in interval):
+        return None
+    text = _decimal_points(source)
+    for scale, suffix in ((1, ""), (100, "%"), (100, "")):
+        low = _number_pattern(_printed_forms(interval[0], scale, suffix))
+        high = _number_pattern(_printed_forms(interval[1], scale, suffix))
+        for match in low.finditer(text):
+            upper = high.search(text, match.end())
+            if upper is not None and upper.start() <= match.end() + 30:
+                return True
+    return False
+
+
 def printed_estimate_spans(finding: Any, source: str) -> list[tuple[int, int]]:
     """Where the source prints this finding's estimate with its interval: the
     estimate within 60 characters before the lower bound and the upper bound
@@ -960,6 +993,7 @@ def printed_estimate_spans(finding: Any, source: str) -> list[tuple[int, int]]:
     if value is None or not isinstance(interval, (list, tuple)) or len(interval) != 2 \
             or any(bound is None for bound in interval):
         return []
+    source = _decimal_points(source)
     # as given; as percentages ("-3.2% (-3.7%, -2.7%)"); as percentages with one sign
     # for the whole interval ("-3.2 (-3.7 to -2.7)%")
     for scale, suffix in ((1, ""), (100, "%"), (100, "")):

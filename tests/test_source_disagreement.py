@@ -39,6 +39,9 @@ def _resp(verdict):
 
 _TWO_NUMBERS = {"text_value": "0.85 (0.75-0.96)", "other_value": "0.86 (0.75-0.96)",
                 "other_source": "Table 2"}
+# The paper prints the claim's interval. A verified claim whose interval is printed
+# nowhere is not passed (tests/test_printed_interval_rule.py).
+_PAPER = "Pancreatic cancer: HR 0.85, 95% CI 0.75-0.96. Table 2 | 0.86 (0.75-0.96)"
 
 
 # ---- the same number printed with more or fewer decimals is not a disagreement
@@ -188,7 +191,7 @@ class _Verifier:
 def test_a_verified_claim_gets_the_note_and_stays_verified():
     mark = source_disagreement(_TWO_NUMBERS, noted_by="verifier").model_dump()
     claim = _claim()
-    checked, mismatched, technical = _verify_claim(claim, "source", _Verifier({
+    checked, mismatched, technical = _verify_claim(claim, _PAPER, _Verifier({
         "status": "verified", "cause": "supported", "reason": "prose and Table 2 differ",
         "source_value": None, "disagreement": mark}))
     assert (mismatched, technical) == (False, False)
@@ -235,7 +238,7 @@ def test_verified_with_the_mismatch_cause_is_stored_as_supported():
     v = OpenRouterClaimVerifier("k", "m", post=lambda u, h, b: _resp(verdict)).verify(
         _claim(), "src text")
     assert (v["status"], v["cause"]) == ("verified", "supported")
-    checked, mismatched, _technical = _verify_claim(_claim(), "source", _Verifier(v))
+    checked, mismatched, _technical = _verify_claim(_claim(), _PAPER, _Verifier(v))
     assert mismatched is False and checked.extraction_check.cause == "supported"
     still = {**verdict, "status": "mismatch"}
     v = OpenRouterClaimVerifier("k", "m", post=lambda u, h, b: _resp(still)).verify(

@@ -32,7 +32,7 @@ from living_evidence.tools.claim_policy import (
 )
 from living_evidence.tools.claims.hierarchy import build_hierarchy_nodes, hierarchy_integrity
 from living_evidence.tools.audit import start_run, text_reference, write_artifact
-from living_evidence.tools.extract.chunks import mark_chunk_checkpoints_failed
+from living_evidence.tools.extract.chunks import interval_printed, mark_chunk_checkpoints_failed
 from living_evidence.tools.extract.extractor import ClaimExtractor, ExtractorUnreachable
 from living_evidence.tools.extract.verifier import ClaimVerifier, VerifierUnreachable
 from living_evidence.tools.ingest.pdf import IngestError, pdf_bytes_to_text
@@ -1288,6 +1288,37 @@ def _noted_disagreement(claim, reported):
     return finding.model_copy(update={"source_disagreement": mark})
 
 
+PRINTED_INTERVAL_RULE = "printed-interval-v1"
+
+
+def _hold_unprinted_interval(claim, source_text, verdict: dict) -> dict:
+    """A verified claim whose confidence interval the paper does not print is not
+    passed: it becomes unsupported (numbers not found in the source). Any other
+    verdict, and a claim without an interval, is returned as it is.
+
+    The verifiers read the claim beside a passage and accept a number that fits
+    the sentence. Whether the interval is printed anywhere in the text the
+    extractor read is a plain search, so it is done here, after them, for every
+    verifier. Their reason is kept in the note."""
+    if verdict.get("status") != "verified":
+        return verdict
+    if interval_printed(getattr(claim, "finding", None), source_text) is not False:
+        return verdict
+    low, high = claim.finding.ci
+    meta = dict(verdict.get("_meta") or {})
+    meta["call_trace"] = [*(meta.get("call_trace") or []), {
+        "attempt": 0, "role": "printed_interval", "outcome": "unsupported",
+        "error": None, "raw_response": None, "latency_ms": 0,
+        "rule": PRINTED_INTERVAL_RULE,
+    }]
+    said = (verdict.get("reason") or "").strip()
+    reason = (f"the claim's confidence interval ({low:g} to {high:g}) is not printed in "
+              "the paper text or figure readings, so the claim is not passed"
+              + (f"; the verifiers had accepted it: {said}" if said else ""))
+    return {**verdict, "status": "unsupported", "cause": "source_not_found",
+            "reason": reason, "source_value": None, "_meta": meta}
+
+
 def _verify_claim(claim, source_text, verifier, input_reference: dict | None = None):
     """Run the verifier over a built claim; stamp extraction_check and flag a
     mismatch/unsupported verdict for review. Fail-OPEN: verifier down keeps the
@@ -1312,6 +1343,7 @@ def _verify_claim(claim, source_text, verifier, input_reference: dict | None = N
             "needs_review": True,
             "review_reasons": sorted(set(reasons)),
         }), False, True
+    v = _hold_unprinted_interval(claim, source_text, v)
     status = v.get("status")
     sv = v.get("source_value")
     note = (v.get("reason") or "") + (f" | source: {sv}" if sv else "")
