@@ -4,7 +4,7 @@ import json
 import pytest
 
 from living_evidence.agent.dual_extractor import (
-    DualExtractorReconciler, apply_judge_decisions,
+    DualExtractorReconciler, _json_value, apply_judge_decisions,
 )
 from living_evidence.agent.openrouter_extractor import LABEL_RULES
 from living_evidence.tools.cost.estimate import estimate_extraction
@@ -183,6 +183,68 @@ def test_a_judge_answering_with_full_claims_is_still_used():
     models = _Models(judge=[CLEAR])
     final = _extractor(models).extract(PAPER, "scope", "Title")
     assert [c["comparator"]["label"] for c in final] == [CLEAR["comparator"]["label"]]
+
+
+# The judge's reply of 2026-12-19 on a chunk with another study's results: reasoning
+# first (with intervals in square brackets and a numbered reference), the answer after.
+REASONED = (
+    "Looking at the drafts, I need to group matching estimates.\n\n**Grouping analysis:**\n\n"
+    "- A1 & B1: Same outcome (thyroid cancer, HR 1.20 [0.90-1.60]) \u2713\n"
+    "- A2: the paper attributes this to Song et al. [14], {not this study}.\n\n"
+    "```json\n"
+    + json.dumps({"claims": [{"from": ["A1", "B1"], "base": "A1",
+                              "take": {"comparator": "B1"}, "review": []}],
+                  "drop": [{"id": "A2", "reason": "another study's finding"}]})
+    + "\n```\n\nA2 is dropped as a cited result."
+)
+
+
+def test_the_answer_is_found_after_the_judges_reasoning():
+    answer = _json_value(REASONED)
+    assert answer["claims"][0]["from"] == ["A1", "B1"] and answer["drop"][0]["id"] == "A2"
+    # unchanged: a bare answer, a fenced answer, an answer followed by prose
+    assert _json_value(json.dumps(DECISION)) == DECISION
+    assert _json_value("```json\n" + json.dumps(DECISION) + "\n```") == DECISION
+    assert _json_value(json.dumps(DECISION) + "\n\nDone.") == DECISION
+    assert _json_value("Here it is: " + json.dumps([CLEAR])) == [CLEAR]
+
+
+@pytest.mark.parametrize("reply", [
+    "I could not decide; see reference [14] and interval [0.58-0.68].",   # no answer at all
+    'The first item would be {"from": ["A1"], "base": "A1"} but I stop here.',  # a fragment
+    "Reasoning [1]. ```json\n{\"claims\": [{\"from\": [\"A1\"",                 # answer cut off
+])
+def test_a_reply_without_a_whole_answer_is_refused_not_guessed(reply):
+    with pytest.raises(json.JSONDecodeError):
+        _json_value(reply)
+
+
+def test_a_judge_that_reasons_first_still_has_its_drops_applied():
+    cited = _draft("Control group", "the control group")
+    cited["finding"] = {**cited["finding"], "value": 0.81, "ci": [0.7, 0.94]}
+
+    class Two(_Models):
+        def post(self, url, headers, body):
+            model = json.loads(body)["model"]
+            if model == "a":
+                self.requests.append(json.loads(body))
+                return _resp([VAGUE, cited])
+            return super().post(url, headers, body)
+
+    models = Two(judge=REASONED)
+    reconciler = _extractor(models)
+    final = reconciler.extract(PAPER, "scope", "Title")
+    assert [c["finding"]["value"] for c in final] == [1.2]            # the cited result is gone
+    judge = [t for t in reconciler.last_trace if t["role"] == "judge"][0]
+    assert judge["error"] is None and judge["decision_notes"]["dropped"][0]["id"] == "A2"
+
+
+def test_an_unreadable_judge_reply_keeps_extractor_a_drafts_flagged():
+    models = _Models(judge="I could not decide; see reference [14].")
+    reconciler = _extractor(models)
+    final = reconciler.extract(PAPER, "scope", "Title")
+    assert len(final) == 1 and "comparator" in final[0]["_review"]     # A's draft, every field flagged
+    assert [t for t in reconciler.last_trace if t["role"] == "judge"][0]["error"]
 
 
 def test_rewrite_mode_keeps_the_previous_judge_request():

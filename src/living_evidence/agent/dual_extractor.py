@@ -23,6 +23,7 @@ from __future__ import annotations
 import copy
 import json
 import hashlib
+import re
 import time
 from collections.abc import Callable
 from pathlib import Path
@@ -657,16 +658,39 @@ def _public(draft: dict[str, Any]) -> dict[str, Any]:
 
 
 def _json_value(text: str) -> Any:
-    """First JSON object or array in a model answer (fences and trailing prose ok)."""
+    """The judge's answer in a model reply: the whole reply when it is JSON (fences
+    ok), else the first decision object or claim array found inside it.
+
+    The judge sometimes writes its reasoning first and the answer after it, in a
+    fenced block: "A1 & B1: same outcome (HR 0.63 [0.58-0.68]) ... ```json {...}```".
+    Reading from the reply's first bracket then failed on the reasoning; the chunk
+    kept extractor A's drafts unjudged, and the results the judge had decided to
+    drop (another study's findings) stayed in (2026-12-19, 2 of 35 chunks). A stray
+    array in the reasoning, such as a reference "[14]", must not pass for the answer
+    either: it would silently empty the chunk. So every bracket is tried in order and
+    only a value with the answer's shape is taken."""
     cleaned = _strip_fences(text).strip()
     try:
         return json.loads(cleaned)
     except json.JSONDecodeError as first_error:
-        starts = [i for i in (cleaned.find("{"), cleaned.find("[")) if i >= 0]
-        if not starts:
-            raise first_error
-        value, _end = json.JSONDecoder().raw_decode(cleaned[min(starts):])
-        return value
+        decoder = json.JSONDecoder()
+        for match in re.finditer(r"[\[{]", cleaned):
+            try:
+                value, _end = decoder.raw_decode(cleaned[match.start():])
+            except json.JSONDecodeError:
+                continue
+            if _has_answer_shape(value):
+                return value
+        raise first_error
+
+
+def _has_answer_shape(value: Any) -> bool:
+    """A decision object ({"claims": [...], "drop": [...]}) or a non-empty array of
+    objects (decision items, or full claims from a judge answering the older way)."""
+    if isinstance(value, dict):
+        return isinstance(value.get("claims"), list)
+    return (isinstance(value, list) and bool(value)
+            and all(isinstance(x, dict) for x in value))
 
 
 def _is_decision(value: Any) -> bool:
