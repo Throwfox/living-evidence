@@ -122,6 +122,34 @@ def test_study_context_source_keeps_abstract_and_methods_only():
         ("no headings at all " * 5000)[:100]
 
 
+def test_study_context_source_reads_past_a_structured_abstracts_results():
+    # PDF text shows the abstract's own "Results" line as a heading. Stopping there
+    # sent the card step a title page alone (frozen run 2026-12-19, one paper failed).
+    text = ("# Drug X and cancer\n\nAuthors and licence.\n\n## Abstract\n\n"
+            "## BACKGROUND\n\nWhy we asked.\n\n## RESULTS\n\nAbstract result.\n\n"
+            "## Introduction\n\nOther studies found HR 2.0.\n\n"
+            "## Methods\n\nNew users of drug X versus non-users.\n\n### Study Population\n\nAdults.\n\n"
+            "## Results\n\nHR 1.2 in the paper.\n\n## Discussion\n\nText.")
+    source = study_context_source(text)
+    assert "New users of drug X" in source and "Adults." in source
+    assert "Abstract result." in source                      # the abstract stays
+    assert "Why we asked." not in source and "Other studies" not in source
+    assert "HR 1.2 in the paper" not in source and "Discussion" not in source
+
+
+def test_study_context_source_still_stops_at_the_papers_own_results():
+    # Methods printed after the Results (one Results heading): stop as before.
+    methods_last = ("# T\n\n## Abstract\n\nA.\n\n## Results\n\nHR 1.2.\n\n"
+                    "## Discussion\n\nD.\n\n## Methods\n\nCohort.")
+    assert "HR 1.2" not in study_context_source(methods_last)
+    assert "Cohort." not in study_context_source(methods_last)
+    # A second Results heading with no Methods heading between them: stop at the first.
+    appendix = ("# T\n\n## Methods\n\nCohort.\n\n## Results\n\nHR 1.2.\n\n"
+                "## Supplementary methods\n\nS.\n\n## Results\n\nHR 1.3.")
+    source = study_context_source(appendix)
+    assert "Cohort." in source and "HR 1.2" not in source and "HR 1.3" not in source
+
+
 # --- applying judge decisions --------------------------------------------------
 
 def test_decisions_take_whole_fields_from_the_other_draft():
