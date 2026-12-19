@@ -82,7 +82,7 @@ def test_the_extractor_rule_says_prose_decides_and_both_numbers_are_kept():
 
 def test_the_rule_is_part_of_the_extraction_recipe():
     with_rules = OpenRouterClaimExtractor("k", "m", label_rules=True)
-    assert with_rules.prompt_version == "claim-extraction-v9-comparisons-only"
+    assert with_rules.prompt_version == "claim-extraction-v10-effect-estimates-only"
     before = with_rules.extraction_signature("scope", "title")
     original = openrouter_extractor.LABEL_RULES
     try:

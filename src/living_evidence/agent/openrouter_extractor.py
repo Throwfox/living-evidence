@@ -18,7 +18,7 @@ from living_evidence.tools.extract.extractor import ExtractorUnreachable
 _ENDPOINT = "https://openrouter.ai/api/v1/chat/completions"
 PROMPT_VERSION = "claim-extraction-v6-protocol-scope"
 # With the study context card and the label rules (see agent/study_context.py).
-CONTEXT_PROMPT_VERSION = "claim-extraction-v9-comparisons-only"
+CONTEXT_PROMPT_VERSION = "claim-extraction-v10-effect-estimates-only"
 _MAX_RAW_RESPONSE_CHARS = 2000
 
 # A compatibility name imported by older modules.  It now means a per-call
@@ -162,8 +162,11 @@ _BASE_TAIL = (
 # the matching rule (agent/openrouter_verifier.py). Rule 13 (2026-12-18, the
 # team's decision): in a study that compares groups, a number that describes the
 # whole cohort without splitting it by those groups (overall incidence of each
-# cancer, baseline characteristics) is not a claim. A group's own value that the
-# paper gives as part of the comparison is still one.
+# cancer, baseline characteristics) is not a claim. Widened the same day (the
+# team's decision): one group's own value (its share with the outcome, its
+# incidence rate) is not a claim either, even next to the other group's value;
+# the team's codebook keeps those as cells of a claim, and a claim needs an
+# effect estimate.
 LABEL_RULES = (
     "LABEL RULES. These rules decide how every \"label\" is written.\n"
     "1. A label must be understandable on its own by a reader who has not seen the "
@@ -217,15 +220,16 @@ LABEL_RULES = (
     "differ only because one is printed with fewer decimals (0.67 and 0.665) are the "
     "same number, not a disagreement. Leave \"source_disagreement\" out in every "
     "other case.\n"
-    "13. When the study compares groups, emit a claim only for a result of that "
-    "comparison: an effect estimate (HR, OR, RR, a difference ...) or one group's "
-    "value that the Paper text gives next to the other group's value for the same "
-    "outcome. Do not emit a claim for a number that describes the whole cohort or "
-    "sample without splitting it by the compared groups, such as how many "
-    "participants in all developed each outcome (\"During follow-up, 2.4% of all "
-    "participants developed cancer (lung: n = 52, 0.2%; ...)\"), baseline "
-    "characteristics, sample sizes or "
-    "follow-up time."
+    "13. When the study compares groups, emit a claim only for an effect estimate "
+    "that compares them: a ratio (HR, OR, RR, IRR ...) or a difference between the "
+    "groups (risk difference, mean difference ...). Do not emit a claim for one "
+    "group's own value (its number or percentage of participants with the outcome, "
+    "its incidence rate or cumulative incidence), even when the Paper text gives it "
+    "next to the other group's value. Do not emit a claim either for a number that "
+    "describes the whole cohort or sample without splitting it by the compared "
+    "groups, such as how many participants in all developed each outcome "
+    "(\"During follow-up, 2.4% of all participants developed cancer (lung: n = 52, "
+    "0.2%; ...)\"), baseline characteristics, sample sizes or follow-up time."
 )
 
 

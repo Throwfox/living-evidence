@@ -20,6 +20,7 @@ from uuid import uuid4
 
 import hashlib
 import json
+import re
 from collections import Counter
 
 from living_evidence.tools.extract.figure_text import transcription_text
@@ -109,7 +110,7 @@ def claims_signature(extraction_signature: str | None, *, numeric_claims_only: b
     """
     if extraction_signature is None or not numeric_claims_only:
         return extraction_signature
-    return hashlib.sha256(f"{extraction_signature}|claims:numeric-only-v2".encode()).hexdigest()
+    return hashlib.sha256(f"{extraction_signature}|claims:numeric-only-v3".encode()).hexdigest()
 
 
 def draft_has_number(draft: Any) -> bool:
@@ -133,6 +134,37 @@ def draft_number_is_unnamed(draft: Any) -> bool:
     has_ci = isinstance(ci, (list, tuple)) and any(
         isinstance(x, (int, float)) and not isinstance(x, bool) for x in ci)
     return not (isinstance(effect, str) and effect.strip()) and not has_ci
+
+
+# A measure that belongs to one group: its share, count or rate of an outcome.
+_ONE_GROUP_MEASURE = re.compile(
+    r"\b(cumulative incidence|incidence|crude incidence|prevalence|proportion|percentage|"
+    r"event counts?|events|counts?|absolute risk|IR|survival rate|mortality rate)\b", re.I)
+# Words that make it a comparison of groups after all (a rate ratio, a risk difference).
+_COMPARISON_MEASURE = re.compile(
+    r"ratio|difference|reduction|relative|number needed|\b(a|s)?HR\b|\bOR\b|\bRR\b|\bRD\b|"
+    r"\bIRR\b|\bNN[TH]\b|\bversus\b|\bvs\b", re.I)
+_NO_COMPARATOR = {"", "none", "n/a", "na", "not applicable", "(unspecified)", "unspecified", "no comparator"}
+
+
+def draft_is_one_group_value(draft: Any) -> bool:
+    """True when a draft of a study that compares groups (it names a comparator)
+    has a number whose measure belongs to one group, such as "Cumulative
+    incidence" or "event count", not an effect estimate comparing the groups. The
+    team's codebook keeps such numbers as cells of a claim, not as claims; the
+    extractor and the judge are told the same, this catches what they let through.
+    A measure name with ratio or difference in it is a comparison and is kept, and
+    so is a measure the pattern does not know."""
+    if not draft_has_number(draft):
+        return False
+    comparator = draft.get("comparator")
+    label = comparator.get("label") if isinstance(comparator, dict) else None
+    if not isinstance(label, str) or label.strip().lower() in _NO_COMPARATOR:
+        return False
+    effect = draft["finding"].get("effect")
+    if not isinstance(effect, str):
+        return False
+    return bool(_ONE_GROUP_MEASURE.search(effect)) and not _COMPARISON_MEASURE.search(effect)
 
 
 def recipe_is_current(previous_coverage: dict | None, extraction_signature: str | None) -> bool:
@@ -1592,7 +1624,9 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
     With `numeric_claims_only`, a draft whose finding has no numeric value (a
     result stated in words only) is dropped before claims are built: it is not
     verified and not stored. So is a draft whose number has neither a measure nor
-    an interval (`draft_number_is_unnamed`). The numbers dropped are in the result.
+    an interval (`draft_number_is_unnamed`), and, in a study that compares groups,
+    one group's own value (`draft_is_one_group_value`). The numbers dropped are in
+    the result.
 
     Which studies are extracted is decided by `extraction_decision`. Studies
     extracted with an earlier version or recipe are kept unless
@@ -1617,6 +1651,7 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
     extracted = partially_extracted = claims_written = flagged_claims = 0
     claims_without_number_dropped = 0
     claims_with_unnamed_number_dropped = 0
+    claims_with_one_group_value_dropped = 0
     unreachable = verify_mismatches = 0
     verifier_technical_failures = claim_id_collision_claims = 0
     verification_attempted = verification_evaluable = 0
@@ -1804,7 +1839,9 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
             claims_without_number_dropped += len(drafts) - len(claim_drafts)
             named = [draft for draft in claim_drafts if not draft_number_is_unnamed(draft)]
             claims_with_unnamed_number_dropped += len(claim_drafts) - len(named)
-            claim_drafts = named
+            compared = [draft for draft in named if not draft_is_one_group_value(draft)]
+            claims_with_one_group_value_dropped += len(named) - len(compared)
+            claim_drafts = compared
         try:
             claims = build_claims(study.study_id, claim_drafts, fetched="full-text",
                                   study_key=study_content_key(study.identifiers),
@@ -2003,6 +2040,7 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
             "numeric_claims_only": bool(numeric_claims_only),
             "claims_without_number_dropped": claims_without_number_dropped,
             "claims_with_unnamed_number_dropped": claims_with_unnamed_number_dropped,
+            "claims_with_one_group_value_dropped": claims_with_one_group_value_dropped,
             "flagged_claims": flagged_claims, "verify_mismatches": verify_mismatches,
             "verifier_technical_failures": verifier_technical_failures,
             "verification_attempted": verification_attempted,
