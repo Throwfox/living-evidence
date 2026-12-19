@@ -100,15 +100,18 @@ _DECISION_JUDGE_SYSTEM = (
     "estimate from one draft with a confidence interval from another.\n"
     "3. List a field in review when the drafts disagree on it and you cannot "
     "confidently resolve it, or when its confidence is low.\n"
-    "4. Drop a draft whose finding the paper attributes to ANOTHER cited study "
-    "(literature reviewed in the introduction, background or discussion) rather than "
-    "a result THIS study produced; for a case report keep only the case observation. "
-    "Also drop, in a study that compares groups, a draft whose number is not an "
-    "effect estimate comparing the groups: one group's own value (its count or "
-    "percentage with the outcome, its incidence rate or cumulative incidence), or a "
-    "number that describes the whole cohort without splitting it by the compared "
-    "groups (how many participants in all developed an outcome, baseline "
-    "characteristics, sample size, follow-up time). Give the reason.\n"
+    "4. Drop a draft only for one of these two reasons, and give the reason. (a) The "
+    "paper attributes its finding to ANOTHER cited study (literature reviewed in the "
+    "introduction, background or discussion) rather than a result THIS study "
+    "produced; for a case report keep only the case observation. (b) In a study that "
+    "compares groups, its number is not an effect estimate comparing the groups: one "
+    "group's own value (its count or percentage with the outcome, its incidence rate "
+    "or cumulative incidence), or a number that describes the whole cohort without "
+    "splitting it by the compared groups (how many participants in all developed an "
+    "outcome, baseline characteristics, sample size, follow-up time). Never drop a "
+    "draft because its outcome, population or treatment is outside Scope, or because "
+    "it is a subgroup, sensitivity, secondary or safety result: every result of this "
+    "study is kept, and claim_relevance records whether it is in Scope.\n"
     "5. Every draft id must appear exactly once: in one claim's \"from\", or in "
     "\"drop\".\n"
     "Respond with ONLY this JSON object: "
@@ -116,7 +119,7 @@ _DECISION_JUDGE_SYSTEM = (
     '"review": ["finding"]}], "drop": [{"id": "B2", "reason": "..."}]}. '
     '"take", "review" and "drop" may be empty.'
 )
-_DECISION_JUDGE_PROMPT_VERSION = "claim-reconciliation-v8-decisions"
+_DECISION_JUDGE_PROMPT_VERSION = "claim-reconciliation-v9-decisions"
 JUDGE_MODES = ("decisions", "rewrite")
 # Review reasons that anchoring recomputes; a decided claim starts without them.
 _ANCHOR_REASONS = ("unresolved source quote", "source quote normalized",

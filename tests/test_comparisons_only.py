@@ -53,7 +53,18 @@ def test_the_decision_judge_drops_them_too_and_its_prompt_is_in_the_recipe():
     system = dual_extractor._DECISION_JUDGE_SYSTEM
     assert "whole cohort without splitting it by the compared groups" in system
     assert "one group's own value" in system
-    assert dual_extractor._DECISION_JUDGE_PROMPT_VERSION == "claim-reconciliation-v8-decisions"
+    assert dual_extractor._DECISION_JUDGE_PROMPT_VERSION == "claim-reconciliation-v9-decisions"
+
+
+def test_the_decision_judge_never_drops_a_result_for_being_outside_scope():
+    # With only "Also drop ..." added (v8), the judge dropped 36 drafts of W2-02 as
+    # "out of scope: not a cancer outcome" (all-cause mortality, hepatic
+    # decompensation), 22 of them gold estimates. The extractor reports such
+    # results on purpose and marks claim_relevance.
+    system = dual_extractor._DECISION_JUDGE_SYSTEM
+    assert "Drop a draft only for one of these two reasons" in system
+    assert "Never drop a draft because its outcome, population or treatment is outside Scope" in system
+    assert "claim_relevance records whether it is in Scope" in system
     judge = DualExtractorReconciler("k", "a", "b", "judge", study_context=True)
     before = judge.extraction_signature("scope", "title")
     original = dual_extractor._DECISION_JUDGE_SYSTEM
