@@ -132,3 +132,20 @@ def test_the_added_passage_is_kept_when_the_other_windows_fill_the_budget():
     context, error = claim_evidence_context(claim(0.52, [0.46, 0.6], POPULATION, CAPTION), PDF_TEXT,
                                             max_chars=4_500)
     assert error is None and ".52 (.46\u2013.60)" in context and len(context) < 4_700
+
+
+def test_numbers_that_many_rows_share_do_not_move_the_window_off_the_quoted_row():
+    # 2026-12-19: "-0.001 (-0.001, -0.001)" is printed in many rows of a table. The claim's quote is a
+    # later row; the first three places are other outcomes' rows. The quoted row is already shown, so
+    # nothing is added (adding the first three places had pushed the quoted row out of the budget).
+    rows = "".join(f"Outcome {i} | GLP-1RA | 239,373 | {300 + i} | -0.001 (-0.001, -0.001) | <0.001\n" + FILLER
+                   for i in range(4))
+    text = "## Results\n\nTable 4\n" + rows + "Thyroid Cancer | GLP-1RA | 239,373 | 377 | -0.001 (-0.001, -0.001) | <0.001\n"
+    sha = hashlib.sha256(text.encode("utf-8")).hexdigest()
+    quote = "Thyroid Cancer | GLP-1RA | 239,373 | 377 | -0.001 (-0.001, -0.001) | <0.001"
+    start = text.find(quote)
+    row = SimpleNamespace(field="finding", quote=quote, valid=True, document_sha256=sha,
+                          start_char=start, end_char=start + len(quote))
+    context, error = claim_evidence_context(claim(-0.001, [-0.001, -0.001], row), text)
+    plain, _ = claim_evidence_context(claim(None, None, row), text)
+    assert error is None and context == plain and "Thyroid Cancer | GLP-1RA" in context

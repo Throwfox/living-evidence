@@ -932,8 +932,11 @@ def claim_evidence_context(claim: Any, source_text: str | None, *,
 
     stretches = shown(printed)
     if finding_located and estimate_spans and not any(
-            start <= s and e <= stop for start, stop in stretches for s, e in estimate_spans):
-        # The quote was found, but nothing shown prints the claim's numbers.
+            printed_estimate_spans(getattr(claim, "finding", None), source[start:stop])
+            for start, stop in stretches):
+        # The quote was found, but nothing shown prints the claim's numbers. What is
+        # shown is searched itself: numbers that many table rows share are listed for
+        # their first three places only, and the quote's own row can be a later one.
         stretches = shown(around(estimate_spans))
     if not stretches:
         return None, "evidence context exceeded configured verifier budget"
