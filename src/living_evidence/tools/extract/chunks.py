@@ -850,6 +850,13 @@ def claim_evidence_context(claim: Any, source_text: str | None, *,
     first six studies of the full run; all 18 were verified once the passage
     was shown). A number printed nowhere adds nothing, so a claim whose numbers
     are not in the paper stays unsupported.
+
+    The same places are added when the finding's quote was located but what is
+    shown does not print the numbers: the quote is a figure caption or a prose
+    line, and the result is in a table or a figure reading further on
+    (2026-12-19, re-verification of the 94 papers: 15 of the 76 claims not
+    verified, 4 of them verified before). When what is shown already prints the
+    numbers, it stays exactly as it was.
     """
     source = source_text or ""
     if not source:
@@ -857,9 +864,15 @@ def claim_evidence_context(claim: Any, source_text: str | None, *,
     source_sha = hashlib.sha256(source.encode("utf-8")).hexdigest()
     ranges: list[tuple[int, int]] = []
     printed: list[tuple[int, int]] = []
+    estimate_spans: list[tuple[int, int]] = []
+    finding_located = False
+
+    def around(spans: list[tuple[int, int]]) -> list[tuple[int, int]]:
+        return [(max(0, start - window_chars), min(len(source), end + window_chars))
+                for start, end in spans]
+
     evidence = list(getattr(claim, "evidence", None) or [])
     if evidence:
-        finding_located = False
         for item in evidence:
             if not getattr(item, "valid", False):
                 continue
@@ -874,10 +887,9 @@ def claim_evidence_context(claim: Any, source_text: str | None, *,
                 return None, "claim evidence offset or quote is stale"
             ranges.append((max(0, start - window_chars), min(len(source), end + window_chars)))
             finding_located = finding_located or getattr(item, "field", None) == "finding"
+        estimate_spans = printed_estimate_spans(getattr(claim, "finding", None), source)
         if not finding_located:
-            printed = [(max(0, start - window_chars), min(len(source), end + window_chars))
-                       for start, end in printed_estimate_spans(
-                           getattr(claim, "finding", None), source)]
+            printed = around(estimate_spans)
         if not ranges and not printed:
             return None, "claim has no valid source evidence span"
     else:
@@ -901,22 +913,32 @@ def claim_evidence_context(claim: Any, source_text: str | None, *,
                 return source, None
             return None, "long source has no resolvable Claim evidence"
 
-    # The passages that print the estimate come first, so the budget cannot cut them;
-    # each stretch of the source is shown once.
-    merged = _merge_ranges(printed + ranges)
-    with_estimate = [m for m in merged if any(s < m[1] and e > m[0] for s, e in printed)]
-    pieces: list[str] = []
-    used = 0
-    for start, end in with_estimate + [m for m in merged if m not in with_estimate]:
-        allowance = max_chars - used
-        if allowance <= 0:
-            break
-        piece = source[start:min(end, start + allowance)]
-        pieces.append(f"[source characters {start}:{start + len(piece)}]\n{piece}")
-        used += len(piece)
-    if not pieces:
+    def shown(estimate_windows: list[tuple[int, int]]) -> list[tuple[int, int]]:
+        # The passages that print the estimate come first, so the budget cannot cut
+        # them; each stretch of the source is shown once.
+        merged = _merge_ranges(estimate_windows + ranges)
+        with_estimate = [m for m in merged
+                         if any(s < m[1] and e > m[0] for s, e in estimate_windows)]
+        stretches: list[tuple[int, int]] = []
+        used = 0
+        for start, end in with_estimate + [m for m in merged if m not in with_estimate]:
+            allowance = max_chars - used
+            if allowance <= 0:
+                break
+            stop = min(end, start + allowance)
+            stretches.append((start, stop))
+            used += stop - start
+        return stretches
+
+    stretches = shown(printed)
+    if finding_located and estimate_spans and not any(
+            start <= s and e <= stop for start, stop in stretches for s, e in estimate_spans):
+        # The quote was found, but nothing shown prints the claim's numbers.
+        stretches = shown(around(estimate_spans))
+    if not stretches:
         return None, "evidence context exceeded configured verifier budget"
-    return "\n\n".join(pieces), None
+    return "\n\n".join(f"[source characters {start}:{stop}]\n{source[start:stop]}"
+                       for start, stop in stretches), None
 
 
 def _merge_ranges(ranges: list[tuple[int, int]]) -> list[list[int]]:

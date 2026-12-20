@@ -1,5 +1,6 @@
 """The verifier is shown where a claim's numbers are printed when the finding's
-quote could not be located (2026-12-19)."""
+quote could not be located, or was located at a place that does not print them
+(2026-12-19)."""
 import hashlib
 from types import SimpleNamespace
 
@@ -98,3 +99,36 @@ def test_a_stretch_of_the_source_is_shown_once_when_the_windows_overlap():
     context, error = claim_evidence_context(claim(0.63, [0.58, 0.68], near, BROKEN_QUOTE), PDF_TEXT)
     assert error is None and context.count(".63 (.58\u2013.68)") == 1 and context.count("[source characters") == 1
 
+
+
+CAPTION = span("finding", "FIGURE 2 Overall survival.")        # located, but a caption prints no numbers
+
+
+def test_the_passage_that_prints_the_numbers_is_shown_when_the_located_quote_does_not_print_them():
+    # the quote is the figure caption; the result is a table row about 6,700 characters further on
+    context, error = claim_evidence_context(claim(0.52, [0.46, 0.6], POPULATION, CAPTION), PDF_TEXT)
+    assert error is None
+    assert "Stroke | Relative risk | (95% CI) | .52 (.46\u2013.60)" in context
+    assert "FIGURE 2 Overall survival." in context and "Adults with MGUS" in context
+    assert context.index(".52 (.46") < context.index("FIGURE 2 Overall survival.")   # the result comes first
+    # before: the windows around the caption and the population quote only
+    assert context.count("[source characters") == 3
+
+
+def test_what_is_shown_stays_as_it_was_when_it_already_prints_the_numbers():
+    # .63 (.58-.68) is in the window around the caption: nothing is added
+    with_numbers, _ = claim_evidence_context(claim(0.63, [0.58, 0.68], POPULATION, CAPTION), PDF_TEXT)
+    without_search, _ = claim_evidence_context(claim(None, None, POPULATION, CAPTION), PDF_TEXT)
+    assert with_numbers == without_search and ".63 (.58\u2013.68)" in with_numbers
+
+
+def test_a_located_quote_and_numbers_printed_nowhere_add_nothing():
+    invented, _ = claim_evidence_context(claim(0.531, [0.507, 0.556], POPULATION, CAPTION), PDF_TEXT)
+    without_search, _ = claim_evidence_context(claim(None, None, POPULATION, CAPTION), PDF_TEXT)
+    assert invented == without_search
+
+
+def test_the_added_passage_is_kept_when_the_other_windows_fill_the_budget():
+    context, error = claim_evidence_context(claim(0.52, [0.46, 0.6], POPULATION, CAPTION), PDF_TEXT,
+                                            max_chars=4_500)
+    assert error is None and ".52 (.46\u2013.60)" in context and len(context) < 4_700
