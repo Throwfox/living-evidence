@@ -1,0 +1,259 @@
+{
+  "node_type": "study",
+  "study_id": "s_a6d95e8693",
+  "study_class": "observational",
+  "study_design": null,
+  "design_code": "C16084",
+  "pub_types": [
+    "Journal Article"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "42521622",
+    "doi": "10.1111/dom.71142",
+    "pmcid": "13538745"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "42521622",
+      "date": "2026"
+    }
+  ],
+  "trials": [],
+  "title": "GLP-1 Receptor Agonists and Risk of Skin Cancer in Adults With Type 2 Diabetes: A Target Trial Emulation.",
+  "year": 2026,
+  "version": 3,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 3,
+    "successful_chunks": 3,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_ca4ce94a23da",
+      "ch_4da58f811d38",
+      "ch_bc7dfab3810e"
+    ],
+    "document_sha256": "277460088206d9125f9f1bc90b4ceeddd5e47a33134cbb8dfef97514e0f5ae78",
+    "extraction_signature": "e30355875c97da7e083ea0be0d2358f3f79615e4f2e031f37bd76fccea1d51ce",
+    "source_text_sha256": "277460088206d9125f9f1bc90b4ceeddd5e47a33134cbb8dfef97514e0f5ae78",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:42521622",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.99,
+    "reason": "A(0.98): This study meets all inclusion criteria: (1) uses real-world data (TriNetX electronic health records) to evaluate GLP-1 receptor agonists and reports cancer outcomes (melanoma and NMSC); (2) population is adults with type 2 diabetes eligible for GLP-1 RA therapy; (3) employs target trial emulation, an explicitly approved non-interventional design; (4) reports effect estimates (hazard ratios with 95% CIs) for GLP-1 RA on cancer outcomes. It is not excluded by any criterion: not an RCT, GLP-1 RA is the exposure of interest, population is appropriately defined by T2D status, uses human real-world data, and is a primary analysis (not a narrative review or meta-analysis of RCTs). | B(1.0): The study is a target trial emulation using real-world electronic health record data (TriNetX) to evaluate the association between GLP-1 receptor agonists and skin cancer risk in adults with type 2 diabetes, comparing them to SGLT2i and DPP4i users. It meets all PICOS criteria and inclusion requirements.",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": null,
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": false,
+  "review_reasons": [],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "Existing evidence regarding the association between glucagon-like peptide-1 receptor agonists (GLP-1RAs) and risk of melanoma and non-melanoma skin cancer (NMSC) is inconclusive. This study aimed to assess the association between GLP-1RA initiation and risks of melanoma and NMSC versus sodium-glucose cotransporter 2 inhibitors (SGLT2is) and dipeptidyl peptidase 4 inhibitors (DPP4is) in adults with type 2 diabetes (T2D). Target trial emulation using TriNetX electronic health records (2014-2025). Adults with T2D initiating GLP-1RAs, SGLT2is or DPP4is were included. Outcomes were incident melanoma and NMSC over 3 years. Propensity score matching and Cox models estimated hazard ratios (HRs). Sensitivity analyses included negative control outcome (NCO) calibration, a lag-period analysis and restriction to patients with obesity. After matching, the GLP-1RA versus SGLT2i cohort included 235 797 pairs; the GLP-1RA versus DPP4i cohort included 153 873 pairs. Mean follow-up ranged from 1.8 to 2.2 years. GLP-1RA use was not associated with melanoma compared with either SGLT2i (HR, 1.04; 95% CI, 0.93-1.17) or DPP4i (HR, 1.09; 95% CI, 0.95-1.25). A borderline increase in NMSC risk was observed in the comparison with SGLT2is (HR, 1.06; 95% CI, 1.00-1.11); no such association was identified in the comparison with DPP4is (HR, 1.03; 95% CI, 0.97-1.09). Findings were generally consistent across sensitivity analyses; however, the association with NMSC was attenuated after NCO calibration. GLP-1RA therapy was not associated with an increased risk of melanoma. A borderline increase in NMSC risk was observed compared with SGLT2is but was not evident after NCO calibration.",
+  "claims": [
+    "c_82dfe84224",
+    "c_69bdfa8a08",
+    "c_7d4b0ff44d",
+    "c_429601523e",
+    "c_5fd0ed5d2c",
+    "c_bd05cfd819",
+    "c_7dc37369f3",
+    "c_1f5e9cc2a0",
+    "c_4158407226",
+    "c_c989e1ef89",
+    "c_9e579cbb5b",
+    "c_a9254d61e5",
+    "c_7e3cf5d4e5",
+    "c_326e91b83a",
+    "c_c6ea11bf7b",
+    "c_bad1c7f6e9",
+    "c_0d38ecc88f",
+    "c_34fe6d2aec",
+    "c_5f2ea48d5c",
+    "c_11df96f4fb",
+    "c_f0b81a082c",
+    "c_3271b5bbd6",
+    "c_31c8096e68",
+    "c_15cde44c63",
+    "c_08a7428e7b",
+    "c_ef924c63d3"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": "National Institutes of Health (RF1AG077820, R01AG073435, R01DK128237)",
+    "conflicts": "The authors declare no conflicts of interest.",
+    "code_availability": "All analyses were performed using R, version 4.5.0",
+    "protocol_url": null,
+    "data_sharing": "Patient-level data from participating healthcare organisations across the United States were extracted and analysed locally to ensure methodological transparency and reproducibility"
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_ca4ce94a23da",
+        "ordinal": 1,
+        "start_char": 0,
+        "end_char": 11936,
+        "core_start_char": 0,
+        "core_end_char": 11936,
+        "section": "# GLP‐1 Receptor Agonists and Risk of Skin Cancer in Adults With Type 2 Diabetes: A Target Trial Emulation",
+        "block_start": 0,
+        "block_end": 25,
+        "document_sha256": "277460088206d9125f9f1bc90b4ceeddd5e47a33134cbb8dfef97514e0f5ae78",
+        "characters": 11936,
+        "sha256": "e23a3a323173d4572603f1da4126ee15f4622c23b4ea916f9cf5b657aa2f0579"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_4da58f811d38",
+        "ordinal": 2,
+        "start_char": 11410,
+        "end_char": 23410,
+        "core_start_char": 11938,
+        "core_end_char": 23410,
+        "section": "## Primary Results",
+        "block_start": 26,
+        "block_end": 51,
+        "document_sha256": "277460088206d9125f9f1bc90b4ceeddd5e47a33134cbb8dfef97514e0f5ae78",
+        "characters": 12000,
+        "sha256": "1c19dd8a1a8e43dbeb21c8f92be75a14ef23e32877444273b8ce3ffc977b0be0"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_bc7dfab3810e",
+        "ordinal": 3,
+        "start_char": 23233,
+        "end_char": 26498,
+        "core_start_char": 23412,
+        "core_end_char": 26498,
+        "section": "## Supporting information",
+        "block_start": 52,
+        "block_end": 55,
+        "document_sha256": "277460088206d9125f9f1bc90b4ceeddd5e47a33134cbb8dfef97514e0f5ae78",
+        "characters": 3265,
+        "sha256": "f6d2fb2097a6e25424cf0d697910534d5b255bc8d12116f17eb1b63801bb6dd7"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "supported",
+    "headline_claims": [
+      {
+        "text": "GLP-1 Receptor Agonists and Risk of Skin Cancer in Adults With Type 2 Diabetes",
+        "effect": null,
+        "direction": null,
+        "population": "Adults with type 2 diabetes",
+        "outcome": "Skin cancer (melanoma and NMSC)",
+        "mapped_claim_ids": [
+          "c_37b544bc12",
+          "c_b0a6a9787c",
+          "c_c52a1c345f",
+          "c_296e67478e"
+        ],
+        "verdict": "supported",
+        "rationale": "The title accurately describes the study topic: GLP-1RA use and skin cancer risk in adults with T2D, which is supported by the full-text claims examining both melanoma and NMSC outcomes."
+      },
+      {
+        "text": "GLP-1RA therapy was not associated with an increased risk of melanoma",
+        "effect": "no increased risk",
+        "direction": "null",
+        "population": "Adults with type 2 diabetes",
+        "outcome": "Melanoma",
+        "mapped_claim_ids": [
+          "c_37b544bc12",
+          "c_5537391f02",
+          "c_79043318d3",
+          "c_3dec3c3dc1",
+          "c_c52a1c345f"
+        ],
+        "verdict": "supported",
+        "rationale": "Full-text claims consistently show no significant association between GLP-1RA initiation and melanoma risk compared with both SGLT2is (HR 1.04, 95% CI 0.93-1.17) and DPP4is (HR 1.09, 95% CI 0.95-1.25), supporting the conclusion of no increased melanoma risk."
+      },
+      {
+        "text": "A borderline increase in NMSC risk was observed compared with SGLT2is",
+        "effect": "borderline increased risk",
+        "direction": "increased",
+        "population": "Adults with type 2 diabetes",
+        "outcome": "Non-melanoma skin cancer",
+        "mapped_claim_ids": [
+          "c_374b799df1",
+          "c_b0a6a9787c",
+          "c_7653242c3e"
+        ],
+        "verdict": "supported",
+        "rationale": "Full-text claims confirm a borderline increased NMSC risk with GLP-1RA vs SGLT2i (HR 1.06, 95% CI 1.00-1.11), consistent with the abstract conclusion."
+      },
+      {
+        "text": "The borderline increase in NMSC risk was not evident after NCO calibration",
+        "effect": "attenuated/null after calibration",
+        "direction": "null",
+        "population": "Adults with type 2 diabetes",
+        "outcome": "Non-melanoma skin cancer",
+        "mapped_claim_ids": [
+          "c_374b799df1",
+          "c_b0a6a9787c"
+        ],
+        "verdict": "supported",
+        "rationale": "The abstract states the NMSC association was attenuated after negative control outcome (NCO) calibration, and the full-text claims note the borderline finding (HR 1.06, CI touching 1.00), consistent with the conclusion that the association was not robust after calibration. No full-text claim contradicts this."
+      },
+      {
+        "text": "No association between GLP-1RA and NMSC was identified in the comparison with DPP4is",
+        "effect": "no association",
+        "direction": "null",
+        "population": "Adults with type 2 diabetes",
+        "outcome": "Non-melanoma skin cancer",
+        "mapped_claim_ids": [
+          "c_296e67478e",
+          "c_44cfeb6af5",
+          "c_61abab2fe9"
+        ],
+        "verdict": "supported",
+        "rationale": "Full-text claims show HR 1.03 (95% CI 0.97-1.09) for NMSC with GLP-1RA vs DPP4i, indicating no significant association, consistent with the abstract conclusion."
+      }
+    ],
+    "source": "title+abstract",
+    "fetched": "full-text",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": null
+  }
+}

@@ -1,0 +1,124 @@
+1/79 s_04e9850be8 c_a425e53091: verified -> verified
+2/79 s_04e9850be8 c_f68ffb63e8: verified -> verified
+3/79 s_073128275d c_b86709224d: verified -> verified
+4/79 s_08153fae37 c_5a85cb22c4: verified -> verified
+5/79 s_0a6d3e5cb4 c_4bb6555404: verified -> verified
+6/79 s_0a6d3e5cb4 c_92589b417c: verified -> verified
+7/79 s_0e88fd2601 c_2c06403a3d: verified -> verified
+8/79 s_0e88fd2601 c_577c6b0609: verified -> verified
+9/79 s_1558f8c845 c_e58a6efa5c: verified -> verified
+10/79 s_1558f8c845 c_f9c85d4ec0: unsupported -> verified
+/Users/zhaomengshan/.venvs/living-evidence-dev/lib/python3.12/site-packages/fitz/__init__.py:17: FutureWarning: The `fitz` API is deprecated and will be removed in future. Use `import pymupdf` instead.
+  warnings.warn(
+11/79 s_1c640775a7 c_281800f4f9: mismatch -> verified
+12/79 s_28abb01d00 c_60d032cdb8: verified -> verified
+13/79 s_28abb01d00 c_67170bf3f8: verified -> verified
+14/79 s_28abb01d00 c_6a7d8a63a8: verified -> verified
+15/79 s_28abb01d00 c_8e536a4750: verified -> verified
+16/79 s_2a8a045587 c_b62778d0be: unsupported -> verified
+17/79 s_2dadfaf43b c_0aab78d23c: verified -> verified
+18/79 s_2dadfaf43b c_1f72d9b38d: verified -> verified
+19/79 s_2dadfaf43b c_20f594cdb0: verified -> verified
+20/79 s_2dadfaf43b c_368dde77de: verified -> unsupported
+21/79 s_2dadfaf43b c_3be34f4b81: verified -> verified
+22/79 s_2dadfaf43b c_7424a61731: verified -> verified
+23/79 s_2dadfaf43b c_9cc8cc97e5: verified -> verified
+24/79 s_2dadfaf43b c_afbe20608e: verified -> verified
+25/79 s_2dadfaf43b c_f9445c656d: verified -> verified
+26/79 s_305e30c2b8 c_3b4f343c9c: verified -> mismatch
+27/79 s_305e30c2b8 c_b7390afd1d: verified -> verified
+28/79 s_3dfe5abe6a c_0118adf3ed: verified -> verified
+29/79 s_3dfe5abe6a c_61d36926e5: verified -> verified
+30/79 s_3dfe5abe6a c_75769111cb: verified -> verified
+31/79 s_3dfe5abe6a c_bb04d0a55c: verified -> verified
+32/79 s_55910091b3 c_03b4c6567b: verified -> verified
+33/79 s_55910091b3 c_138062966e: verified -> verified
+34/79 s_55910091b3 c_23fc205935: verified -> verified
+35/79 s_55910091b3 c_2b38c379fa: verified -> verified
+36/79 s_55910091b3 c_702bc247a3: verified -> verified
+37/79 s_55910091b3 c_e6445e1215: verified -> verified
+38/79 s_55cacce824 c_324e818b53: verified -> verified
+39/79 s_5ce9a323cf c_080f53df0a: verified -> verified
+40/79 s_5ce9a323cf c_f448bd2858: verified -> verified
+41/79 s_5d28560544 c_af18f03eb7: verified -> verified
+42/79 s_6833e22f3a c_ddbaba668a: verified -> verified
+43/79 s_6f79df0625 c_845481b0e9: verified -> verified
+44/79 s_6f79df0625 c_9b51f551de: verified -> verified
+45/79 s_77a89f9b23 c_4e26e5b8ae: verified -> verified
+46/79 s_77a89f9b23 c_4ef3051550: verified -> verified
+47/79 s_77a89f9b23 c_6639e37e8e: verified -> verified
+48/79 s_77a89f9b23 c_6ce9974169: verified -> verified
+49/79 s_77a89f9b23 c_8dae4c3cc8: verified -> verified
+50/79 s_8814969efd c_0b61384347: verified -> verified
+51/79 s_8814969efd c_681fe6c137: verified -> verified
+52/79 s_896f1b3647 c_068695cc99: mismatch -> verified
+53/79 s_896f1b3647 c_5a67e2fc71: mismatch -> verified
+54/79 s_896f1b3647 c_5ddfcfc157: mismatch -> verified
+55/79 s_896f1b3647 c_a8adea515d: unsupported -> verified
+56/79 s_896f1b3647 c_b4f400e034: unsupported -> verified
+57/79 s_896f1b3647 c_d87708f5e9: unsupported -> verified
+58/79 s_896f1b3647 c_e80005ffe7: unsupported -> verified
+59/79 s_8f55547b84 c_c64321bd36: verified -> verified
+60/79 s_937374ce04 c_e5536ff4d8: verified -> verified
+61/79 s_a6916485f9 c_0399f16847: verified -> verified
+62/79 s_acb3500518 c_09fc34e7ea: verified -> verified
+63/79 s_acb3500518 c_a4ce22eb7e: verified -> verified
+64/79 s_afa5bd7377 c_2b825e480b: verified -> verified
+65/79 s_b093ca4608 c_324f86611b: verified -> verified
+66/79 s_b093ca4608 c_407310707f: verified -> verified
+67/79 s_b093ca4608 c_a56210a8a6: verified -> verified
+68/79 s_b093ca4608 c_ce363b1997: verified -> verified
+69/79 s_c0245933d9 c_357f95767c: verified -> verified
+70/79 s_ce586a7fd1 c_275dd0f4d9: mismatch -> verified
+71/79 s_d1a2a4293c c_1c21ec5b94: verified -> verified
+72/79 s_d1a2a4293c c_32523fcd41: verified -> verified
+73/79 s_d9e4588bda c_4751a43b71: verified -> verified
+74/79 s_f0a2baf389 c_0865eb8e95: unsupported -> verified
+75/79 s_f0a2baf389 c_2803fa5e20: verified -> verified
+76/79 s_f0a2baf389 c_4caee8d587: unsupported -> verified
+77/79 s_f0a2baf389 c_85a3f963f8: unsupported -> verified
+78/79 s_f0a2baf389 c_9093442c5d: unsupported -> verified
+79/79 s_f0a2baf389 c_bfbc89479f: verified -> verified
+{
+ "run": "/Users/zhaomengshan/living-evidence-work/frozen-run-20261218/store/_audit/runs/reverify-20261220T023348Z-1a14301c",
+ "finished": "2026-12-20T02:40:53Z",
+ "stopped": null,
+ "commit": "fc8139c1bcfb166a3e2d70edf91e51a8b16cf42f",
+ "claims_named": 79,
+ "claims_done": 79,
+ "technical_failures_left": [],
+ "before": {
+  "verified": 64,
+  "mismatch": 5,
+  "unsupported": 10,
+  "technical_failure": 0
+ },
+ "now": {
+  "verified": 77,
+  "mismatch": 1,
+  "unsupported": 1
+ },
+ "verified_before_not_now": [
+  "c_368dde77de",
+  "c_3b4f343c9c"
+ ],
+ "not_verified_before_verified_now": [
+  "c_f9c85d4ec0",
+  "c_281800f4f9",
+  "c_b62778d0be",
+  "c_068695cc99",
+  "c_5a67e2fc71",
+  "c_5ddfcfc157",
+  "c_a8adea515d",
+  "c_b4f400e034",
+  "c_d87708f5e9",
+  "c_e80005ffe7",
+  "c_275dd0f4d9",
+  "c_0865eb8e95",
+  "c_4caee8d587",
+  "c_85a3f963f8",
+  "c_9093442c5d"
+ ],
+ "cost_usd_from_call_records": 0.8845,
+ "store_integrity_errors": 0
+}

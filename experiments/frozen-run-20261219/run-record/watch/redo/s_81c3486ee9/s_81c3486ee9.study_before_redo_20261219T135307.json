@@ -1,0 +1,166 @@
+{
+  "node_type": "study",
+  "study_id": "s_81c3486ee9",
+  "study_class": "observational",
+  "study_design": "cohort",
+  "design_code": "C15208",
+  "pub_types": [
+    "Journal Article",
+    "Multicenter Study",
+    "Observational Study"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "39033874",
+    "doi": "10.1016/j.rec.2024.07.003"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "39033874",
+      "date": "2025"
+    }
+  ],
+  "trials": [],
+  "title": "Sodium-glucose cotransporter-2 inhibitors and glucagon-like peptide 1 receptor agonists and cancer mortality. A real-world registry.",
+  "year": 2025,
+  "version": 2,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 5,
+    "successful_chunks": 5,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_72a6c00af861",
+      "ch_5b7bcfb7e67c",
+      "ch_fff4442f5b52",
+      "ch_e016291fa793",
+      "ch_a8555a62eed7"
+    ],
+    "document_sha256": "e7d73729f6e418a101a43a13329894745cc4d4803d7d9fc5b12a40d1b80e11b1",
+    "extraction_signature": "f1c3bf4367f69508b473ddbcb17d414a8b08a83be1b50bd71b62da756a49ed07",
+    "source_text_sha256": "e7d73729f6e418a101a43a13329894745cc4d4803d7d9fc5b12a40d1b80e11b1",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:39033874",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.96,
+    "reason": "A(0.92): This is a real-world registry study using observational data that evaluates GLP-1 receptor agonists (alone and in combination with SGLT2i) and reports cancer mortality outcomes with effect estimates (HRs) in a population of adults with type 2 diabetes (97% of cohort). It meets inclusion criteria 1-4: uses real-world data, includes GLP-1 RA-eligible population (diabetes), employs observational/non-interventional design, and reports HRs for cancer outcomes. It is not an RCT or preclinical study. The primary exposure includes GLP-1 RA, though combined with SGLT2i; the study reports separate analyses for GLP-1 RA monotherapy vs. combined therapy. | B(1.0): The study is a non-interventional real-world evidence study using registry data to evaluate the association between GLP-1 receptor agonists (alone or in combination with SGLT2i) and cancer mortality in a population of adults with type 2 diabetes.",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": "cohort",
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": false,
+  "review_reasons": [],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "Sodium-glucose cotransporter 2 inhibitors (SGLT2i) and glucagon-like peptide-1 receptor agonists (GLP1ra) reduce cardiovascular events through different mechanisms, but their association with cancer remains unclear. The aim of this study was to compare the effect of combined treatment (SGLT2i and GLP1ra) and monotherapy (SGLT2i or GLP1ra) on hospitalization and/or death from cancer in a general population and a subgroup of patients with cardiovascular disease (CVD). We conducted a nonconcurrent observational prospective study of patients prescribed SGLT2i, GLP1ra, or both. Multinomial propensity scores were performed in the entire population and in a subgroup of patients with CVD. A multivariate Cox regression analysis was used to determine the hazard ratio (HR) for age, sex, risk factors, and treatment for each outcome. We included 14 709 patients (11366 with SGLT2i, 1016 with GLP1ra, and 2327 with both treatments) from treatment initiation. Diabetes was present in 97% of the patients. The subgroup with CVD included 4957 (33.7%) patients. After a median of 33 months of follow-up, the risk of adverse cancer events was similar between patients with and without CVD (3.4% or 3.7%, respectively). The main risk factors for cancer mortality were male sex and age. Combined treatment and its duration reduced the risk of cancer mortality compared with monotherapy with SGLT2i or GLP1ra in the overall population (HR, 0.2216; 95%CI, 0.1106-0.4659; P<.001; and HR, 0.1928; 95%CI, 0.071-0.5219; P=.001, respectively) and in the subgroup of patients with CVD (HR, 0.2879; 95%CI, 0.0878-0.994; P<.049; and HR, 0.1329; 95%CI, 0.024-0.6768; P=.014, respectively). Initiation of combined therapy (SGLT2i and GLP1ra) vs monotherapy with SGLT2i or GLP1ra was associated with a lower risk of cancer mortality, mostly in diabetic patients with or without CVD. Although clinical trials are needed, these results might be explained by the complementary mechanisms of these drugs, including their antiproliferative, anti-inflammatory, and metabolic effects. Future clinical trials and mechanistic studies will clarify the possible role of these drugs in carcinogenesis.",
+  "claims": [
+    "c_a2ed1c7346",
+    "c_db8904e079",
+    "c_475ea140a5",
+    "c_701d248e3a",
+    "c_071e51477e",
+    "c_93f0a7ab3b",
+    "c_7727f93c22",
+    "c_436e2b34e3",
+    "c_bb3a5f995a",
+    "c_f7ccaeeed2",
+    "c_c6b2bde10c",
+    "c_501679a8f1",
+    "c_964ee0178c",
+    "c_3981c99679",
+    "c_6fa0cd66af",
+    "c_dff5fc4d5d",
+    "c_018a71ae3b",
+    "c_62fd75d607",
+    "c_525a0f44e2",
+    "c_2f0cd3808d"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": "CIBERCV (code: CB16/11/00226); Área Sanitaria de Compostela-Barbanza (SERGAS); University of Santiago de Compostela; Instituto de Investigación Sanitaria de Santiago de Compostela (IDIS); Fundación IDIS; Xunta de Galicia (GAIN: IN607B-2022-04)",
+    "conflicts": "No conflict of interest",
+    "code_availability": null,
+    "protocol_url": null,
+    "data_sharing": null
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_72a6c00af861",
+        "ordinal": 1,
+        "start_char": 0,
+        "end_char": 11894,
+        "core_start_char": 0,
+        "core_end_char": 11894,
+        "section": null,
+        "block_start": 0,
+        "block_end": 45,
+        "document_sha256": "e7d73729f6e418a101a43a13329894745cc4d4803d7d9fc5b12a40d1b80e11b1",
+        "characters": 11894,
+        "sha256": "00d91a7a15f98047f85c26fcb61572d53926fa175d605ef5db15f828789bacb9"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_e016291fa793",
+        "ordinal": 4,
+        "start_char": 35184,
+        "end_char": 47184,
+        "core_start_char": 35224,
+        "core_end_char": 47184,
+        "section": "## Limitations",
+        "block_start": 108,
+        "block_end": 180,
+        "document_sha256": "e7d73729f6e418a101a43a13329894745cc4d4803d7d9fc5b12a40d1b80e11b1",
+        "characters": 12000,
+        "sha256": "e903e5e12dde517e0db051016642dcbec3bec86b7826d7670c8b614f84910d62"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "unjudged",
+    "headline_claims": [],
+    "source": "title+abstract",
+    "fetched": "none",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": "no full-text claims to compare"
+  }
+}

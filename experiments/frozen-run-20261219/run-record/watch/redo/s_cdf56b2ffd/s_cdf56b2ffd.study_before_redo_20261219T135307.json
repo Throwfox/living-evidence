@@ -1,0 +1,241 @@
+{
+  "node_type": "study",
+  "study_id": "s_cdf56b2ffd",
+  "study_class": "observational",
+  "study_design": "cohort",
+  "design_code": "C15208",
+  "pub_types": [
+    "Journal Article"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "42331736",
+    "doi": "10.1111/dom.71023",
+    "pmcid": "13449085"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "42331736",
+      "date": "2026"
+    }
+  ],
+  "trials": [],
+  "title": "Glucagon-Like Peptide-1 Receptor Agonists and Incident Major Adverse Liver Outcomes in People With Type 2 Diabetes and Metabolic Dysfunction-Associated Steatotic Liver Disease.",
+  "year": 2026,
+  "version": 3,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 4,
+    "successful_chunks": 4,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_5e4ecac4509d",
+      "ch_d99cdfc65add",
+      "ch_248adc13b4ee",
+      "ch_a137185c6181"
+    ],
+    "document_sha256": "872493a7c67f5ed1a8149f8009d90181826929cb2322d1a799742e58b1353ceb",
+    "extraction_signature": "247085b554d5d75bfde64d43bc36bec68468cd6d489ad5599d32e4b2d62ab1a3",
+    "source_text_sha256": "872493a7c67f5ed1a8149f8009d90181826929cb2322d1a799742e58b1353ceb",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:42331736",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.92,
+    "reason": "TIEBREAK(0.92): This is an active-comparator new-user cohort study using real-world claims data from Germany, comparing GLP-1 RAs vs SGLT-2 inhibitors in adults with type 2 diabetes. It reports effect estimates (HRs) for hepatocellular carcinoma (HCC) as one of the secondary outcomes, which is a cancer outcome. The population (type 2 diabetes with MASLD) is eligible for GLP-1 RA therapy, satisfying inclusion criteria 1-4. The primary focus is liver outcomes broadly, but HCC is explicitly reported with an HR of 0.76, making it relevant to the cancer outcome requirement. [A=False B=True]",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": "cohort",
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": true,
+  "review_reasons": [
+    "reviewer disagreement (tiebreak)"
+  ],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "Treatment options for metabolic dysfunction-associated steatotic liver disease (MASLD) are limited. While glucagon-like peptide-1 receptor agonists (GLP-1 RA) and sodium-glucose cotransporter-2 (SGLT-2) inhibitors improve cardiovascular outcomes, comparative effectiveness on liver-related outcomes remains unclear. This study compared the effectiveness of GLP-1 RAs versus SGLT-2 inhibitors on major adverse liver outcomes (MALO), liver cirrhosis and all-cause mortality in people with MASLD and type 2 diabetes. This active comparator, new-user cohort study used claims data from Germany (2005-2024), including 45 256 people with MASLD and type 2 diabetes. New users of GLP-1 RAs (n = 9993) and SGLT-2 inhibitors (n = 35 263) were weighted using matching weights. The primary outcome was MALO, while secondary outcomes comprised individual MALO components (decompensation events, liver transplantation, hepatocellular carcinoma (HCC)), liver cirrhosis and all-cause mortality. Hazard ratios (HR) with 95% confidence intervals (CI) were estimated with weighted Cox proportional hazard models. Over a median 4.3-year follow-up, new users of GLP-1 RAs had a lower hazard of MALO (HR 0.91, 95% CI 0.78-1.07). This association appeared stronger using an on-treatment approach (HR 0.78, 95% CI 0.58-1.03) and when restricting to hospital diagnoses in primary position (HR 0.77, 95% CI 0.56-1.07). Benefits were also observed for liver cirrhosis (HR 0.88), decompensation events (HR 0.91), HCC (HR 0.76), but not all-cause mortality (HR 1.04). GLP-1 RAs were associated with a potentially lower hazard for incident MALO and liver cirrhosis compared with SGLT-2 inhibitors in people with MASLD and type 2 diabetes, suggesting a possible therapeutic advantage for liver-specific outcomes in this population.",
+  "claims": [
+    "c_793a533ba9",
+    "c_ccb1013bc7",
+    "c_10aa88cb0a",
+    "c_8d44df5008",
+    "c_b9f8be6cc5",
+    "c_7ef5d35303",
+    "c_58cfa3d998",
+    "c_c4545dbdf3",
+    "c_b9eb50de9f",
+    "c_51c0697cb9",
+    "c_92194280be",
+    "c_b39fb91f8e",
+    "c_b2a38b55ff",
+    "c_9f2a20c8b9",
+    "c_5b0845c210",
+    "c_acab1f2711",
+    "c_4af8c85e0b",
+    "c_7dc030cd24",
+    "c_19f53ad283",
+    "c_2fee401877",
+    "c_9aaf368eeb",
+    "c_daa0194cf9",
+    "c_2e5625c394",
+    "c_e4c42cf7d1",
+    "c_f863bfeb3a",
+    "c_67ab628154",
+    "c_8e511759cd",
+    "c_80754031ef",
+    "c_6956856071",
+    "c_db9784c1f0",
+    "c_03df0703ae"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": "The authors have nothing to report.",
+    "conflicts": "M.R. received personal fees for lectures or advisory boards from Astra Zeneca, Boehringer‐Ingelheim, Echosens, Eli Lilly, Madrigal, MSD, Novo Nordisk and Target RWE and investigator‐initiated research support from Boehringer‐Ingelheim and Novo Nordisk to the German Diabetes Center (DDZ). W.R. reports the receipt of consulting fees for attending educational sessions by Novo Nordisk outside of the topic of the current work. O.K. received honoraria for biostatistical education from Berlin‐Chemie. G.A.M. and R.A.H. have no conflicts of interest.",
+    "code_availability": null,
+    "protocol_url": null,
+    "data_sharing": null
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_248adc13b4ee",
+        "ordinal": 3,
+        "start_char": 21701,
+        "end_char": 32016,
+        "core_start_char": 22901,
+        "core_end_char": 32016,
+        "section": "## Strengths and Limitations",
+        "block_start": 45,
+        "block_end": 77,
+        "document_sha256": "872493a7c67f5ed1a8149f8009d90181826929cb2322d1a799742e58b1353ceb",
+        "characters": 10315,
+        "sha256": "bc57d1dcd5a5ea3807ceb8578b33595ecdf5c3364100c6ff4f141723f473be46"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "caveat_omitted",
+    "headline_claims": [
+      {
+        "text": "GLP-1 RAs were associated with a potentially lower hazard for incident MALO compared with SGLT-2 inhibitors in people with MASLD and type 2 diabetes",
+        "effect": "HR 0.91 (95% CI 0.78-1.07)",
+        "direction": "lower",
+        "population": "People with type 2 diabetes and MASLD",
+        "outcome": "Major adverse liver outcomes (MALO)",
+        "mapped_claim_ids": [
+          "c_dcc3645c4a",
+          "c_0a5da335c4",
+          "c_f6982f4ccb",
+          "c_d006425aa4"
+        ],
+        "verdict": "caveat_omitted",
+        "rationale": "The full-text supports a lower hazard direction (HR 0.91, 95% CI 0.78-1.07), but the CI crosses 1.0, meaning the primary result is not statistically significant. The headline uses 'potentially lower hazard' which is hedged, but omits the material caveat that the primary outcome did not reach statistical significance. The on-treatment and hospital-diagnosis-restricted analyses also have CIs crossing 1.0."
+      },
+      {
+        "text": "GLP-1 RAs were associated with a potentially lower hazard for liver cirrhosis compared with SGLT-2 inhibitors",
+        "effect": "HR 0.88",
+        "direction": "lower",
+        "population": "People with type 2 diabetes and MASLD",
+        "outcome": "Liver cirrhosis",
+        "mapped_claim_ids": [
+          "c_d8b242279a"
+        ],
+        "verdict": "caveat_omitted",
+        "rationale": "The full-text claim supports a lower hazard for liver cirrhosis (HR 0.88), but no CI is provided in the mapped claim, and the headline omits uncertainty around this estimate. The hedging ('potentially') partially addresses this, but the lack of CI information is a material omission."
+      },
+      {
+        "text": "Benefits were observed for decompensation events (HR 0.91)",
+        "effect": "HR 0.91",
+        "direction": "lower",
+        "population": "People with type 2 diabetes and MASLD",
+        "outcome": "Decompensation events",
+        "mapped_claim_ids": [
+          "c_cded77db47"
+        ],
+        "verdict": "caveat_omitted",
+        "rationale": "The full-text supports HR 0.91 for decompensation events, but no CI is provided in the mapped claim. The headline presents this as a 'benefit' without noting statistical uncertainty."
+      },
+      {
+        "text": "Benefits were observed for HCC (HR 0.76)",
+        "effect": "HR 0.76",
+        "direction": "lower",
+        "population": "People with type 2 diabetes and MASLD",
+        "outcome": "Hepatocellular carcinoma (HCC)",
+        "mapped_claim_ids": [
+          "c_9a0cbb88e8",
+          "c_1aeeb2f564"
+        ],
+        "verdict": "caveat_omitted",
+        "rationale": "The full-text supports HR 0.76 for HCC, but the CI is wide (0.45-1.29) and crosses 1.0, indicating no statistically significant difference. The headline presents this as a 'benefit' without noting the wide CI or lack of statistical significance."
+      },
+      {
+        "text": "No benefit for all-cause mortality (HR 1.04)",
+        "effect": "HR 1.04",
+        "direction": "no difference",
+        "population": "People with type 2 diabetes and MASLD",
+        "outcome": "All-cause mortality",
+        "mapped_claim_ids": [
+          "c_7b1b815da2",
+          "c_9768004835"
+        ],
+        "verdict": "supported",
+        "rationale": "The full-text claims consistently report HR 1.04 for all-cause mortality with no difference between GLP-1 RAs and SGLT-2 inhibitors, which matches the headline assertion."
+      },
+      {
+        "text": "Suggesting a possible therapeutic advantage for liver-specific outcomes in this population",
+        "effect": null,
+        "direction": "lower",
+        "population": "People with type 2 diabetes and MASLD",
+        "outcome": "Liver-specific outcomes",
+        "mapped_claim_ids": [
+          "c_dcc3645c4a",
+          "c_d8b242279a",
+          "c_9a0cbb88e8",
+          "c_cded77db47"
+        ],
+        "verdict": "caveat_omitted",
+        "rationale": "The full-text supports a directional trend toward lower hazard for liver-specific outcomes, but the primary outcome and most secondary outcomes have CIs crossing 1.0. The conclusion of a 'possible therapeutic advantage' is appropriately hedged but omits the material caveat that none of the liver-specific outcomes reached statistical significance."
+      }
+    ],
+    "source": "title+abstract",
+    "fetched": "full-text",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": null
+  }
+}

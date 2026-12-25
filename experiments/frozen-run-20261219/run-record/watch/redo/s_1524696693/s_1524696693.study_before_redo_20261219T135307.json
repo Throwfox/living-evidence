@@ -1,0 +1,166 @@
+{
+  "node_type": "study",
+  "study_id": "s_1524696693",
+  "study_class": "observational",
+  "study_design": "cohort",
+  "design_code": "C15208",
+  "pub_types": [
+    "Journal Article",
+    "Multicenter Study"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "37099785",
+    "doi": "10.1097/MPA.0000000000002197"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "37099785",
+      "date": null
+    }
+  ],
+  "trials": [],
+  "title": "Glucagon-Like Peptide 1-Based Therapies and Risk of Pancreatic Cancer in Patients With Diabetes and Obesity.",
+  "year": null,
+  "version": 2,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 3,
+    "successful_chunks": 3,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_b7113a726e71",
+      "ch_40e96bffcadc",
+      "ch_8bb102a7b1d5"
+    ],
+    "document_sha256": "85dc54f5347ada49322665c25a87d0f4dbdd03a3afefbac11ef7e4ac0021e6ef",
+    "extraction_signature": "e4a0377c9df182c590fe870a6ae7fc2f6196a148021b8352dc99f8f3a9e250de",
+    "source_text_sha256": "85dc54f5347ada49322665c25a87d0f4dbdd03a3afefbac11ef7e4ac0021e6ef",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:37099785",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.975,
+    "reason": "A(0.95): This is a real-world observational cohort study using TriNetX data (administrative claims/EHR) that evaluates GLP-1 receptor agonist use versus an active comparator (metformin) in adults with diabetes and/or obesity, and reports a cancer outcome (pancreatic cancer) with effect estimates (HR with 95% CI). It meets all inclusion criteria: (1) uses real-world data with cancer outcome, (2) population defined by diabetes/obesity eligibility, (3) observational/non-interventional design with propensity score matching, and (4) reports HR for GLP-1 RA on cancer risk. No exclusion criteria apply. | B(1.0): This is a large-scale retrospective cohort study using real-world data (TriNetX) comparing GLP-1 receptor agonists to metformin in adults with diabetes and/or obesity, specifically reporting the hazard ratio for pancreatic cancer risk.",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": "cohort",
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": false,
+  "review_reasons": [],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "There have been conflicting reports concerning an increased risk of pancreatic cancer (PC) in new users of glucagon-like peptide-1 agonists (GLP-1As). We aimed to explore whether the use of GLP-1A is associated with an increased risk of PC. A multicenter, retrospective cohort study was conducted using TriNetX. Adult patients with diabetes and/or overweight and obesity who were newly treated with GLP-1A or metformin for the first time between 2006 and 2021 were matched 1:1 using propensity score matching. The risk of PC was estimated using a Cox proportional hazards model. A total of 492,760 patients were identified in the GLP-1A and 918,711 patients in the metformin group. After propensity score matching, both cohorts (370,490 each) were well matched. During follow-up, 351 patients in the GLP-1A and 956 on metformin developed PC after an exposure lag of 1 year. Glucagon-like peptide-1 agonists was associated with a significantly lower risk of PC (hazard ratio, 0.47; 95% confidence interval, 0.42-0.52). The use of GLP-1A in patients with obesity/diabetes is associated with a lower risk of PC compared with a similar cohort of patients using metformin. Our study findings reassure clinicians and patients with apprehensions about any possible association between GLP-1A and PC.",
+  "claims": [
+    "c_79a70c5f5f",
+    "c_e84d254d87",
+    "c_47d9e91623",
+    "c_4b5be51bbd",
+    "c_2719525a54",
+    "c_1e260f39f5"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": null,
+    "conflicts": "The authors declare no conflict of interest",
+    "code_availability": null,
+    "protocol_url": null,
+    "data_sharing": null
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_b7113a726e71",
+        "ordinal": 1,
+        "start_char": 0,
+        "end_char": 11225,
+        "core_start_char": 0,
+        "core_end_char": 11225,
+        "section": null,
+        "block_start": 0,
+        "block_end": 37,
+        "document_sha256": "85dc54f5347ada49322665c25a87d0f4dbdd03a3afefbac11ef7e4ac0021e6ef",
+        "characters": 11225,
+        "sha256": "c976fd58335123bb8a822d09f6ec66e089c6ab3b2bf31dac8b8b64b4fbabd552"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_40e96bffcadc",
+        "ordinal": 2,
+        "start_char": 10643,
+        "end_char": 22643,
+        "core_start_char": 11227,
+        "core_end_char": 22643,
+        "section": "## Baseline Characteristics",
+        "block_start": 38,
+        "block_end": 62,
+        "document_sha256": "85dc54f5347ada49322665c25a87d0f4dbdd03a3afefbac11ef7e4ac0021e6ef",
+        "characters": 12000,
+        "sha256": "0ef403545ce413a2d3de733d435d67270aba14c74b63c2164d2763e26c460aa8"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_8bb102a7b1d5",
+        "ordinal": 3,
+        "start_char": 21961,
+        "end_char": 31303,
+        "core_start_char": 22645,
+        "core_end_char": 31303,
+        "section": "## DISCUSSION",
+        "block_start": 63,
+        "block_end": 104,
+        "document_sha256": "85dc54f5347ada49322665c25a87d0f4dbdd03a3afefbac11ef7e4ac0021e6ef",
+        "characters": 9342,
+        "sha256": "89bf01aa4fc4ccf92de26149712e1f811cd9a21741526010dfc18d629317bb31"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "unjudged",
+    "headline_claims": [],
+    "source": "title+abstract",
+    "fetched": "none",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": "no full-text claims to compare"
+  }
+}

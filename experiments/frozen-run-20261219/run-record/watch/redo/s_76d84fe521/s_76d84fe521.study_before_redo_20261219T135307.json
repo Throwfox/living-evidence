@@ -1,0 +1,253 @@
+{
+  "node_type": "study",
+  "study_id": "s_76d84fe521",
+  "study_class": "observational",
+  "study_design": "cohort",
+  "design_code": "C15208",
+  "pub_types": [
+    "Journal Article"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "38175642",
+    "doi": "10.1001/jamanetworkopen.2023.50408",
+    "pmcid": "10767614"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "38175642",
+      "date": "2024"
+    }
+  ],
+  "trials": [
+    {
+      "nct": "NCT02072902",
+      "relation": "declared_by_pub"
+    }
+  ],
+  "title": "Glucagon-Like Peptide-1 Receptor Agonists and Pancreatic Cancer Risk in Patients With Type 2 Diabetes.",
+  "year": 2024,
+  "version": 3,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 3,
+    "successful_chunks": 3,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_4b2e5c397ee6",
+      "ch_65172514a679",
+      "ch_470b7acdf603"
+    ],
+    "document_sha256": "85c0eb7d21569a9c3b7690094af8cbf756df0292522fbfde340bbf96442d5343",
+    "extraction_signature": "f9548651df9397122eadce3263f2f6a280e2d7eabc3a5a7d24f0ca0722f23830",
+    "source_text_sha256": "85c0eb7d21569a9c3b7690094af8cbf756df0292522fbfde340bbf96442d5343",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:38175642",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.975,
+    "reason": "A(0.95): This is a population-based historical cohort study using real-world data (Clalit Healthcare Services registry) evaluating GLP-1RA (vs. basal insulin comparator) and pancreatic cancer incidence in adults with type 2 diabetes. It reports effect estimates (HRs) for cancer outcomes using observational/non-interventional design with active comparator and new-user cohort approaches. Meets all inclusion criteria and is not excluded by any exclusion criterion. | B(1.0): This is a population-based historical cohort study using real-world data (Clalit Healthcare Services) to evaluate the association between GLP-1 receptor agonists and pancreatic cancer risk in adults with type 2 diabetes, utilizing new-user and propensity score-matched designs.",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": "cohort",
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": false,
+  "review_reasons": [],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "Concerns have been raised that glucagon-like peptide-1 receptor agonists (GLP-1RA) may increase the risk of pancreatic cancer. To investigate the association of GLP-1RA treatment with pancreatic cancer incidence over 9 years of follow-up. In this population-based historical cohort study, adult patients (aged 21 to 89 years) with type 2 diabetes insured by Clalit Healthcare Services, the largest state-mandated health organization in Israel, were followed up from 2009, when GLP-1RA became available in Israel, until pancreatic cancer diagnosis, death, reaching age 90 years, or end of follow-up (December 2017). Data were analyzed from June 2022 to November 2023. Treatment with GLP-1RA was compared with basal insulin. Pancreatic cancer incidence was compared according to weighted cumulative exposures to GLP-1RA and to basal insulin in a Cox model implemented in discrete time, with time origin at 2 years after diabetes diagnosis, adjusting for confounding. In sensitivity analyses, propensity score-matched pair new-user design and prevalent new-user design were used for the comparison. Because of risk for reverse-causation bias, results in the fifth to seventh year after medication were emphasized. During a cumulative follow-up of 3 290 439 person-years of 543 595 adults with a mean (SD) age of 59.9 (12.8) years (277 502 women [51%]) with incident diabetes, 1665 patients received pancreatic cancer diagnoses. In total, 33 377 patients (6.1%) used GLP-1RA and 106 849 (19.7%) used basal insulin. The estimated hazard ratio (HR) for pancreatic cancer associated with incremental use of 1 defined daily dose per day of GLP-1RA compared with basal insulin in the fifth to seventh year previously (all other characteristics, including age, sex, ethnic background, sociodemographic status, baseline body mass index, smoking history, history of pancreatitis, other glucose-lowering medications treatment history, and length of diabetes, being equal) was 0.50 (95% CI, 0.15-1.71). The new-user and prevalent new-user designs showed HRs from the fifth year onwards following initiation of GLP-1RA vs basal insulin of 0.52 (95 % CI, 0.19-1.41) and 0.75 (95 % CI, 0.37-1.53), respectively. In this historical cohort study of adults with type 2 diabetes, no support for an increased pancreatic cancer incidence over 7 years following start of GLP-1RA treatment was found. However, monitoring for pancreatic cancer risk beyond 7 years following initiation of therapy is still required. ClinicalTrials.gov Identifier: NCT02072902.",
+  "claims": [
+    "c_ddd5cc3bc4",
+    "c_b02dfc779f",
+    "c_d5f366509c",
+    "c_75c22538dd",
+    "c_762bf28e73",
+    "c_fd3f85d74c",
+    "c_436849ee26",
+    "c_a3c2c13c88",
+    "c_b605e99bc7",
+    "c_f80df5ba6c",
+    "c_5b23c899e5",
+    "c_ae7575de11",
+    "c_b00906958e",
+    "c_c06be16178",
+    "c_be02488b19",
+    "c_855ffaddac",
+    "c_543a4c4e94",
+    "c_5dcbaf923a",
+    "c_62773f22bd",
+    "c_4a538331fa",
+    "c_57f8bff38e",
+    "c_0d1af88704",
+    "c_64db51b3d8"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": null,
+    "conflicts": null,
+    "code_availability": null,
+    "protocol_url": "NCT02072902",
+    "data_sharing": null
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_4b2e5c397ee6",
+        "ordinal": 1,
+        "start_char": 0,
+        "end_char": 11616,
+        "core_start_char": 0,
+        "core_end_char": 11616,
+        "section": "# Glucagon-Like Peptide-1 Receptor Agonists and Pancreatic Cancer Risk in Patients With Type 2 Diabetes",
+        "block_start": 0,
+        "block_end": 26,
+        "document_sha256": "85c0eb7d21569a9c3b7690094af8cbf756df0292522fbfde340bbf96442d5343",
+        "characters": 11616,
+        "sha256": "da7ea571ceae8501ed9d47f3d3972315fcca9db706e2bee2d28abd81f9c4fe95"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_470b7acdf603",
+        "ordinal": 3,
+        "start_char": 22739,
+        "end_char": 29208,
+        "core_start_char": 23302,
+        "core_end_char": 29208,
+        "section": "## Strengths and Limitations",
+        "block_start": 51,
+        "block_end": 57,
+        "document_sha256": "85c0eb7d21569a9c3b7690094af8cbf756df0292522fbfde340bbf96442d5343",
+        "characters": 6469,
+        "sha256": "e980cc40a21eabc30231151ff4172657c1d594d4ca717edc4219567a9a286c16"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "supported",
+    "headline_claims": [
+      {
+        "text": "GLP-1 receptor agonists may increase the risk of pancreatic cancer (concern raised)",
+        "effect": "increase",
+        "direction": "positive",
+        "population": "general/patients with type 2 diabetes",
+        "outcome": "pancreatic cancer risk",
+        "mapped_claim_ids": [
+          "c_bf443e3d3a"
+        ],
+        "verdict": "supported",
+        "rationale": "The headline accurately frames this as a concern being investigated, not an established finding. The full text acknowledges this concern exists (c_bf443e3d3a notes no compelling evidence of increased risk, implying the concern was the starting point)."
+      },
+      {
+        "text": "No support for an increased pancreatic cancer incidence over 7 years following start of GLP-1RA treatment",
+        "effect": "null/no increase",
+        "direction": "null",
+        "population": "adults with type 2 diabetes",
+        "outcome": "pancreatic cancer incidence",
+        "mapped_claim_ids": [
+          "c_115c86cf07",
+          "c_51ccfd0633",
+          "c_729b6e21ea",
+          "c_d50ca450a4",
+          "c_bf443e3d3a",
+          "c_ffa12685c7"
+        ],
+        "verdict": "supported",
+        "rationale": "Multiple full-text claims show HRs with wide CIs that include the null (HR=0.50 [0.15-1.71], HR=0.52 [0.19-1.41], HR=0.75 [0.37-1.53]), all consistent with no increased risk. c_bf443e3d3a explicitly states no compelling evidence of increased pancreatic cancer risk."
+      },
+      {
+        "text": "Monitoring for pancreatic cancer risk beyond 7 years following initiation of therapy is still required",
+        "effect": null,
+        "direction": null,
+        "population": "adults with type 2 diabetes on GLP-1RA",
+        "outcome": "pancreatic cancer risk monitoring",
+        "mapped_claim_ids": [
+          "c_bf443e3d3a"
+        ],
+        "verdict": "supported",
+        "rationale": "The abstract conclusion explicitly states that monitoring beyond 7 years is still required, which is consistent with the full-text claim c_bf443e3d3a indicating no compelling evidence of increased risk but implying ongoing surveillance is warranted."
+      },
+      {
+        "text": "HR for pancreatic cancer associated with GLP-1RA vs basal insulin in the fifth to seventh year was 0.50 (95% CI, 0.15-1.71)",
+        "effect": "0.50",
+        "direction": "lower risk (CI includes null)",
+        "population": "adults with type 2 diabetes",
+        "outcome": "pancreatic cancer incidence",
+        "mapped_claim_ids": [
+          "c_115c86cf07",
+          "c_51ccfd0633",
+          "c_ffa12685c7"
+        ],
+        "verdict": "supported",
+        "rationale": "Claims c_115c86cf07, c_51ccfd0633, and c_ffa12685c7 all report HR=0.50 (95% CI 0.15-1.71) for GLP-1RA vs basal insulin, matching the abstract's primary result exactly."
+      },
+      {
+        "text": "New-user design showed HR of 0.52 (95% CI, 0.19-1.41) from fifth year onwards",
+        "effect": "0.52",
+        "direction": "lower risk (CI includes null)",
+        "population": "new users of GLP-1RA or basal insulin with type 2 diabetes",
+        "outcome": "pancreatic cancer incidence",
+        "mapped_claim_ids": [
+          "c_729b6e21ea",
+          "c_d56f72240d"
+        ],
+        "verdict": "supported",
+        "rationale": "Claims c_729b6e21ea and c_d56f72240d both report HR=0.52 (95% CI 0.19-1.41) for the propensity score-matched new-user design from the fifth year onwards, matching the abstract exactly."
+      },
+      {
+        "text": "Prevalent new-user design showed HR of 0.75 (95% CI, 0.37-1.53) from fifth year onwards",
+        "effect": "0.75",
+        "direction": "lower risk (CI includes null)",
+        "population": "prevalent new users of GLP-1RA or basal insulin with type 2 diabetes",
+        "outcome": "pancreatic cancer incidence",
+        "mapped_claim_ids": [
+          "c_d50ca450a4",
+          "c_e6ea914bff"
+        ],
+        "verdict": "supported",
+        "rationale": "Claims c_d50ca450a4 and c_e6ea914bff report HR=0.75 (95% CI 0.37-1.53) for the prevalent new-user design, matching the abstract's reported sensitivity analysis result."
+      }
+    ],
+    "source": "title+abstract",
+    "fetched": "full-text",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": null
+  }
+}

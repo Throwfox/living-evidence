@@ -1,0 +1,178 @@
+{
+  "node_type": "study",
+  "study_id": "s_dbc1918c7e",
+  "study_class": "observational",
+  "study_design": "case_control",
+  "design_code": "C15197",
+  "pub_types": [
+    "Journal Article"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "41384845",
+    "doi": "10.14309/ajg.0000000000003885"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "41384845",
+      "date": "2025"
+    }
+  ],
+  "trials": [],
+  "title": "Glucagon-Like Peptide-1 Receptor Agonist Treatment and Risk of Esophageal Cancer.",
+  "year": 2025,
+  "version": 2,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 4,
+    "successful_chunks": 4,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_d7e845eed4c8",
+      "ch_f4caf559ceea",
+      "ch_07396d926105",
+      "ch_36dc7b3af30c"
+    ],
+    "document_sha256": "a03834500f81bc4abeb109ae2398bae7c5d95ef82e4c6d4cfdef6db5ec47968e",
+    "extraction_signature": "23d62c387dfd67595a26cc182763ac889b05a48c66ac06892e78a19ec70988e2",
+    "source_text_sha256": "a03834500f81bc4abeb109ae2398bae7c5d95ef82e4c6d4cfdef6db5ec47968e",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:41384845",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.975,
+    "reason": "A(0.95): This is a real-world observational study using nationwide health-data registries (electronic health records/administrative claims) from multiple Nordic countries. It evaluates GLP-1 receptor agonist use in adults with type 2 diabetes and reports cancer outcomes (esophageal adenocarcinoma and squamous cell carcinoma) with adjusted odds ratios. The study meets all inclusion criteria: (1) uses real-world data from registries, (2) population defined by type 2 diabetes eligibility for GLP-1 RA, (3) observational/non-interventional case-control design, and (4) reports effect estimates (ORs with 95% CIs). It is not a randomized trial or preclinical study. | B(1.0): The study is a multinational population-based case-control study using real-world registry data to evaluate the association between GLP-1 receptor agonist use and the risk of esophageal cancer in adults with type 2 diabetes, providing adjusted odds ratios.",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": "case_control",
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": false,
+  "review_reasons": [],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "Glucagon-like peptide-1 receptor agonists (GLP-1RAs) induce weight loss, and have been associated with an overall decreased risk of esophageal cancer. Obesity is strongly associated with esophageal adenocarcinoma and substantial weight loss may decrease the risk of this malignancy, whereas weight loss does not decrease the risk of esophageal squamous cell carcinoma. We examined the hypothesis that GLP-1RA treatment decreases the risk of esophageal adenocarcinoma. This multinational population-based case-control study included all cases of esophageal adenocarcinoma and esophageal squamous cell carcinoma in adults who had dispensed medication for type 2 diabetes in Denmark (2007-2020), Finland (2011-2018), Iceland (2009-2019), Norway (2007-2019), or Sweden (2007-2020). For each case participant, >10 control participants who had dispensed medication for type 2 diabetes were randomly sampled from the general populations. Data came from nationwide health-data registries. Multivariable logistic regression provided odds ratios (OR) with 95% confidence intervals (CI), adjusted for sex, age, calendar year, country, comorbidity, gastroesophageal reflux disease, obesity, alcohol overconsumption, and tobacco smoking. This study included 2,909 case participants with esophageal adenocarcinoma, 670 case participants with esophageal squamous cell carcinoma, and 55,408 control participants. The risk of esophageal adenocarcinoma was not decreased in GLP-1RA users compared with nonusers (adjusted OR 1.3, 95% CI 1.1-1.5). Instead, the risk of esophageal squamous cell carcinoma was decreased (adjusted OR 0.5, 95% CI 0.3-0.8). Standard GLP-1RA treatment in patients with type 2 diabetes might not decrease the risk of esophageal adenocarcinoma. The validity of the observed decreased risk of esophageal squamous cell carcinoma is uncertain.",
+  "claims": [
+    "c_9d9a387b40",
+    "c_98bca96cda",
+    "c_514f4b9b74",
+    "c_83c1e41e23",
+    "c_f6554936d6",
+    "c_ea71d1241a",
+    "c_947f2ea652",
+    "c_1d9b55c465",
+    "c_33b2709d22",
+    "c_d555a2261c",
+    "c_024e9c8ba9",
+    "c_dda19fe713",
+    "c_a9b1b67a64",
+    "c_5dd213da13",
+    "c_f7337a25fd",
+    "c_41257fbf2c",
+    "c_75524cf0a4",
+    "c_93c03e3748"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": "Swedish Cancer Society (project grant 24 3414)",
+    "conflicts": "Potential competing interests: None to report.",
+    "code_availability": null,
+    "protocol_url": null,
+    "data_sharing": null
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_d7e845eed4c8",
+        "ordinal": 1,
+        "start_char": 0,
+        "end_char": 11815,
+        "core_start_char": 0,
+        "core_end_char": 11815,
+        "section": null,
+        "block_start": 0,
+        "block_end": 40,
+        "document_sha256": "a03834500f81bc4abeb109ae2398bae7c5d95ef82e4c6d4cfdef6db5ec47968e",
+        "characters": 11815,
+        "sha256": "3e41d6a6772849b6f1080df407ce55e3ba40bd4e93c21710c972d707168a14bd"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_f4caf559ceea",
+        "ordinal": 2,
+        "start_char": 11804,
+        "end_char": 23093,
+        "core_start_char": 11817,
+        "core_end_char": 23093,
+        "section": "## Exposure",
+        "block_start": 41,
+        "block_end": 72,
+        "document_sha256": "a03834500f81bc4abeb109ae2398bae7c5d95ef82e4c6d4cfdef6db5ec47968e",
+        "characters": 11289,
+        "sha256": "f0cfeedcdb5706d4b4cf77b6daf41394edc3d01055f987b170a7557feb7ee87c"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_07396d926105",
+        "ordinal": 3,
+        "start_char": 22953,
+        "end_char": 34953,
+        "core_start_char": 23095,
+        "core_end_char": 34953,
+        "section": "## DISCUSSION",
+        "block_start": 73,
+        "block_end": 111,
+        "document_sha256": "a03834500f81bc4abeb109ae2398bae7c5d95ef82e4c6d4cfdef6db5ec47968e",
+        "characters": 12000,
+        "sha256": "585154afaf46b20fcc19f1a4bd917fae2ecc2ed5653c982d4569b152b494f4d1"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "unjudged",
+    "headline_claims": [],
+    "source": "title+abstract",
+    "fetched": "none",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": "no full-text claims to compare"
+  }
+}

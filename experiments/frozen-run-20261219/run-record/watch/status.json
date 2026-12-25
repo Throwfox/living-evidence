@@ -1,0 +1,67 @@
+{
+ "state": "finished",
+ "updated": "2026-12-20T02:16:18Z",
+ "commit": "136af9688145d3af156c97fe8d0f7e5c864d6d51",
+ "position": "109/109",
+ "hours_left_estimate": null,
+ "totals": {
+  "studies_done": 94,
+  "studies_extracted": 94,
+  "chunks_done": 445,
+  "chunks_total": 450,
+  "failed_chunks": 0,
+  "single_extractor_chunks": 0,
+  "judge_failed_chunks": 0,
+  "judge_drafts": 76,
+  "judge_dropped": 0,
+  "scope_drops": 0,
+  "claims": 3565,
+  "not_verified": 76,
+  "verifier_failures": 0,
+  "spent_usd": 147.64,
+  "usd_per_chunk": 0.07,
+  "projected_total_usd": 148.0,
+  "no_fulltext": 15,
+  "compared_with_before": {
+   "studies": 94,
+   "claims_before": 3568,
+   "claims_now": 3565,
+   "claims_gone": 41,
+   "claims_new": 38,
+   "verified_before": 3310,
+   "verified_now": 3450,
+   "verified_lost": 17,
+   "verified_gained": 157
+  }
+ },
+ "canary": {
+  "W2-16": "W2-16: 23 of 23 gold estimates found (strict, verified claims; best dev result 23, pause under 19.6); 23 pipeline claims",
+  "W2-05": "W2-05: 16 of 16 gold estimates found (strict, verified claims; best dev result 16, pause under 13.6); 20 pipeline claims",
+  "W2-03": "W2-03: 58 of 58 gold estimates found (strict, verified claims; best dev result 58, pause under 49.3); 76 pipeline claims",
+  "W2-19": "W2-19: 70 of 70 gold estimates found (strict, verified claims; best dev result 66, pause under 56.1); 311 pipeline claims",
+  "W2-02": "W2-02: 32 of 34 gold estimates found (strict, verified claims; best dev result 32, pause under 27.2); 42 pipeline claims"
+ },
+ "flags": [
+  "s_185104cac9: 13 of 25 claims not verified"
+ ],
+ "result": {
+  "studies_extracted": 94,
+  "studies_partially_extracted": 0,
+  "claims": 3565,
+  "chunks_planned": 445,
+  "chunks_successful": 445,
+  "chunks_failed": 0,
+  "verification_status_counts": {
+   "verified": 3489,
+   "mismatch": 41,
+   "unsupported": 35,
+   "technical_failure": 0
+  },
+  "extractor_unreachable": 0,
+  "skipped": 0,
+  "spent_usd": 27.8781,
+  "store_integrity_errors": 0
+ },
+ "needs_fulltext": 15,
+ "last_rule": null
+}

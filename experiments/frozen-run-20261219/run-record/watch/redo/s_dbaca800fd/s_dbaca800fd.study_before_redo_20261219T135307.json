@@ -1,0 +1,170 @@
+{
+  "node_type": "study",
+  "study_id": "s_dbaca800fd",
+  "study_class": "observational",
+  "study_design": "cohort",
+  "design_code": "C15208",
+  "pub_types": [
+    "Journal Article",
+    "Multicenter Study"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "40839273",
+    "doi": "10.1001/jamaoncol.2025.2681"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "40839273",
+      "date": "2025"
+    }
+  ],
+  "trials": [],
+  "title": "GLP-1 Receptor Agonists and Cancer Risk in Adults With Obesity.",
+  "year": 2025,
+  "version": 2,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 4,
+    "successful_chunks": 4,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_8b4b2228265a",
+      "ch_75f8375d5e35",
+      "ch_ec85af6f01f4",
+      "ch_4e095b66fc86"
+    ],
+    "document_sha256": "a0f2a30637ce3640bd0a81e7e71118600da7912d9bdedc5f9df6ff1b7f83d00a",
+    "extraction_signature": "b79dac6da04c893010e9ef50eead570cdb2c9dc349dff27605cf360379c55757",
+    "source_text_sha256": "a0f2a30637ce3640bd0a81e7e71118600da7912d9bdedc5f9df6ff1b7f83d00a",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:40839273",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.99,
+    "reason": "A(0.98): This study meets all inclusion criteria: (1) uses real-world data (electronic health records from OneFlorida+) to evaluate GLP-1 receptor agonists and reports cancer outcomes; (2) population is adults with obesity/overweight eligible for antiobesity medications; (3) observational/non-interventional design using target trial emulation with propensity score matching; (4) reports effect estimates (hazard ratios with 95% CIs) for GLP-1 RA on multiple cancer outcomes. No exclusion criteria apply: it is not an RCT, GLP-1 RA is the exposure of interest, population is appropriately defined by obesity/overweight status, it is a human study with primary real-world data analysis, and it is not a meta-analysis of RCTs. | B(1.0): This is a retrospective cohort study using real-world electronic health record data (OneFlorida+) that emulates a target trial to evaluate the association between GLP-1 receptor agonists and cancer risk in adults with obesity, meeting all PICOS criteria.",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": "cohort",
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": false,
+  "review_reasons": [],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "Glucagon-like peptide-1 receptor agonists (GLP-1RAs) are widely prescribed for glycemic control in type 2 diabetes and have recently gained popularity for weight management. However, their long-term impact on cancer risk remains uncertain. Understanding this association is crucial for patient safety. To compare the incidence of 14 cancers among adults with obesity prescribed GLP-1RAs vs nonusers. This retrospective cohort study followed a target trial emulation design using 2014 to 2024 electronic health record data from OneFlorida+, a multicenter health research network that integrates real-world clinical data from diverse health care settings. Adults 18 years or older eligible for antiobesity medications without prior cancer history were included. Participants were categorized as GLP-1RA users or nonusers, matched 1:1 using propensity scores. Individuals taking vs not taking GLP-1RAs. The primary outcomes were the incidence of 14 cancer types, including 13 obesity-associated cancers (liver, thyroid, pancreatic, bladder, colorectal, kidney, breast, endometrial, meningioma, upper gastrointestinal, ovarian, multiple myeloma, and prostate) and lung cancer. A total of 86 632 matched adults (mean [SD] age, 52.4 [14.5] years; 68.2% female) were included, comprising 43 317 GLP-1RA users and 43 315 otherwise eligible nonusers. The incidence rates of the 14 cancers were 13.6 vs 16.4 per 1000 person-years, respectively, indicating a significantly lower overall cancer risk among individuals taking GLP-1RAs (hazard ratio [HR], 0.83 [95% CI, 0.76-0.91]; P = .002) compared with nonusers. In particular, taking GLP-1RAs was associated with a reduced risk of endometrial cancer (HR, 0.75 [95% CI, 0.57-0.99]; P = .05), ovarian cancer (HR, 0.53 [95% CI, 0.29-0.96]; P = .04), and meningioma (HR, 0.69 [95% CI, 0.48-0.97]; P = .05). However, GLP-1RAs were associated with a marginally nonsignificant increased risk of kidney cancer (HR, 1.38 [95% CI, 0.99-1.93]; P = .04). This retrospective cohort study found that taking GLP-1RAs was associated with a reduced overall risk of cancer, including lower risks of endometrial, ovarian, and meningioma cancers, among patients with obesity or overweight. However, taking GLP-1RAs may be associated with an increased risk of kidney cancer, highlighting the need for longer-term follow-up to clarify the underlying mechanisms and clinical implications of these findings.",
+  "claims": [
+    "c_566d0e90fb",
+    "c_4720ce077d",
+    "c_3a87ddae35",
+    "c_628a9f6e32",
+    "c_bf5c6b0e8a",
+    "c_ed62b21be4",
+    "c_96001ab5cc",
+    "c_6fe4216622",
+    "c_3197ba67c8",
+    "c_cf69600834",
+    "c_30513fd358",
+    "c_3960ab75af",
+    "c_d4234a679a",
+    "c_2230ba0c15",
+    "c_9791835c46",
+    "c_d87d89b62d",
+    "c_03e89284dd",
+    "c_62bdfb38ba",
+    "c_f3764fefac",
+    "c_e9d1405f82",
+    "c_9c14217d83",
+    "c_f8623c4b41",
+    "c_db7b77a398",
+    "c_294e627742",
+    "c_885a7ed352",
+    "c_c6411adb15"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": "The study was supported by the National Institutes of Health's (NIH) National Institute of Diabetes and Digestive and Kidney Diseases (NIDDK; R01DK133465).",
+    "conflicts": "Dr George reported serving on the data and safety monitoring boards of Seagen, Nihon Medi-Physics, KAHR Medical, and Arbele; consulting for Avammune Therapeutics, BillionToOne, Exact Sciences, and Summit Therapeutics; and receiving research support to his institution from Bristol Myers Squibb, Merck, AstraZeneca, Lilly, Bayer, Incyte, Ipsen, Genentech, Astellas Pharma, GlaxoSmithKline, Amgen, OncoC4, BillionToOne, Jounce Therapeutics, Elicio Therapeutics, AMAL Therapeutics/Boehringer Ingelheim, Seagen, Regeneron, and Deciphera. No other disclosures were reported.",
+    "code_availability": null,
+    "protocol_url": null,
+    "data_sharing": "See Supplement 2."
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_8b4b2228265a",
+        "ordinal": 1,
+        "start_char": 0,
+        "end_char": 11444,
+        "core_start_char": 0,
+        "core_end_char": 11444,
+        "section": null,
+        "block_start": 0,
+        "block_end": 40,
+        "document_sha256": "a0f2a30637ce3640bd0a81e7e71118600da7912d9bdedc5f9df6ff1b7f83d00a",
+        "characters": 11444,
+        "sha256": "07608613766fafdb4326f0ec90407de798a276d660f2dddecfe76b53e90108bc"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_ec85af6f01f4",
+        "ordinal": 3,
+        "start_char": 22880,
+        "end_char": 34880,
+        "core_start_char": 23024,
+        "core_end_char": 34880,
+        "section": "## Discussion",
+        "block_start": 83,
+        "block_end": 113,
+        "document_sha256": "a0f2a30637ce3640bd0a81e7e71118600da7912d9bdedc5f9df6ff1b7f83d00a",
+        "characters": 12000,
+        "sha256": "5d86de70f9ec6d8b23837e283155e2cc35f76e41abf672a757023268e3972783"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "unjudged",
+    "headline_claims": [],
+    "source": "title+abstract",
+    "fetched": "none",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": "no full-text claims to compare"
+  }
+}

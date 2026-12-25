@@ -1,0 +1,186 @@
+{
+  "node_type": "study",
+  "study_id": "s_d1a2a4293c",
+  "study_class": "observational",
+  "study_design": "cohort",
+  "design_code": "C15208",
+  "pub_types": [
+    "Journal Article",
+    "Research Support, Non-U.S. Gov't"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "32124472",
+    "doi": "10.1111/dme.14287"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "32124472",
+      "date": "2020"
+    }
+  ],
+  "trials": [],
+  "title": "Incretin-based drugs and risk of lung cancer among individuals with type 2 diabetes.",
+  "year": 2020,
+  "version": 2,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 4,
+    "successful_chunks": 4,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_2331ee60d7a5",
+      "ch_4906d2878022",
+      "ch_c728ba9728c5",
+      "ch_e9b17e0afc67"
+    ],
+    "document_sha256": "1bd8b9b82e3541feeda1053d2e3929a3f2275134d4d811b63a79350e98e6feef",
+    "extraction_signature": "0258f714c0c780034620cae02c2cfee39f727380ddf273fbdbf6c4862a528cca",
+    "source_text_sha256": "1bd8b9b82e3541feeda1053d2e3929a3f2275134d4d811b63a79350e98e6feef",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:32124472",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.975,
+    "reason": "A(0.95): This is a population-based cohort study using real-world data (UK Clinical Practice Research Datalink) that evaluates GLP-1 receptor agonists and reports cancer outcomes (lung cancer) among adults with type 2 diabetes. It uses a time-varying observational design with active comparators (other antidiabetes drugs) and reports effect estimates (hazard ratios with 95% CIs). It meets all inclusion criteria: (1) real-world data study with cancer outcome, (2) type 2 diabetes population, (3) observational/non-interventional design, (4) reports HR for GLP-1 RA on cancer outcome. No exclusion criteria apply. | B(1.0): This is a population-based cohort study using real-world data (UK Clinical Practice Research Datalink) evaluating the association between GLP-1 receptor agonist use and lung cancer risk in adults with type 2 diabetes, meeting all inclusion criteria.",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": "cohort",
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": true,
+  "review_reasons": [
+    "extraction metadata conflict: transparency.funding: 'This study was supported by a project grant from the Canadian Institutes of Health Research' != 'J.R. is the recipient of a Doctoral Award from the Canadian Institutes of Health Research (FRN-152254). O.Y. holds a Chercheur-Boursier Clinicien Junior 1 Award from the Fonds de recherche du Québec – Santé (FRQS). R.P. is the Albert Boehringer Chair in Pharmacoepidemiology at McGill University. L.A. holds a Chercheur-Boursier Senior Award from the FRQS and is the recipient of a William Dawson Scholar Award from McGill University.'"
+  ],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "To assess whether dipeptidyl peptidase-4 inhibitors and glucagon-like peptide-1 receptor agonists are associated with an increased lung cancer risk among individuals with type 2 diabetes. We conducted a population-based cohort study using the UK Clinical Practice Research Datalink. We identified 130 340 individuals newly treated with antidiabetes drugs between January 2007 and March 2017, with follow-up until March 2018. We used a time-varying approach to model use of dipeptidyl peptidase-4 inhibitors and glucagon-like peptide-1 receptor agonists compared with use of other second- or third-line antidiabetes drugs. We used Cox proportional hazards models to estimate the adjusted hazard ratios, with 95% CIs, of incident lung cancer associated with use of dipeptidyl peptidase-4 inhibitors and glucagon-like peptide-1 receptor agonists, separately, by cumulative duration of use, and by time since initiation. A total of 790 individuals were newly diagnosed with lung cancer (median follow-up 4.6 years, incidence rate 1.5/1000 person-years, 95% CI 1.4-1.6). Compared with use of second-/third-line drugs, use of dipeptidyl peptidase-4 inhibitors and glucagon-like peptide-1 receptor agonists was not associated with an increased lung cancer risk (hazard ratio 1.07, 95% CI 0.87-1.32, and hazard ratio 1.02, 95% CI 0.68-1.54, respectively). There was no evidence of duration-response relationships. In individuals with type 2 diabetes, use of incretin-based drugs was not associated with increased lung cancer risk.",
+  "claims": [
+    "c_64b82bad7c",
+    "c_b65b1b878f",
+    "c_326f547b49",
+    "c_52f0e36043",
+    "c_c0c6cc0d87",
+    "c_3b20a3b13a",
+    "c_a8341c4a51",
+    "c_e25c383fba",
+    "c_01f4eeb6ca",
+    "c_621c3e8151",
+    "c_f09dcf5f53",
+    "c_ee7bef4309",
+    "c_31b66a5143",
+    "c_47f7527a2c",
+    "c_0c6c6fa838",
+    "c_0526098fc1",
+    "c_c57a6cfa11",
+    "c_32523fcd41",
+    "c_8a2344957d",
+    "c_4067bda52b",
+    "c_0eeb029132",
+    "c_ef6f798d03",
+    "c_1c21ec5b94"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": "This study was supported by a project grant from the Canadian Institutes of Health Research",
+    "conflicts": "None declared",
+    "code_availability": null,
+    "protocol_url": "18_233",
+    "data_sharing": null
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_2331ee60d7a5",
+        "ordinal": 1,
+        "start_char": 0,
+        "end_char": 11824,
+        "core_start_char": 0,
+        "core_end_char": 11824,
+        "section": null,
+        "block_start": 0,
+        "block_end": 49,
+        "document_sha256": "1bd8b9b82e3541feeda1053d2e3929a3f2275134d4d811b63a79350e98e6feef",
+        "characters": 11824,
+        "sha256": "6c0c05a52b94888be99f2b0ee3ee8b346f737e5f0aa4b2c9b082777906c82c01"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_4906d2878022",
+        "ordinal": 2,
+        "start_char": 11741,
+        "end_char": 23741,
+        "core_start_char": 11826,
+        "core_end_char": 23741,
+        "section": "## Secondary analyses",
+        "block_start": 50,
+        "block_end": 82,
+        "document_sha256": "1bd8b9b82e3541feeda1053d2e3929a3f2275134d4d811b63a79350e98e6feef",
+        "characters": 12000,
+        "sha256": "77fb8ce9c10e65544236d5e20c6b610304afa5117b89dae14def0437161388cf"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_c728ba9728c5",
+        "ordinal": 3,
+        "start_char": 23570,
+        "end_char": 35570,
+        "core_start_char": 23743,
+        "core_end_char": 35570,
+        "section": "## Discussion",
+        "block_start": 83,
+        "block_end": 140,
+        "document_sha256": "1bd8b9b82e3541feeda1053d2e3929a3f2275134d4d811b63a79350e98e6feef",
+        "characters": 12000,
+        "sha256": "a46c4c5c26bc40612b204f67002cf4906b3f84f2e4a27cf42ac0064223402490"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "unjudged",
+    "headline_claims": [],
+    "source": "title+abstract",
+    "fetched": "none",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": "no full-text claims to compare"
+  }
+}

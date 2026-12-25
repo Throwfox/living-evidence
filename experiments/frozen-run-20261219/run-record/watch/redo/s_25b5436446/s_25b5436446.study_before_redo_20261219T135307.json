@@ -1,0 +1,247 @@
+{
+  "node_type": "study",
+  "study_id": "s_25b5436446",
+  "study_class": "observational",
+  "study_design": "cohort",
+  "design_code": "C15208",
+  "pub_types": [
+    "Journal Article"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "40874603",
+    "doi": "10.14309/ctg.0000000000000913",
+    "pmcid": "12637316"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "40874603",
+      "date": "2025"
+    }
+  ],
+  "trials": [],
+  "title": "Adenoma and Sessile Serrated Polyp Detection Rates in Adults Using Glucagon-Like Peptide-1 Receptor Agonists.",
+  "year": 2025,
+  "version": 3,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 3,
+    "successful_chunks": 3,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_d4f5fb4ec139",
+      "ch_18106b27aca2",
+      "ch_2967ff68d1e5"
+    ],
+    "document_sha256": "99e376b6bfe0848959f6cc3806efd8f65422d072d8b2692a38dfa7f76643331d",
+    "extraction_signature": "8595d693863f7eabee7f3008d67b452c623ed1b0f9067c85bc8c5f7d15685630",
+    "source_text_sha256": "99e376b6bfe0848959f6cc3806efd8f65422d072d8b2692a38dfa7f76643331d",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:40874603",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.72,
+    "reason": "TIEBREAK(0.72): This is a retrospective cohort study using real-world data (EHR from a tertiary academic medical center) evaluating GLP-1RA use in adults with diabetes or obesity. It reports effect estimates (ORs) for cancer-related outcomes (adenoma and sessile serrated polyp detection rates, which are precancerous colorectal lesions). The population is GLP-1RA-eligible adults (diabetes/obesity), the comparator is non-users, and the design is observational with propensity score weighting. While the primary focus is bowel preparation quality, the cancer-relevant outcomes (adenoma and SSP detection) are explicitly reported with effect estimates, satisfying inclusion criterion 4. [A=False B=True]",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": "cohort",
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": true,
+  "review_reasons": [
+    "low confidence (0.72)",
+    "reviewer disagreement (tiebreak)"
+  ],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "Glucagon-like peptide-1 receptor agonists (GLP-1RA) are increasingly used for managing diabetes and obesity. Although they improve glycemic control, they also delay gastrointestinal motility, potentially leading to inadequate bowel preparation for colonoscopy, which can increase the risk of missed lesions. This study aimed to evaluate the impact of GLP-1RA use on the quality of bowel preparation and on adenomas and sessile serrated polyp (SSP) detection. We conducted a retrospective cohort study of outpatient screening and surveillance colonoscopies at a tertiary academic medical center. Adults who used a GLP-1RA within 1 week of their colonoscopy formed the treatment group; patients not on GLP-1RA (nonusers) who never used GLP-1RA served as controls. Propensity score weighting was applied for age, sex, BMI, race, diabetes status, and relevant medications. The subgroup analysis was stratified based on diabetes status and GLP-1RA use. Among 49,987 patients (4,269 GLP-1RA users, 45,718 nonusers), GLP-1RA use was associated with increased odds of inadequate bowel preparation (odds ratio [OR] 1.23, 95% confidence interval [CI] 1.04-1.46). No significant difference in SSP and adenoma detection was observed. In subgroup analysis, GLP-1RA users with diabetes had the highest odds of inadequate preparation (OR 1.88, 95% CI 1.59-2.24) and the lowest odds of SSP detection (OR 0.71, 95% CI 0.57-0.89). GLP-1RA use, particularly among patients with diabetes, is associated with higher odds of inadequate bowel preparation and lower SSP detection, whereas adenoma detection was unaffected. Tailored bowel-prep protocols for GLP-1RA users with diabetes should be evaluated prospectively.",
+  "claims": [
+    "c_04583f804e",
+    "c_a0d14ef4f6",
+    "c_f816e0af6b",
+    "c_243e787ff9",
+    "c_fecf73f893",
+    "c_dddc189973",
+    "c_4f57a86ddc",
+    "c_729c137637",
+    "c_dd6603653f",
+    "c_47f32a686d",
+    "c_7ac46d3100",
+    "c_ee8e970114",
+    "c_70103544e9",
+    "c_01f51e8479",
+    "c_cc6409d46a",
+    "c_34218167cd",
+    "c_233bbf10f1",
+    "c_4d5f0ab95e",
+    "c_bbf51cf49a",
+    "c_64c352a727",
+    "c_f49401d632",
+    "c_bbfe3c42d5",
+    "c_97c36af16b",
+    "c_7572573e96"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": "None to report",
+    "conflicts": "S.G. reports receiving an IIS grant from Abbott, a research grant with Enterra, and serving as a speaker/consultant for Novo Nordisk and Ardelyx. A.L.: is a consultant to Takeda, Ironwood, Ardelyx, Vibrant, Evoke, and Atmo, and holds stock in Johnson & Johnson, Allurion, and Bristol Myers Squibb. J.J.V.: reports serving on advisory boards for Atlas Endoscopy and Pentax Endoscopy; consulting for Olympus America, Inc., Boston Scientific, Inc., and Steris Medical, Inc.; receiving research funding from Olympus America, Inc.; and receiving patent royalties from Medtronic, Inc.",
+    "code_availability": null,
+    "protocol_url": null,
+    "data_sharing": null
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_d4f5fb4ec139",
+        "ordinal": 1,
+        "start_char": 0,
+        "end_char": 11410,
+        "core_start_char": 0,
+        "core_end_char": 11410,
+        "section": "# Adenoma and Sessile Serrated Polyp Detection Rates in Adults Using Glucagon-Like Peptide-1 Receptor Agonists",
+        "block_start": 0,
+        "block_end": 30,
+        "document_sha256": "99e376b6bfe0848959f6cc3806efd8f65422d072d8b2692a38dfa7f76643331d",
+        "characters": 11410,
+        "sha256": "df4070173483f5d6dce1620eeba536d4ba97fff8ba794d7f9d37d6697c07a4d7"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_18106b27aca2",
+        "ordinal": 2,
+        "start_char": 10974,
+        "end_char": 22974,
+        "core_start_char": 11412,
+        "core_end_char": 22974,
+        "section": "## RESULTS",
+        "block_start": 31,
+        "block_end": 56,
+        "document_sha256": "99e376b6bfe0848959f6cc3806efd8f65422d072d8b2692a38dfa7f76643331d",
+        "characters": 12000,
+        "sha256": "bb3888f796251a72913e4c9476f3fcef2fd7cd657db053025597b0ec76972ba4"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "unsupported",
+    "headline_claims": [
+      {
+        "text": "GLP-1RA use was associated with increased odds of inadequate bowel preparation (OR 1.23, 95% CI 1.04-1.46)",
+        "effect": "OR 1.23",
+        "direction": "increased",
+        "population": "Adults undergoing outpatient colonoscopy",
+        "outcome": "Inadequate bowel preparation",
+        "mapped_claim_ids": [
+          "c_a69c1a8bbe",
+          "c_f05dd412ac"
+        ],
+        "verdict": "supported",
+        "rationale": "Full-text claims c_a69c1a8bbe and c_f05dd412ac both report OR=1.23 (95% CI 1.04-1.46) for increased odds of inadequate bowel preparation with GLP-1RA use, exactly matching the headline assertion."
+      },
+      {
+        "text": "No significant difference in SSP and adenoma detection was observed (overall)",
+        "effect": "null",
+        "direction": "no significant difference",
+        "population": "Adults undergoing outpatient colonoscopy",
+        "outcome": "SSP and adenoma detection",
+        "mapped_claim_ids": [
+          "c_051977cc54",
+          "c_1b888f1763",
+          "c_a0c50be0d6",
+          "c_a6d85244db"
+        ],
+        "verdict": "supported",
+        "rationale": "Full-text claims confirm no significant difference in adenoma detection (OR=1.0, CI 0.88-1.13) and SSP detection (OR=0.85, CI 0.65-1.10) overall, consistent with the headline's claim of no significant difference."
+      },
+      {
+        "text": "GLP-1RA users with diabetes had the highest odds of inadequate preparation (OR 1.88, 95% CI 1.59-2.24)",
+        "effect": "OR 1.88",
+        "direction": "increased",
+        "population": "Adults with diabetes undergoing outpatient colonoscopy on GLP-1RA",
+        "outcome": "Inadequate bowel preparation",
+        "mapped_claim_ids": [
+          "c_14358ae087",
+          "c_bcdb595b0c"
+        ],
+        "verdict": "supported",
+        "rationale": "Full-text claims c_14358ae087 and c_bcdb595b0c both report OR=1.88 (95% CI 1.59-2.24) for increased odds of inadequate bowel preparation in diabetic GLP-1RA users, matching the headline exactly."
+      },
+      {
+        "text": "GLP-1RA users with diabetes had the lowest odds of SSP detection (OR 0.71, 95% CI 0.57-0.89)",
+        "effect": "OR 0.71",
+        "direction": "decreased",
+        "population": "Adults with diabetes undergoing outpatient colonoscopy on GLP-1RA",
+        "outcome": "SSP detection",
+        "mapped_claim_ids": [
+          "c_6c1f190c6b",
+          "c_ceef51e662"
+        ],
+        "verdict": "supported",
+        "rationale": "Full-text claims c_6c1f190c6b and c_ceef51e662 both report OR=0.71 (95% CI 0.57-0.89) for decreased SSP detection in diabetic GLP-1RA users, matching the headline exactly."
+      },
+      {
+        "text": "Adenoma detection was unaffected (in diabetic subgroup)",
+        "effect": "OR 1.09",
+        "direction": "no significant difference",
+        "population": "Adults with diabetes undergoing outpatient colonoscopy on GLP-1RA",
+        "outcome": "Adenoma detection",
+        "mapped_claim_ids": [
+          "c_47192ff5ce"
+        ],
+        "verdict": "supported",
+        "rationale": "Full-text claim c_47192ff5ce reports OR=1.09 (95% CI 0.97-1.22), no significant difference in adenoma detection in diabetic GLP-1RA users, consistent with the headline's claim that adenoma detection was unaffected."
+      },
+      {
+        "text": "Tailored bowel-prep protocols for GLP-1RA users with diabetes should be evaluated prospectively",
+        "effect": null,
+        "direction": null,
+        "population": "GLP-1RA users with diabetes",
+        "outcome": "Bowel preparation protocol",
+        "mapped_claim_ids": [],
+        "verdict": "unsupported",
+        "rationale": "This is a recommendation/call to action not directly supported by any of the provided full-text claims, which report observational findings only. However, it is a logical inference from the findings rather than a factual claim about effect size or direction, so it is unsupported by the listed claims but represents an editorial recommendation."
+      }
+    ],
+    "source": "title+abstract",
+    "fetched": "full-text",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": null
+  }
+}

@@ -1,0 +1,431 @@
+{
+  "node_type": "study",
+  "study_id": "s_55910091b3",
+  "study_class": "observational",
+  "study_design": "cohort",
+  "design_code": "C15208",
+  "pub_types": [
+    "Journal Article"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "41178701",
+    "doi": "10.1111/dom.70267",
+    "pmcid": "12803636"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "41178701",
+      "date": "2026"
+    }
+  ],
+  "trials": [],
+  "title": "Synergistic associations of metformin and GLP-1 receptor agonist use with adiposity-related cancer incidence in people living with type 2 diabetes.",
+  "year": 2026,
+  "version": 3,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 6,
+    "successful_chunks": 6,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_965700634fbd",
+      "ch_09606bddc7b2",
+      "ch_2454de335ba9",
+      "ch_10bf01eb1746",
+      "ch_bd209063be8b",
+      "ch_bf2c96c8d1fc"
+    ],
+    "document_sha256": "17c88b5e03007b49dadb412af2cfc18cf7375816f3e54ef7bd459338970d4668",
+    "extraction_signature": "231ad5098c60180652deed23b625b99055a58bc1cd025fe2cb7a0a1999661380",
+    "source_text_sha256": "17c88b5e03007b49dadb412af2cfc18cf7375816f3e54ef7bd459338970d4668",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:41178701",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.975,
+    "reason": "A(0.95): This study meets all inclusion criteria: (1) uses real-world data (TriNetX administrative database) to evaluate GLP-1 RA and reports cancer outcomes; (2) population is adults with type 2 diabetes, eligible for GLP-1 RA therapy; (3) observational/non-interventional design with propensity score matching and active comparator (DPP4i); (4) reports effect estimates (HRs with 95% CIs) for GLP-1 RA on cancer incidence. It is not excluded: not an RCT, GLP-1 RA is the exposure of interest, population defined by T2D eligibility, human study with primary real-world data analysis. Meets scope as a real-world evidence study using administrative claims data to estimate association of GLP-1 RA use with cancer outcomes in eligible population. | B(1.0): This is a retrospective cohort study using real-world data (TriNetX) to evaluate the association between GLP-1 receptor agonist use (alone and in combination with metformin) and cancer incidence in adults with type 2 diabetes, comparing them to a DPP-4 inhibitor cohort.",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": "cohort",
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": false,
+  "review_reasons": [],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "Metformin and glucagon-like peptide-1 receptor agonists (GLP-1 RAs) may reduce the risk of adiposity-related cancers in patients with type 2 diabetes (T2D). The potential synergistic effects of these treatments on cancer incidence remain unclear, considering their distinct biological mechanisms and their associated effects on body weight. A retrospective cohort analysis was conducted using a large global database (TriNetX) of patients with T2D. Three cohorts: single agent use with metformin or GLP-1 RAs, and dual/combination metformin/GLP-1 RA use, were compared with a reference group treated with DPP4 inhibitors (DPP4i). Propensity score matching (1:1) was applied to control for confounders. Cancer incidence and all cause mortality were assessed over 5 years of follow up. After matching, metformin and GLP-1 RA treatment were both associated with a lower risk of all adiposity-related cancers and all-cause mortality; the latter was associated with greater reductions in both. Cancer rates were (hazard ratio) 0.96 [95% CI 0.92, 0.99] and 0.86 [0.82, 0.89], while mortality rates were 0.78 [0.76, 0.80] and 0.61 [0.59, 0.63] for metformin and GLP-1 RA, respectively. Dual therapy showed the strongest association with lower cancer incidence (0.61 [0.57, 0.65]) and mortality (0.33 [0.32, 0.35]). Results were more significant in younger, male patients with obesity. In patients with T2D, dual metformin and GLP-1 RA treatment was associated with a 39% lower incidence of adiposity-related cancers and a 67% lower mortality, with a striking impact on cancer-related outcomes.",
+  "claims": [
+    "c_c9580395d5",
+    "c_a76e4df653",
+    "c_f36792b50b",
+    "c_3f727fa117",
+    "c_3948dad261",
+    "c_2b47d854fa",
+    "c_7d5234be98",
+    "c_ac99031516",
+    "c_3ab9256027",
+    "c_6bd401d0c5",
+    "c_80b4c624c1",
+    "c_b0704f0820",
+    "c_8b9d5befca",
+    "c_87940b5f86",
+    "c_3dae4ddcb2",
+    "c_49ac5726c8",
+    "c_23fc205935",
+    "c_2b38c379fa",
+    "c_702bc247a3",
+    "c_3a2b61358f",
+    "c_0645c152df",
+    "c_027d37c88d",
+    "c_03b4c6567b",
+    "c_bfd5c48118",
+    "c_441897173f",
+    "c_e570d5cdfe",
+    "c_f8aa67b1c7",
+    "c_cc51d99576",
+    "c_b4958de655",
+    "c_38ee2999d1",
+    "c_b56f84de0a",
+    "c_f91e276b9a",
+    "c_3819c5db7a",
+    "c_3973cf431b",
+    "c_e2149b2e71",
+    "c_04ade8d47a",
+    "c_3c0b0019c1",
+    "c_7912d4ef88",
+    "c_54b0af0fd7",
+    "c_3e909712dc",
+    "c_302bc2c044",
+    "c_eba73cd9f6",
+    "c_9c249b615d",
+    "c_5479ee6458",
+    "c_f73f2c8760",
+    "c_7e69c375c4",
+    "c_e6445e1215",
+    "c_5df7c51394",
+    "c_de02c2ea20",
+    "c_5655406b94",
+    "c_75345ea069",
+    "c_aabde152fc",
+    "c_37d7f08754",
+    "c_d8189eb15c",
+    "c_934b3e09da",
+    "c_4eb4cc00e1",
+    "c_f6f1a7155f",
+    "c_1538eac1a1",
+    "c_682df2911f",
+    "c_1e951785b1",
+    "c_16e6598c8b",
+    "c_80f1321480",
+    "c_1e3fbfaf7e",
+    "c_44fc72d84c",
+    "c_c48735b1eb",
+    "c_f39e2daa39",
+    "c_21c9849053",
+    "c_69bf3be8b0",
+    "c_bf61a940fb",
+    "c_138062966e",
+    "c_a204f1a577",
+    "c_1c51767d27",
+    "c_dbb4dd02ec",
+    "c_fe19826479",
+    "c_4c2a594199",
+    "c_7bcf2a5a27",
+    "c_276a88e7d1",
+    "c_e021f664e5",
+    "c_0ac7113906",
+    "c_ece0f00d54",
+    "c_e68eb01281",
+    "c_e86e76cb9d",
+    "c_e74711523f",
+    "c_610654c004",
+    "c_5f7e095dfc",
+    "c_a2c433f351",
+    "c_7f62e1c968",
+    "c_dfa4791d19",
+    "c_484f2394c1",
+    "c_d7e26c970a"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": "Matthew Anson receives a fellowship from the Novo Nordisk UK research foundation and JDRF.",
+    "conflicts": "CAR has acted as a consultant for Boehringer Ingelheim... Daniel J Cuthbertson has received investigator‐initiated grants from Astra Zeneca and Novo Nordisk... GHI is an employee of TriNetX LLC.",
+    "code_availability": null,
+    "protocol_url": null,
+    "data_sharing": "data are extracted from pooled electronic health records from an administrative database"
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_965700634fbd",
+        "ordinal": 1,
+        "start_char": 0,
+        "end_char": 11631,
+        "core_start_char": 0,
+        "core_end_char": 11631,
+        "section": "# Synergistic associations of metformin and GLP‐1 receptor agonist use with adiposity‐related cancer incidence in people living with type 2 diabetes",
+        "block_start": 0,
+        "block_end": 28,
+        "document_sha256": "17c88b5e03007b49dadb412af2cfc18cf7375816f3e54ef7bd459338970d4668",
+        "characters": 11631,
+        "sha256": "3f2bf46c303aec6aa472a8bf22a833fdf2edf8be1fa413a225d04a0e56b5ab15"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_09606bddc7b2",
+        "ordinal": 2,
+        "start_char": 11597,
+        "end_char": 22440,
+        "core_start_char": 11633,
+        "core_end_char": 22440,
+        "section": "## Cohort 1, Metformin",
+        "block_start": 29,
+        "block_end": 49,
+        "document_sha256": "17c88b5e03007b49dadb412af2cfc18cf7375816f3e54ef7bd459338970d4668",
+        "characters": 10843,
+        "sha256": "6ab130c150a3a5394ba046c78e7d89f1a240fecafdbb592845957aa6fdca6ae9"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_2454de335ba9",
+        "ordinal": 3,
+        "start_char": 21285,
+        "end_char": 31979,
+        "core_start_char": 22442,
+        "core_end_char": 31979,
+        "section": "## DISCUSSION",
+        "block_start": 50,
+        "block_end": 69,
+        "document_sha256": "17c88b5e03007b49dadb412af2cfc18cf7375816f3e54ef7bd459338970d4668",
+        "characters": 10694,
+        "sha256": "a589af95fbf9abc1a65246c7b8ad92ea004c1ba26b1adb8d1f073e8b064133c2"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "overclaim",
+    "headline_claims": [
+      {
+        "text": "Metformin and GLP-1 receptor agonist use have synergistic associations with adiposity-related cancer incidence in people living with type 2 diabetes",
+        "effect": "synergistic reduction",
+        "direction": "reduced",
+        "population": "people with type 2 diabetes",
+        "outcome": "adiposity-related cancer incidence",
+        "mapped_claim_ids": [
+          "c_1286e16e30",
+          "c_eeefa21a99",
+          "c_a79ef8e6fe",
+          "c_ea696ce374",
+          "c_3beb2e8cde",
+          "c_dfaf3751a7"
+        ],
+        "verdict": "overclaim",
+        "rationale": "The full-text claims support that dual therapy is associated with lower cancer incidence (HR=0.61) compared to either monotherapy (metformin HR=0.96, GLP-1 RA HR=0.86), which is consistent with an additive or synergistic pattern. However, the full-text does not formally test for statistical synergy/interaction; the headline asserts 'synergistic associations' which implies a formal interaction test was conducted and confirmed, going beyond what the observational comparison of three cohorts can establish."
+      },
+      {
+        "text": "Metformin is associated with lower risk of adiposity-related cancers in people with type 2 diabetes",
+        "effect": "0.96 [0.92, 0.99]",
+        "direction": "reduced",
+        "population": "adults with type 2 diabetes",
+        "outcome": "adiposity-related cancer incidence",
+        "mapped_claim_ids": [
+          "c_a79ef8e6fe",
+          "c_fbc08413e9",
+          "c_e240b2b0b1"
+        ],
+        "verdict": "supported",
+        "rationale": "Full-text claims c_a79ef8e6fe and c_fbc08413e9 directly support metformin being associated with HR=0.96 [0.92, 0.99] for all adiposity-related cancers vs DPP4i."
+      },
+      {
+        "text": "GLP-1 RA treatment is associated with lower risk of adiposity-related cancers in people with type 2 diabetes",
+        "effect": "0.86 [0.82, 0.89]",
+        "direction": "reduced",
+        "population": "adults with type 2 diabetes",
+        "outcome": "adiposity-related cancer incidence",
+        "mapped_claim_ids": [
+          "c_168cbf402e",
+          "c_ea696ce374",
+          "c_638a0b2a2c",
+          "c_2cb55d3769",
+          "c_b2151281f2"
+        ],
+        "verdict": "supported",
+        "rationale": "Multiple full-text claims (c_168cbf402e, c_ea696ce374) directly support GLP-1 RA being associated with HR=0.86 [0.82, 0.89] for all adiposity-related cancers vs DPP4i."
+      },
+      {
+        "text": "GLP-1 RA treatment is associated with greater reductions in cancer incidence than metformin",
+        "effect": "GLP-1 RA HR=0.86 vs metformin HR=0.96",
+        "direction": "GLP-1 RA greater reduction",
+        "population": "adults with type 2 diabetes",
+        "outcome": "adiposity-related cancer incidence",
+        "mapped_claim_ids": [
+          "c_168cbf402e",
+          "c_ea696ce374",
+          "c_a79ef8e6fe",
+          "c_fbc08413e9"
+        ],
+        "verdict": "supported",
+        "rationale": "The full-text claims show GLP-1 RA HR=0.86 vs metformin HR=0.96, supporting the claim that GLP-1 RA is associated with greater reductions in cancer incidence."
+      },
+      {
+        "text": "Metformin is associated with lower all-cause mortality (HR=0.78 [0.76, 0.80])",
+        "effect": "0.78 [0.76, 0.80]",
+        "direction": "reduced",
+        "population": "adults with type 2 diabetes",
+        "outcome": "all-cause mortality",
+        "mapped_claim_ids": [
+          "c_563489005e",
+          "c_e66c654c60"
+        ],
+        "verdict": "supported",
+        "rationale": "Claims c_563489005e and c_e66c654c60 directly support metformin being associated with HR=0.78 [0.76, 0.80] for mortality vs DPP4i."
+      },
+      {
+        "text": "GLP-1 RA treatment is associated with lower all-cause mortality (HR=0.61 [0.59, 0.63])",
+        "effect": "0.61 [0.59, 0.63]",
+        "direction": "reduced",
+        "population": "adults with type 2 diabetes",
+        "outcome": "all-cause mortality",
+        "mapped_claim_ids": [
+          "c_73ee005acd",
+          "c_c6de9a4d63"
+        ],
+        "verdict": "supported",
+        "rationale": "Claims c_73ee005acd and c_c6de9a4d63 directly support GLP-1 RA being associated with HR=0.61 [0.59, 0.63] for mortality vs DPP4i."
+      },
+      {
+        "text": "Dual metformin and GLP-1 RA therapy showed the strongest association with lower cancer incidence (HR=0.61 [0.57, 0.65])",
+        "effect": "0.61 [0.57, 0.65]",
+        "direction": "reduced",
+        "population": "adults with type 2 diabetes",
+        "outcome": "adiposity-related cancer incidence",
+        "mapped_claim_ids": [
+          "c_1286e16e30",
+          "c_eeefa21a99",
+          "c_3beb2e8cde",
+          "c_dfaf3751a7",
+          "c_b1028ae8bc"
+        ],
+        "verdict": "supported",
+        "rationale": "Multiple full-text claims directly support dual therapy being associated with HR=0.61 [0.57, 0.65] for all adiposity-related cancers vs DPP4i, and this is numerically the strongest reduction among the three treatment groups."
+      },
+      {
+        "text": "Dual metformin and GLP-1 RA therapy showed the strongest association with lower mortality (HR=0.33 [0.32, 0.35])",
+        "effect": "0.33 [0.32, 0.35]",
+        "direction": "reduced",
+        "population": "adults with type 2 diabetes",
+        "outcome": "all-cause mortality",
+        "mapped_claim_ids": [
+          "c_b1c8c2eec3",
+          "c_ff42056f23"
+        ],
+        "verdict": "supported",
+        "rationale": "Claims c_b1c8c2eec3 and c_ff42056f23 directly support dual therapy being associated with HR=0.33 [0.32, 0.35] for mortality vs DPP4i."
+      },
+      {
+        "text": "Results were more significant in younger, male patients with obesity",
+        "effect": "greater reduction",
+        "direction": "reduced",
+        "population": "younger, male patients with obesity and type 2 diabetes",
+        "outcome": "adiposity-related cancer incidence",
+        "mapped_claim_ids": [
+          "c_77b92828f5",
+          "c_efdb0adef5",
+          "c_6bcdbe6a66",
+          "c_7ab10c0d5d",
+          "c_18885a2a33",
+          "c_a1fa001340"
+        ],
+        "verdict": "caveat_omitted",
+        "rationale": "Full-text claims support greater reductions in younger adults (c_efdb0adef5 HR=0.71, c_6bcdbe6a66 HR=0.77), males (c_7ab10c0d5d HR=0.93 for metformin, c_18885a2a33 HR=0.71 for GLP-1 RA), and those with obesity (c_a1fa001340 HR=0.87). However, the headline omits that for metformin specifically, the female subgroup showed no effect (c_deb21c1bf9 HR=1.0), and the claim about 'more significant in younger, male patients with obesity' combines three subgroups without noting that these are subgroup analyses with their own limitations, and that the obesity subgroup effect for GLP-1 RA (HR=0.87) is not dramatically different from the overall effect (HR=0.86)."
+      },
+      {
+        "text": "Dual metformin and GLP-1 RA treatment was associated with a 39% lower incidence of adiposity-related cancers",
+        "effect": "39% lower incidence",
+        "direction": "reduced",
+        "population": "patients with type 2 diabetes",
+        "outcome": "adiposity-related cancer incidence",
+        "mapped_claim_ids": [
+          "c_1286e16e30",
+          "c_eeefa21a99",
+          "c_3beb2e8cde",
+          "c_dfaf3751a7"
+        ],
+        "verdict": "supported",
+        "rationale": "HR=0.61 corresponds to a 39% lower incidence, directly supported by multiple full-text claims showing HR=0.61 [0.57, 0.65] for dual therapy vs DPP4i."
+      },
+      {
+        "text": "Dual metformin and GLP-1 RA treatment was associated with a 67% lower mortality",
+        "effect": "67% lower mortality",
+        "direction": "reduced",
+        "population": "patients with type 2 diabetes",
+        "outcome": "all-cause mortality",
+        "mapped_claim_ids": [
+          "c_b1c8c2eec3",
+          "c_ff42056f23"
+        ],
+        "verdict": "supported",
+        "rationale": "HR=0.33 corresponds to a 67% lower mortality, directly supported by claims c_b1c8c2eec3 and c_ff42056f23 showing HR=0.33 [0.32, 0.35] for dual therapy vs DPP4i."
+      },
+      {
+        "text": "Dual therapy has a striking impact on cancer-related outcomes",
+        "effect": "striking impact",
+        "direction": "reduced",
+        "population": "patients with type 2 diabetes",
+        "outcome": "cancer-related outcomes",
+        "mapped_claim_ids": [
+          "c_1286e16e30",
+          "c_eeefa21a99",
+          "c_b1c8c2eec3",
+          "c_ff42056f23"
+        ],
+        "verdict": "caveat_omitted",
+        "rationale": "While the numerical associations are large (HR=0.61 for cancer, HR=0.33 for mortality), the characterization as 'striking' is subjective and the headline omits key caveats: this is a retrospective observational study with potential for residual confounding, the comparison group is DPP4i (not a true placebo), and the study cannot establish causality. The mortality reduction in particular (HR=0.33) may reflect healthy user bias or channeling bias rather than a true drug effect."
+      }
+    ],
+    "source": "title+abstract",
+    "fetched": "full-text",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": null
+  }
+}

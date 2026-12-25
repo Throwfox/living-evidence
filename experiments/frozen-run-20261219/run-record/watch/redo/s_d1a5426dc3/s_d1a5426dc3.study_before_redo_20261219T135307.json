@@ -1,0 +1,149 @@
+{
+  "node_type": "study",
+  "study_id": "s_d1a5426dc3",
+  "study_class": "observational",
+  "study_design": "cohort",
+  "design_code": "C15208",
+  "pub_types": [
+    "Journal Article",
+    "Research Support, Non-U.S. Gov't"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "30306620",
+    "doi": "10.1111/dme.13835"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "30306620",
+      "date": "2019"
+    }
+  ],
+  "trials": [],
+  "title": "Treatment with incretins does not increase the risk of pancreatic diseases compared to older anti-hyperglycaemic drugs, when added to metformin: real world evidence in people with Type 2 diabetes.",
+  "year": 2019,
+  "version": 2,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 4,
+    "successful_chunks": 4,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_a5600fabd341",
+      "ch_a4fdae095363",
+      "ch_3e2789b1e657",
+      "ch_d8a57994bac1"
+    ],
+    "document_sha256": "b4303e82f10b7825efbd6162cbd2451fa9b0e0faa9e930a57737b561774e06ce",
+    "extraction_signature": "062c9588351135e3341b937fddbde6abac992c4ac2a8ccb5128ffae6ab058bcb",
+    "source_text_sha256": "b4303e82f10b7825efbd6162cbd2451fa9b0e0faa9e930a57737b561774e06ce",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:30306620",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.96,
+    "reason": "A(0.92): This is a real-world evidence study using electronic health records (Centricity EMR) that evaluates GLP-1 receptor agonist use and reports cancer outcomes (pancreatic cancer) among adults with type 2 diabetes. It uses an observational design with active comparators (DPP-4i, sulfonylurea, thiazolidinedione, insulin) and reports effect estimates (adjusted mean time to event, hazard comparisons). The study meets inclusion criteria 1-4 and is not excluded by any exclusion criterion. The population is appropriately defined by type 2 diabetes eligibility for GLP-1 RA therapy. | B(1.0): The study is a real-world evidence study using electronic medical records to compare GLP-1 receptor agonists against other glucose-lowering drugs (DPP-4i, sulfonylureas, etc.) in adults with type 2 diabetes, specifically reporting on the risk of pancreatic cancer.",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": "cohort",
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": false,
+  "review_reasons": [],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "In people with metformin-treated diabetes, to evaluate the risk of acute pancreatitis, pancreatic cancer and other diseases of the pancreas post second-line anti-hyperglycaemic agent initiation. People with Type 2 diabetes diagnosed after 2004 who received metformin plus a dipeptidyl peptidase-4 inhibitor (DPP-4i, n = 50 095), glucagon-like peptide-1 receptor agonist (GLP-1RA, n = 12 654), sulfonylurea (n = 110 747), thiazolidinedione (n = 17 597) or insulin (n = 34 805) for at least 3 months were identified in the US Centricity Electronic Medical Records. Time to developing acute pancreatitis, other diseases of the pancreas and pancreatic cancer was estimated, balancing and adjusting anti-hyperglycaemic drug groups for appropriate confounders. In the DPP-4i group, the adjusted mean time to acute pancreatitis was 2.63 [95% confidence intervals (CI) 2.38, 2.88] years; time to pancreatic cancer was 2.70 (2.19, 3.21) years; and time to other diseases of the pancreas was 2.73 (2.33, 3.12) years. Compared with DPP-4i, the insulin group developed acute pancreatitis 0.48 years (P < 0.01) earlier and the GLP-1RA group developed pancreatic cancer 3 years later (P < 0.01). However, with the constraint of no event within 6 months of insulin initiation, the risk of acute pancreatitis in the insulin group was insignificant. No other significant differences were observed between groups. No significant differences in the risk of developing pancreatic diseases in those treated with various anti-hyperglycaemic drug classes were found.",
+  "claims": [
+    "c_b12bbe7cff",
+    "c_5a141fc4ff",
+    "c_98ac6956e7",
+    "c_aef9e8c0eb",
+    "c_f9a4800990"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": "SKP, OM and JA acknowledge a grant provided by Royal Brisbane Women Hospital Foundation. Melbourne EpiCentre gratefully acknowledges support from the National Health and Medical Research Council and the Australian Government's National Collaborative Research Infrastructure Strategy (NCRIS) initiative through Therapeutic Innovation Australia.",
+    "conflicts": "SKP has acted as a consultant and/or speaker for Novartis, GI Dynamics, Roche, AstraZeneca, Guangzhou Zhongyi Pharmaceutical and Amylin Pharmaceuticals LLC. He has received grants in support of investigator and investigator-initiated clinical studies from Merck, Novo Nordisk, AstraZeneca, Hospira, Amylin Pharmaceuticals, Sanofi-Avensis and Pfizer. JA has received honoraria for consultancies and lectures from Novartis, Novo Nordisk, Astra Zeneca, Sanofi, Merck Sharp and Dohme, Abbott, Janssen Cilag and Takeda. OM has no conflict of interest to declare. JG has received research grants from AstraZeneca, Boehringer Ingelheim, GlaxoSmithKline, Intarcia and Sanofi, and personal fees for consultative work from AstraZeneca, Daiichi, Merck Sharp & Dohme, NovoNordisk and Boehringer-Ingelheim.",
+    "code_availability": null,
+    "protocol_url": null,
+    "data_sharing": "Aggregated data is available upon on request."
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_a5600fabd341",
+        "ordinal": 1,
+        "start_char": 0,
+        "end_char": 11309,
+        "core_start_char": 0,
+        "core_end_char": 11309,
+        "section": null,
+        "block_start": 0,
+        "block_end": 47,
+        "document_sha256": "b4303e82f10b7825efbd6162cbd2451fa9b0e0faa9e930a57737b561774e06ce",
+        "characters": 11309,
+        "sha256": "48ceecb8d09f093c87e87c10f9331f5938487981411be0788b1cb7d40cae98a5"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_3e2789b1e657",
+        "ordinal": 3,
+        "start_char": 21724,
+        "end_char": 33724,
+        "core_start_char": 21743,
+        "core_end_char": 33724,
+        "section": "## Risk of other diseases of the pancreas",
+        "block_start": 76,
+        "block_end": 110,
+        "document_sha256": "b4303e82f10b7825efbd6162cbd2451fa9b0e0faa9e930a57737b561774e06ce",
+        "characters": 12000,
+        "sha256": "f9269e1000165f3b4b7a4905cdce49584515d7224838701833d8240cb34b8a30"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "unjudged",
+    "headline_claims": [],
+    "source": "title+abstract",
+    "fetched": "none",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": "no full-text claims to compare"
+  }
+}

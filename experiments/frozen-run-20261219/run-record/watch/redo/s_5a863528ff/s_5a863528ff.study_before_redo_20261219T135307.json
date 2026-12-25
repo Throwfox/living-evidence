@@ -1,0 +1,277 @@
+{
+  "node_type": "study",
+  "study_id": "s_5a863528ff",
+  "study_class": "observational",
+  "study_design": "cohort",
+  "design_code": "C15208",
+  "pub_types": [
+    "Journal Article"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "42117589",
+    "doi": "10.14309/ajg.0000000000004048",
+    "pmcid": "13428635"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "42117589",
+      "date": "2026"
+    }
+  ],
+  "trials": [],
+  "title": "Glucagon-Like Peptide-1 Receptor Agonist Use and Liver-Related Outcomes in Metabolic Dysfunction-Associated Steatotic Liver Disease and Type 2 Diabetes in the All of Us Research Program.",
+  "year": 2026,
+  "version": 3,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 4,
+    "successful_chunks": 4,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_98fa8abd1502",
+      "ch_7cd4d76c607e",
+      "ch_e61921126941",
+      "ch_f5199f614fdc"
+    ],
+    "document_sha256": "6e513e3b24f80f8b6348c453345c0775f959b35b828c5f9728f139d6732d8f96",
+    "extraction_signature": "12fb0e3c90f55cd0bbcf5287f45def318cd2615e18462bf60b403da593b6d548",
+    "source_text_sha256": "6e513e3b24f80f8b6348c453345c0775f959b35b828c5f9728f139d6732d8f96",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:42117589",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.82,
+    "reason": "TIEBREAK(0.82): This is a real-world, new-user cohort study using target trial emulation (All of Us EHR data) examining GLP-1 RA use in adults with type 2 diabetes. The composite primary outcome includes hepatocellular carcinoma (a cancer outcome), and effect estimates (HRs with 95% CIs) are reported. The population is defined by T2DM eligibility for GLP-1 RA therapy. Although the primary focus is liver-related outcomes broadly, hepatocellular carcinoma is explicitly included as a component of the composite endpoint, satisfying the cancer outcome inclusion criterion. [A=False B=True]",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": "cohort",
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": true,
+  "review_reasons": [
+    "low confidence (0.82)",
+    "reviewer disagreement (tiebreak)"
+  ],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "Randomized clinical trials indicate that glucagon-like peptide-1 receptor agonist (GLP-1 RA) treatment improves histologic endpoints in steatotic liver disease, but its effects on long-term clinical outcomes remain uncertain. We examined the association between GLP-1 RA use and hepatic complications in individuals with metabolic dysfunction-associated steatotic liver disease (MASLD) and type 2 diabetes mellitus (T2DM). We conducted a retrospective, new-user cohort study emulating sequential monthly target trials using All of Us Research Program data from 2010 to 2023 to compare GLP-1 RA users with propensity score-matched controls. Eligible participants had MASLD and T2DM. We excluded participants with previous hepatic complications or other chronic liver diseases. The primary outcome was a composite of incident cirrhosis, hepatic decompensation, hepatocellular carcinoma, or liver transplantation. We performed intention-to-treat and per-protocol analyses. A total of 2,110 GLP-1 RA users were matched to 2,110 nonusers. Over a median follow-up of 2.7 years, 187 hepatic complication events occurred: 74 among GLP-1 RA users (13.5 per 1,000 person-years) and 113 among nonusers (21.9 per 1,000 person-years). GLP-1 RA use was associated with a 38% lower risk in the intention-to-treat analysis (hazard ratio, 0.62; 95% confidence interval, 0.46-0.83; P = 0.003) and a 42% lower risk in the per-protocol analysis (hazard ratio, 0.58; 95% confidence interval, 0.42-0.80; P = 0.001). Subgroup analyses by baseline fibrosis-4 and body mass index demonstrated consistent directional trends. Landmark analyses at 6 months were consistent with the primary findings. A negative control outcome, incident fracture, showed no association. In a nationwide, diverse cohort of individuals with MASLD and T2DM, GLP-1 RA use was associated with a reduction in hepatic complication events, supporting a potential hepatoprotective effect in real-world clinical practice.",
+  "claims": [
+    "c_458998f6c4",
+    "c_11155ce011",
+    "c_96850b1269",
+    "c_9c5522e11a",
+    "c_2a051bdd84",
+    "c_1f79080b4e",
+    "c_d39f4cfd76",
+    "c_a833338de6",
+    "c_6e5d365789",
+    "c_a7ce410bd7",
+    "c_6d52affe1e",
+    "c_58490be000",
+    "c_08768a9c64",
+    "c_eab630363c",
+    "c_87bac65b62",
+    "c_693d642f67",
+    "c_861c001268",
+    "c_8ac65d4bae"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": null,
+    "conflicts": null,
+    "code_availability": "All analyses conducted in Python 3",
+    "protocol_url": null,
+    "data_sharing": null
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_98fa8abd1502",
+        "ordinal": 1,
+        "start_char": 0,
+        "end_char": 11142,
+        "core_start_char": 0,
+        "core_end_char": 11142,
+        "section": "# Glucagon-Like Peptide-1 Receptor Agonist Use and Liver-Related Outcomes in Metabolic Dysfunction-Associated Steatotic Liver Disease and Type 2 Diabetes in the All of Us Research Program",
+        "block_start": 0,
+        "block_end": 23,
+        "document_sha256": "6e513e3b24f80f8b6348c453345c0775f959b35b828c5f9728f139d6732d8f96",
+        "characters": 11142,
+        "sha256": "d3d5cea25c9d6a78cb10cc6612f1f4fc6ae85d4c13d918f5496ec81bf28cc3db"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_7cd4d76c607e",
+        "ordinal": 2,
+        "start_char": 10433,
+        "end_char": 21803,
+        "core_start_char": 11144,
+        "core_end_char": 21803,
+        "section": "## Statistical analyses",
+        "block_start": 24,
+        "block_end": 44,
+        "document_sha256": "6e513e3b24f80f8b6348c453345c0775f959b35b828c5f9728f139d6732d8f96",
+        "characters": 11370,
+        "sha256": "7c84ee0f979cdbf5d6ee25e4f530a5bab29de4538bfbaa5451e472314b601114"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_e61921126941",
+        "ordinal": 3,
+        "start_char": 20745,
+        "end_char": 32745,
+        "core_start_char": 21805,
+        "core_end_char": 32745,
+        "section": "## DISCUSSION",
+        "block_start": 45,
+        "block_end": 55,
+        "document_sha256": "6e513e3b24f80f8b6348c453345c0775f959b35b828c5f9728f139d6732d8f96",
+        "characters": 12000,
+        "sha256": "0f852a869a243ad8416d6e7435d2c528d84d763c7b44557b5dfe348f0765969a"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_f5199f614fdc",
+        "ordinal": 4,
+        "start_char": 32745,
+        "end_char": 37503,
+        "core_start_char": 32747,
+        "core_end_char": 37503,
+        "section": "## Supplementary Material",
+        "block_start": 56,
+        "block_end": 57,
+        "document_sha256": "6e513e3b24f80f8b6348c453345c0775f959b35b828c5f9728f139d6732d8f96",
+        "characters": 4758,
+        "sha256": "669a377cb8309a00f8b2ee1f80d4fda92dc7acee1f48b693765b918c455a5e4c"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "caveat_omitted",
+    "headline_claims": [
+      {
+        "text": "GLP-1 RA use was associated with a reduction in hepatic complication events in individuals with MASLD and T2DM",
+        "effect": "38% lower risk (ITT), 42% lower risk (per-protocol)",
+        "direction": "lower risk",
+        "population": "Adults with MASLD and T2DM",
+        "outcome": "Composite of incident cirrhosis, hepatic decompensation, hepatocellular carcinoma, or liver transplantation",
+        "mapped_claim_ids": [
+          "c_6b642fa63a",
+          "c_88e1ce256b",
+          "c_b83ad66f25",
+          "c_723f5e8d27"
+        ],
+        "verdict": "supported",
+        "rationale": "The full-text claims c_88e1ce256b (ITT: HR=0.62, 95% CI 0.46-0.83) and c_b83ad66f25 (per-protocol: HR=0.58, 95% CI 0.42-0.80) directly support the headline's assertion of a statistically significant reduction in hepatic complications with GLP-1 RA use in MASLD+T2DM patients, with the same effect sizes and CIs reported."
+      },
+      {
+        "text": "Subgroup analyses by baseline fibrosis-4 and body mass index demonstrated consistent directional trends",
+        "effect": "consistent directional trend toward lower risk",
+        "direction": "lower risk",
+        "population": "Subgroups by FIB-4 and BMI",
+        "outcome": "Hepatic complications",
+        "mapped_claim_ids": [
+          "c_c31467370e",
+          "c_c6ac68a541",
+          "c_78555b52e3",
+          "c_320a418f94",
+          "c_ed7f1e74cb",
+          "c_79bc8ddd1b",
+          "c_503318c592",
+          "c_53d54706ea",
+          "c_1cef971313",
+          "c_25ec0fbf7e",
+          "c_f2d6835e94"
+        ],
+        "verdict": "caveat_omitted",
+        "rationale": "The full-text claims support consistent directional trends (c_c31467370e), but none of the subgroup analyses reach statistical significance (e.g., c_c6ac68a541 HR=0.74 CI 0.52-1.05; c_78555b52e3 HR=0.88 CI 0.43-1.77; c_320a418f94 HR=0.74 CI 0.37-1.49). The headline correctly notes 'directional trends' but omits the material caveat that none of these subgroup results are statistically significant."
+      },
+      {
+        "text": "A negative control outcome (incident fracture) showed no association",
+        "effect": "null",
+        "direction": "no association",
+        "population": "Adults with MASLD and T2DM",
+        "outcome": "Incident fracture",
+        "mapped_claim_ids": [
+          "c_4850eeb733",
+          "c_5c46df7996",
+          "c_b3fad038b1"
+        ],
+        "verdict": "supported",
+        "rationale": "Full-text claims c_5c46df7996 (HR=1.01, 95% CI 0.82-1.25) and c_b3fad038b1 (HR=1.01, 95% CI 0.81-1.27) confirm no association between GLP-1 RA use and incident fracture, consistent with the headline's assertion."
+      },
+      {
+        "text": "Supporting a potential hepatoprotective effect in real-world clinical practice",
+        "effect": "hepatoprotective",
+        "direction": "lower risk",
+        "population": "Adults with MASLD and T2DM in real-world setting",
+        "outcome": "Hepatic complications",
+        "mapped_claim_ids": [
+          "c_6b642fa63a",
+          "c_88e1ce256b",
+          "c_b83ad66f25"
+        ],
+        "verdict": "caveat_omitted",
+        "rationale": "The observational association supports a potential hepatoprotective effect (c_88e1ce256b, c_b83ad66f25), and the study uses real-world data (All of Us). However, the headline omits the material caveat that this is an observational study and cannot establish causality, and the word 'potential' partially hedges this but the framing still implies a directional clinical conclusion without noting residual confounding limitations inherent to observational designs."
+      },
+      {
+        "text": "Landmark analyses at 6 months were consistent with the primary findings",
+        "effect": "consistent",
+        "direction": "lower risk",
+        "population": "Adults with MASLD and T2DM",
+        "outcome": "Hepatic complications",
+        "mapped_claim_ids": [
+          "c_731d8e31af"
+        ],
+        "verdict": "supported",
+        "rationale": "Claim c_731d8e31af states that landmark analyses were consistent with the primary analysis, directly supporting this assertion."
+      }
+    ],
+    "source": "title+abstract",
+    "fetched": "full-text",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": null
+  }
+}

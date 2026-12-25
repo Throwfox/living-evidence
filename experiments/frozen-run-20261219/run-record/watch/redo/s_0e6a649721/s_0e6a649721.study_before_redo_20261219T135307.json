@@ -1,0 +1,194 @@
+{
+  "node_type": "study",
+  "study_id": "s_0e6a649721",
+  "study_class": "observational",
+  "study_design": "cohort",
+  "design_code": "C15208",
+  "pub_types": [
+    "Journal Article",
+    "Research Support, N.I.H., Extramural"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "39283612",
+    "doi": "10.1001/jamainternmed.2024.4661"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "39283612",
+      "date": "2024"
+    }
+  ],
+  "trials": [],
+  "title": "GLP-1 Receptor Agonists and Risk for Cirrhosis and Related Complications in Patients With Metabolic Dysfunction-Associated Steatotic Liver Disease.",
+  "year": 2024,
+  "version": 2,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 6,
+    "successful_chunks": 6,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_a250e4460288",
+      "ch_20dc3b6ba686",
+      "ch_1b06dce44c3b",
+      "ch_9a21985d6dee",
+      "ch_e12155818d36",
+      "ch_e3c4f48401b2"
+    ],
+    "document_sha256": "46e3c1c26c4c2584d840bd357bf8b642821698b67621d8f9333e1e967c33c353",
+    "extraction_signature": "70c6168f6945d7a5e5c909fb55481090f16edcca538ee4157925d949e3f5c536",
+    "source_text_sha256": "46e3c1c26c4c2584d840bd357bf8b642821698b67621d8f9333e1e967c33c353",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:39283612",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.85,
+    "reason": "TIEBREAK(0.85): This is a retrospective cohort study with active-comparator new-user design using real-world data (Veterans Health Administration EHR/registry) comparing GLP-1 RAs vs DPP-4 inhibitors in patients with MASLD and diabetes (T2D population eligible for GLP-1 RA therapy). It reports an effect estimate (HR) for GLP-1 RA use on hepatocellular cancer (HCC) as a secondary outcome, satisfying inclusion criteria 1-4. Although the primary focus is cirrhosis progression, HCC is explicitly included as a cancer outcome with reported HRs. [A=False B=True]",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": "cohort",
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": true,
+  "review_reasons": [
+    "extraction metadata conflict: transparency.conflicts: 'The authors have declared that no competing interests exist.' != 'Dr El-Serag reported grants from Gilead, Merck, Wako, Glycotest, and the Cancer Prevention and Research Institute of Texas, as well as consulting fees from Madrigal Pharmaceuticals outside the submitted work. Dr Yang reported grants from AbbVie paid to the Philadelphia Research and Education Foundation outside the submitted work.'",
+    "extraction metadata conflict: transparency.funding: 'Supported by the US Department of Veterans Affairs' != 'Grants from the National Institutes of Health and US Department of Veterans Affairs'",
+    "low confidence (0.85)",
+    "reviewer disagreement (tiebreak)"
+  ],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "Metabolic dysfunction-associated steatotic liver disease (MASLD) is an increasing cause of cirrhosis. Glucagon-like peptide 1 receptor agonists (GLP-1 RAs) are effective in improving liver inflammation in patients with MASLD. To determine whether use of GLP-1 RAs is associated with lower risk of developing cirrhosis and its complications, including decompensation and hepatocellular cancer (HCC), among patients with MASLD. This retrospective cohort study with an active comparator, new-user design used data from the national Veterans Health Administration Corporate Data Warehouse and Central Cancer Registry. Patients with MASLD and diabetes who were seen at 130 Veterans Health Administration hospitals and associated ambulatory clinics and who initiated either a GLP-1 RA or dipeptidyl peptidase 4 inhibitor (DPP-4i) between January 1, 2006, and June 30, 2022, were included. Patients were followed up from baseline until one of the study outcomes or the end of the study period (December 31, 2022), whichever came first. Each GLP-1 RA new user was propensity score matched in 1:1 ratio to a patient who initiated a DPP-4i during the same month. Separate analyses were conducted among patients without and with cirrhosis at baseline. For patients without cirrhosis, the primary outcome was progression to cirrhosis defined by validated diagnoses codes or a noninvasive marker of liver fibrosis, and secondary outcomes were cirrhosis complications defined both as a composite and individual complications, including decompensation, HCC, or liver transplant, and all-cause mortality. For patients with cirrhosis, the primary outcome was a composite outcome of cirrhosis complications, and secondary outcomes were decompensation, HCC, and all-cause mortality. Of 16 058 patients who initiated GLP-1 RAs, 14 606 did not have cirrhosis (mean [SD] age, 60.56 [10.31] years; 13 015 [89.1%] male), and 1452 had cirrhosis (mean [SD] age, 66.99 [7.09] years; 1360 [93.7%] male) at baseline. These patients were matched to an equal number of patients who initiated a DPP-4i. In patients without cirrhosis, GLP-1 RA use, compared with DPP-4i use, was associated with a lower risk of cirrhosis (9.98 vs 11.10 events per 1000 person-years; hazard ratio [HR], 0.86; 95% CI, 0.75-0.98). Similar results were seen for the secondary outcomes. GLP-1 RA use, compared with DPP-4i use, was associated with a lower risk of the composite outcome of cirrhosis complications (1.89 vs 2.55 events per 1000 person-years; HR, 0.78; 95% CI, 0.59-1.04) and mortality (21.77 vs 24.43 events per 1000 person-years; HR, 0.89; 95% CI, 0.81-0.98). There were no associations between GLP-1 RA use and outcomes in patients with cirrhosis. In this cohort study, GLP-1 RA use was associated with a lower risk of progression to cirrhosis and mortality among patients with MASLD and diabetes. The protective association was not seen in patients with existing cirrhosis, underscoring the importance of treatment earlier in the disease course.",
+  "claims": [
+    "c_a91ffa561c",
+    "c_d05e5e7c3d",
+    "c_a5672ecc5d",
+    "c_71723b8f5f",
+    "c_150d8b7b33",
+    "c_02fadc283a",
+    "c_114a8c2140",
+    "c_a468f4d43e",
+    "c_15667ee6e1",
+    "c_4bb65b4507",
+    "c_b7394c5c11",
+    "c_7955094fbb",
+    "c_f8b073de1c",
+    "c_0903fe3861",
+    "c_d27e0375ea",
+    "c_971d47c1c7",
+    "c_ac714902b2",
+    "c_cdee083e60",
+    "c_a7f06ea92c",
+    "c_56f1c9c386",
+    "c_ed3fdcae9a",
+    "c_16387848a2",
+    "c_cb0698a907",
+    "c_ebffb20eb5",
+    "c_d17e0ee7f6",
+    "c_420bb81d9b"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": "Supported by the US Department of Veterans Affairs",
+    "conflicts": "The authors have declared that no competing interests exist.",
+    "code_availability": null,
+    "protocol_url": null,
+    "data_sharing": null
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_20dc3b6ba686",
+        "ordinal": 2,
+        "start_char": 10828,
+        "end_char": 22794,
+        "core_start_char": 11994,
+        "core_end_char": 22794,
+        "section": "## Study Design",
+        "block_start": 47,
+        "block_end": 89,
+        "document_sha256": "46e3c1c26c4c2584d840bd357bf8b642821698b67621d8f9333e1e967c33c353",
+        "characters": 11966,
+        "sha256": "824366b8b5af4ae277470aa642868685e0592bdc15353df98ee1c70f3dd3a3d0"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_1b06dce44c3b",
+        "ordinal": 3,
+        "start_char": 22357,
+        "end_char": 34357,
+        "core_start_char": 22796,
+        "core_end_char": 34357,
+        "section": "## Patient Characteristics",
+        "block_start": 90,
+        "block_end": 120,
+        "document_sha256": "46e3c1c26c4c2584d840bd357bf8b642821698b67621d8f9333e1e967c33c353",
+        "characters": 12000,
+        "sha256": "102ce397caafd92d49f1f699847c1f89fb2fc4d79de668f66d94dfc8feb03c26"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_9a21985d6dee",
+        "ordinal": 4,
+        "start_char": 34269,
+        "end_char": 46269,
+        "core_start_char": 34359,
+        "core_end_char": 46269,
+        "section": "## Discussion",
+        "block_start": 121,
+        "block_end": 161,
+        "document_sha256": "46e3c1c26c4c2584d840bd357bf8b642821698b67621d8f9333e1e967c33c353",
+        "characters": 12000,
+        "sha256": "9ee90e994964a8c036e1d0b5b97e5222800dcd9319881d8a4a1c76531c58eddf"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "unjudged",
+    "headline_claims": [],
+    "source": "title+abstract",
+    "fetched": "none",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": "no full-text claims to compare"
+  }
+}

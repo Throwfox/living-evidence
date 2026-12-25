@@ -1,0 +1,479 @@
+{
+  "node_type": "study",
+  "study_id": "s_5dcfe714d5",
+  "study_class": "observational",
+  "study_design": "cohort",
+  "design_code": "C15208",
+  "pub_types": [
+    "Journal Article",
+    "Observational Study"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "40903861",
+    "doi": "10.1111/dom.70090",
+    "pmcid": "12587238"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "40903861",
+      "date": "2025"
+    }
+  ],
+  "trials": [],
+  "title": "Weight loss interventions and obesity-associated cancers in people with type 2 diabetes and overweight/obesity: A real-world observational study.",
+  "year": 2025,
+  "version": 3,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 7,
+    "successful_chunks": 7,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_a034f197406b",
+      "ch_46747ac68aea",
+      "ch_508cdd8e4b6f",
+      "ch_e9d1898f55f5",
+      "ch_e7fabd56e060",
+      "ch_fdb36c0b12cb",
+      "ch_c2a42a42c82c"
+    ],
+    "document_sha256": "f6d8aacbaec45c45323c5db25a3da3df1d68958ffe2621f16085fe5bac7952c2",
+    "extraction_signature": "e84f3a05c0b6463daa7614a1cd8eea537103cb7d572f4a2e5e7bfa69db90f905",
+    "source_text_sha256": "f6d8aacbaec45c45323c5db25a3da3df1d68958ffe2621f16085fe5bac7952c2",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:40903861",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.975,
+    "reason": "A(0.95): This is a real-world observational cohort study using TriNetX federated data that evaluates GLP-1 receptor agonists (semaglutide, tirzepatide) against an active comparator (DPP-4i) in adults with type 2 diabetes and overweight/obesity. It reports effect estimates (HRs) for cancer outcomes using propensity score matching and Cox regression. The study meets all inclusion criteria: (1) uses real-world data with cancer outcomes, (2) population is T2D/overweight/obesity, (3) observational/non-interventional design, (4) reports HRs for GLP-1 RAs on cancer outcomes. No exclusion criteria apply. | B(1.0): This is a retrospective cohort study using real-world data (TriNetX) to evaluate the association between GLP-1 receptor agonists (semaglutide and tirzepatide) and cancer outcomes in adults with type 2 diabetes and overweight/obesity, comparing them to an active comparator (DPP-4 inhibitors).",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": "cohort",
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": false,
+  "review_reasons": [],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "To evaluate whether weight-loss interventions are associated with obesity-associated cancers (OAC) in individuals with overweight/obesity and type 2 diabetes (T2D). This retrospective cohort study utilised the TriNetX federated research network. Three cohorts of adults with overweight/obesity and T2D, treated with either semaglutide, tirzepatide or bariatric surgery (BS) between June 2005 and June 2025, were propensity score matched (1:1) to cohorts treated with dipeptidyl peptidase-4 inhibitors (DPP-4i) using potential confounding factors. Using Cox regression analysis, we estimated hazard ratios (HRs) of composite and individual OAC: breast, colorectal, gallbladder, liver, multiple myeloma, oesophageal, ovarian, pancreatic, renal, gastric cardia, thyroid and uterine cancers. In 64,178 matched pairs (mean follow-up 911 days), semaglutide (vs. DPP-4i) was associated with lower rates of composite OAC (HR: 0.88; 95% CI: 0.82-0.95), colorectal (0.80; 0.67-0.97), liver (0.75; 0.60-0.95) and pancreatic (0.76; 0.60-0.96) cancers. In 19,682 matched pairs (mean follow-up 435 days), tirzepatide (vs. DPP-4i) was associated with a non-significant lower rate of composite OAC (0.84; 0.69-1.01) but a significant lower rate of ovarian cancer (0.31; 0.10-0.95). In 9642 matched pairs (mean follow-up 1746 days), BS (vs. DPP-4i) was associated with lower rates of composite OAC (0.85; 0.74-0.98), liver (0.56; 0.32-0.97) and uterine cancers (0.59; 0.38-0.90), and higher rates of gastric cardia cancer (10.54; 1.35-82.38) and oesophageal cancer (4.78; 1.04-21.87). Semaglutide and BS were associated with lower cancer rates in individuals with overweight/obesity and T2D, with non-significant lower rates also observed with tirzepatide. These findings suggest weight-loss interventions may contribute to cancer prevention in this population.",
+  "claims": [
+    "c_c83e4ff3c5",
+    "c_d5761f39d9",
+    "c_4f7dce101b",
+    "c_054d060b90",
+    "c_3a9a3537aa",
+    "c_56d7c6f5e8",
+    "c_612db3d395",
+    "c_7bf03301d4",
+    "c_6e9f7f46da",
+    "c_2ef2806a98",
+    "c_01cf45e5e3",
+    "c_5795e2e446",
+    "c_e09f2c1aee",
+    "c_4aebcb7839",
+    "c_7103670b06",
+    "c_190b660391",
+    "c_9f1779d17e",
+    "c_a2b1b30740",
+    "c_f21eb2524d",
+    "c_75dbffbe81",
+    "c_6b0f336d1c",
+    "c_5e62e42aee",
+    "c_c6e52ff9bd",
+    "c_c4583446b5",
+    "c_0285345a7a",
+    "c_bbd8757eef",
+    "c_0fe5766505",
+    "c_971b432fab",
+    "c_b7628b5f42",
+    "c_7ad3bd328f",
+    "c_2fe996cac0",
+    "c_5f11f335d7",
+    "c_ada99fec35",
+    "c_e22e4d17f3",
+    "c_56790d9f03",
+    "c_c80ce54aa2",
+    "c_c4ecffc538",
+    "c_13507f6dc0",
+    "c_58ea9bd901",
+    "c_17bcaced76",
+    "c_744298dcb9",
+    "c_a9ddc07724",
+    "c_c295009f53",
+    "c_575fad4717",
+    "c_1cb8e8e670",
+    "c_bcb4aaf788",
+    "c_c98af1cf0f",
+    "c_75b9dcc329",
+    "c_df374c6a62",
+    "c_0f8a23cc83",
+    "c_7042e617ea",
+    "c_baa1711e32",
+    "c_7c3c2ffa1c",
+    "c_fc12ab52d5",
+    "c_d6fe902a56",
+    "c_7dd165881e",
+    "c_88c439af20",
+    "c_1006328f18",
+    "c_474225cce1",
+    "c_2c704bf9b7",
+    "c_62fd504edc",
+    "c_e693c8836e",
+    "c_666bde876a",
+    "c_6836d72a89",
+    "c_ca7a2825ad",
+    "c_0e65250f7c",
+    "c_d130d29579",
+    "c_aa15b83c4f",
+    "c_152a5674d7",
+    "c_45679b3beb",
+    "c_ac470eff40",
+    "c_efdb17186d",
+    "c_bc6446da20",
+    "c_0f1769556d",
+    "c_931b1ef97b",
+    "c_12626b89e3",
+    "c_0f635d07a3",
+    "c_0741a983ec",
+    "c_ad124b6b47",
+    "c_b529999823",
+    "c_b8ef9889b1",
+    "c_a26a1d53d4",
+    "c_7854205475",
+    "c_dab4cf2f50",
+    "c_b5854cd8d8",
+    "c_31366602b8",
+    "c_225386b0a9",
+    "c_de1b878a3a",
+    "c_7b521b733d",
+    "c_6d9bba848a",
+    "c_02133d7af6",
+    "c_59aa14c464",
+    "c_8cfb5ef793",
+    "c_0ca3a04c7c",
+    "c_7847c482f9",
+    "c_42d9845572",
+    "c_e68027cfa6",
+    "c_f155758fdd",
+    "c_6a858ce3fa",
+    "c_af23400bf7",
+    "c_463e007fcf"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": null,
+    "conflicts": "D.P. has received honoraria for lectures from Novo Nordisk, Eli Lilly, Boehringer Ingelheim and Johnson & Johnson; consultancy fees from Regeneron; and research grants from Novo Nordisk, the Novo Nordisk UK Research Foundation, the Academy of Medical Sciences/Diabetes UK, and the National Institute for Health and Care Research (NIHR). MJD has acted as a consultant/advisor and speaker for Eli Lilly, Novo Nordisk and Sanofi, has attended advisory boards for AbbVie, Amgen, AstraZeneca, Biomea Fusion, Carmot/Roche, Daewoong Pharmaceutical, Sanofi, Zealand Pharma, Regeneron, GSK and EktaH, and as a speaker for AstraZeneca, Boehringer Ingelheim and Zuellig Pharma. She has received grants from AstraZeneca, Boehringer Ingelheim and Novo Nordisk. TJW has received consulting fees from Regeneron and Baxter Int. FZ has received consulting fees from Servier, Menarini and Daiichi Sankyo. TY has received investigated initiated funding from Astra Zeneca, has acted as a consultant for Regeneron, and has received contacted research funding from the Reinsurance Group of America.",
+    "code_availability": null,
+    "protocol_url": null,
+    "data_sharing": null
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_a034f197406b",
+        "ordinal": 1,
+        "start_char": 0,
+        "end_char": 11799,
+        "core_start_char": 0,
+        "core_end_char": 11799,
+        "section": "# Weight loss interventions and obesity‐associated cancers in people with type 2 diabetes and overweight/obesity: A real‐world observational study",
+        "block_start": 0,
+        "block_end": 28,
+        "document_sha256": "f6d8aacbaec45c45323c5db25a3da3df1d68958ffe2621f16085fe5bac7952c2",
+        "characters": 11799,
+        "sha256": "838c71b1db2e7f14dcd8c05df535f56777841c9e5c3472f0305075544a61fa57"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_508cdd8e4b6f",
+        "ordinal": 3,
+        "start_char": 22626,
+        "end_char": 34067,
+        "core_start_char": 22693,
+        "core_end_char": 34067,
+        "section": "## Semaglutide",
+        "block_start": 49,
+        "block_end": 64,
+        "document_sha256": "f6d8aacbaec45c45323c5db25a3da3df1d68958ffe2621f16085fe5bac7952c2",
+        "characters": 11441,
+        "sha256": "e2490b25edd2f712d9d889839e4a7c6c67ed3f16e30e5ab96f2beed02da6b8e5"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_e9d1898f55f5",
+        "ordinal": 4,
+        "start_char": 33766,
+        "end_char": 45766,
+        "core_start_char": 34069,
+        "core_end_char": 45766,
+        "section": "## Strengths and limitations",
+        "block_start": 65,
+        "block_end": 77,
+        "document_sha256": "f6d8aacbaec45c45323c5db25a3da3df1d68958ffe2621f16085fe5bac7952c2",
+        "characters": 12000,
+        "sha256": "215e90e067d30bdfbdcfa17ab701edbd699f7f2df7aa4ba22082d6e8398b5a65"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_e7fabd56e060",
+        "ordinal": 5,
+        "start_char": 44772,
+        "end_char": 53915,
+        "core_start_char": 45768,
+        "core_end_char": 53915,
+        "section": "## Figures and tables read from images",
+        "block_start": 78,
+        "block_end": 78,
+        "document_sha256": "f6d8aacbaec45c45323c5db25a3da3df1d68958ffe2621f16085fe5bac7952c2",
+        "characters": 9143,
+        "sha256": "3204d2ec2216615958f89bb03949a8f82afb4f200b5af50c2bd60e97c1ca8ec7"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "caveat_omitted",
+    "headline_claims": [
+      {
+        "text": "Semaglutide was associated with lower rates of composite obesity-associated cancer (HR: 0.88; 95% CI: 0.82-0.95)",
+        "effect": "HR=0.88",
+        "direction": "lower",
+        "population": "Adults with type 2 diabetes and overweight/obesity",
+        "outcome": "Composite obesity-associated cancer",
+        "mapped_claim_ids": [
+          "c_b221cb36b2",
+          "c_b3e3f0ee5f",
+          "c_6735c318ed"
+        ],
+        "verdict": "supported",
+        "rationale": "Full-text claims c_b221cb36b2 and c_b3e3f0ee5f confirm HR=0.88 (95% CI: 0.82-0.95) for semaglutide vs DPP-4i on composite OAC. However, a sensitivity analysis (c_b2510d0d50) excluding early cancers shows HR=1.00 (0.92-1.09), a material caveat omitted from the headline."
+      },
+      {
+        "text": "Semaglutide was associated with lower rates of colorectal cancer (HR: 0.80; 95% CI: 0.67-0.97)",
+        "effect": "HR=0.80",
+        "direction": "lower",
+        "population": "Adults with type 2 diabetes and overweight/obesity",
+        "outcome": "Colorectal cancer",
+        "mapped_claim_ids": [
+          "c_4b03f68ab0",
+          "c_571974d6bf",
+          "c_1a01373ebe"
+        ],
+        "verdict": "supported",
+        "rationale": "Claims c_4b03f68ab0 and c_571974d6bf confirm HR=0.80 (95% CI: 0.67-0.97) for semaglutide vs DPP-4i on colorectal cancer."
+      },
+      {
+        "text": "Semaglutide was associated with lower rates of liver cancer (HR: 0.75; 95% CI: 0.60-0.95)",
+        "effect": "HR=0.75",
+        "direction": "lower",
+        "population": "Adults with type 2 diabetes and overweight/obesity",
+        "outcome": "Liver cancer",
+        "mapped_claim_ids": [
+          "c_803f42805d",
+          "c_dbecb76187",
+          "c_e14a23fba3"
+        ],
+        "verdict": "supported",
+        "rationale": "Claims c_803f42805d and c_dbecb76187 confirm HR=0.75 (95% CI: 0.60-0.95) for semaglutide vs DPP-4i on liver cancer."
+      },
+      {
+        "text": "Semaglutide was associated with lower rates of pancreatic cancer (HR: 0.76; 95% CI: 0.60-0.96)",
+        "effect": "HR=0.76",
+        "direction": "lower",
+        "population": "Adults with type 2 diabetes and overweight/obesity",
+        "outcome": "Pancreatic cancer",
+        "mapped_claim_ids": [
+          "c_3377e2f614",
+          "c_6ab9ab8b2d",
+          "c_e31e1b45f8"
+        ],
+        "verdict": "supported",
+        "rationale": "Claims c_3377e2f614 and c_6ab9ab8b2d confirm HR=0.76 (95% CI: 0.60-0.96) for semaglutide vs DPP-4i on pancreatic cancer."
+      },
+      {
+        "text": "Tirzepatide was associated with a non-significant lower rate of composite OAC (HR: 0.84; 95% CI: 0.69-1.01)",
+        "effect": "HR=0.84",
+        "direction": "lower (non-significant)",
+        "population": "Adults with type 2 diabetes and overweight/obesity",
+        "outcome": "Composite obesity-associated cancer",
+        "mapped_claim_ids": [
+          "c_ae4b0f34ef",
+          "c_cf3bdb6297",
+          "c_9e1afc8d40"
+        ],
+        "verdict": "supported",
+        "rationale": "Claims c_ae4b0f34ef and c_cf3bdb6297 confirm HR=0.84 (95% CI: 0.69-1.01), non-significant, for tirzepatide vs DPP-4i on composite OAC."
+      },
+      {
+        "text": "Tirzepatide was associated with a significant lower rate of ovarian cancer (HR: 0.31; 95% CI: 0.10-0.95)",
+        "effect": "HR=0.31",
+        "direction": "lower",
+        "population": "Adults with type 2 diabetes and overweight/obesity",
+        "outcome": "Ovarian cancer",
+        "mapped_claim_ids": [
+          "c_bfa9db2547",
+          "c_eb82af3f63"
+        ],
+        "verdict": "caveat_omitted",
+        "rationale": "Claims c_bfa9db2547 and c_eb82af3f63 confirm HR=0.31 (95% CI: 0.10-0.95) for tirzepatide vs DPP-4i on ovarian cancer. However, this is based on very small numbers (wide CI spanning 0.10-0.95), and the headline omits the caveat that this is a single subtype finding with very limited statistical precision and a short follow-up of 435 days."
+      },
+      {
+        "text": "Bariatric surgery was associated with lower rates of composite OAC (HR: 0.85; 95% CI: 0.74-0.98)",
+        "effect": "HR=0.85",
+        "direction": "lower",
+        "population": "Adults with type 2 diabetes and overweight/obesity",
+        "outcome": "Composite obesity-associated cancer",
+        "mapped_claim_ids": [
+          "c_22d197ec72",
+          "c_47f9c3ea6b",
+          "c_4420224a3c"
+        ],
+        "verdict": "supported",
+        "rationale": "Claims c_22d197ec72 and c_47f9c3ea6b confirm HR=0.85 (95% CI: 0.74-0.98) for bariatric surgery vs DPP-4i on composite OAC."
+      },
+      {
+        "text": "Bariatric surgery was associated with lower rates of liver cancer (HR: 0.56; 95% CI: 0.32-0.97)",
+        "effect": "HR=0.56",
+        "direction": "lower",
+        "population": "Adults with type 2 diabetes and overweight/obesity",
+        "outcome": "Liver cancer",
+        "mapped_claim_ids": [
+          "c_5899ada2d3",
+          "c_f9445ac9a7"
+        ],
+        "verdict": "supported",
+        "rationale": "Claims c_5899ada2d3 and c_f9445ac9a7 confirm HR=0.56 (95% CI: 0.32-0.97) for bariatric surgery vs DPP-4i on liver cancer."
+      },
+      {
+        "text": "Bariatric surgery was associated with lower rates of uterine cancer (HR: 0.59; 95% CI: 0.38-0.90)",
+        "effect": "HR=0.59",
+        "direction": "lower",
+        "population": "Adults with type 2 diabetes and overweight/obesity",
+        "outcome": "Uterine cancer",
+        "mapped_claim_ids": [
+          "c_1731c26cf2",
+          "c_4b28bab6fd"
+        ],
+        "verdict": "supported",
+        "rationale": "Claims c_1731c26cf2 and c_4b28bab6fd confirm HR=0.59 (95% CI: 0.38-0.90) for bariatric surgery vs DPP-4i on uterine cancer."
+      },
+      {
+        "text": "Bariatric surgery was associated with higher rates of gastric cardia cancer (HR: 10.54; 95% CI: 1.35-82.38)",
+        "effect": "HR=10.54",
+        "direction": "higher",
+        "population": "Adults with type 2 diabetes and overweight/obesity",
+        "outcome": "Gastric cardia cancer",
+        "mapped_claim_ids": [
+          "c_689f1ccfb2",
+          "c_a5e83ec53f",
+          "c_6e2ca40005"
+        ],
+        "verdict": "supported",
+        "rationale": "Claims c_689f1ccfb2 and c_a5e83ec53f confirm HR=10.54 (95% CI: 1.35-82.38) for bariatric surgery vs DPP-4i on gastric cardia cancer. The extremely wide CI is noted in the abstract."
+      },
+      {
+        "text": "Bariatric surgery was associated with higher rates of oesophageal cancer (HR: 4.78; 95% CI: 1.04-21.87)",
+        "effect": "HR=4.78",
+        "direction": "higher",
+        "population": "Adults with type 2 diabetes and overweight/obesity",
+        "outcome": "Oesophageal cancer",
+        "mapped_claim_ids": [
+          "c_7b9d35fdf0",
+          "c_e0ea618fa7",
+          "c_8a1f138ef1"
+        ],
+        "verdict": "supported",
+        "rationale": "Claims c_7b9d35fdf0 and c_e0ea618fa7 confirm HR=4.78 (95% CI: 1.04-21.87) for bariatric surgery vs DPP-4i on oesophageal cancer."
+      },
+      {
+        "text": "Semaglutide and BS were associated with lower cancer rates in individuals with overweight/obesity and T2D",
+        "effect": "lower rates",
+        "direction": "lower",
+        "population": "Adults with type 2 diabetes and overweight/obesity",
+        "outcome": "Obesity-associated cancers",
+        "mapped_claim_ids": [
+          "c_b221cb36b2",
+          "c_b3e3f0ee5f",
+          "c_22d197ec72",
+          "c_47f9c3ea6b"
+        ],
+        "verdict": "caveat_omitted",
+        "rationale": "The composite OAC reductions for both semaglutide and bariatric surgery are supported by full-text claims. However, the conclusion omits the material caveat that the semaglutide result becomes null (HR=1.00) in the sensitivity analysis excluding cancers diagnosed within the first 6 months (c_b2510d0d50), suggesting possible detection bias. Additionally, bariatric surgery was associated with significantly increased gastric cardia and oesophageal cancer rates, which qualifies the overall 'lower cancer rates' framing."
+      },
+      {
+        "text": "Non-significant lower rates also observed with tirzepatide",
+        "effect": "HR=0.84 (non-significant)",
+        "direction": "lower (non-significant)",
+        "population": "Adults with type 2 diabetes and overweight/obesity",
+        "outcome": "Composite obesity-associated cancer",
+        "mapped_claim_ids": [
+          "c_ae4b0f34ef",
+          "c_cf3bdb6297",
+          "c_9e1afc8d40"
+        ],
+        "verdict": "supported",
+        "rationale": "Claims c_ae4b0f34ef and c_cf3bdb6297 confirm a non-significant lower rate (HR=0.84, 95% CI: 0.69-1.01) for tirzepatide vs DPP-4i on composite OAC."
+      },
+      {
+        "text": "These findings suggest weight-loss interventions may contribute to cancer prevention in this population",
+        "effect": "cancer prevention",
+        "direction": "lower",
+        "population": "Adults with type 2 diabetes and overweight/obesity",
+        "outcome": "Obesity-associated cancers",
+        "mapped_claim_ids": [
+          "c_b221cb36b2",
+          "c_22d197ec72",
+          "c_ae4b0f34ef",
+          "c_b2510d0d50"
+        ],
+        "verdict": "caveat_omitted",
+        "rationale": "While the observational data show associations with lower composite OAC rates for semaglutide and bariatric surgery, the conclusion that weight-loss interventions 'may contribute to cancer prevention' omits key caveats: (1) the semaglutide composite OAC result becomes null in the sensitivity analysis excluding early cancers (c_b2510d0d50), raising concerns about detection/surveillance bias; (2) bariatric surgery was associated with significantly increased gastric cardia and oesophageal cancer rates; (3) the study is observational and cannot establish causality; (4) tirzepatide results were non-significant. The framing as 'cancer prevention' overstates the causal inference possible from this design."
+      }
+    ],
+    "source": "title+abstract",
+    "fetched": "full-text",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": null
+  }
+}

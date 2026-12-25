@@ -1,0 +1,176 @@
+{
+  "node_type": "study",
+  "study_id": "s_77150b420d",
+  "study_class": "observational",
+  "study_design": null,
+  "design_code": "C16084",
+  "pub_types": [
+    "Journal Article"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "42202888",
+    "doi": "10.1016/j.diabres.2026.113341"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "42202888",
+      "date": "2026"
+    }
+  ],
+  "trials": [],
+  "title": "Comprehensive drug safety assessment of sodium-glucose co-transporter 2 inhibitors, glucagon-like peptide 1 receptor agonists, and dipeptidyl peptidase 4 inhibitors: A Danish population-based active comparator new user cohort study.",
+  "year": 2026,
+  "version": 2,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 4,
+    "successful_chunks": 4,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_3a81d94c5b62",
+      "ch_5b25c881f70d",
+      "ch_6ec508e05178",
+      "ch_daa50f7eba84"
+    ],
+    "document_sha256": "adac99cd9487c979558f46b84d2d77f9f8f5919bcd2ce5008d74f407b7e327eb",
+    "extraction_signature": "4b677a62941b1d77623dae03276ada87e0be7e60b21ba61777522470e0990441",
+    "source_text_sha256": "adac99cd9487c979558f46b84d2d77f9f8f5919bcd2ce5008d74f407b7e327eb",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:42202888",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.96,
+    "reason": "A(0.92): This is a Danish population-based active comparator new-user cohort study using real-world data (nationwide registries) that evaluates GLP-1 receptor agonists and reports a cancer outcome (uterine cancer). The study population includes adults eligible for GLP-1 RA therapy (glucose-lowering therapy initiators with type 2 diabetes). It is observational/non-interventional in design and reports effect estimates (HRs with 95% CIs) for GLP-1 RA on cancer outcomes. The study meets all inclusion criteria and is not excluded by any exclusion criterion. | B(1.0): This is a Danish population-based active comparator new-user cohort study using real-world registry data. It evaluates GLP-1 receptor agonists (GLP1-RAs) compared to SGLT2is and DPP4is in a population of glucose-lowering therapy initiators (T2D) and reports a specific cancer outcome (uterine cancer) with hazard ratios.",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": null,
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": true,
+  "review_reasons": [
+    "extraction metadata conflict: transparency.code_availability: 'Source code available at https://gitlab.sdu.dk/lcl und/acnu-screening/' != 'Source code made available at https://gitlab.sdu.dk/lclund/acnu-screening/'",
+    "extraction metadata conflict: transparency.data_sharing: 'De-identified data can be made available for authorized researchers after an application to ForskerService at the Danish Health Data Authority' != 'Data were used under licence and thus cannot be made publicly available. De-identified data can be made available for authorized researchers after an application to ForskerService at the Danish Health Data Authority.'",
+    "extraction metadata conflict: transparency.protocol_url: 'https://osf.io/q6tpe' != 'https://osf.io/q6tpe with amendments at https://osf.io/qnrhe'"
+  ],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "To perform active safety monitoring of newer glucose-lowering therapies. Using Danish nationwide registries, we conducted an active comparator new user cohort study comparing adverse events among initiators of sodium-glucose co-transporter 2 inhibitors (SGLT2is), glucagon-like peptide 1 receptor agonists (GLP1-RAs), and dipeptidyl peptidase 4 inhibitors (DPP4is). We identified 49 365 SGLT2i, 33 018 GLP1-RA, and 50 531 DPP4i initiators. Of 43 associations identified, we disregarded obesity-related signals (N = 2) and observed beneficial effects (N = 7). SGLT2i initiators had higher risks of phimosis (vs. GLP1-RA: hazard ratio [HR] 1.69, 95% compatibility intervals [CI] 1.42-2.02; vs. DPP4i: HR 2.19, 95% CI 1.84-2.59) and secondary polycythaemia (vs. GLP1-RA: HR 2.67, 95% CI 1.62-4.38; vs. DPP4i: HR 1.63, 95% CI 1.14-2.32). DPP4i initiators had increased risk of bacterial intestinal infections (vs. SGLT2i: HR 1.56, 95% CI 1.18-2.08; vs. GLP1-RA: HR 2.08, 95% CI 1.49-2.94) and anaemia (vs. SGLT2i: HR 2.00, 95% CI 1.22-3.23; vs. GLP1-RA: HR 1.92, 95% CI 1.18-3.23). GLP1-RA initiators had a near-immediate elevated risk of uterine cancer (vs. SGLT2i: HR 1.82, 95% CI 1.20-2.78; vs. DPP4i: HR 1.94, 95% CI 1.19-3.16). While some signals likely reflect residual confounding, several signals - particularly those related to infections and cancer - warrant further investigation.",
+  "claims": [
+    "c_68a2a94554",
+    "c_74a4a75a8d",
+    "c_b48607b4e6",
+    "c_191e51f9e4",
+    "c_7c7930b43d",
+    "c_64af04b40e",
+    "c_685c0c0fc4",
+    "c_c5aae8750e",
+    "c_f60ba8f338",
+    "c_29bbe99ad6",
+    "c_04362012e8",
+    "c_8388d4c61c",
+    "c_0a377ed163",
+    "c_400d71a03e",
+    "c_095d1991af",
+    "c_70107732c1",
+    "c_50afc05d02",
+    "c_6b69632388",
+    "c_52841a0ade",
+    "c_335a6e2720",
+    "c_9aa6dcd02b",
+    "c_933c4d6668",
+    "c_052ac73fbf",
+    "c_b7dff97ecd",
+    "c_0ec1f9111c",
+    "c_c4cd831b36",
+    "c_1b1df875ca",
+    "c_5aa3f546c0",
+    "c_49823fcfa1"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": "Danish Independent Research Council (grant no. 1052-00035B)",
+    "conflicts": "Lars Christian Lund has taught epidemiological methods at Novo Nordisk, with all funds paid to the institution where he is employed (no personal fees). Anton Pottegård reports participation in regulator-mandated phase IV studies funded by multiple pharmaceutical companies and on sponsor-initiated research projects with Novo Nordisk, all with funds paid to the institution where he is employed (no personal fees). Emma Simonsen reports no conflicts of interest.",
+    "code_availability": "Source code available at https://gitlab.sdu.dk/lcl und/acnu-screening/",
+    "protocol_url": "https://osf.io/q6tpe",
+    "data_sharing": "De-identified data can be made available for authorized researchers after an application to ForskerService at the Danish Health Data Authority"
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_3a81d94c5b62",
+        "ordinal": 1,
+        "start_char": 0,
+        "end_char": 11399,
+        "core_start_char": 0,
+        "core_end_char": 11399,
+        "section": null,
+        "block_start": 0,
+        "block_end": 51,
+        "document_sha256": "adac99cd9487c979558f46b84d2d77f9f8f5919bcd2ce5008d74f407b7e327eb",
+        "characters": 11399,
+        "sha256": "54f70a7306372994abb80f38f5115f523604ab5b73302969d7d2b3821690f93f"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_6ec508e05178",
+        "ordinal": 3,
+        "start_char": 22822,
+        "end_char": 34822,
+        "core_start_char": 22850,
+        "core_end_char": 34822,
+        "section": "## 3.3. Provisional adverse effects",
+        "block_start": 79,
+        "block_end": 112,
+        "document_sha256": "adac99cd9487c979558f46b84d2d77f9f8f5919bcd2ce5008d74f407b7e327eb",
+        "characters": 12000,
+        "sha256": "853aeafba00f108e1a79b3ee65dc7c71517db09fe3d3043a3124c15313c18e5f"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "unjudged",
+    "headline_claims": [],
+    "source": "title+abstract",
+    "fetched": "none",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": "no full-text claims to compare"
+  }
+}

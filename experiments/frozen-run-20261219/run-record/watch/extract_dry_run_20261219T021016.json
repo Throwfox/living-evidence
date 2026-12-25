@@ -1,0 +1,755 @@
+{
+ "dry_run": true,
+ "studies": 109,
+ "would_extract": [
+  {
+   "study_id": "s_01d79624ef",
+   "pmid": "41123105",
+   "title": "GLP-1 receptor agonists in patients with MGUS: A real-world propensity-matched study.",
+   "reason": "extracted with an earlier version or recipe",
+   "chunks": 5,
+   "chunks_cached": 4
+  },
+  {
+   "study_id": "s_06d1df6990",
+   "pmid": "32282437",
+   "title": "Weight-lowering Effects of Glucagon-like Peptide-1 Receptor Agonists and Detection of Breast Cancer ",
+   "reason": "not extracted yet",
+   "chunks": 4,
+   "chunks_cached": 2
+  },
+  {
+   "study_id": "s_073128275d",
+   "pmid": "41292627",
+   "title": "Characterize Disease Progression Subphenotypes in Real World Populations with Overweight and Obesity",
+   "reason": "extracted with an earlier version or recipe",
+   "chunks": 5,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_08153fae37",
+   "pmid": "42113513",
+   "title": "Survival and Recurrence With GLP-1 Receptor Agonists in Breast Cancer.",
+   "reason": "extracted with an earlier version or recipe",
+   "chunks": 4,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_08a78a3919",
+   "pmid": "40289065",
+   "title": "Adverse Liver and Renal Outcomes After Initiating SGLT-2i and GLP-1RA Therapy Among Patients With Di",
+   "reason": "extracted with an earlier version or recipe",
+   "chunks": 3,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_0a6d3e5cb4",
+   "pmid": "37994187",
+   "title": "Lower risks of cirrhosis and hepatocellular carcinoma with GLP-1RAs in type 2 diabetes: A nationwide",
+   "reason": "not extracted yet",
+   "chunks": 5,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_0cddc60d55",
+   "pmid": "41693146",
+   "title": "Exposure to GLP-1RA and Risk of Structural Progression in Differentiated Thyroid Cancer.",
+   "reason": "extracted with an earlier version or recipe",
+   "chunks": 3,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_0e6a649721",
+   "pmid": "39283612",
+   "title": "GLP-1 Receptor Agonists and Risk for Cirrhosis and Related Complications in Patients With Metabolic ",
+   "reason": "not extracted yet",
+   "chunks": 6,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_0e88fd2601",
+   "pmid": "40347221",
+   "title": "Incretin-Based Drugs and the Incidence of Endometrial Cancer Among People with Type 2 Diabetes: Acti",
+   "reason": "not extracted yet",
+   "chunks": 5,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_0f7c9f049f",
+   "pmid": "40841345",
+   "title": "Association of Glucagon-Like Peptide-1 Receptor Agonists With Cancer Risk in Older Adults With Type ",
+   "reason": "extracted with an earlier version or recipe",
+   "chunks": 4,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_103a457b49",
+   "pmid": "41502515",
+   "title": "Early GLP-1 Agonist Use and Cancer Risk in Type 2 Diabetes: A Real-World Data Cohort Study.",
+   "reason": "extracted with an earlier version or recipe",
+   "chunks": 12,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_13fa5dbd26",
+   "pmid": "41749007",
+   "title": "Cancer Incidence Among Users of Glucagon-Like Peptide-1 Receptor Agonists.",
+   "reason": "extracted with an earlier version or recipe",
+   "chunks": 7,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_1524696693",
+   "pmid": "37099785",
+   "title": "Glucagon-Like Peptide 1-Based Therapies and Risk of Pancreatic Cancer in Patients With Diabetes and ",
+   "reason": "not extracted yet",
+   "chunks": 3,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_1558f8c845",
+   "pmid": "41665869",
+   "title": "Renal and urothelial cancer risks with SGLT2 inhibitors vs GLP-1 receptor agonists in type 2 diabete",
+   "reason": "not extracted yet",
+   "chunks": 5,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_185104cac9",
+   "pmid": "40465422",
+   "title": "Risk of Thyroid Tumors With GLP-1 Receptor Agonists: A Retrospective Cohort Study.",
+   "reason": "extracted with an earlier version or recipe",
+   "chunks": 5,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_1a620b4f9d",
+   "pmid": "40427123",
+   "title": "Anti-Obesity Medications and the Risk of Obesity-Related Cancers in Older Women: A Propensity Score ",
+   "reason": "extracted with an earlier version or recipe",
+   "chunks": 5,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_1a8b0d4aa3",
+   "pmid": "38967919",
+   "title": "Glucagon-Like Peptide 1 Receptor Agonists and 13 Obesity-Associated Cancers in Patients With Type 2 ",
+   "reason": "extracted with an earlier version or recipe",
+   "chunks": 3,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_1c640775a7",
+   "pmid": "41083699",
+   "title": "Association between glucagon-like peptide-1 receptor agonist therapy and respiratory illness in pati",
+   "reason": "extracted with an earlier version or recipe",
+   "chunks": 6,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_1ede9b32d6",
+   "pmid": "41257737",
+   "title": "Risk of all-cause death and pancreatic events following GLP-1 RA initiation in people with obesity o",
+   "reason": "extracted with an earlier version or recipe",
+   "chunks": 5,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_25b5436446",
+   "pmid": "40874603",
+   "title": "Adenoma and Sessile Serrated Polyp Detection Rates in Adults Using Glucagon-Like Peptide-1 Receptor ",
+   "reason": "extracted with an earlier version or recipe",
+   "chunks": 3,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_27a341723d",
+   "pmid": "39514091",
+   "title": "Association between glucagon-like peptide-1 receptor agonist use and progression of monoclonal gammo",
+   "reason": "extracted with an earlier version or recipe",
+   "chunks": 3,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_28abb01d00",
+   "pmid": "41595103",
+   "title": "Glucagon-like Peptide-1 Receptor Agonist Use and Pancreatic Cancer Risk in Patients with Chronic Pan",
+   "reason": "extracted with an earlier version or recipe",
+   "chunks": 4,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_2a7c66483f",
+   "pmid": "39386155",
+   "title": "Association between incretin-based drugs and risk of cholangiocarcinoma among patients with type 2 d",
+   "reason": "extracted with an earlier version or recipe",
+   "chunks": 4,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_2a8a045587",
+   "pmid": "29283894",
+   "title": "Incretin-based Drugs and the Incidence of Colorectal Cancer in Patients with Type 2 Diabetes.",
+   "reason": "not extracted yet",
+   "chunks": 4,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_2d7344f99b",
+   "pmid": "39796706",
+   "title": "Differential Effects of GLP-1 Receptor Agonists on Cancer Risk in Obesity: A Nationwide Analysis of ",
+   "reason": "extracted with an earlier version or recipe",
+   "chunks": 16,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_2dadfaf43b",
+   "pmid": "39302577",
+   "title": "Comparative outcomes of systemic diseases in people with type 2 diabetes, or obesity alone treated w",
+   "reason": "not extracted yet",
+   "chunks": 7,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_2f9daa3849",
+   "pmid": "41969200",
+   "title": "Association of Semaglutide Treatment With Liver Cirrhosis and Hepatocellular Carcinoma in Type 2 Dia",
+   "reason": "extracted with an earlier version or recipe",
+   "chunks": 6,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_305e30c2b8",
+   "pmid": "42227662",
+   "title": "GLP-1 Agonists Are Associated With a Significant Reduction in Breast Cancer Incidence in Women.",
+   "reason": "not extracted yet",
+   "chunks": 4,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_322a266d7f",
+   "pmid": "41473903",
+   "title": "GLP-1 Receptor Agonists Initiation and Risk of Acute Pancreatitis and Pancreatic Cancer: A Real-Worl",
+   "reason": "extracted with an earlier version or recipe",
+   "chunks": 6,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_3dfe5abe6a",
+   "pmid": "36170656",
+   "title": "Sodium-Glucose Cotransporter 2 Inhibitors and the Short-term Risk of Bladder Cancer: An Internationa",
+   "reason": "not extracted yet",
+   "chunks": 6,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_402e3fdbd6",
+   "pmid": "30518618",
+   "title": "Incretin based drugs and risk of cholangiocarcinoma among patients with type 2 diabetes: population ",
+   "reason": "extracted with an earlier version or recipe",
+   "chunks": 3,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_4c71ab8776",
+   "pmid": "42584814",
+   "title": "Comparative risk of hepatocellular carcinoma and mortality among initiators of GLP-1 receptor agonis",
+   "reason": "extracted with an earlier version or recipe",
+   "chunks": 8,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_4dcb94517a",
+   "pmid": "38172833",
+   "title": "Effects of glucagon-like peptide-1 receptor agonists on liver-related and cardiovascular mortality i",
+   "reason": "extracted with an earlier version or recipe",
+   "chunks": 3,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_4faee22dcd",
+   "pmid": "41287564",
+   "title": "Assessment of thyroid cancer risk associated with glucagon-like peptide 1 receptor agonist use.",
+   "reason": "extracted with an earlier version or recipe",
+   "chunks": 3,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_55910091b3",
+   "pmid": "41178701",
+   "title": "Synergistic associations of metformin and GLP-1 receptor agonist use with adiposity-related cancer i",
+   "reason": "extracted with an earlier version or recipe",
+   "chunks": 6,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_55b9030e4a",
+   "pmid": "38730578",
+   "title": "The Use of Glucagon-like Peptide-1 Receptor Agonists in Patients with Type 2 Diabetes Mellitus Does ",
+   "reason": "extracted with an earlier version or recipe",
+   "chunks": 3,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_55cacce824",
+   "pmid": "38538967",
+   "title": "Impacts of glucagon-like peptide-1 receptor agonists on the risk of adverse liver outcomes in patien",
+   "reason": "not extracted yet",
+   "chunks": 6,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_5a863528ff",
+   "pmid": "42117589",
+   "title": "Glucagon-Like Peptide-1 Receptor Agonist Use and Liver-Related Outcomes in Metabolic Dysfunction-Ass",
+   "reason": "extracted with an earlier version or recipe",
+   "chunks": 4,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_5ce9a323cf",
+   "pmid": "39791391",
+   "title": "Glucagon-Like Peptide-1 Receptor Agonists and Liver Outcomes in Patients With MASLD and Type 2 Diabe",
+   "reason": "not extracted yet",
+   "chunks": 6,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_5d28560544",
+   "pmid": "40716637",
+   "title": "Real-world safety comparison of liraglutide and semaglutide in weight management: Insights from Euro",
+   "reason": "not extracted yet",
+   "chunks": 6,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_5dcfe714d5",
+   "pmid": "40903861",
+   "title": "Weight loss interventions and obesity-associated cancers in people with type 2 diabetes and overweig",
+   "reason": "extracted with an earlier version or recipe",
+   "chunks": 7,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_657bd8bf15",
+   "pmid": "35394977",
+   "title": "Incretin-Based Drugs and the Incidence of Prostate Cancer Among Patients With Type 2 Diabetes.",
+   "reason": "not extracted yet",
+   "chunks": 5,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_66a3af6d01",
+   "pmid": "40599584",
+   "title": "Glucagon-like peptide-1 receptor agonists compared with bariatric metabolic surgery and the risk of ",
+   "reason": "extracted with an earlier version or recipe",
+   "chunks": 3,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_6833e22f3a",
+   "pmid": "38692395",
+   "title": "Association of GLP-1 Receptor Agonists and Hepatocellular Carcinoma Incidence and Hepatic Decompensa",
+   "reason": "extracted with an earlier version or recipe",
+   "chunks": 6,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_6f79df0625",
+   "pmid": "30538516",
+   "title": "Is there an association between liraglutide use and female breast cancer in a real-world setting?",
+   "reason": "extracted with an earlier version or recipe",
+   "chunks": 4,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_75a3fe79a7",
+   "pmid": "37664227",
+   "title": "Dual metformin and glucagon-like peptide-1 receptor agonist therapy reduces mortality and hepatic co",
+   "reason": "extracted with an earlier version or recipe",
+   "chunks": 6,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_76cf7282c5",
+   "pmid": "40471238",
+   "title": "Glucagon-like peptide-1 receptor agonists and gastrointestinal cancer risk in individuals with type ",
+   "reason": "not extracted yet",
+   "chunks": 5,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_76d84fe521",
+   "pmid": "38175642",
+   "title": "Glucagon-Like Peptide-1 Receptor Agonists and Pancreatic Cancer Risk in Patients With Type 2 Diabete",
+   "reason": "extracted with an earlier version or recipe",
+   "chunks": 3,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_77150b420d",
+   "pmid": "42202888",
+   "title": "Comprehensive drug safety assessment of sodium-glucose co-transporter 2 inhibitors, glucagon-like pe",
+   "reason": "not extracted yet",
+   "chunks": 4,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_77a89f9b23",
+   "pmid": "40632592",
+   "title": "Association between glucagon-like peptidase 1 receptor agonist and obesity-related cancer in overwei",
+   "reason": "not extracted yet",
+   "chunks": 7,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_77eb7c7e22",
+   "pmid": "40268291",
+   "title": "Glucagon-like peptide 1 receptor agonist and reduced liver and non-liver complications in adults wit",
+   "reason": "extracted with an earlier version or recipe",
+   "chunks": 4,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_7e60938188",
+   "pmid": "39418202",
+   "title": "Glucagon-like peptide-1 receptor agonists and pancreatic cancer risk: target trial emulation using r",
+   "reason": "not extracted yet",
+   "chunks": 5,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_7fd331636e",
+   "pmid": "37876318",
+   "title": "Glucagon like peptide-1 receptor agonists and the risk of skin cancer among patients with type 2 dia",
+   "reason": "not extracted yet",
+   "chunks": 6,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_81c3486ee9",
+   "pmid": "39033874",
+   "title": "Sodium-glucose cotransporter-2 inhibitors and glucagon-like peptide 1 receptor agonists and cancer m",
+   "reason": "not extracted yet",
+   "chunks": 5,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_86deaa1d53",
+   "pmid": "42373761",
+   "title": "Clinical benefits of tirzepatide in patients with steatotic liver disease and cardiometabolic dysfun",
+   "reason": "extracted with an earlier version or recipe",
+   "chunks": 5,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_8814969efd",
+   "pmid": "27797785",
+   "title": "Glucagon-like peptide-1 analogues and risk of breast cancer in women with type 2 diabetes: populatio",
+   "reason": "extracted with an earlier version or recipe",
+   "chunks": 5,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_896f1b3647",
+   "pmid": "37532786",
+   "title": "Potential preventive properties of GLP-1 receptor agonists against prostate cancer: a nationwide coh",
+   "reason": "not extracted yet",
+   "chunks": 4,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_8ebede8c8d",
+   "pmid": "40900093",
+   "title": "Gastrointestinal and Hepatobiliary Safety of Glucagon-Like Peptide-1 Receptor Agonists in Patients W",
+   "reason": "not extracted yet",
+   "chunks": 7,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_8f37d06f6b",
+   "pmid": "40950945",
+   "title": "Long-term cancer risk in users of GLP-1 agonists in Denmark: a nationwide emulated trial.",
+   "reason": "extracted with an earlier version or recipe",
+   "chunks": 4,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_8f55547b84",
+   "pmid": "40650867",
+   "title": "Comparative Effectiveness of Bariatric Surgery Versus GLP-1 Receptor Agonists in Reducing the Risk o",
+   "reason": "extracted with an earlier version or recipe",
+   "chunks": 3,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_90b30a5872",
+   "pmid": "39435881",
+   "title": "The potential adverse effects of hypodermic glucagon-like peptide -1 receptor agonist on patients wi",
+   "reason": "extracted with an earlier version or recipe",
+   "chunks": 5,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_937374ce04",
+   "pmid": "41906175",
+   "title": "Association of dual SGLT-2 inhibitor and GLP-1 receptor agonist therapy with colon cancer risk in po",
+   "reason": "extracted with an earlier version or recipe",
+   "chunks": 4,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_9bf8961e09",
+   "pmid": "40679827",
+   "title": "GLP-1 RA Use and Survival Among Older Adults With Cancer and Type 2 Diabetes.",
+   "reason": "extracted with an earlier version or recipe",
+   "chunks": 2,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_9f5baa59f7",
+   "pmid": "41547436",
+   "title": "Association between glucagon-like peptide-1 receptor agonists and colorectal cancer survival: A popu",
+   "reason": "not extracted yet",
+   "chunks": 4,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_a359ab23a2",
+   "pmid": "41560595",
+   "title": "Comparative effectiveness of GLP-1 receptor agonists, SGLT2 inhibitors and DPP-4 inhibitors on liver",
+   "reason": "not extracted yet",
+   "chunks": 4,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_a48a5919ca",
+   "pmid": "42434976",
+   "title": "GLP-1 receptor agonist use and overall survival among women with type 2 diabetes and breast cancer: ",
+   "reason": "extracted with an earlier version or recipe",
+   "chunks": 1,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_a4d0770de6",
+   "pmid": "34254177",
+   "title": "Use of incretin-based drugs and risk of cholangiocarcinoma: Scandinavian cohort study.",
+   "reason": "extracted with an earlier version or recipe",
+   "chunks": 3,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_a6916485f9",
+   "pmid": "42618523",
+   "title": "Major Adverse Liver Outcomes With Tirzepatide and Injectable Semaglutide in Adults With Overweight o",
+   "reason": "not extracted yet",
+   "chunks": 4,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_a6d95e8693",
+   "pmid": "42521622",
+   "title": "GLP-1 Receptor Agonists and Risk of Skin Cancer in Adults With Type 2 Diabetes: A Target Trial Emula",
+   "reason": "extracted with an earlier version or recipe",
+   "chunks": 3,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_acb3500518",
+   "pmid": "38683947",
+   "title": "Glucagon-like peptide 1 receptor agonist use and risk of thyroid cancer: Scandinavian cohort study.",
+   "reason": "extracted with an earlier version or recipe",
+   "chunks": 4,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_afa5bd7377",
+   "pmid": "41969188",
+   "title": "Differential Impact of Metabolic Bariatric Surgery Versus Semaglutide on Adverse Hepatic and Extrahe",
+   "reason": "extracted with an earlier version or recipe",
+   "chunks": 4,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_afc0e280e2",
+   "pmid": "39001440",
+   "title": "Non-Insulin Antidiabetic Agents and Lung Cancer Risk in Drug-Naive Patients with Type 2 Diabetes Mel",
+   "reason": "extracted with an earlier version or recipe",
+   "chunks": 3,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_b093ca4608",
+   "pmid": "42164611",
+   "title": "Incidence of Barrett's esophagus and esophageal cancer following sleeve gastrectomy versus liragluti",
+   "reason": "extracted with an earlier version or recipe",
+   "chunks": 5,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_c0245933d9",
+   "pmid": "39847346",
+   "title": "GLP-1RA Use and Thyroid Cancer Risk.",
+   "reason": "not extracted yet",
+   "chunks": 7,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_c6b51e2411",
+   "pmid": "40048168",
+   "title": "Hematologic Cancers Among Patients With Type 2 Diabetes Prescribed GLP-1 Receptor Agonists.",
+   "reason": "extracted with an earlier version or recipe",
+   "chunks": 2,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_c90585b5e0",
+   "pmid": "41583363",
+   "title": "Incidence of hematologic malignancies and mortality associated with GLP-1 receptor agonist and SGLT2",
+   "reason": "extracted with an earlier version or recipe",
+   "chunks": 4,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_cdf56b2ffd",
+   "pmid": "42331736",
+   "title": "Glucagon-Like Peptide-1 Receptor Agonists and Incident Major Adverse Liver Outcomes in People With T",
+   "reason": "extracted with an earlier version or recipe",
+   "chunks": 4,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_ce586a7fd1",
+   "pmid": "30474347",
+   "title": "Exenatide use and incidence of pancreatic and thyroid cancer: A retrospective cohort study.",
+   "reason": "not extracted yet",
+   "chunks": 5,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_d05cc5cbbe",
+   "pmid": "41665904",
+   "title": "GLP-1 Receptor Agonists Plus Progestins and Endometrial Cancer Risk in Nonmalignant Uterine Diseases",
+   "reason": "extracted with an earlier version or recipe",
+   "chunks": 4,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_d1a2a4293c",
+   "pmid": "32124472",
+   "title": "Incretin-based drugs and risk of lung cancer among individuals with type 2 diabetes.",
+   "reason": "not extracted yet",
+   "chunks": 4,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_d1a5426dc3",
+   "pmid": "30306620",
+   "title": "Treatment with incretins does not increase the risk of pancreatic diseases compared to older anti-hy",
+   "reason": "not extracted yet",
+   "chunks": 4,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_d75e6396ad",
+   "pmid": "38856768",
+   "title": "Comparative effectiveness of sodium-glucose cotransporter-2 inhibitors for new-onset gastric cancer ",
+   "reason": "extracted with an earlier version or recipe",
+   "chunks": 4,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_d9e4588bda",
+   "pmid": "37735822",
+   "title": "Risk of thyroid cancer associated with glucagon-like peptide-1 receptor agonists and dipeptidyl pept",
+   "reason": "not extracted yet",
+   "chunks": 6,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_dbaca800fd",
+   "pmid": "40839273",
+   "title": "GLP-1 Receptor Agonists and Cancer Risk in Adults With Obesity.",
+   "reason": "not extracted yet",
+   "chunks": 4,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_dbc1918c7e",
+   "pmid": "41384845",
+   "title": "Glucagon-Like Peptide-1 Receptor Agonist Treatment and Risk of Esophageal Cancer.",
+   "reason": "not extracted yet",
+   "chunks": 4,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_ddcf7fd099",
+   "pmid": "42644757",
+   "title": "GLP-1 receptor agonists are associated with lower kidney cancer risk after metabolic bariatric surge",
+   "reason": "not extracted yet",
+   "chunks": 7,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_f04ea04491",
+   "pmid": "34140791",
+   "title": "Risk of Thyroid Cancer Associated with Use of Liraglutide and Other Antidiabetic Drugs in a US Comme",
+   "reason": "extracted with an earlier version or recipe",
+   "chunks": 4,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_f0a2baf389",
+   "pmid": "41182904",
+   "title": "Long-Term Glucagon-Like Peptide 1 Receptor Agonist Use Is Not Associated With Increased Risk of Thyr",
+   "reason": "extracted with an earlier version or recipe",
+   "chunks": 3,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_f500583a48",
+   "pmid": "39602049",
+   "title": "Semaglutide and the risk of adverse liver outcomes in patients with nonalcoholic fatty liver disease",
+   "reason": "not extracted yet",
+   "chunks": 5,
+   "chunks_cached": 0
+  },
+  {
+   "study_id": "s_fed55f7114",
+   "pmid": "41573744",
+   "title": "Effect of treatment duration on the associations between three modern antidiabetic drugs and surviva",
+   "reason": "extracted with an earlier version or recipe",
+   "chunks": 8,
+   "chunks_cached": 0
+  }
+ ],
+ "up_to_date": 4,
+ "kept_outdated": 0,
+ "no_local_fulltext": 15,
+ "cannot_chunk": [],
+ "judge_mode": "decisions",
+ "study_context": true,
+ "chunks_to_send": 423,
+ "planned_calls": {
+  "extractor_a": 423,
+  "extractor_b": 423,
+  "reconciliation_judge": 423,
+  "study_context": 88,
+  "verification_estimated": 7561
+ },
+ "estimated_cost_usd": {
+  "expected": 107.94,
+  "high": 161.9
+ },
+ "estimate_basis": "averages recorded on this project's October 2026 extraction runs (193 chunks, 1,672 verified claims); high = expected x 1.5 to allow for retries; decisions-only judge: output assumed about 1,500 tokens per chunk (not yet measured); study context card: one call per study; extractors x1.8 as in the November 2026 pilot",
+ "models": {
+  "extractor_a": "anthropic/claude-haiku-4.5",
+  "extractor_b": "google/gemini-3-flash-preview",
+  "judge": "anthropic/claude-sonnet-4.6",
+  "study_context": "anthropic/claude-haiku-4.5",
+  "verifier_a": "anthropic/claude-haiku-4.5",
+  "verifier_b": "google/gemini-3-flash-preview",
+  "verify_judge": "anthropic/claude-sonnet-4.6"
+ },
+ "summary": "90 studies would be extracted (423 chunks, about 8918 model calls), estimated $107.94 and up to $161.90. 15 studies have no full text on disk. A real run looks for it online and extracts any it finds; that is not in this estimate."
+}

@@ -1,0 +1,305 @@
+{
+  "node_type": "study",
+  "study_id": "s_2a7c66483f",
+  "study_class": "observational",
+  "study_design": "cohort",
+  "design_code": "C15208",
+  "pub_types": [
+    "Journal Article"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "39386155",
+    "doi": "10.1016/j.jcte.2024.100370",
+    "pmcid": "11460491"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "39386155",
+      "date": "2024"
+    }
+  ],
+  "trials": [],
+  "title": "Association between incretin-based drugs and risk of cholangiocarcinoma among patients with type 2 diabetes: A large population-based matched cohort study.",
+  "year": 2024,
+  "version": 3,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 4,
+    "successful_chunks": 4,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_9d7ea5fee7d3",
+      "ch_d055a3a5d741",
+      "ch_6f5bc4c3a11d",
+      "ch_29df29055842"
+    ],
+    "document_sha256": "95620a966108c9002ea05c1c45f468771d56c96a39d687b549eabcb4291b89fa",
+    "extraction_signature": "284b9243f2460de0e8b12cae34bd8eec61607aa286c1fae55e9a25a90e59d30d",
+    "source_text_sha256": "95620a966108c9002ea05c1c45f468771d56c96a39d687b549eabcb4291b89fa",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:39386155",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.975,
+    "reason": "A(0.95): This is a large population-based retrospective cohort study using real-world data (TriNetX) that evaluates GLP-1 receptor agonists in adults with type 2 diabetes and reports cancer outcomes (cholangiocarcinoma incidence). It meets all inclusion criteria: (1) uses real-world data to evaluate GLP-1 RA with cancer outcome, (2) population is adults with T2DM eligible for GLP-1 RA, (3) observational/non-interventional design with active comparators (DPP-4Is, other antidiabetic drugs, metformin), and (4) reports effect estimates (HRs with 95% CIs). It is not an RCT, preclinical study, or narrative review. | B(1.0): This is a large population-based retrospective cohort study using real-world data (TriNetX) to evaluate the association between GLP-1 receptor agonists and the risk of cholangiocarcinoma (a cancer outcome) in adults with type 2 diabetes, meeting all inclusion criteria.",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": "cohort",
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": true,
+  "review_reasons": [
+    "extraction metadata conflict: transparency.conflicts: 'The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.' != 'Declaration of competing interest'"
+  ],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "To examine the association between the use of incretin-based drugs [glucagon-like peptide-1 receptor agonists (GLP-1RAs), dipeptidyl peptidase-4 inhibitors (DPP-4Is)] and the risk of cholangiocarcinoma (CCA) in the United States. This large population-based, retrospective cohort study using the TriNetX datasets included adult patients with type 2 diabetes mellitus (T2DM) who were new users of GLP-1RAs, DPP-4Is, or other second- or third-line antidiabetic drugs between 2010 and 2021. The primary outcome was the incidence of CCA. A total of 3,816,071 patients were included (mean age, 61.4 years, female, 49.3 %). A 51 % and 23 % risk reduction in CCA after 1 year of exposure to GLP-1RAs (hazard ratio 0.49; 95 % CI 0.40-0.60) and DPP4Is (0.77, 95 % CI 0.67-0.90), respectively compared to new second-or third-line users. Results were consistent at 3, 5, and 7 years of follow-up (0.66, 0.71, and 0.72 for GLP-1RAs and 0.84, 0.87, and 0.85 for DPP-4Is, respectively). Compared to new metformin users, GLP-1RA users were associated with a 42 % lower risk of developing CCA, whereas DPP-4I group was not associated with an increased risk. GLP-1RAs and DPP-4Is were not associated with a significantly increased risk of CCA. GLP-1RAs even showed a reduced risk of CCA development. They can be considered as safe and effective treatment options for patients with T2DM at risk of CCA.",
+  "claims": [
+    "c_33d37437ac",
+    "c_a941672cbd",
+    "c_0b18696267",
+    "c_081caf0e1f",
+    "c_a83046894e",
+    "c_6f07a213dd",
+    "c_d4febb8ded",
+    "c_e092323873",
+    "c_c9a611f52a",
+    "c_1f77dd070c",
+    "c_105bb29db0",
+    "c_8d10c45907",
+    "c_185899cce3",
+    "c_3cf6591e0b",
+    "c_0cfebfc5f4",
+    "c_20ed3a7ede",
+    "c_8dff567829",
+    "c_551f895520",
+    "c_040d0d5c95",
+    "c_34cbc4144e",
+    "c_9b13e9ba69",
+    "c_d324768cef",
+    "c_061d1d5f4a",
+    "c_9d8fe6ca0e",
+    "c_1fffaabff6",
+    "c_13f7bd9537",
+    "c_f3abe51c5b",
+    "c_8d235869fa",
+    "c_8f8f36f35e",
+    "c_a29bdbd771",
+    "c_03d4cb0297",
+    "c_d83bdc24a4",
+    "c_a639a3c0b1",
+    "c_fe9f34d0c7",
+    "c_5129dfccf8",
+    "c_e5e77b0952",
+    "c_5626ef829d"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": "None",
+    "conflicts": "The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.",
+    "code_availability": null,
+    "protocol_url": null,
+    "data_sharing": null
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_6f5bc4c3a11d",
+        "ordinal": 3,
+        "start_char": 22231,
+        "end_char": 33731,
+        "core_start_char": 23296,
+        "core_end_char": 33731,
+        "section": "## Strengths and limitations",
+        "block_start": 58,
+        "block_end": 75,
+        "document_sha256": "95620a966108c9002ea05c1c45f468771d56c96a39d687b549eabcb4291b89fa",
+        "characters": 11500,
+        "sha256": "c9b0002f311dd289d84847042f8f095c248f0ab578569c6cabee66f56aa85666"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "overclaim",
+    "headline_claims": [
+      {
+        "text": "51% risk reduction in CCA after 1 year of exposure to GLP-1RAs (HR 0.49; 95% CI 0.40-0.60) compared to new second- or third-line users",
+        "effect": "0.49",
+        "direction": "decreased risk",
+        "population": "New users of GLP-1RAs with type 2 diabetes",
+        "outcome": "Cholangiocarcinoma incidence",
+        "mapped_claim_ids": [
+          "c_6cfc513f36"
+        ],
+        "verdict": "supported",
+        "rationale": "c_6cfc513f36 reports HR=0.49 CI [0.40, 0.60] for GLP-1RAs vs other second- or third-line antidiabetic drugs, exactly matching the abstract claim."
+      },
+      {
+        "text": "23% risk reduction in CCA after 1 year of exposure to DPP-4Is (HR 0.77; 95% CI 0.67-0.90) compared to new second- or third-line users",
+        "effect": "0.77",
+        "direction": "decreased risk",
+        "population": "New users of DPP-4Is with type 2 diabetes",
+        "outcome": "Cholangiocarcinoma incidence",
+        "mapped_claim_ids": [
+          "c_40616d7249"
+        ],
+        "verdict": "supported",
+        "rationale": "c_40616d7249 reports HR=0.77 CI [0.67, 0.90] for DPP-4Is vs other second- or third-line antidiabetic drugs, exactly matching the abstract claim."
+      },
+      {
+        "text": "Results were consistent at 3, 5, and 7 years of follow-up for GLP-1RAs (HRs 0.66, 0.71, 0.72)",
+        "effect": "0.66, 0.71, 0.72",
+        "direction": "decreased risk",
+        "population": "New users of GLP-1RAs with type 2 diabetes",
+        "outcome": "Cholangiocarcinoma incidence",
+        "mapped_claim_ids": [
+          "c_501f63dc68",
+          "c_806f4a7a6d",
+          "c_54d475d789",
+          "c_3832f531ae",
+          "c_f27efe4fee",
+          "c_aa0c574627"
+        ],
+        "verdict": "supported",
+        "rationale": "Multiple full-text claims report HRs of 0.66 (c_501f63dc68, c_3832f531ae), 0.71 (c_806f4a7a6d, c_f27efe4fee), and 0.72 (c_54d475d789, c_aa0c574627) for GLP-1RAs vs other second- or third-line drugs at various follow-up periods, consistent with the abstract's reported values."
+      },
+      {
+        "text": "Results were consistent at 3, 5, and 7 years of follow-up for DPP-4Is (HRs 0.84, 0.87, 0.85)",
+        "effect": "0.84, 0.87, 0.85",
+        "direction": "decreased risk",
+        "population": "New users of DPP-4Is with type 2 diabetes",
+        "outcome": "Cholangiocarcinoma incidence",
+        "mapped_claim_ids": [
+          "c_25a6c8eeae",
+          "c_52597e0ef8",
+          "c_1ddb2b3d08",
+          "c_2b66ee19f0",
+          "c_bab8421605",
+          "c_049dec9a79",
+          "c_423e0703c3"
+        ],
+        "verdict": "supported",
+        "rationale": "Full-text claims report HRs of 0.84 (c_25a6c8eeae, c_52597e0ef8, c_1ddb2b3d08), 0.87 (c_2b66ee19f0, c_bab8421605), and 0.85 (c_049dec9a79, c_423e0703c3) for DPP-4Is vs other second- or third-line drugs at various follow-up periods, consistent with the abstract's reported values."
+      },
+      {
+        "text": "GLP-1RA users were associated with a 42% lower risk of developing CCA compared to new metformin users",
+        "effect": "~0.58",
+        "direction": "decreased risk",
+        "population": "New users of GLP-1RAs with type 2 diabetes",
+        "outcome": "Cholangiocarcinoma incidence vs metformin",
+        "mapped_claim_ids": [
+          "c_7aa57eb383",
+          "c_67db9eaa20",
+          "c_3555388818",
+          "c_49e8c9589a",
+          "c_55798e33ad",
+          "c_ab334434a6"
+        ],
+        "verdict": "overclaim",
+        "rationale": "The abstract claims a 42% lower risk (implying HR ~0.58) vs metformin. c_7aa57eb383 reports HR=0.58 CI [0.47, 0.71] and c_67db9eaa20 reports HR=0.58, supporting the direction. However, other full-text claims show HRs of 0.81 (c_49e8c9589a) and 0.85 (c_55798e33ad, c_ab334434a6), suggesting the 42% figure may reflect only one time point or analysis, and the headline presents this as a single summary figure without acknowledging the variability across follow-up periods."
+      },
+      {
+        "text": "DPP-4I group was not associated with an increased risk of CCA compared to metformin users",
+        "effect": "~0.95",
+        "direction": "no significant association",
+        "population": "New users of DPP-4Is with type 2 diabetes",
+        "outcome": "Cholangiocarcinoma incidence vs metformin",
+        "mapped_claim_ids": [
+          "c_61250faec2",
+          "c_84ad19834b",
+          "c_ab367bba5c",
+          "c_f5a5f5cd09",
+          "c_07ef19c18e"
+        ],
+        "verdict": "supported",
+        "rationale": "Multiple full-text claims (c_61250faec2, c_84ad19834b, c_ab367bba5c, c_f5a5f5cd09, c_07ef19c18e) consistently show no significant association between DPP-4Is and CCA risk compared to metformin, supporting the abstract's claim of no increased risk."
+      },
+      {
+        "text": "GLP-1RAs and DPP-4Is were not associated with a significantly increased risk of CCA",
+        "effect": null,
+        "direction": "no increased risk",
+        "population": "Patients with type 2 diabetes",
+        "outcome": "Cholangiocarcinoma incidence",
+        "mapped_claim_ids": [
+          "c_08be373ca9",
+          "c_a2e548610f",
+          "c_3555388818"
+        ],
+        "verdict": "caveat_omitted",
+        "rationale": "While technically accurate that neither drug class increases CCA risk, the full-text claims actually show significant risk reductions for both GLP-1RAs and DPP-4Is vs other second/third-line drugs across multiple time points. The framing as 'not associated with significantly increased risk' understates the finding of reduced risk, and omits that DPP-4Is also showed statistically significant risk reductions vs the active comparator."
+      },
+      {
+        "text": "GLP-1RAs showed a reduced risk of CCA development",
+        "effect": null,
+        "direction": "decreased risk",
+        "population": "Patients with type 2 diabetes",
+        "outcome": "Cholangiocarcinoma incidence",
+        "mapped_claim_ids": [
+          "c_6cfc513f36",
+          "c_501f63dc68",
+          "c_806f4a7a6d",
+          "c_54d475d789",
+          "c_08be373ca9",
+          "c_3555388818"
+        ],
+        "verdict": "caveat_omitted",
+        "rationale": "Multiple full-text claims support reduced CCA risk with GLP-1RAs vs other second/third-line drugs. However, some full-text claims (c_05ccdbc6e2, c_555488cee0, c_889134fc93) show no significant association at certain time points or in sensitivity analyses, which the headline omits."
+      },
+      {
+        "text": "GLP-1RAs and DPP-4Is can be considered safe and effective treatment options for patients with T2DM at risk of CCA",
+        "effect": null,
+        "direction": "beneficial",
+        "population": "Patients with type 2 diabetes at risk of CCA",
+        "outcome": "Safety and effectiveness for CCA prevention",
+        "mapped_claim_ids": [
+          "c_6cfc513f36",
+          "c_40616d7249",
+          "c_08be373ca9",
+          "c_a2e548610f"
+        ],
+        "verdict": "overclaim",
+        "rationale": "The full-text claims support reduced CCA risk with GLP-1RAs and no increased risk with DPP-4Is, but the conclusion that these drugs are 'safe and effective treatment options for patients at risk of CCA' goes beyond what an observational cohort study can establish. The study cannot demonstrate efficacy for CCA prevention, only association, and 'safe and effective' implies a clinical recommendation that exceeds the observational evidence."
+      }
+    ],
+    "source": "title+abstract",
+    "fetched": "full-text",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": null
+  }
+}

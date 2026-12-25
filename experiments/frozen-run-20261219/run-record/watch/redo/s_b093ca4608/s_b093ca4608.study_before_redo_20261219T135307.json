@@ -1,0 +1,202 @@
+{
+  "node_type": "study",
+  "study_id": "s_b093ca4608",
+  "study_class": "observational",
+  "study_design": "cohort",
+  "design_code": "C15208",
+  "pub_types": [
+    "Journal Article"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "42164611",
+    "doi": "10.20524/aog.2026.1058",
+    "pmcid": "13184147"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "42164611",
+      "date": "2026"
+    }
+  ],
+  "trials": [],
+  "title": "Incidence of Barrett's esophagus and esophageal cancer following sleeve gastrectomy versus liraglutide therapy.",
+  "year": 2026,
+  "version": 3,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 5,
+    "successful_chunks": 5,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_45ff56622a8e",
+      "ch_051feefda1af",
+      "ch_62898377bf42",
+      "ch_4d2eae7bf613",
+      "ch_6668b4623b43"
+    ],
+    "document_sha256": "9f147c5d2ba3cded626b6889ac61d7fd933ef531fdfdb66a63f3e73d46ddcbb8",
+    "extraction_signature": "078da95cd31d617fea3d044128cc353c65b51c14935f52318cd919bc4e83d01d",
+    "source_text_sha256": "9f147c5d2ba3cded626b6889ac61d7fd933ef531fdfdb66a63f3e73d46ddcbb8",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:42164611",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.92,
+    "reason": "TIEBREAK(0.92): This is a retrospective cohort study using a large EHR database comparing liraglutide (a GLP-1 RA) to sleeve gastrectomy in adults with obesity. It reports effect estimates (RR with 95% CI) for cancer-related outcomes (Barrett's esophagus with/without dysplasia and esophageal cancer). The population is adults eligible for GLP-1 RA therapy (obesity), the design is observational/non-interventional, and it uses real-world data. Although the comparator is a surgical procedure rather than another drug, the inclusion criteria do not restrict comparators to pharmacological agents only. [A=False B=True]",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": "cohort",
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": true,
+  "review_reasons": [
+    "reviewer disagreement (tiebreak)"
+  ],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "Sleeve gastrectomy has consistently been linked to gastroesophageal reflux disease and Barrett's esophagus. At the same time, the long-term effects of glucagon-like peptide-1 receptor agonists, particularly short-acting agents such as liraglutide, are less well understood. We compared the incidence of Barrett's esophagus and esophageal cancer among patients treated with liraglutide vs. those who underwent sleeve gastrectomy. We conducted a retrospective cohort study using a large electronic health record database. Adults with obesity treated with liraglutide were compared to those who underwent sleeve gastrectomy. Propensity score matching was used to balance demographics, comorbidities, medication use and body mass index. The primary outcome was the incidence of Barrett's esophagus without dysplasia diagnosed 3 years or more after treatment. Secondary outcomes involved esophageal cancer and Barrett's esophagus with dysplasia. Risk ratios (RR) and 95% confidence intervals (CI) were calculated. We analyzed 10,048 sleeve gastrectomy and 10,048 liraglutide patients. Barrett's esophagus without dysplasia was more frequent in the sleeve (0.3%) than in the liraglutide (0.1%) group, with a risk difference of 0.2% (95%CI 0.1-0.3%) and RR 2.70 (95%CI 1.31-5.56). Barrett's esophagus with dysplasia was also more common in the sleeve group (0.1% vs. 0%). No significant difference in esophageal cancer was observed. Sleeve gastrectomy is associated with a higher risk of Barrett's esophagus compared to liraglutide, though esophageal cancer rates did not differ. Liraglutide may offer a safe option for patients at risk of esophageal complications.",
+  "claims": [
+    "c_4b00994fbf",
+    "c_407310707f",
+    "c_c52940c6aa",
+    "c_324f86611b",
+    "c_ce363b1997",
+    "c_a56210a8a6",
+    "c_34e949c283",
+    "c_28e53b0f0b",
+    "c_b05d0281b9",
+    "c_7876e42b71",
+    "c_a0cbc1db7b"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": null,
+    "conflicts": null,
+    "code_availability": "TriNetX's built-in analytics tools",
+    "protocol_url": null,
+    "data_sharing": "De-identified and HIPAA-compliant electronic health record data"
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_45ff56622a8e",
+        "ordinal": 1,
+        "start_char": 0,
+        "end_char": 11726,
+        "core_start_char": 0,
+        "core_end_char": 11726,
+        "section": "# Incidence of Barrett’s esophagus and esophageal cancer following sleeve gastrectomy versus liraglutide therapy",
+        "block_start": 0,
+        "block_end": 31,
+        "document_sha256": "9f147c5d2ba3cded626b6889ac61d7fd933ef531fdfdb66a63f3e73d46ddcbb8",
+        "characters": 11726,
+        "sha256": "288d274142ab0d245c9808b19e2b195b951016c89dc5e6f95712b8c44d705b75"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_6668b4623b43",
+        "ordinal": 5,
+        "start_char": 31557,
+        "end_char": 33892,
+        "core_start_char": 31559,
+        "core_end_char": 33892,
+        "section": "## Figures and tables read from images",
+        "block_start": 61,
+        "block_end": 63,
+        "document_sha256": "9f147c5d2ba3cded626b6889ac61d7fd933ef531fdfdb66a63f3e73d46ddcbb8",
+        "characters": 2335,
+        "sha256": "380c8be581723df98c5ccde64157fb6db4412699bbfd9d6dfce9b802e5ff1566"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "caveat_omitted",
+    "headline_claims": [
+      {
+        "text": "Sleeve gastrectomy is associated with a higher risk of Barrett's esophagus compared to liraglutide",
+        "effect": "RR=2.70 (95%CI 1.31-5.56)",
+        "direction": "increased risk with sleeve gastrectomy",
+        "population": "Adults with obesity",
+        "outcome": "Barrett's esophagus",
+        "mapped_claim_ids": [
+          "c_3c8743a1ba",
+          "c_70051b5e39",
+          "c_907fe4542b",
+          "c_fd7a6f7318"
+        ],
+        "verdict": "supported",
+        "rationale": "Full-text claims c_3c8743a1ba and c_70051b5e39 confirm that sleeve gastrectomy is associated with higher risk of both Barrett's esophagus without dysplasia (RR=2.70, 95%CI 1.31-5.56) and with dysplasia compared to liraglutide, directly supporting this headline assertion."
+      },
+      {
+        "text": "Esophageal cancer rates did not differ between sleeve gastrectomy and liraglutide",
+        "effect": "RR=1.0, risk difference=0.0",
+        "direction": "no difference",
+        "population": "Adults with obesity",
+        "outcome": "Esophageal cancer",
+        "mapped_claim_ids": [
+          "c_0336d6bd3f",
+          "c_20ed71499e",
+          "c_d05bfe20cc"
+        ],
+        "verdict": "supported",
+        "rationale": "Full-text claims c_0336d6bd3f, c_20ed71499e, and c_d05bfe20cc all confirm no significant difference in esophageal cancer rates between the two groups, consistent with the headline assertion."
+      },
+      {
+        "text": "Liraglutide may offer a safe option for patients at risk of esophageal complications",
+        "effect": null,
+        "direction": "favorable for liraglutide",
+        "population": "Patients at risk of esophageal complications",
+        "outcome": "Esophageal complications (Barrett's esophagus, esophageal cancer)",
+        "mapped_claim_ids": [
+          "c_3c8743a1ba",
+          "c_907fe4542b",
+          "c_d05bfe20cc"
+        ],
+        "verdict": "caveat_omitted",
+        "rationale": "While the data support that liraglutide is associated with lower Barrett's esophagus risk compared to sleeve gastrectomy, the claim that liraglutide is 'safe' for esophageal complications omits important caveats: this is a retrospective observational study with limited follow-up, the comparison is only against sleeve gastrectomy (not other treatments or no treatment), and the absolute risk differences are very small. The generalization to 'patients at risk of esophageal complications' extends beyond the studied population of adults with obesity."
+      }
+    ],
+    "source": "title+abstract",
+    "fetched": "full-text",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": null
+  }
+}

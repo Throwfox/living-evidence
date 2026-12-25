@@ -1,0 +1,304 @@
+{
+  "node_type": "study",
+  "study_id": "s_c90585b5e0",
+  "study_class": "observational",
+  "study_design": "cohort",
+  "design_code": "C15208",
+  "pub_types": [
+    "Journal Article"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "41583363",
+    "doi": "10.1016/j.eclinm.2025.103749",
+    "pmcid": "12830215"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "41583363",
+      "date": "2026"
+    }
+  ],
+  "trials": [],
+  "title": "Incidence of hematologic malignancies and mortality associated with GLP-1 receptor agonist and SGLT2 inhibitor use in type 2 diabetes mellitus: results of a retrospective cohort study of electronic health records.",
+  "year": 2026,
+  "version": 3,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 4,
+    "successful_chunks": 4,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_851ab6fed195",
+      "ch_55a916a0f0ec",
+      "ch_ba3d33121567",
+      "ch_f51828773ab4"
+    ],
+    "document_sha256": "b0bc9b4e2802db33c20c1668edd5e5730508525341369c6449b1d7f1e0278a46",
+    "extraction_signature": "7e1f0c7a9c9dfa64d4f47fb581d9d7a08a9cc4e2b2b2230d039a16639717f671",
+    "source_text_sha256": "b0bc9b4e2802db33c20c1668edd5e5730508525341369c6449b1d7f1e0278a46",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:41583363",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.975,
+    "reason": "A(0.95): This is a retrospective cohort study using electronic health records (TriNetX database) that evaluates GLP-1 receptor agonist use and cancer outcomes (hematologic malignancies) in adults with type 2 diabetes mellitus. It reports effect estimates (HRs) for GLP-1 RA on cancer incidence and mortality, uses an observational non-interventional design with active comparators (SGLT2 inhibitors and non-use), and meets all inclusion criteria. It is not an RCT, preclinical study, or narrative review. | B(1.0): This is a retrospective cohort study using real-world electronic health record data (TriNetX) to evaluate the association between GLP-1 receptor agonist use and the incidence of hematologic malignancies in adults with type 2 diabetes, reporting hazard ratios.",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": "cohort",
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": true,
+  "review_reasons": [
+    "extraction metadata conflict: transparency.data_sharing: 'de-identified electronic health record data from the TriNetX Research Database' != 'De-identified national database (TriNetX)'",
+    "extraction metadata conflict: transparency.data_sharing: 'de-identified electronic health record data from the TriNetX Research Database' != 'Requests for access to data related to this project should be directed to Dr. Koen van Besien at koen.vanbesien@uhhospitals.org.'",
+    "extraction metadata conflict: transparency.funding: 'National Institutes of Health' != 'EI is funded by the American Society of Hematology to perform unrelated research work. EI received abstract support from the American Society of Hematology to present this work at the ASH Annual Meeting in 2025.'",
+    "extraction metadata conflict: transparency.funding: 'National Institutes of Health' != 'This project was supported by the Clinical and Translational Science Collaborative of Northern Ohio which is funded by the National Institutes of Health, National Center for Advancing Translational Sciences, Clinical and Translational Science Award grant, UM1TR004528'"
+  ],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "Individuals with type 2 diabetes mellitus are treated with a growing variety of medications targeting multiple metabolic pathways. In recent years, incretins such as the GLP-1 receptor agonists have proven effective in the control of hyperglycemia but also in weight loss, where they are now separately approved as a treatment for obesity. Given the importance of obesity and metabolic syndrome as risk factors for malignancy, the impact of GLP-1 receptor agonists on cancer risk is of increasing interest. Here, we performed an analysis of the impact of GLP-1 receptor agonists and SGLT2 inhibitors on cancer risk and mortality. We performed a multicenter retrospective cohort study using the TriNetX database of electronic health records between 2019 and 2024, including patients with a diagnosis of type 2 diabetes mellitus. Individuals prescribed GLP-1 receptor agonists, SGLT2 inhibitors, or neither were compared for the incidence of four obesity-related hematologic malignancies using a Cox proportional hazards model. Similar analysis was applied to mortality associated with these medication classes in individuals with type 2 diabetes mellitus and the hematologic malignancies under study. GLP-1 receptor agonist use is associated with a significantly decreased risk of multiple myeloma (HR 0.64, p = 0.01), but not chronic myeloid leukemia (HR 1.06, p = 0.857), acute myeloid leukemia (HR 0.81, p = 0.354), or myelodysplastic syndrome (HR 0.98, p = 0.996). This effect was preserved in subgroups with BMI >30 and HbA1c >8%. Further, we find that in patients with multiple myeloma and acute myeloid leukemia, SGLT2 inhibitor use is associated with a significantly increased risk of mortality, independent of heart or kidney failure (MM HR 2.27, p < 0.001, AML HR 2.00, p = 0.006). Our results strengthen the association between metabolic disease and multiple myeloma yet call for prospective investigation into the use of SGTL2 inhibitors in patients with specific hematologic neoplasms. National Institutes of Health.",
+  "claims": [
+    "c_330988d6bc",
+    "c_f4ee27e1cd",
+    "c_fd9a25426a",
+    "c_d409a57b36",
+    "c_135ef2b89d",
+    "c_68127a7208",
+    "c_c02bef1cb6",
+    "c_1b39981ca7",
+    "c_9963a852b1",
+    "c_a3ebf47cbb",
+    "c_639cdeb0ec",
+    "c_297dabd2d3",
+    "c_0aa9f1f7bc",
+    "c_f861372045",
+    "c_15d4bfc73e",
+    "c_3b9cc4af73",
+    "c_4f9611c65c",
+    "c_f75dfe19a3",
+    "c_27baecf837",
+    "c_777e62dfc9",
+    "c_330cb826c8",
+    "c_4a0d7dac83",
+    "c_d9d0367807",
+    "c_89aedc2586",
+    "c_c90712f64c",
+    "c_9506e073f5",
+    "c_76a9a8b7da",
+    "c_e1a215d7d8",
+    "c_0e2e80756b",
+    "c_69ba233ab2",
+    "c_19a7c9757d",
+    "c_237b50a6a1",
+    "c_6265fabd29",
+    "c_302d1769b6",
+    "c_91370dd680"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": "EI is funded by the American Society of Hematology to perform unrelated research work. EI received abstract support from the American Society of Hematology to present this work at the ASH Annual Meeting in 2025.",
+    "conflicts": "EI is funded by the American Society of Hematology to perform unrelated research work. EI received abstract support from the American Society of Hematology to present this work at the ASH Annual Meeting in 2025. KVB is shareholder in Hemogenyx and Avertix. KVB is member of DSMB for Realta, Autolus, ADCT, research support Johnson & Johnson. The remaining authors declare no conflicts of interest.",
+    "code_availability": null,
+    "protocol_url": null,
+    "data_sharing": "Requests for access to data related to this project should be directed to Dr. Koen van Besien at koen.vanbesien@uhhospitals.org."
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_ba3d33121567",
+        "ordinal": 3,
+        "start_char": 23474,
+        "end_char": 35474,
+        "core_start_char": 23595,
+        "core_end_char": 35474,
+        "section": "## Discussion",
+        "block_start": 42,
+        "block_end": 60,
+        "document_sha256": "b0bc9b4e2802db33c20c1668edd5e5730508525341369c6449b1d7f1e0278a46",
+        "characters": 12000,
+        "sha256": "ce8eb15fe30aaebc7731725f41858dc280934ebb1946feb40b0902b32abcfb4e"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "caveat_omitted",
+    "headline_claims": [
+      {
+        "text": "GLP-1 receptor agonist use is associated with a significantly decreased risk of multiple myeloma (HR 0.64, p = 0.01)",
+        "effect": "HR 0.64",
+        "direction": "decreased",
+        "population": "Type 2 diabetes mellitus patients",
+        "outcome": "Multiple myeloma incidence",
+        "mapped_claim_ids": [
+          "c_44f439533b",
+          "c_8e6d1aa626",
+          "c_34b5d48591",
+          "c_eb36bf1213"
+        ],
+        "verdict": "supported",
+        "rationale": "Multiple full-text claims confirm a decreased hazard for multiple myeloma with GLP-1 RA use in T2DM patients, with HR values around 0.64-0.66 that are statistically significant (e.g., c_8e6d1aa626 HR=0.64 CI [0.45, 0.9], c_34b5d48591 HR=0.66 CI [0.47, 0.93]). The headline's HR of 0.64 matches c_44f439533b and c_8e6d1aa626."
+      },
+      {
+        "text": "GLP-1 receptor agonist use is not associated with chronic myeloid leukemia (HR 1.06, p = 0.857)",
+        "effect": "HR 1.06",
+        "direction": "no significant association",
+        "population": "Type 2 diabetes mellitus patients",
+        "outcome": "Chronic myeloid leukemia incidence",
+        "mapped_claim_ids": [
+          "c_9393c1d4be",
+          "c_b5c081fd90",
+          "c_3b9ea835d2"
+        ],
+        "verdict": "supported",
+        "rationale": "Full-text claims c_9393c1d4be (HR=1.06 CI [0.58, 1.92]) and c_b5c081fd90 (HR=1.06, no significant association) confirm no significant association with CML, matching the headline's HR of 1.06."
+      },
+      {
+        "text": "GLP-1 receptor agonist use is not associated with acute myeloid leukemia (HR 0.81, p = 0.354)",
+        "effect": "HR 0.81",
+        "direction": "no significant association",
+        "population": "Type 2 diabetes mellitus patients",
+        "outcome": "Acute myeloid leukemia incidence",
+        "mapped_claim_ids": [
+          "c_a5ef234cae",
+          "c_8ffdaff2d6",
+          "c_de6a7e84e9"
+        ],
+        "verdict": "supported",
+        "rationale": "Full-text claims c_a5ef234cae (HR=0.81 CI [0.52, 1.27]) and c_8ffdaff2d6 (HR=0.81, no significant association) confirm no significant association with AML, matching the headline's HR of 0.81."
+      },
+      {
+        "text": "GLP-1 receptor agonist use is not associated with myelodysplastic syndrome (HR 0.98, p = 0.996)",
+        "effect": "HR 0.98",
+        "direction": "no significant association",
+        "population": "Type 2 diabetes mellitus patients",
+        "outcome": "Myelodysplastic syndrome incidence",
+        "mapped_claim_ids": [
+          "c_e2272b7069",
+          "c_8fe4929f4a",
+          "c_4e8364ec42"
+        ],
+        "verdict": "supported",
+        "rationale": "Full-text claims c_e2272b7069 (HR=0.98 CI [0.68, 1.4]) and c_8fe4929f4a (HR=0.98, no significant association) confirm no significant association with MDS, matching the headline's HR of 0.98."
+      },
+      {
+        "text": "The decreased risk of multiple myeloma with GLP-1 RA was preserved in subgroups with BMI >30 and HbA1c >8%",
+        "effect": null,
+        "direction": "decreased",
+        "population": "Type 2 diabetes mellitus patients with BMI >30 and HbA1c >8%",
+        "outcome": "Multiple myeloma incidence",
+        "mapped_claim_ids": [
+          "c_2c1e61c827",
+          "c_169640a5d2",
+          "c_a0aaa69a21",
+          "c_c23124ea70",
+          "c_1d5c4294c2"
+        ],
+        "verdict": "caveat_omitted",
+        "rationale": "The BMI >30 subgroup shows HR=0.64 CI [0.42, 0.96] (significant, c_2c1e61c827) but also HR=0.67 CI [0.45, 1.01] (non-significant, c_169640a5d2), suggesting inconsistency across claims. The HbA1c >8% subgroup shows HR=0.33 CI [0.12, 0.89] (significant, c_a0aaa69a21, c_c23124ea70). The headline states the effect was 'preserved' without noting that one BMI >30 estimate was non-significant, omitting a material caveat about the inconsistency."
+      },
+      {
+        "text": "SGLT2 inhibitor use is associated with a significantly increased risk of mortality in patients with multiple myeloma (HR 2.27, p < 0.001)",
+        "effect": "HR 2.27",
+        "direction": "increased",
+        "population": "Type 2 diabetes mellitus patients with multiple myeloma",
+        "outcome": "Mortality in multiple myeloma",
+        "mapped_claim_ids": [
+          "c_d552823e90"
+        ],
+        "verdict": "supported",
+        "rationale": "Full-text claim c_d552823e90 confirms increased mortality with SGLT2 inhibitor use in patients with AML or MM. The specific HR of 2.27 for MM is stated in the abstract and consistent with the directional claim in c_d552823e90."
+      },
+      {
+        "text": "SGLT2 inhibitor use is associated with a significantly increased risk of mortality in patients with acute myeloid leukemia (HR 2.00, p = 0.006)",
+        "effect": "HR 2.00",
+        "direction": "increased",
+        "population": "Type 2 diabetes mellitus patients with acute myeloid leukemia",
+        "outcome": "Mortality in acute myeloid leukemia",
+        "mapped_claim_ids": [
+          "c_d552823e90"
+        ],
+        "verdict": "supported",
+        "rationale": "Full-text claim c_d552823e90 confirms increased mortality with SGLT2 inhibitor use in patients with AML or MM. The specific HR of 2.00 for AML is stated in the abstract and consistent with the directional claim in c_d552823e90."
+      },
+      {
+        "text": "The increased mortality risk with SGLT2 inhibitors in MM and AML is independent of heart or kidney failure",
+        "effect": null,
+        "direction": "increased",
+        "population": "Type 2 diabetes mellitus patients with multiple myeloma or acute myeloid leukemia",
+        "outcome": "Mortality independent of heart/kidney failure",
+        "mapped_claim_ids": [
+          "c_d552823e90"
+        ],
+        "verdict": "supported",
+        "rationale": "The abstract explicitly states this finding and c_d552823e90 supports increased mortality with SGLT2 inhibitor use in AML/MM patients. The independence from heart/kidney failure is stated in the abstract conclusion and attributed to the full-text analysis."
+      },
+      {
+        "text": "Results strengthen the association between metabolic disease and multiple myeloma",
+        "effect": null,
+        "direction": "decreased",
+        "population": "Type 2 diabetes mellitus patients",
+        "outcome": "Multiple myeloma incidence",
+        "mapped_claim_ids": [
+          "c_8e6d1aa626",
+          "c_34b5d48591",
+          "c_eb36bf1213"
+        ],
+        "verdict": "supported",
+        "rationale": "The finding that GLP-1 RA (a metabolic drug) reduces MM risk in T2DM patients supports the association between metabolic disease and MM, consistent with multiple full-text claims showing decreased MM incidence with GLP-1 RA use."
+      },
+      {
+        "text": "Prospective investigation into the use of SGLT2 inhibitors in patients with specific hematologic neoplasms is warranted",
+        "effect": null,
+        "direction": null,
+        "population": "Patients with hematologic neoplasms",
+        "outcome": "Safety/mortality with SGLT2 inhibitor use",
+        "mapped_claim_ids": [
+          "c_d552823e90",
+          "c_fc6b5af947"
+        ],
+        "verdict": "supported",
+        "rationale": "Given the finding of increased mortality with SGLT2 inhibitors in MM and AML (c_d552823e90), calling for prospective investigation is a reasonable interpretive conclusion supported by the data."
+      }
+    ],
+    "source": "title+abstract",
+    "fetched": "full-text",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": null
+  }
+}

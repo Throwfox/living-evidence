@@ -1,0 +1,190 @@
+{
+  "node_type": "study",
+  "study_id": "s_55b9030e4a",
+  "study_class": "observational",
+  "study_design": "cohort",
+  "design_code": "C15208",
+  "pub_types": [
+    "Journal Article"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "38730578",
+    "doi": "10.3390/cancers16091625",
+    "pmcid": "11082986"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "38730578",
+      "date": "2024"
+    }
+  ],
+  "trials": [],
+  "title": "The Use of Glucagon-like Peptide-1 Receptor Agonists in Patients with Type 2 Diabetes Mellitus Does Not Increase the Risk of Pancreatic Cancer: A U.S.-Based Cohort Study.",
+  "year": 2024,
+  "version": 3,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 3,
+    "successful_chunks": 3,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_98f2fc499053",
+      "ch_35131bbc8295",
+      "ch_62f11add8e58"
+    ],
+    "document_sha256": "00fd5deb66b89c73bd5f34866725fd12563831cd794b5ec45d2c37657a2730fd",
+    "extraction_signature": "d13abf93960e43788dfad8c9a707884601aa86f3748ec529952db59882152412",
+    "source_text_sha256": "00fd5deb66b89c73bd5f34866725fd12563831cd794b5ec45d2c37657a2730fd",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:38730578",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.975,
+    "reason": "A(0.95): This is a real-world cohort study using TriNetX administrative claims data from U.S. healthcare organizations. It evaluates GLP-1 RA use (exposure) versus non-use (comparator) in adults with type 2 diabetes (eligible population) and reports a cancer outcome (pancreatic cancer risk). The study uses propensity score matching to create comparable cohorts and reports effect estimates (0.1% vs 0.2% risk). It is observational/non-interventional in design and meets all inclusion criteria while avoiding exclusion criteria. | B(1.0): This is a real-world evidence study using a large electronic health record database (TriNetX) to evaluate the risk of pancreatic cancer in adults with type 2 diabetes using GLP-1 receptor agonists compared to non-users, employing propensity score matching.",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": "cohort",
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": false,
+  "review_reasons": [],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "GLP-1 RAs are widely used for T2DM treatment due to their cardiorenal and metabolic benefits. This study examines the risk of pancreatic cancer with GLP-1 RA use in patients with T2DM. We analyzed TriNetX's deidentified research database using the U.S. Collaborative Network comprising 62 healthcare organizations across the U.S.A. Patients with T2DM were split into two cohorts: one receiving GLP-1 RAs, and one not receiving GLP-1 RAs. We excluded patients with known risk factors for pancreatic cancer, including pancreatic cysts, a personal or family history of BRCA1, BRCA2, CDKN2A, KRAS, MEN1, MLH1, MSH2, NOTCH1, PALB2, PMS2, and PRSS1S genes, family history of pancreatic cancer, and VHL syndrome. Using a 1:1 propensity score-matching model based on baseline characteristics and comorbidities, we created comparable cohorts. We then compared the rate of pancreatic cancer between the two cohorts at a 7-year interval. Out of 7,146,015 identified patients with T2DM, 10.3% were on a GLP-1 RA and 89.7% were not. Post-PSM, 721,110 patients were in each group. Patients on GLP-1 RAs had a 0.1% risk compared to a 0.2% risk of pancreatic cancer in the 7-year timeframe. The use of GLP-1 RAs in patients with type 2 diabetes mellitus (T2DM) does not appear to substantially elevate the risk of pancreatic cancer; in fact, it may potentially exert a protective effect.",
+  "claims": [
+    "c_84d5b0609c",
+    "c_53292c8beb",
+    "c_e9ae1c9800",
+    "c_3b31aa1325",
+    "c_22dfac5cea"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": null,
+    "conflicts": null,
+    "code_availability": "ICD-10 and genetic codes listed in Supplementary Material",
+    "protocol_url": null,
+    "data_sharing": "TriNetX deidentified research database; written informed consent waived due to deidentified nature"
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_98f2fc499053",
+        "ordinal": 1,
+        "start_char": 0,
+        "end_char": 11947,
+        "core_start_char": 0,
+        "core_end_char": 11947,
+        "section": "# The Use of Glucagon-like Peptide-1 Receptor Agonists in Patients with Type 2 Diabetes Mellitus Does Not Increase the Risk of Pancreatic Cancer: A U.S.-Based Cohort Study",
+        "block_start": 0,
+        "block_end": 27,
+        "document_sha256": "00fd5deb66b89c73bd5f34866725fd12563831cd794b5ec45d2c37657a2730fd",
+        "characters": 11947,
+        "sha256": "f79c7f9c7129fd8decdfe99e1404d3bc6bc40f1a43aefe9459d899a9a2596437"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_62f11add8e58",
+        "ordinal": 3,
+        "start_char": 22055,
+        "end_char": 30985,
+        "core_start_char": 23255,
+        "core_end_char": 30985,
+        "section": "## 4.5. Association of GLP-1 RAs with Different Cancers",
+        "block_start": 59,
+        "block_end": 76,
+        "document_sha256": "00fd5deb66b89c73bd5f34866725fd12563831cd794b5ec45d2c37657a2730fd",
+        "characters": 8930,
+        "sha256": "cf3eb2bbab082cb068e6ea381479e70760b4ad554c9437cd0c221d1cb4496fdd"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "overclaim",
+    "headline_claims": [
+      {
+        "text": "GLP-1 RA use in patients with T2DM does not increase the risk of pancreatic cancer",
+        "effect": "no increase / null or protective",
+        "direction": "neutral or protective",
+        "population": "patients with type 2 diabetes mellitus",
+        "outcome": "pancreatic cancer risk",
+        "mapped_claim_ids": [
+          "c_28971cbfa3",
+          "c_6851174574",
+          "c_cc4185ebde",
+          "c_d4ea99d8ea"
+        ],
+        "verdict": "overclaim",
+        "rationale": "The full-text claims actually show a statistically significant reduction in pancreatic cancer risk (RR=0.69, HR=0.7, 31% relative risk reduction, p<0.0001), not merely 'no increase.' The title frames the finding as a null result ('does not increase'), which understates the directional protective signal found. This is an overclaim in the sense that the headline suppresses the positive protective direction that the data support, misrepresenting the nature of the finding."
+      },
+      {
+        "text": "GLP-1 RA use may potentially exert a protective effect against pancreatic cancer",
+        "effect": "protective",
+        "direction": "lower risk",
+        "population": "patients with type 2 diabetes mellitus",
+        "outcome": "pancreatic cancer risk",
+        "mapped_claim_ids": [
+          "c_6851174574",
+          "c_cc4185ebde",
+          "c_d4ea99d8ea"
+        ],
+        "verdict": "caveat_omitted",
+        "rationale": "The abstract conclusion hedges with 'may potentially exert a protective effect,' which is directionally consistent with the full-text claims (RR=0.69 [0.639, 0.752], HR=0.7, p<0.0001). However, the hedged language understates the statistical significance and magnitude of the observed effect. The study is observational (cohort/database study), and the abstract omits material caveats such as residual confounding, the observational design's inability to establish causality, and the possibility of detection bias or healthy-user bias."
+      },
+      {
+        "text": "Patients on GLP-1 RAs had a 0.1% risk compared to a 0.2% risk of pancreatic cancer in the 7-year timeframe",
+        "effect": "lower absolute risk",
+        "direction": "protective",
+        "population": "post-PSM cohort of T2DM patients (721,110 per group)",
+        "outcome": "pancreatic cancer incidence at 7 years",
+        "mapped_claim_ids": [
+          "c_28971cbfa3"
+        ],
+        "verdict": "overclaim",
+        "rationale": "The abstract states 0.1% vs 0.2%, but the full-text claim specifies 0.14% vs 0.2%. Rounding 0.14% to 0.1% in the abstract overstates the absolute risk reduction (0.06 percentage points vs the rounded 0.1 percentage points), which is a meaningful misrepresentation of the absolute risk difference."
+      }
+    ],
+    "source": "title+abstract",
+    "fetched": "full-text",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": null
+  }
+}

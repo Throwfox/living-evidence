@@ -1,0 +1,178 @@
+{
+  "node_type": "study",
+  "study_id": "s_5d28560544",
+  "study_class": "observational",
+  "study_design": "case_control",
+  "design_code": "C15197",
+  "pub_types": [
+    "Comparative Study",
+    "Journal Article"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "40716637",
+    "doi": "10.1016/j.ejphar.2025.178004"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "40716637",
+      "date": "2025"
+    }
+  ],
+  "trials": [],
+  "title": "Real-world safety comparison of liraglutide and semaglutide in weight management: Insights from European pharmacovigilance data.",
+  "year": 2025,
+  "version": 2,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 6,
+    "successful_chunks": 6,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_08cbdd7bfe9c",
+      "ch_e879404a9cc2",
+      "ch_3baff5182651",
+      "ch_8af6d8d54ae0",
+      "ch_4ae100e5f5bb",
+      "ch_daddb1c0c4e2"
+    ],
+    "document_sha256": "09bd2f392aac4e8ef34099f9be32ab00709b627e7ee89bf0fbc50225504ac1c3",
+    "extraction_signature": "4aee0af86461a19251122bff71b2e3fb2230e7763cfef4fa407b91ee3d1c1f4f",
+    "source_text_sha256": "09bd2f392aac4e8ef34099f9be32ab00709b627e7ee89bf0fbc50225504ac1c3",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:40716637",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.72,
+    "reason": "TIEBREAK(0.72): This is a real-world pharmacovigilance study (EudraVigilance database) using a case-non-case (disproportionality) design comparing liraglutide vs. semaglutide in patients using GLP-1 RAs for weight management. It reports effect estimates (reporting odds ratios) for cancer-related outcomes including gallbladder, pancreatic, and thyroid tumors. The population is adults using GLP-1 RAs for weight management (obesity/overweight), satisfying the eligibility criterion. The design is observational/non-interventional using real-world data. Main caveat is that pharmacovigilance disproportionality analysis is a weaker form of real-world evidence and the cancer signal is a secondary outcome with very sparse events, but it does meet the formal inclusion criteria. [A=False B=True]",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": "case_control",
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": true,
+  "review_reasons": [
+    "low confidence (0.72)",
+    "reviewer disagreement (tiebreak)"
+  ],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "In recent years, the use of glucagon-like peptide-1 receptor agonists (GLP-1 RAs), as liraglutide and semaglutide, for weight management has significantly risen. Even if these medications are effective, some concerns remain about their safety profiles, particularly regarding long-term adverse events (AEs). This study provides an evaluation of the safety profiles of liraglutide and semaglutide in a real-world setting. A retrospective case-non-case study was conducted using data from the EudraVigilance database. All cases involving liraglutide or semaglutide used for weight management and collected in the database between January 2018 and December 2023 were analyzed. Disproportionality analysis was performed to assess the reporting odds ratios for events of interest (gastrointestinal events, pancreatitis, gallbladders disorders, psychiatric events, and gallbladder, pancreatic or thyroid tumors) reported at least three times. A total of 27,639 cases were identified. Most cases occurred in female patients aged 18-64 years. Most reported AEs were not-serious. Gastrointestinal events were the most common, with nausea, vomiting, and diarrhea leading the list. Two events were related to gallbladder tumors. Disproportionality analysis revealed that liraglutide was associated with a higher reporting frequency of pancreatitis, gallbladder disorders, and thyroid tumors, while semaglutide showed a greater likelihood of vomiting and abdominal pain. No significant differences were found for other common gastrointestinal events, pancreatic tumors, depression, or suicidal ideation. Liraglutide and semaglutide showed distinct safety profiles when used for weight management. These findings highlight the importance of considering individual patient profiles and potential risks when prescribing these medications for weight management. Further real-world studies are needed to explore long-term safety and to clarify the potential association between GLP-1 RAs and malignancies.",
+  "claims": [
+    "c_897286c264",
+    "c_af16ceb6e9",
+    "c_d805e555d1",
+    "c_e037996dfb",
+    "c_cc2d6255c0",
+    "c_ccc6433f0f",
+    "c_aea5e56ec4",
+    "c_339206ae5c",
+    "c_9873b63782",
+    "c_c0b8afd809",
+    "c_1aaaa82f89",
+    "c_dcc4c436f1",
+    "c_c098f47ccb",
+    "c_59936065f4",
+    "c_07356a9159",
+    "c_0ebdcb001c",
+    "c_af18f03eb7",
+    "c_9cd8d98210",
+    "c_f340e2c783",
+    "c_6dd57db28a",
+    "c_33ef15748c",
+    "c_f6ec4ed6d1",
+    "c_796ee13a74",
+    "c_8629727c3e",
+    "c_0d9e9f5689",
+    "c_d1041ce0f0",
+    "c_72cfd075d9",
+    "c_3e43f9ab7e",
+    "c_addabd158c"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": "This research did not receive any specific grant from any funding agency in the public, commercial or not-for-profit sector.",
+    "conflicts": "RR, ML, AM, PC, RDA, CR, MDN, MIM and AC declare no competing interests. KE has been member on advisory boards foe Eli Lilly & Co., NovoNordisk, Lifescan, Roche, Bayer and has received honoraria for these activites.",
+    "code_availability": null,
+    "protocol_url": null,
+    "data_sharing": "Data will be made available on request."
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_3baff5182651",
+        "ordinal": 3,
+        "start_char": 22987,
+        "end_char": 30910,
+        "core_start_char": 23108,
+        "core_end_char": 30910,
+        "section": "## 3.1. Description of safety cases",
+        "block_start": 65,
+        "block_end": 70,
+        "document_sha256": "09bd2f392aac4e8ef34099f9be32ab00709b627e7ee89bf0fbc50225504ac1c3",
+        "characters": 7923,
+        "sha256": "475f7f8143ac949be706ef89d0e14bba0908da1ef8aaed2eb951811f8d2821e6"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_8af6d8d54ae0",
+        "ordinal": 4,
+        "start_char": 30909,
+        "end_char": 42839,
+        "core_start_char": 30912,
+        "core_end_char": 42839,
+        "section": "## 3.1. Description of safety cases",
+        "block_start": 71,
+        "block_end": 100,
+        "document_sha256": "09bd2f392aac4e8ef34099f9be32ab00709b627e7ee89bf0fbc50225504ac1c3",
+        "characters": 11930,
+        "sha256": "48c934747701e9f65e0e75771a5f7d3c29d197f300b226f4537e7c7ba4d0e5f9"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "unjudged",
+    "headline_claims": [],
+    "source": "title+abstract",
+    "fetched": "none",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": "no full-text claims to compare"
+  }
+}

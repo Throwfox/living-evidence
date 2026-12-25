@@ -1,0 +1,413 @@
+{
+  "node_type": "study",
+  "study_id": "s_86deaa1d53",
+  "study_class": "observational",
+  "study_design": "cohort",
+  "design_code": "C15208",
+  "pub_types": [
+    "Journal Article"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "42373761",
+    "doi": "10.1038/s43856-026-01759-4"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "42373761",
+      "date": "2026"
+    }
+  ],
+  "trials": [],
+  "title": "Clinical benefits of tirzepatide in patients with steatotic liver disease and cardiometabolic dysfunction.",
+  "year": 2026,
+  "version": 3,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 5,
+    "successful_chunks": 5,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_23cbb8dccaad",
+      "ch_6eb1e7a765d4",
+      "ch_16ea48c123ed",
+      "ch_d8297f51a141",
+      "ch_93d643225f61"
+    ],
+    "document_sha256": "fa6038dfa999a3d7abbc66862800349d526d418ac69f2f9e9c0910a049c3b113",
+    "extraction_signature": "1596fb3fdda6ff5c70f20754d9dd2629973737e36433bbfd7861ecb7afc2ace8",
+    "source_text_sha256": "fa6038dfa999a3d7abbc66862800349d526d418ac69f2f9e9c0910a049c3b113",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:42373761",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.92,
+    "reason": "TIEBREAK(0.92): This study uses real-world data (TriNetX Global Collaborative Network, electronic health records) to evaluate tirzepatide (a GLP-1/GIP receptor agonist) in adults with steatotic liver disease and cardiometabolic dysfunction, reporting an effect estimate (HR 0.36, 95% CI 0.25-0.53) for hepatocellular carcinoma as part of the primary composite outcome. The population includes adults eligible for GLP-1 RA therapy (cardiometabolic dysfunction/obesity-related conditions), uses a propensity score-matched new-user cohort design, and is non-interventional/retrospective. It meets inclusion criteria 1-4 and is not excluded by any exclusion criterion. [A=False B=True]",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": "cohort",
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": true,
+  "review_reasons": [
+    "extraction metadata conflict: transparency.code_availability: 'Data analyses were conducted using statistical tools embedded within the TriNetX platform.' != 'No custom code or scripts were used in this study. Statistical analyses were conducted using the TriNetX platform and Stata version 18.0.'",
+    "extraction metadata conflict: transparency.data_sharing: 'Informed consent was waived because this study was conducted using only aggregated statistical summaries of deidentified information from TriNetX Research network' != 'Source data underlying the main figures are provided with this paper as Supplementary Data files'",
+    "extraction metadata conflict: transparency.data_sharing: 'Informed consent was waived because this study was conducted using only aggregated statistical summaries of deidentified information from TriNetX Research network' != 'The aggregated data used in this study were accessed through the TriNetX Research Network'",
+    "extraction metadata conflict: transparency.data_sharing: 'Informed consent was waived because this study was conducted using only aggregated statistical summaries of deidentified information from TriNetX Research network' != 'The aggregated data used in this study were accessed through the TriNetX Research Network. In accordance with TriNetX data governance policies and institutional agreements, only de-identified summary-level data were available to the investigators, and individual-level patient data were not accessible. Access to the TriNetX platform is restricted to participating healthcare organizations and authorized users under license.'",
+    "extraction metadata conflict: transparency.data_sharing: 'Informed consent was waived because this study was conducted using only aggregated statistical summaries of deidentified information from TriNetX Research network' != 'The aggregated data used in this study were accessed through the TriNetX Research Network.'",
+    "extraction metadata conflict: transparency.data_sharing: 'Informed consent was waived because this study was conducted using only aggregated statistical summaries of deidentified information from TriNetX Research network' != 'The source data for Figure 3 is in Supplementary Data 7.'",
+    "extraction metadata conflict: transparency.protocol_url: \"Chi Mei Hospital's institutional review board (approval number: 11402-E02)\" != 'approval number: 11402-E02 (Chi Mei Hospital IRB)'",
+    "reviewer disagreement (tiebreak)"
+  ],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "Metabolic dysfunction-associated steatotic liver disease affects more than 30% of adults globally, yet effective treatment options remain limited. Tirzepatide has shown promise in early clinical trials, but its real-world effectiveness with liver-related outcomes remains uncertain. Using TriNetX Global Collaborative Network, adults with steatotic liver disease (SLD) and cardiometabolic dysfunction were identified between June 1, 2022, and April 25, 2025. Individuals newly prescribed tirzepatide were propensity score-matched 1:1 to controls not receiving tirzepatide. The primary outcome was major adverse liver outcomes (MALO), defined as decompensated liver events, hepatocellular carcinoma, or liver transplantation. Among 54,882 matched individuals, tirzepatide was associated with a lower incidence of MALO compared to the control group (HR, 0.32; 95% CI, 0.28-0.37). Tirzepatide use was associated with reductions in composite decompensated liver events (HR, 0.31; 95% CI, 0.26-0.36), esophageal variceal bleeding (HR, 0.39; 95% CI, 0.26-0.58), hepatic encephalopathy (HR, 0.27; 95% CI, 0.21-0.34), ascites-related complications (HR, 0.28; 95% CI, 0.23-0.33), hepatocellular carcinoma (HR, 0.36; 95% CI, 0.25-0.53), and liver transplantation (HR, 0.16; 95% CI, 0.08-0.33). Additionally, tirzepatide was associated with lower risks of all-cause mortality (HR, 0.22; 95% CI, 0.18-0.28), major adverse cardiac events (HR, 0.46; 95% CI, 0.40-0.52), and major adverse kidney events (HR, 0.26; 95% CI, 0.22-0.32). In this retrospective study, tirzepatide use was associated with substantially lower risks of liver-related complications among patients with SLD and cardiometabolic dysfunction, supporting the need for prospective validation of its potential hepatic benefits.",
+  "claims": [
+    "c_c27fa392fd",
+    "c_ab23e31bce",
+    "c_466d1537ef",
+    "c_2e886bf497",
+    "c_e003c88881",
+    "c_acf9258661",
+    "c_d0b1b16988",
+    "c_189718082b",
+    "c_3656940099",
+    "c_f463b54689",
+    "c_6686942a10",
+    "c_8df4221c0c",
+    "c_1bd1e3c0cd",
+    "c_f9a432d8b9",
+    "c_e2b0137217",
+    "c_a59326e022",
+    "c_9173f76fef",
+    "c_a19c9042bf",
+    "c_019817ca12",
+    "c_3ca98a8cc6",
+    "c_c34bf3fd46",
+    "c_b1335ae4f5",
+    "c_0f21ad2e7e",
+    "c_49fb3e692b",
+    "c_90c08f1bdc",
+    "c_82b2cf2a58",
+    "c_e883c51afb",
+    "c_e87ef7a03e",
+    "c_4a7e82e2c8",
+    "c_e9f5a981b6",
+    "c_435f2874a5",
+    "c_2abf47854a",
+    "c_eeafcb49eb",
+    "c_19c09cb405",
+    "c_20e0938990",
+    "c_a7aef24843",
+    "c_7eeb7f80b7"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": "None",
+    "conflicts": "All authors declare that there was no conflict of interest.",
+    "code_availability": "No custom code or scripts were used in this study. Statistical analyses were conducted using the TriNetX platform and Stata version 18.0.",
+    "protocol_url": null,
+    "data_sharing": "Informed consent was waived because this study was conducted using only aggregated statistical summaries of deidentified information from TriNetX Research network"
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_23cbb8dccaad",
+        "ordinal": 1,
+        "start_char": 0,
+        "end_char": 11993,
+        "core_start_char": 0,
+        "core_end_char": 11993,
+        "section": null,
+        "block_start": 0,
+        "block_end": 76,
+        "document_sha256": "fa6038dfa999a3d7abbc66862800349d526d418ac69f2f9e9c0910a049c3b113",
+        "characters": 11993,
+        "sha256": "96de6be7c29dda90d4f1365bdf4b6e91c257b89048d2e72cfcd69774a1eb838e"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_6eb1e7a765d4",
+        "ordinal": 2,
+        "start_char": 11906,
+        "end_char": 23906,
+        "core_start_char": 11995,
+        "core_end_char": 23906,
+        "section": "## Data Source",
+        "block_start": 77,
+        "block_end": 167,
+        "document_sha256": "fa6038dfa999a3d7abbc66862800349d526d418ac69f2f9e9c0910a049c3b113",
+        "characters": 12000,
+        "sha256": "6e132d1d168df2b0349432633aaf3df5792116747341657af3602e64fcc9655b"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_16ea48c123ed",
+        "ordinal": 3,
+        "start_char": 23877,
+        "end_char": 35877,
+        "core_start_char": 23908,
+        "core_end_char": 35877,
+        "section": "## Primary outcomes",
+        "block_start": 168,
+        "block_end": 250,
+        "document_sha256": "fa6038dfa999a3d7abbc66862800349d526d418ac69f2f9e9c0910a049c3b113",
+        "characters": 12000,
+        "sha256": "88f4d7d16b65a985ec04d90b42ba8817070ff5cdcd68c4baf106ab8847717a72"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_d8297f51a141",
+        "ordinal": 4,
+        "start_char": 35735,
+        "end_char": 47735,
+        "core_start_char": 35879,
+        "core_end_char": 47735,
+        "section": "## Data Availability",
+        "block_start": 251,
+        "block_end": 271,
+        "document_sha256": "fa6038dfa999a3d7abbc66862800349d526d418ac69f2f9e9c0910a049c3b113",
+        "characters": 12000,
+        "sha256": "c83fbf919e8a5bb588534ba8f0dca7e79437386131a6f16ff2fb9cbe59f2676f"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_93d643225f61",
+        "ordinal": 5,
+        "start_char": 47072,
+        "end_char": 55952,
+        "core_start_char": 47737,
+        "core_end_char": 55952,
+        "section": "## Figure 1. Flow Diagram of Cohort Construction",
+        "block_start": 272,
+        "block_end": 306,
+        "document_sha256": "fa6038dfa999a3d7abbc66862800349d526d418ac69f2f9e9c0910a049c3b113",
+        "characters": 8880,
+        "sha256": "118728c1aa11de9a3fb4781f20a826f5428e5f6f059b0d3603555fb992367576"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "unsupported",
+    "headline_claims": [
+      {
+        "text": "Metabolic dysfunction-associated steatotic liver disease affects more than 30% of adults globally",
+        "effect": "prevalence >30%",
+        "direction": "prevalence",
+        "population": "adults globally",
+        "outcome": "MASLD prevalence",
+        "mapped_claim_ids": [],
+        "verdict": "unsupported",
+        "rationale": "No full-text claim among the provided IDs supports or refutes this epidemiological prevalence figure."
+      },
+      {
+        "text": "Tirzepatide was associated with a lower incidence of MALO compared to the control group (HR 0.32; 95% CI 0.28–0.37)",
+        "effect": "HR=0.32",
+        "direction": "lower",
+        "population": "Adults with steatotic liver disease and cardiometabolic dysfunction",
+        "outcome": "Major adverse liver outcomes (MALO)",
+        "mapped_claim_ids": [
+          "c_633919f2c2",
+          "c_bf56024c99"
+        ],
+        "verdict": "supported",
+        "rationale": "Full-text claims c_633919f2c2 and c_bf56024c99 both report HR=0.32 (95% CI 0.28–0.37) for MALO, exactly matching the headline figure."
+      },
+      {
+        "text": "Tirzepatide use was associated with reductions in composite decompensated liver events (HR 0.31; 95% CI 0.26–0.36)",
+        "effect": "HR=0.31",
+        "direction": "lower",
+        "population": "Adults with steatotic liver disease and cardiometabolic dysfunction",
+        "outcome": "Composite decompensated liver events",
+        "mapped_claim_ids": [
+          "c_4e5ef2404a",
+          "c_886aea2bf5"
+        ],
+        "verdict": "supported",
+        "rationale": "Claims c_4e5ef2404a and c_886aea2bf5 both report HR=0.31 (95% CI 0.26–0.36) for composite decompensated liver events."
+      },
+      {
+        "text": "Tirzepatide use was associated with reductions in esophageal variceal bleeding (HR 0.39; 95% CI 0.26–0.58)",
+        "effect": "HR=0.39",
+        "direction": "lower",
+        "population": "Adults with steatotic liver disease and cardiometabolic dysfunction",
+        "outcome": "Esophageal variceal bleeding",
+        "mapped_claim_ids": [
+          "c_d0b62f41c6",
+          "c_95717936a5"
+        ],
+        "verdict": "supported",
+        "rationale": "Claims c_d0b62f41c6 and c_95717936a5 both report HR=0.39 (95% CI 0.26–0.58) for esophageal variceal bleeding."
+      },
+      {
+        "text": "Tirzepatide use was associated with reductions in hepatic encephalopathy (HR 0.27; 95% CI 0.21–0.34)",
+        "effect": "HR=0.27",
+        "direction": "lower",
+        "population": "Adults with steatotic liver disease and cardiometabolic dysfunction",
+        "outcome": "Hepatic encephalopathy",
+        "mapped_claim_ids": [
+          "c_540505e3d0",
+          "c_9f0ad7c638"
+        ],
+        "verdict": "supported",
+        "rationale": "Claims c_540505e3d0 and c_9f0ad7c638 both report HR=0.27 (95% CI 0.21–0.34) for hepatic encephalopathy."
+      },
+      {
+        "text": "Tirzepatide use was associated with reductions in ascites-related complications (HR 0.28; 95% CI 0.23–0.33)",
+        "effect": "HR=0.28",
+        "direction": "lower",
+        "population": "Adults with steatotic liver disease and cardiometabolic dysfunction",
+        "outcome": "Ascites-related complications",
+        "mapped_claim_ids": [
+          "c_717febe07f",
+          "c_d2ea9afa23"
+        ],
+        "verdict": "supported",
+        "rationale": "Claims c_717febe07f and c_d2ea9afa23 both report HR=0.28 (95% CI 0.23–0.33) for ascites-related complications."
+      },
+      {
+        "text": "Tirzepatide use was associated with reductions in hepatocellular carcinoma (HR 0.36; 95% CI 0.25–0.53)",
+        "effect": "HR=0.36",
+        "direction": "lower",
+        "population": "Adults with steatotic liver disease and cardiometabolic dysfunction",
+        "outcome": "Hepatocellular carcinoma",
+        "mapped_claim_ids": [
+          "c_4f52daa2a4",
+          "c_c7dac4fec4",
+          "c_fd4188859d"
+        ],
+        "verdict": "supported",
+        "rationale": "Claims c_4f52daa2a4, c_c7dac4fec4, and c_fd4188859d all report HR=0.36 (95% CI 0.25–0.53) for HCC."
+      },
+      {
+        "text": "Tirzepatide use was associated with reductions in liver transplantation (HR 0.16; 95% CI 0.08–0.33)",
+        "effect": "HR=0.16",
+        "direction": "lower",
+        "population": "Adults with steatotic liver disease and cardiometabolic dysfunction",
+        "outcome": "Liver transplantation",
+        "mapped_claim_ids": [
+          "c_29964ecd39",
+          "c_635b194040"
+        ],
+        "verdict": "supported",
+        "rationale": "Claims c_29964ecd39 and c_635b194040 both report HR=0.16 (95% CI 0.08–0.33) for liver transplantation."
+      },
+      {
+        "text": "Tirzepatide was associated with lower risks of all-cause mortality (HR 0.22; 95% CI 0.18–0.28)",
+        "effect": "HR=0.22",
+        "direction": "lower",
+        "population": "Adults with steatotic liver disease and cardiometabolic dysfunction",
+        "outcome": "All-cause mortality",
+        "mapped_claim_ids": [
+          "c_7e2fe97e79",
+          "c_a7e3c106f5"
+        ],
+        "verdict": "supported",
+        "rationale": "Claims c_7e2fe97e79 and c_a7e3c106f5 both report HR=0.22 (95% CI 0.18–0.28) for all-cause mortality."
+      },
+      {
+        "text": "Tirzepatide was associated with lower risks of major adverse cardiac events (HR 0.46; 95% CI 0.40–0.52)",
+        "effect": "HR=0.46",
+        "direction": "lower",
+        "population": "Adults with steatotic liver disease and cardiometabolic dysfunction",
+        "outcome": "Major adverse cardiac events",
+        "mapped_claim_ids": [
+          "c_1baa86b2e2",
+          "c_7bd1b388a2"
+        ],
+        "verdict": "supported",
+        "rationale": "Claims c_1baa86b2e2 and c_7bd1b388a2 both report HR=0.46 (95% CI 0.40–0.52) for major adverse cardiac events."
+      },
+      {
+        "text": "Tirzepatide was associated with lower risks of major adverse kidney events (HR 0.26; 95% CI 0.22–0.32)",
+        "effect": "HR=0.26",
+        "direction": "lower",
+        "population": "Adults with steatotic liver disease and cardiometabolic dysfunction",
+        "outcome": "Major adverse kidney events",
+        "mapped_claim_ids": [
+          "c_5cc9fd8c06",
+          "c_6af14c4cd1"
+        ],
+        "verdict": "supported",
+        "rationale": "Claims c_5cc9fd8c06 and c_6af14c4cd1 both report HR=0.26 (95% CI 0.22–0.32) for major adverse kidney events."
+      },
+      {
+        "text": "Tirzepatide use was associated with substantially lower risks of liver-related complications among patients with SLD and cardiometabolic dysfunction",
+        "effect": "substantially lower risks",
+        "direction": "lower",
+        "population": "Adults with steatotic liver disease and cardiometabolic dysfunction",
+        "outcome": "Liver-related complications",
+        "mapped_claim_ids": [
+          "c_633919f2c2",
+          "c_4e5ef2404a",
+          "c_540505e3d0",
+          "c_717febe07f",
+          "c_4f52daa2a4",
+          "c_29964ecd39"
+        ],
+        "verdict": "caveat_omitted",
+        "rationale": "The full-text claims support large risk reductions for liver-related outcomes, but the study is retrospective and observational (using TriNetX real-world data with propensity score matching), which limits causal inference. The headline conclusion omits the key caveat that this is a retrospective study subject to residual confounding, and the abstract itself notes the need for prospective validation. The word 'substantially' is technically consistent with the HRs but the observational design caveat is material."
+      },
+      {
+        "text": "Supporting the need for prospective validation of its potential hepatic benefits",
+        "effect": null,
+        "direction": null,
+        "population": "Adults with steatotic liver disease and cardiometabolic dysfunction",
+        "outcome": "Hepatic benefits",
+        "mapped_claim_ids": [
+          "c_633919f2c2",
+          "c_bf56024c99"
+        ],
+        "verdict": "supported",
+        "rationale": "The abstract itself explicitly states this is a retrospective study and calls for prospective validation, which is consistent with the observational nature of the full-text claims."
+      }
+    ],
+    "source": "title+abstract",
+    "fetched": "full-text",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": null
+  }
+}

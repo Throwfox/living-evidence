@@ -1,0 +1,321 @@
+{
+  "node_type": "study",
+  "study_id": "s_8f37d06f6b",
+  "study_class": "observational",
+  "study_design": null,
+  "design_code": "C16084",
+  "pub_types": [
+    "Journal Article"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "40950945",
+    "doi": "10.1016/j.lanepe.2025.101346",
+    "pmcid": "12426824"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "40950945",
+      "date": "2025"
+    }
+  ],
+  "trials": [],
+  "title": "Long-term cancer risk in users of GLP-1 agonists in Denmark: a nationwide emulated trial.",
+  "year": 2025,
+  "version": 3,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 4,
+    "successful_chunks": 4,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_a446681fce59",
+      "ch_b024605485cd",
+      "ch_3973498d3b79",
+      "ch_0b0c8b5bd8bc"
+    ],
+    "document_sha256": "299999c55093982075a2a21851c37081fc8168f47021e195f943ab6cafcd3526",
+    "extraction_signature": "28984bc40405b6199142cb52232757c1d23aa2364598eea309bb84563b8fa827",
+    "source_text_sha256": "299999c55093982075a2a21851c37081fc8168f47021e195f943ab6cafcd3526",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:40950945",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.99,
+    "reason": "A(0.98): This is a register-based nationwide emulated trial using real-world data (Danish registers) comparing GLP-1RA users to DPP-4i users (active comparator) among adults with type 2 diabetes or obesity/overweight. It reports cancer outcomes with effect estimates (HR, risk differences) using a non-interventional design (target trial emulation). Meets all inclusion criteria and is not excluded by any exclusion criterion. | B(1.0): The study is a nationwide emulated trial (observational real-world evidence) using Danish registry data to compare GLP-1 receptor agonists with DPP-4 inhibitors regarding long-term cancer risk in a population eligible for these therapies (likely type 2 diabetes given the comparator). It reports effect estimates (HR and risk differences) for cancer outcomes.",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": null,
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": true,
+  "review_reasons": [
+    "extraction metadata conflict: transparency.conflicts: 'UPB reports payments from Abbott (educational events), Novo Nordisk, and Sanofi (educational events and expert testimony). CTP reports payments from Bayer and Novo Nordisk (research grant unrelated to the current study).' != 'UPB reports payments from Abbott, Novo Nordisk, and Sanofi. CTP reports payments from Bayer and Novo Nordisk.'",
+    "extraction metadata conflict: transparency.data_sharing: 'Data are stored remotely on a secure platform at Statistics Denmark. According to Danish regulations, individual-level data can only be made available for researchers who fulfil legal requirements for access to sensitive data.' != 'Data are stored remotely on a secure platform at Statistics Denmark.'",
+    "extraction metadata conflict: transparency.funding: 'The Scientific Committee of the Danish Cancer Society (R354-A20492-23-S3 to LSM)' != 'The Scientific Committee of the Danish Cancer Society (R354-A20492-23-S3)'"
+  ],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "The long-term cancer safety of glucagon-like peptide-1 receptor agonists (GLP-1RAs) in real-world settings remains unclear, with limited long-term clinical and observational studies. We clarify the long-term cancer risk. This register-based nationwide emulated trial includes all Danes initiating treatment with GLP-1RA or dipeptidyl peptidase-4 inhibitors (DPP-4i) 2007-2019, propensity score matched 1:1 on baseline characteristics and followed 10 years. The primary outcome was risk differences for cancer, estimated for long-term sustained use of GLP-1RA vs DPP-4i using g-computation accounting for time-varying patient characteristics. Secondary outcomes included \"death without prior cancer\" and the composite outcome \"death or cancer\". Analyses included sex stratified estimates and Cox hazard ratios (HR). After 195,702 person-years 4758 developed cancer. Among sustained users of GLP-1RA, 4·1 (95% CI 0·4-7·2) more patients developed cancer per 100, compared to 100 DPP-4i patients 10-years post-initiation (HR: 1·35 [95% CI 1·05-1·73] 6-10 years post-initiation). The excess cancer risk was 6·6 (95% CI 1·8-10·7) per 100 women and 2·2 (95% CI -2·2 to 6·2) per 100 men. Fewer patients \"died without prior cancer\" in users of GLP-1RA (per 100 users: -4·9 [95% CI -7·6 to -2·4]). There was no difference in risk of \"death or cancer\" per 100 users: -1·15 (95% CI -4·9 to 2·5). Long-term sustained users of GLP-1RA had a small increased risk of cancer; potentially explained by a survival benefit. Residual confounding by body mass index cannot be ruled out. The Scientific Committee of the Danish Cancer Society (R354-A20492-23-S3 to LSM).",
+  "claims": [
+    "c_a23a56d4a7",
+    "c_f7523eae7e",
+    "c_a047c0f3d8",
+    "c_4bacf9e8a4",
+    "c_251e5512ac",
+    "c_a730b7041a",
+    "c_56651cff5f",
+    "c_94c449fa2c",
+    "c_40f3e67f2f",
+    "c_db7aed2279",
+    "c_7f99d1bc0c",
+    "c_23345fd625",
+    "c_49e04fd8ca",
+    "c_d7ea22e3b6",
+    "c_385b88fd04",
+    "c_aa37bf5deb",
+    "c_2b2ab3e07f",
+    "c_bfa0518ec6",
+    "c_66a6158e85",
+    "c_44033f9987",
+    "c_27aa709e79",
+    "c_9516d21655",
+    "c_c6b0a7aca0",
+    "c_b8553c0080",
+    "c_24d447794f",
+    "c_c80e19ea46",
+    "c_36d718914d",
+    "c_71ab1ce348",
+    "c_6a3e773c8d",
+    "c_03dc9ccdd6",
+    "c_a80d225222",
+    "c_86f80368c2",
+    "c_0bb3b7aa09",
+    "c_1fb09dd8e1",
+    "c_eedbb961cb"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": "The Scientific Committee of the Danish Cancer Society (R354-A20492-23-S3 to LSM)",
+    "conflicts": "UPB reports payments from Abbott (educational events), Novo Nordisk, and Sanofi (educational events and expert testimony). CTP reports payments from Bayer and Novo Nordisk (research grant unrelated to the current study). MG, MKG, SR, and LSM have nothing to disclose.",
+    "code_availability": null,
+    "protocol_url": null,
+    "data_sharing": "Data are stored remotely on a secure platform at Statistics Denmark. According to Danish regulations, individual-level data can only be made available for researchers who fulfil legal requirements for access to sensitive data. Please contact Lina Steinrud Mørch (morch@cancer.dk) for further questions about data access."
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_a446681fce59",
+        "ordinal": 1,
+        "start_char": 0,
+        "end_char": 10510,
+        "core_start_char": 0,
+        "core_end_char": 10510,
+        "section": "# Long-term cancer risk in users of GLP-1 agonists in Denmark: a nationwide emulated trial",
+        "block_start": 0,
+        "block_end": 24,
+        "document_sha256": "299999c55093982075a2a21851c37081fc8168f47021e195f943ab6cafcd3526",
+        "characters": 10510,
+        "sha256": "2d2fbcc0ce651264ea1070c70957852c462aedd57e4e92d3abd464facda1a981"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_b024605485cd",
+        "ordinal": 2,
+        "start_char": 10283,
+        "end_char": 22283,
+        "core_start_char": 10512,
+        "core_end_char": 22283,
+        "section": "## Study drugs",
+        "block_start": 25,
+        "block_end": 61,
+        "document_sha256": "299999c55093982075a2a21851c37081fc8168f47021e195f943ab6cafcd3526",
+        "characters": 12000,
+        "sha256": "5a82fe49999474bf15eeee8c26dd1abe38aa5799c439a7e75c326f7609d71767"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_0b0c8b5bd8bc",
+        "ordinal": 4,
+        "start_char": 33459,
+        "end_char": 44031,
+        "core_start_char": 34252,
+        "core_end_char": 44031,
+        "section": "## Discussion",
+        "block_start": 79,
+        "block_end": 95,
+        "document_sha256": "299999c55093982075a2a21851c37081fc8168f47021e195f943ab6cafcd3526",
+        "characters": 10572,
+        "sha256": "656b723f28a4f7edc133b64034c0e5760b8ef370e9b30ae51dfebea4b58dbb8f"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "unsupported",
+    "headline_claims": [
+      {
+        "text": "Long-term sustained users of GLP-1RA had a small increased risk of cancer",
+        "effect": "increased",
+        "direction": "increased",
+        "population": "sustained users of GLP-1RA vs DPP-4i in Denmark",
+        "outcome": "cancer overall",
+        "mapped_claim_ids": [
+          "c_67c77ce691",
+          "c_2f67c617cf",
+          "c_f4271bfb21"
+        ],
+        "verdict": "supported",
+        "rationale": "The full-text claims c_67c77ce691 (RD=4.1, 95% CI 0.4–7.2) and c_2f67c617cf (RD=4.11, 95% CI 0.36–7.16) directly support a small but statistically significant increased cancer risk in sustained GLP-1RA users vs DPP-4i users. c_f4271bfb21 (HR=1.35, 95% CI 1.05–1.73 at 6–10 years) further supports this."
+      },
+      {
+        "text": "4.1 (95% CI 0.4–7.2) more patients developed cancer per 100 compared to 100 DPP-4i patients 10-years post-initiation",
+        "effect": "4.1 per 100",
+        "direction": "increased",
+        "population": "sustained users of GLP-1RA vs DPP-4i in Denmark",
+        "outcome": "cancer overall at 10 years",
+        "mapped_claim_ids": [
+          "c_67c77ce691",
+          "c_2f67c617cf"
+        ],
+        "verdict": "supported",
+        "rationale": "c_67c77ce691 and c_2f67c617cf both report RD=4.1 (or 4.11), 95% CI 0.4–7.2 (or 0.36–7.16), exactly matching the abstract claim."
+      },
+      {
+        "text": "HR 1.35 (95% CI 1.05–1.73) 6–10 years post-initiation",
+        "effect": "HR=1.35",
+        "direction": "increased",
+        "population": "all initiators of GLP-1RA vs DPP-4i in Denmark",
+        "outcome": "cancer overall 6–10 years post-initiation",
+        "mapped_claim_ids": [
+          "c_f4271bfb21"
+        ],
+        "verdict": "supported",
+        "rationale": "c_f4271bfb21 directly reports HR=1.35 (95% CI 1.05–1.73) for overall cancer incidence 6–10 years post-initiation, matching the abstract exactly."
+      },
+      {
+        "text": "Excess cancer risk was 6.6 (95% CI 1.8–10.7) per 100 women",
+        "effect": "6.6 per 100",
+        "direction": "increased",
+        "population": "women initiating GLP-1RA vs DPP-4i in Denmark",
+        "outcome": "cancer overall",
+        "mapped_claim_ids": [
+          "c_74123e4f10",
+          "c_ddaa7a00d6",
+          "c_d0af0cc9c6"
+        ],
+        "verdict": "supported",
+        "rationale": "c_74123e4f10, c_ddaa7a00d6, and c_d0af0cc9c6 all report RD=6.6 (or 6.58), 95% CI 1.8–10.7 for women, matching the abstract claim."
+      },
+      {
+        "text": "Excess cancer risk was 2.2 (95% CI -2.2 to 6.2) per 100 men (non-significant)",
+        "effect": "2.2 per 100",
+        "direction": "non-significant increase",
+        "population": "men initiating GLP-1RA vs DPP-4i in Denmark",
+        "outcome": "cancer overall",
+        "mapped_claim_ids": [
+          "c_2dab31f199",
+          "c_309087f125",
+          "c_38eb7cde34"
+        ],
+        "verdict": "supported",
+        "rationale": "c_2dab31f199, c_309087f125, and c_38eb7cde34 all report RD=2.2 (or 2.16), 95% CI -2.2 to 6.2 for men, matching the abstract claim of a non-significant increase."
+      },
+      {
+        "text": "Fewer patients died without prior cancer in users of GLP-1RA (per 100 users: -4.9 [95% CI -7.6 to -2.4])",
+        "effect": "-4.9 per 100",
+        "direction": "decreased",
+        "population": "initiators of GLP-1RA vs DPP-4i in Denmark",
+        "outcome": "death without prior cancer",
+        "mapped_claim_ids": [
+          "c_6bcba1c9ce",
+          "c_24bef35bbc",
+          "c_7f441758b6"
+        ],
+        "verdict": "supported",
+        "rationale": "c_6bcba1c9ce reports RD=-4.9 (95% CI -7.6 to -2.4), c_24bef35bbc reports RD=-4.9 (95% CI -7.6 to -2.4), and c_7f441758b6 reports RD=-4.88 (95% CI -7.59 to -2.36), all consistent with the abstract claim."
+      },
+      {
+        "text": "No difference in risk of death or cancer per 100 users: -1.15 (95% CI -4.9 to 2.5)",
+        "effect": "-1.15 per 100",
+        "direction": "no significant difference",
+        "population": "initiators of GLP-1RA vs DPP-4i in Denmark",
+        "outcome": "composite death or cancer",
+        "mapped_claim_ids": [
+          "c_fce7027226",
+          "c_828b22aa9d",
+          "c_94df0b093c"
+        ],
+        "verdict": "supported",
+        "rationale": "c_fce7027226 reports RD=-1.15 (95% CI -4.9 to 2.5), c_828b22aa9d reports RD=-1.15 (95% CI -4.91 to 2.48), and c_94df0b093c reports RD=-1.2 (95% CI -4.9 to 2.5), all consistent with the abstract claim of no significant difference."
+      },
+      {
+        "text": "Increased cancer risk potentially explained by a survival benefit",
+        "effect": null,
+        "direction": "explanatory/mechanistic",
+        "population": "sustained users of GLP-1RA vs DPP-4i in Denmark",
+        "outcome": "cancer risk interpretation",
+        "mapped_claim_ids": [
+          "c_6bcba1c9ce",
+          "c_7f441758b6",
+          "c_fce7027226",
+          "c_828b22aa9d"
+        ],
+        "verdict": "caveat_omitted",
+        "rationale": "The survival benefit (fewer deaths without prior cancer) is supported by c_6bcba1c9ce and c_7f441758b6, and the null composite outcome by c_fce7027226 and c_828b22aa9d. However, the headline presents this as a definitive explanation rather than a hypothesis, and the abstract itself notes residual confounding by BMI cannot be ruled out. The framing as 'potentially explained' is appropriate but the headline omits the competing explanation of residual confounding."
+      },
+      {
+        "text": "Residual confounding by body mass index cannot be ruled out",
+        "effect": null,
+        "direction": null,
+        "population": null,
+        "outcome": null,
+        "mapped_claim_ids": [],
+        "verdict": "unsupported",
+        "rationale": "No full-text claim in the provided list explicitly addresses residual confounding by BMI as a caveat. This is a methodological limitation stated in the abstract but not mapped to any of the provided claim IDs."
+      }
+    ],
+    "source": "title+abstract",
+    "fetched": "full-text",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": null
+  }
+}

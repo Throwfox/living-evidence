@@ -1,0 +1,170 @@
+{
+  "node_type": "study",
+  "study_id": "s_2dadfaf43b",
+  "study_class": "observational",
+  "study_design": "cohort",
+  "design_code": "C15208",
+  "pub_types": [
+    "Comparative Study",
+    "Journal Article"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "39302577",
+    "doi": "10.1007/s40618-024-02466-4"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "39302577",
+      "date": "2025"
+    }
+  ],
+  "trials": [],
+  "title": "Comparative outcomes of systemic diseases in people with type 2 diabetes, or obesity alone treated with and without GLP-1 receptor agonists: a retrospective cohort study from the Global Collaborative Network : Author list.",
+  "year": 2025,
+  "version": 2,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 7,
+    "successful_chunks": 7,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_3c5ee1d21cd5",
+      "ch_e45329fc17fd",
+      "ch_cf097c9ffdbf",
+      "ch_2c73e14330c7",
+      "ch_7e9ae5d5fa2a",
+      "ch_b784cc6896b6",
+      "ch_24a3f1e972e5"
+    ],
+    "document_sha256": "47a7d68804484c92741b617273d50485827be7f5cff469240af58299c9ccbe8f",
+    "extraction_signature": "a0b7fb21124888d12033b177ef3e54d8bf0eaf46a2d58834d695c547515f3ab9",
+    "source_text_sha256": "47a7d68804484c92741b617273d50485827be7f5cff469240af58299c9ccbe8f",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:39302577",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.975,
+    "reason": "A(0.95): This is a retrospective cohort study using real-world data (TriNetX analytics platform) evaluating GLP-1 receptor agonists in adults with type 2 diabetes and obesity. It reports cancer outcomes (pancreatic cancer and several cancers mentioned) with effect estimates (Risk Difference). The study is observational/non-interventional, uses an appropriate comparator (GLP-1RA treatment vs. no treatment), and meets all inclusion criteria. It is not an RCT or preclinical study. | B(1.0): The study is a retrospective cohort study using real-world data (TriNetX) to evaluate the association between GLP-1 receptor agonists and various outcomes, including pancreatic cancer, in adults with type 2 diabetes or obesity.",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": "cohort",
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": false,
+  "review_reasons": [],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "Glucagon-like peptide-1 receptor agonists (GLP-1RAs) are increasingly used to manage type 2 diabetes (T2D) and obesity. Despite their recognized benefits in glycemic control and weight management, their impact on broader systemic has been less explored. This study aimed to evaluate the impact of GLP-1RAs on a variety of systemic diseases in people with T2D or obesity. We conducted a retrospective cohort study using data from the Global Collaborative Network, accessed through the TriNetX analytics platform. The study comprised two primary groups: individuals with T2D and those with obesity. Each group was further divided into subgroups based on whether they received GLP-1RA treatment or not. Data were analyzed over more than a 5-year follow-up period, comparing incidences of systemic diseases; systemic lupus erythematosus (SLE), systemic sclerosis (SS), rheumatoid arthritis (RA), ulcerative colitis (UC), crohn's disease (CD), alzheimer's disease (AD), parkinson's disease (PD), dementia, bronchial asthma (BA), osteoporosis, and several cancers. In the T2D cohorts, GLP-1RA treatment was associated with significantly lower incidences of several systemic and metabolic conditions as compared to those without GLP-1RA, specifically, dementia (Risk Difference (RD): -0.010, p < 0.001), AD (RD: -0.003, p < 0.001), PD (RD: -0.002, p < 0.001), and pancreatic cancer (RD: -0.003, p < 0.001). SLE and SS also saw statistically significant reductions, though the differences were minor in magnitude (RD: -0.001 and - 0.000 respectively, p < 0.001 for both). Conversely, BA a showed a slight increase in risk (RD: 0.002, p < 0.001). GLP-1RAs demonstrate potential benefits in reducing the risk of several systemic conditions in people with T2D or obesity. Further prospective studies are needed to confirm these effects fully and understand the mechanisms.",
+  "claims": [
+    "c_20d6cff342",
+    "c_c84ea50510",
+    "c_ee0e4f3938",
+    "c_b094bdab23",
+    "c_9af503fdda",
+    "c_de5b9c8f12",
+    "c_f40263a091",
+    "c_62405e3436",
+    "c_65122cbba5",
+    "c_a470431b71",
+    "c_b24c40ba21",
+    "c_b618fff6fc",
+    "c_7ade82d11b",
+    "c_621128cd73",
+    "c_d1020764a3",
+    "c_4aca3db2a2",
+    "c_c4eb04044c",
+    "c_7ec7d3769c",
+    "c_93ff21d241",
+    "c_f19ed18bc5",
+    "c_818f0d5d80",
+    "c_e548568a44",
+    "c_0dcefdd624",
+    "c_07996fc6b4",
+    "c_7424a61731",
+    "c_afbe20608e",
+    "c_368dde77de",
+    "c_4f3f589c1b",
+    "c_20f594cdb0",
+    "c_0ea66523a9",
+    "c_9cc8cc97e5",
+    "c_5f3f92090e",
+    "c_3be34f4b81",
+    "c_1f72d9b38d",
+    "c_f9445c656d",
+    "c_0aab78d23c",
+    "c_d130caca51",
+    "c_e1e89b6e53",
+    "c_f986d43edd",
+    "c_c8664ebaa1"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": null,
+    "conflicts": "On behalf of all authors, the corresponding author states that there is no conflict of interest.",
+    "code_availability": null,
+    "protocol_url": null,
+    "data_sharing": "All the data supporting the findings of this study are available within the article."
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_7e9ae5d5fa2a",
+        "ordinal": 5,
+        "start_char": 45230,
+        "end_char": 57230,
+        "core_start_char": 45231,
+        "core_end_char": 57230,
+        "section": "## Pancreatic cancer",
+        "block_start": 138,
+        "block_end": 190,
+        "document_sha256": "47a7d68804484c92741b617273d50485827be7f5cff469240af58299c9ccbe8f",
+        "characters": 12000,
+        "sha256": "72cf5928c39007a6680e3b8f2f22faec1ab41a34fdeebdada614eef931371be8"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "unjudged",
+    "headline_claims": [],
+    "source": "title+abstract",
+    "fetched": "none",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": "no full-text claims to compare"
+  }
+}

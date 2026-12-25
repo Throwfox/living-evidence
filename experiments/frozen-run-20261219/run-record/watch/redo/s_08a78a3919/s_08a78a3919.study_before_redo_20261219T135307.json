@@ -1,0 +1,169 @@
+{
+  "node_type": "study",
+  "study_id": "s_08a78a3919",
+  "study_class": "observational",
+  "study_design": "cohort",
+  "design_code": "C15208",
+  "pub_types": [
+    "Journal Article"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "40289065",
+    "doi": "10.1111/1753-0407.70069",
+    "pmcid": "12034490"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "40289065",
+      "date": "2025"
+    }
+  ],
+  "trials": [],
+  "title": "Adverse Liver and Renal Outcomes After Initiating SGLT-2i and GLP-1RA Therapy Among Patients With Diabetes and MASLD.",
+  "year": 2025,
+  "version": 3,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 3,
+    "successful_chunks": 3,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_f98fb0468944",
+      "ch_cb562900b8f0",
+      "ch_6b4358011b81"
+    ],
+    "document_sha256": "94a1ad840703845c179e3df870d6ce930eec639bcd23a3fd0566898965b86c60",
+    "extraction_signature": "afab53c963905a31320ef665ec51b698b617bee8039ea69806de3cfbbd435e85",
+    "source_text_sha256": "94a1ad840703845c179e3df870d6ce930eec639bcd23a3fd0566898965b86c60",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:40289065",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.82,
+    "reason": "TIEBREAK(0.82): This is a retrospective cohort study using electronic health records with real-world data comparing GLP-1RA vs. SGLT2i and DPP4i in adults with T2DM and MASLD. It reports effect estimates (HRs) for hepatocellular carcinoma (HCC) as a cancer outcome among GLP-1RA users, satisfying the inclusion criteria for population (T2DM), intervention (GLP-1RA), comparator (SGLT2i, DPP4i), cancer outcome (HCC), and observational design with real-world data. [A=False B=True]",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": "cohort",
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": true,
+  "review_reasons": [
+    "extraction metadata conflict: transparency.data_sharing: 'TriNetX research network (anonymized dataset)' != 'Data S1 Supporting Information'",
+    "low confidence (0.82)",
+    "reviewer disagreement (tiebreak)"
+  ],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "The management of metabolic dysfunction-associated steatotic liver disease (MASLD) and type 2 diabetes mellitus (T2DM) presents a significant clinical challenge, with a focus on preventing progression to liver and renal complications. To evaluate the liver and renal outcomes among new users of sodium-glucose cotransporter 2 inhibitors (SGLT2i) versus glucagon-like peptide-1 receptor agonists (GLP-1RA), dipeptidyl peptidase-4 inhibitors (DPP4i) and other anti-diabetic medications in patients with MASLD and T2DM. Retrospective cohort study. Electronic health records. A total number of 88 306 patients with MASLD and T2DM were included in a propensity score-matched analysis comparing the effects of anti-diabetic drugs. Patients were categorized into groups based on their initiation of anti-diabetic medications. The primary outcomes were the incidence of cirrhosis, hepatic decompensations, and hepatocellular carcinoma. Secondary outcomes were a progression of chronic kidney disease (CKD), severity of CKD stages, and the need for hemodialysis. In the SGLT2i versus DPP4i, a reduced risk of cirrhosis was observed in the SGLT2i (HR: 0.97), along with fewer hepatic decompensations (HR: 0.84) and a lower incidence of HCC (HR: 0.50). CKD progression, particularly to stages 4-5, was significantly lower in the SGLT2i (HR: 0.53), as was hemodialysis (HR: 0.38). However, SGLT2i exhibited a slightly lower risk of CKD progression (HR: 0.77) and a reduced need for hemodialysis (HR: 0.71) compared to the GLP-1RA, while there was no difference in hepatic outcomes between the GLP-1RA and SGLT2i. SGLT2 inhibitors in patients with MASLD and T2DM demonstrated reduced risks of liver complications and a favorable impact on renal outcomes. These findings support the preferential consideration of SGLT2i in managing this patient population, particularly for mitigating the progression of liver and kidney diseases.",
+  "claims": [
+    "c_1f8adec0a7",
+    "c_cd1db7495c",
+    "c_467133e70d",
+    "c_099b5d31e4",
+    "c_57049ffabe",
+    "c_fa28c20d85",
+    "c_1adcc0255e",
+    "c_b67dbfe911",
+    "c_c5a033f88b",
+    "c_fc19299ac3",
+    "c_84caefc2cc",
+    "c_adfe740e0c",
+    "c_0edc0a6a38",
+    "c_1969637308",
+    "c_14491add50",
+    "c_1e2943757b",
+    "c_0eadc042a7",
+    "c_44e11ecc71",
+    "c_477998a46b",
+    "c_ba8ba55a4a",
+    "c_ad555de023",
+    "c_cbf3bac936",
+    "c_5b17b19592",
+    "c_ea5f80bcc8",
+    "c_0342055c01",
+    "c_e63ff7c3cd",
+    "c_168d761736",
+    "c_574cd3ed18",
+    "c_2fc1a395b7",
+    "c_8b3039005c",
+    "c_2112cdcaaa",
+    "c_ded44a730a",
+    "c_b28080b84f",
+    "c_b6cb9c8282",
+    "c_afb0597fe5",
+    "c_a9ddb3d14f",
+    "c_b90f2dd292",
+    "c_8e59247193",
+    "c_66cda28cea"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": null,
+    "conflicts": "The authors declare no conflicts of interest.",
+    "code_availability": null,
+    "protocol_url": null,
+    "data_sharing": "TriNetX does not provide access to raw patient-level data"
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_6b4358011b81",
+        "ordinal": 3,
+        "start_char": 23333,
+        "end_char": 35333,
+        "core_start_char": 23557,
+        "core_end_char": 35333,
+        "section": "## Discussion",
+        "block_start": 56,
+        "block_end": 71,
+        "document_sha256": "94a1ad840703845c179e3df870d6ce930eec639bcd23a3fd0566898965b86c60",
+        "characters": 12000,
+        "sha256": "d876e0ba519461718c989261cca277c5c8cf7851e2da1cadcc4eb96fe9aa4719"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "unjudged",
+    "headline_claims": [],
+    "source": "title+abstract",
+    "fetched": "none",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": "no full-text claims to compare"
+  }
+}

@@ -1,0 +1,287 @@
+{
+ "what": "re-verification with the place where the numbers are printed added to the verifier's window; store not changed",
+ "tally": {
+  "numbers located: unsupported -> verified": 18,
+  "numbers not found in the paper (left unsupported)": 1
+ },
+ "rows": [
+  {
+   "study": "s_01d79624ef",
+   "claim": "c_b46c930e04",
+   "before": "unsupported",
+   "numbers_located": true,
+   "after": "verified",
+   "cause": "supported",
+   "outcome": "Progression-free survival (progression to symptomatic multiple myeloma or death from any cause)",
+   "value": 0.63,
+   "ci": [
+    0.58,
+    0.68
+   ],
+   "reason": "The claim's finding of HR 0.63 (95% CI: 0.58-0.68) for progression-free survival is directly supported by the source text, which states: 'There was a significant 37% reduced risk for progression to symptomatic disease or death for patients on GLP-1 RAs [HR (95% CI): .63 (.58–.68)], compared to those"
+  },
+  {
+   "study": "s_01d79624ef",
+   "claim": "c_5e3d981bae",
+   "before": "unsupported",
+   "numbers_located": true,
+   "after": "verified",
+   "cause": "supported",
+   "outcome": "Progression to symptomatic multiple myeloma",
+   "value": 0.82,
+   "ci": [
+    0.69,
+    0.98
+   ],
+   "reason": "The claim's finding of HR 0.82 (95% CI: 0.69-0.98) for progression to symptomatic MM is directly supported by the source text, which states: 'The HR (95% CI) between the two groups was .82 (.69–.98), indicating an 18% reduced risk for progression among patients on GLP- 1 RAs.' The intervention, comp"
+  },
+  {
+   "study": "s_01d79624ef",
+   "claim": "c_ef858117d7",
+   "before": "unsupported",
+   "numbers_located": true,
+   "after": "verified",
+   "cause": "supported",
+   "outcome": "Ischemic heart disease",
+   "value": 0.56,
+   "ci": [
+    0.51,
+    0.61
+   ],
+   "reason": "The claim's finding of RR 0.56 (95% CI 0.51-0.61) for ischemic heart disease is directly supported by the source table showing 'Relative risk | (95% CI) | .56 (.51–.61)' for Ischemic Heart Disease in the GLP-1 RA group compared to non-GLP-1 RA group. The intervention, comparator, outcome, population"
+  },
+  {
+   "study": "s_01d79624ef",
+   "claim": "c_49971a9fc3",
+   "before": "unsupported",
+   "numbers_located": true,
+   "after": "verified",
+   "cause": "supported",
+   "outcome": "Ischemic heart disease",
+   "value": 0.52,
+   "ci": [
+    0.47,
+    0.57
+   ],
+   "reason": "The claim's finding of OR 0.52 (95% CI 0.47-0.57) for ischemic heart disease is directly supported by the source table showing 'Odds ratio | (95% CI) | .52 (.47–.57)' for Ischemic Heart Disease in the GLP-1 RA group compared to non-GLP-1 RA group. The intervention, comparator, outcome, population (M"
+  },
+  {
+   "study": "s_01d79624ef",
+   "claim": "c_901391d125",
+   "before": "unsupported",
+   "numbers_located": true,
+   "after": "verified",
+   "cause": "supported",
+   "outcome": "Stroke",
+   "value": 0.52,
+   "ci": [
+    0.46,
+    0.6
+   ],
+   "reason": "The claim's finding of RR 0.52 (95% CI: 0.46-0.60) for stroke is directly supported by Table 2 in the source, which reports 'Relative risk (95% CI) .52 (.46–.60)' for stroke. The intervention, comparator, outcome, and population all match the study design described in the source. The n_events of 306"
+  },
+  {
+   "study": "s_01d79624ef",
+   "claim": "c_685640d7fc",
+   "before": "unsupported",
+   "numbers_located": true,
+   "after": "verified",
+   "cause": "supported",
+   "outcome": "Stroke",
+   "value": 0.51,
+   "ci": [
+    0.44,
+    0.57
+   ],
+   "reason": "The claim's finding of OR 0.51 (95% CI: 0.44-0.57) for stroke is directly supported by the source table, which reports 'Odds ratio | (95% CI) | .51 (.44–.57)' for the stroke outcome in the GLP-1 RA vs non-GLP-1 RA comparison. The intervention, comparator, outcome, population, and study design (1:1 p"
+  },
+  {
+   "study": "s_01d79624ef",
+   "claim": "c_b3f39470dd",
+   "before": "unsupported",
+   "numbers_located": true,
+   "after": "verified",
+   "cause": "supported",
+   "outcome": "Stroke",
+   "value": -0.021,
+   "ci": [
+    -0.025,
+    -0.017
+   ],
+   "reason": "The claim's finding of RD -0.021 (95% CI: -0.025 to -0.017) for stroke matches exactly the source table entry for 'Stroke' in the Non-GLP-1 RA group showing '586 (4.4%) −2.1% (−2.5% to −1.7%)', which converts to -0.021 (-0.025 to -0.017). The intervention, comparator, outcome, population, and study "
+  },
+  {
+   "study": "s_01d79624ef",
+   "claim": "c_ea305d1aa7",
+   "before": "unsupported",
+   "numbers_located": true,
+   "after": "verified",
+   "cause": "supported",
+   "outcome": "Heart failure",
+   "value": 0.49,
+   "ci": [
+    0.45,
+    0.54
+   ],
+   "reason": "The claim's finding of RR 0.49 (95% CI 0.45-0.54) for heart failure is directly supported by the source table, which reports 'Relative risk | (95% CI) | .49 (.45–.54)' for Heart Failure in the GLP-1 RA group compared to Non-GLP-1 RA group. The intervention, comparator, outcome, population, and study"
+  },
+  {
+   "study": "s_01d79624ef",
+   "claim": "c_72ff5f3793",
+   "before": "unsupported",
+   "numbers_located": true,
+   "after": "verified",
+   "cause": "supported",
+   "outcome": "Heart failure",
+   "value": 0.45,
+   "ci": [
+    0.41,
+    0.5
+   ],
+   "reason": "The claim's finding of OR 0.45 (95% CI 0.41-0.50) for heart failure is directly supported by the source table, which reports 'Odds ratio | (95% CI) | .45 (.41–.50)' for Heart Failure in the GLP-1 RA group compared to Non-GLP-1 RA group. The intervention, comparator, outcome, population, and adjustme"
+  },
+  {
+   "study": "s_01d79624ef",
+   "claim": "c_6032c407dd",
+   "before": "unsupported",
+   "numbers_located": true,
+   "after": "verified",
+   "cause": "supported",
+   "outcome": "Heart failure",
+   "value": -0.069,
+   "ci": [
+    -0.077,
+    -0.061
+   ],
+   "reason": "The claim's finding of RD -0.069 (95% CI: -0.077 to -0.061) for heart failure is directly supported by the source table, which reports for Heart Failure in the Non-GLP-1 RA group (n=15,017): '1324 (13.6%) −6.9% (−7.7% to −6.1%)', matching the claimed -6.9% risk difference with the same confidence in"
+  },
+  {
+   "study": "s_03288ed33f",
+   "claim": "c_be6fc45a90",
+   "before": "unsupported",
+   "numbers_located": true,
+   "after": "verified",
+   "cause": "supported",
+   "outcome": "Any incident malignancy (excluding non-melanoma skin cancers)",
+   "value": 0.89,
+   "ci": [
+    0.82,
+    0.96
+   ],
+   "reason": "The claim's intervention, comparator, outcome, and population are all verbatim or near-verbatim matches to the source. The finding HR 0.89 (95%CI 0.82–0.96) for SGLT2i vs. GLP-1RA for any cancer is explicitly stated in both the abstract and Table 3 of the source."
+  },
+  {
+   "study": "s_03288ed33f",
+   "claim": "c_60b898e6d0",
+   "before": "unsupported",
+   "numbers_located": true,
+   "after": "verified",
+   "cause": "supported",
+   "outcome": "Any incident malignancy (excluding non-melanoma skin cancers)",
+   "value": 0.87,
+   "ci": [
+    0.81,
+    0.92
+   ],
+   "reason": "The claim's finding of HR 0.87 (95% CI 0.81-0.92) for sulfonylureas vs. GLP-1RA for any cancer is directly supported by Table 3 in the source. The intervention, comparator, outcome, and population are all accurately described with verbatim quotes from the source text."
+  },
+  {
+   "study": "s_03288ed33f",
+   "claim": "c_d5f3b19636",
+   "before": "unsupported",
+   "numbers_located": true,
+   "after": "verified",
+   "cause": "supported",
+   "outcome": "Obesity-nonrelated cancers",
+   "value": 0.84,
+   "ci": [
+    0.77,
+    0.91
+   ],
+   "reason": "The claim's finding of HR 0.84 (95% CI 0.77-0.91) for sulfonylurea vs. GLP-1RA for obesity-nonrelated cancers is directly supported by the source text. This exact value appears in both the prose discussion ('HR 0.84 (95%CI 0.77–0.91), respectively') and in Table 3 under the 'Sulfonylurea vs. GLP-1RA"
+  },
+  {
+   "study": "s_03288ed33f",
+   "claim": "c_1ed304eada",
+   "before": "mismatch",
+   "numbers_located": false,
+   "after": null
+  },
+  {
+   "study": "s_04e9850be8",
+   "claim": "c_bf68a60d41",
+   "before": "unsupported",
+   "numbers_located": true,
+   "after": "verified",
+   "cause": "supported",
+   "outcome": "Incident cancer (any cancer, ICD-10 codes C00-C97), competing risk analysis",
+   "value": 0.92,
+   "ci": [
+    0.86,
+    0.99
+   ],
+   "reason": "The claim specifies 'competing risk analysis' in the outcome label and quotes the Fine-Gray competing risk model result. The source text explicitly states 'when death was treated as a competing risk, the Fine-Gray competing risk model revealed that SGLT-2i remained associated with a lower risk of ca"
+  },
+  {
+   "study": "s_04e9850be8",
+   "claim": "c_58f002f793",
+   "before": "unsupported",
+   "numbers_located": true,
+   "after": "verified",
+   "cause": "supported",
+   "outcome": "Lung cancer, competing risk analysis",
+   "value": 0.84,
+   "ci": [
+    0.71,
+    0.98
+   ],
+   "reason": "The source explicitly reports the lung cancer hazard ratio comparing SGLT-2i to DPP-4i users. The claim's finding (HR 0.84, 95% CI 0.71-0.98) matches the source text which states 'with the benefit primarily observed for lung cancer (HR: 0.84, 95% CI: 0.71–0.98)'. The intervention, comparator, outcom"
+  },
+  {
+   "study": "s_04e9850be8",
+   "claim": "c_71d4d70471",
+   "before": "unsupported",
+   "numbers_located": true,
+   "after": "verified",
+   "cause": "supported",
+   "outcome": "Thyroid cancer, competing risk analysis",
+   "value": 0.76,
+   "ci": [
+    0.62,
+    0.97
+   ],
+   "reason": "The claim's finding of HR 0.76 (95% CI: 0.62–0.97) for thyroid cancer in SGLT-2i vs DPP-4i users is directly supported by the source text. The source reports this exact estimate in the sensitivity analysis section: 'thyroid cancer (HR: 0.76, 95% CI: 0.62–0.97), consistent with the main findings'. Th"
+  },
+  {
+   "study": "s_04e9850be8",
+   "claim": "c_c4413ac488",
+   "before": "unsupported",
+   "numbers_located": true,
+   "after": "verified",
+   "cause": "supported",
+   "outcome": "Incident cancer (any cancer, ICD-10 codes C00-C97), dapagliflozin-specific analysis",
+   "value": 0.92,
+   "ci": [
+    0.86,
+    0.99
+   ],
+   "reason": "The source explicitly states: 'Dapagliflozin accounted for approximately 80% of SGLT-2 inhibitor use in the cohort and was associated with a reduced risk of overall cancer compared with DPP-4i (HR: 0.92, 95% CI: 0.86–0.99)'. This matches the claim's intervention, comparator, outcome, and finding exa"
+  },
+  {
+   "study": "s_04e9850be8",
+   "claim": "c_ed02e330aa",
+   "before": "unsupported",
+   "numbers_located": true,
+   "after": "verified",
+   "cause": "supported",
+   "outcome": "Thyroid cancer, dapagliflozin-specific analysis",
+   "value": 0.77,
+   "ci": [
+    0.61,
+    0.97
+   ],
+   "reason": "The source explicitly reports thyroid cancer HR for dapagliflozin-specific analysis: 'Dapagliflozin accounted for approximately 80% of SGLT-2 inhibitor use in the cohort and was associated with a reduced risk of overall cancer compared with DPP-4i (HR: 0.92, 95% CI: 0.86–0.99), an effect primarily d"
+  }
+ ],
+ "traced_cost_usd": 0.1537
+}

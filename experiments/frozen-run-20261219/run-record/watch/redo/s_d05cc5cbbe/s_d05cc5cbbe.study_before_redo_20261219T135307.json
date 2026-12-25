@@ -1,0 +1,306 @@
+{
+  "node_type": "study",
+  "study_id": "s_d05cc5cbbe",
+  "study_class": "observational",
+  "study_design": "cohort",
+  "design_code": "C15208",
+  "pub_types": [
+    "Journal Article"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "41665904",
+    "doi": "10.1001/jamanetworkopen.2025.58205",
+    "pmcid": "12892152"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "41665904",
+      "date": "2026"
+    }
+  ],
+  "trials": [],
+  "title": "GLP-1 Receptor Agonists Plus Progestins and Endometrial Cancer Risk in Nonmalignant Uterine Diseases.",
+  "year": 2026,
+  "version": 3,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 4,
+    "successful_chunks": 4,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_c9ab333bcc1a",
+      "ch_31eb1de45a8f",
+      "ch_433b7f5a7244",
+      "ch_717f32fb1b86"
+    ],
+    "document_sha256": "ebfa7e89b2fe8489a2d50955ba81091fc47eb8a21ee15edbab5a7f55774db45f",
+    "extraction_signature": "60d7e43bbc8a157d73f4c43119725dbe373b779dba1b5bf6b5be8826e20e5d7c",
+    "source_text_sha256": "ebfa7e89b2fe8489a2d50955ba81091fc47eb8a21ee15edbab5a7f55774db45f",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:41665904",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.92,
+    "reason": "TIEBREAK(0.92): This cohort study uses real-world electronic health records (TriNetX) to evaluate GLP-1 RA use and endometrial cancer risk in adult women with endometrial hyperplasia or benign uterine pathology (a population with obesity/metabolic disorders eligible for GLP-1 RA therapy). It reports effect estimates (HRs) for GLP-1 RA on a cancer outcome (endometrial cancer incidence) using an active-comparator design. It meets all inclusion criteria and is not excluded by any exclusion criterion. [A=False B=True]",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": "cohort",
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": true,
+  "review_reasons": [
+    "reviewer disagreement (tiebreak)"
+  ],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "As endometrial cancer (EC) incidence rises, particularly among individuals with obesity and metabolic disorders, effective strategies targeting hormonal and metabolic risks are needed. To evaluate EC risk in patients with endometrial hyperplasia (EH) or benign uterine pathology treated with progestins vs combined progestins and glucagon-like peptide-1 receptor agonists (GLP-1RAs). This cohort study used TriNetX to analyze EC and hysterectomy among adult women with EH or benign uterine pathology who received progestins between May 1, 2005 (GLP-1RA approval date), and December 31, 2022. Analyses were based on deidentified electronic health records identified via International Statistical Classification of Diseases and Related Health Problems, Tenth Revision codes, and data were obtained on February 23, 2025. Four treatment comparisons were analyzed: GLP-1RA plus progestins vs progestins only; GLP-1RA plus progestins vs metformin progestins; triple therapy (GLP-1RA, metformin, and progestins) vs metformin plus progestins; triple therapy vs progestins only. Subgroup analyses GLP-1RA plus progestins vs progestins only stratified patients by progestin route, risk level, body mass index (BMI), and age. GLP-1RAs, progestins, and/or metformin. The primary outcome was the incidence of EC. The secondary outcome was the incidence of subsequent hysterectomy. A total of 18 414 and 426 406 adult female patients received GLP-1RA combined with progestin and progestin alone, respectively (mean [SD] age, 43.1 [10.2] years vs 35.2 [10.9] years). GLP-1RA with progestins was associated with a significantly lower risk of EC compared with progestins only (HR, 0.34 [95% CI, 0.27-0.44]). This protective association remained consistent across subgroups, stratified by progestin route, baseline risk, BMI, and age. GLP-1RA plus progestins also showed a lower EC risk than metformin plus progestins (HR, 0.30 [95% CI, 0.15-0.59]). Triple therapy was more effective in reducing EC risk than dual (metformin plus progestins) (HR, 0.37 [95% CI, 0.25-0.53]) or progestin monotherapy (HR, 0.44 [95% CI, 0.29-0.66]). Hysterectomy rates were lower in the GLP-1RA plus progestins group at 2-year (HR, 0.47 [95% CI, 0.42-0.53]) and 5-year (HR, 0.59 [95% CI, 0.54-0.64]) follow-up. In this cohort study of women with benign uterine pathology or endometrial hyperplasia, combined GLP-1RA and progestin was associated with reduced EC risk. Further investigation is warranted to assess its applicability and underlying mechanisms.",
+  "claims": [
+    "c_77d7671861",
+    "c_271c03e873",
+    "c_b884a9ee6d",
+    "c_8810e9c998",
+    "c_e588555c70",
+    "c_2f4b5a522c",
+    "c_68e7445b38",
+    "c_f567e35a77",
+    "c_ef6fbacc2e",
+    "c_8f357a6dbb",
+    "c_9d92501ca8",
+    "c_50e8d6dab1",
+    "c_52a8db6d60",
+    "c_4cac2b0ab2",
+    "c_ee535b692e",
+    "c_245edc7c0c",
+    "c_4f50d9ff7f",
+    "c_e929704037",
+    "c_635dc2beb5",
+    "c_86cbfb3c4d",
+    "c_b7101332da",
+    "c_c42e9dc349",
+    "c_9ee7b8c3a4",
+    "c_948eb967ff",
+    "c_02354b34a1",
+    "c_37f271278a",
+    "c_94c0a27793",
+    "c_7c0fdddfd4",
+    "c_4701be4198"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": null,
+    "conflicts": null,
+    "code_availability": null,
+    "protocol_url": null,
+    "data_sharing": "Study used deidentified data from TriNetX"
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_c9ab333bcc1a",
+        "ordinal": 1,
+        "start_char": 0,
+        "end_char": 11705,
+        "core_start_char": 0,
+        "core_end_char": 11705,
+        "section": "# GLP-1 Receptor Agonists Plus Progestins and Endometrial Cancer Risk in Nonmalignant Uterine Diseases",
+        "block_start": 0,
+        "block_end": 31,
+        "document_sha256": "ebfa7e89b2fe8489a2d50955ba81091fc47eb8a21ee15edbab5a7f55774db45f",
+        "characters": 11705,
+        "sha256": "cdc7bfdf70470661dd70c82472c0bfdb276dfc3b9b2061934df2ae5332fd14db"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_31eb1de45a8f",
+        "ordinal": 2,
+        "start_char": 11385,
+        "end_char": 23385,
+        "core_start_char": 11707,
+        "core_end_char": 23385,
+        "section": "## Endometrial Cancer Risk in Patients Using GLP-1RA Plus Progestins Compared With Progestins Only (Comparison A)",
+        "block_start": 32,
+        "block_end": 50,
+        "document_sha256": "ebfa7e89b2fe8489a2d50955ba81091fc47eb8a21ee15edbab5a7f55774db45f",
+        "characters": 12000,
+        "sha256": "5c25872c0b33fc584919dbb2bbfb62beda0054f18afdb54472426501bebe0e6b"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_433b7f5a7244",
+        "ordinal": 3,
+        "start_char": 22808,
+        "end_char": 31878,
+        "core_start_char": 23387,
+        "core_end_char": 31878,
+        "section": "## Strengths and Limitations",
+        "block_start": 51,
+        "block_end": 57,
+        "document_sha256": "ebfa7e89b2fe8489a2d50955ba81091fc47eb8a21ee15edbab5a7f55774db45f",
+        "characters": 9070,
+        "sha256": "0d29f6ab84cb2aa424d22491b410cfed3e332df9e0f78dde38d80a52e3529a71"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "caveat_omitted",
+    "headline_claims": [
+      {
+        "text": "GLP-1 Receptor Agonists Plus Progestins and Endometrial Cancer Risk in Nonmalignant Uterine Diseases",
+        "effect": "reduced risk",
+        "direction": "protective",
+        "population": "Women with nonmalignant uterine diseases (endometrial hyperplasia or benign uterine pathology)",
+        "outcome": "Endometrial cancer risk",
+        "mapped_claim_ids": [
+          "c_575b5fd1b4",
+          "c_67678e5985"
+        ],
+        "verdict": "supported",
+        "rationale": "The title accurately frames the study as examining GLP-1RA plus progestins and EC risk in nonmalignant uterine diseases, which is supported by c_575b5fd1b4 and c_67678e5985 showing a protective association."
+      },
+      {
+        "text": "GLP-1RA with progestins was associated with a significantly lower risk of EC compared with progestins only (HR, 0.34 [95% CI, 0.27-0.44])",
+        "effect": "HR=0.34",
+        "direction": "protective",
+        "population": "Adult women with endometrial hyperplasia or benign uterine pathology receiving progestins",
+        "outcome": "Incidence of endometrial cancer",
+        "mapped_claim_ids": [
+          "c_67678e5985"
+        ],
+        "verdict": "supported",
+        "rationale": "c_67678e5985 directly supports this claim with the same HR and CI values."
+      },
+      {
+        "text": "This protective association remained consistent across subgroups, stratified by progestin route, baseline risk, BMI, and age",
+        "effect": "consistent protective association",
+        "direction": "protective",
+        "population": "Subgroups by progestin route, risk level, BMI, and age",
+        "outcome": "Incidence of endometrial cancer",
+        "mapped_claim_ids": [
+          "c_4ef95209d2",
+          "c_af8cd00235",
+          "c_991af75d26",
+          "c_3a5bc4fce6"
+        ],
+        "verdict": "supported",
+        "rationale": "Claims c_4ef95209d2, c_af8cd00235, c_991af75d26, and c_3a5bc4fce6 each confirm a protective direction across the respective subgroups, supporting the consistency claim."
+      },
+      {
+        "text": "GLP-1RA plus progestins also showed a lower EC risk than metformin plus progestins (HR, 0.30 [95% CI, 0.15-0.59])",
+        "effect": "HR=0.30",
+        "direction": "protective",
+        "population": "Adult women with endometrial hyperplasia or benign uterine pathology receiving progestins",
+        "outcome": "Incidence of endometrial cancer",
+        "mapped_claim_ids": [
+          "c_ee86dbb489"
+        ],
+        "verdict": "supported",
+        "rationale": "c_ee86dbb489 directly supports this claim with the same HR and CI values."
+      },
+      {
+        "text": "Triple therapy was more effective in reducing EC risk than dual (metformin plus progestins) (HR, 0.37 [95% CI, 0.25-0.53])",
+        "effect": "HR=0.37",
+        "direction": "protective",
+        "population": "Adult women with endometrial hyperplasia or benign uterine pathology receiving progestins",
+        "outcome": "Incidence of endometrial cancer",
+        "mapped_claim_ids": [
+          "c_5f0538c5fb"
+        ],
+        "verdict": "supported",
+        "rationale": "c_5f0538c5fb directly supports this claim with the same HR and CI values."
+      },
+      {
+        "text": "Triple therapy was more effective in reducing EC risk than progestin monotherapy (HR, 0.44 [95% CI, 0.29-0.66])",
+        "effect": "HR=0.44",
+        "direction": "protective",
+        "population": "Adult women with endometrial hyperplasia or benign uterine pathology receiving progestins",
+        "outcome": "Incidence of endometrial cancer",
+        "mapped_claim_ids": [
+          "c_1d7de2fe2b"
+        ],
+        "verdict": "supported",
+        "rationale": "c_1d7de2fe2b directly supports this claim with the same HR and CI values."
+      },
+      {
+        "text": "Hysterectomy rates were lower in the GLP-1RA plus progestins group at 2-year (HR, 0.47 [95% CI, 0.42-0.53])",
+        "effect": "HR=0.47",
+        "direction": "protective",
+        "population": "Adult women with endometrial hyperplasia or benign uterine pathology receiving progestins",
+        "outcome": "Incidence of hysterectomy at 2 years",
+        "mapped_claim_ids": [
+          "c_6654c4dad4"
+        ],
+        "verdict": "supported",
+        "rationale": "c_6654c4dad4 directly supports this claim with the same HR and CI values."
+      },
+      {
+        "text": "Hysterectomy rates were lower in the GLP-1RA plus progestins group at 5-year (HR, 0.59 [95% CI, 0.54-0.64]) follow-up",
+        "effect": "HR=0.59",
+        "direction": "protective",
+        "population": "Adult women with endometrial hyperplasia or benign uterine pathology receiving progestins",
+        "outcome": "Incidence of hysterectomy at 5 years",
+        "mapped_claim_ids": [
+          "c_e286778ffd"
+        ],
+        "verdict": "supported",
+        "rationale": "c_e286778ffd directly supports this claim with the same HR and CI values."
+      },
+      {
+        "text": "Combined GLP-1RA and progestin was associated with reduced EC risk (conclusion)",
+        "effect": "reduced risk",
+        "direction": "protective",
+        "population": "Women with benign uterine pathology or endometrial hyperplasia",
+        "outcome": "Endometrial cancer risk",
+        "mapped_claim_ids": [
+          "c_575b5fd1b4",
+          "c_67678e5985"
+        ],
+        "verdict": "caveat_omitted",
+        "rationale": "The conclusion is technically supported by c_575b5fd1b4 and c_67678e5985, but the abstract conclusion omits material caveats: this is an observational cohort study using electronic health records with potential confounding (e.g., the GLP-1RA group was significantly older, mean 43.1 vs 35.2 years), and the conclusion does not mention that causality cannot be established. The abstract does note 'further investigation is warranted' but does not explicitly flag the observational/confounding limitations in the conclusion statement."
+      }
+    ],
+    "source": "title+abstract",
+    "fetched": "full-text",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": null
+  }
+}

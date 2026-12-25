@@ -1,0 +1,232 @@
+{
+  "node_type": "study",
+  "study_id": "s_66a3af6d01",
+  "study_class": "observational",
+  "study_design": "cohort",
+  "design_code": "C15208",
+  "pub_types": [
+    "Journal Article"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "40599584",
+    "doi": "10.1016/j.eclinm.2025.103213",
+    "pmcid": "12208935"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "40599584",
+      "date": "2025"
+    }
+  ],
+  "trials": [],
+  "title": "Glucagon-like peptide-1 receptor agonists compared with bariatric metabolic surgery and the risk of obesity-related cancer: an observational, retrospective cohort study.",
+  "year": 2025,
+  "version": 3,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 3,
+    "successful_chunks": 3,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_fa8f966d4789",
+      "ch_d61bfc95a912",
+      "ch_ac56f5f4650e"
+    ],
+    "document_sha256": "82968011b3d744cc9339c1fef2db233c2ac2062d0facf0aa6cdaeda0e3c3b4ed",
+    "extraction_signature": "52f8622fd0a7c07ba124761394e51ab9f14c7a69bb288a7e7c3e91b5345b859d",
+    "source_text_sha256": "82968011b3d744cc9339c1fef2db233c2ac2062d0facf0aa6cdaeda0e3c3b4ed",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:40599584",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.975,
+    "reason": "A(0.95): This is an observational, retrospective cohort study using electronic health records (Clalit health services, Israel) that evaluates GLP-1 receptor agonist use compared to bariatric surgery among adults with obesity and diabetes. It reports cancer incidence as the primary outcome with effect estimates. The study meets all inclusion criteria: (1) uses real-world data (EHR), (2) population is adults with obesity and diabetes (GLP-1 RA eligible), (3) observational/non-interventional design with active comparator, and (4) reports cancer outcomes. It is not excluded by any criterion—it is not an RCT, focuses on GLP-1 RA as the exposure, includes the appropriate population, is human research with primary real-world data analysis, and is not a meta-analysis of RCTs. | B(1.0): This is a retrospective cohort study using real-world electronic medical record data to compare GLP-1 receptor agonists with bariatric surgery regarding the risk of obesity-related cancers in adults with diabetes and obesity. It meets all PICOS criteria and inclusion criteria for real-world evidence.",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": "cohort",
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": true,
+  "review_reasons": [
+    "extraction metadata conflict: transparency.conflicts: 'Dr Dicker reported receiving grants, personal fees, and non-financial support from NovoNordisk and Eli Lilly; and personal fees and non-financial support from Boehringer Ingelheim outside the submitted work. Drs Dicker, Lavie, Arbel, and Reges reported receiving grants from the Israel Science Foundation outside the submitted work.' != 'Dr Dicker reported receiving grants, personal fees, and non-financial support from NovoNordisk and Eli Lilly; and personal fees and non-financial support from Boehringer Ingelheim outside the submitted work.'",
+    "extraction metadata conflict: transparency.data_sharing: 'Anonymized patient-level data' != \"Due to Clalit Health Services' data privacy regulations and per the institutional Helsinki and data utilization committee approvals for this study, the data used for this study cannot be shared.\"",
+    "extraction metadata conflict: transparency.funding: 'No financial or in-kind support was provided for the conduct of this study' != 'Drs Dicker, Lavie, Arbel, and Reges reported receiving grants from the Israel Science Foundation outside the submitted work.'",
+    "extraction metadata conflict: transparency.funding: 'No financial or in-kind support was provided for the conduct of this study' != 'Israel Science Foundation (grants to Drs Dicker, Lavie, Arbel, and Reges)'",
+    "extraction metadata conflict: transparency.funding: 'No financial or in-kind support was provided for the conduct of this study' != 'Israel Science Foundation'",
+    "extraction metadata conflict: transparency.funding: 'No financial or in-kind support was provided for the conduct of this study' != 'No financial or in-kind support was provided for the conduct of this study.'"
+  ],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "Both obesity and diabetes are associated with increased risk for specific types of cancer, generally termed obesity-related cancer (ORC). Glucagon-like peptide-1 receptor agonists (GLP-1 RAs) and bariatric metabolic surgery (BMS) are well established treatments for diabetes and obesity, but their comparative effectiveness for the prevention of ORC is unknown. Here, we compare the incidence of ORC in adults living with obesity and diabetes who were treated with first-generation GLP-1RA or with BMS. An observational, retrospective cohort study based on electronic medical records data of Clalit health services, Israel. The study included patients aged ≥24 years, with obesity and diabetes, with no prior history of ORC, who received either of the interventions during 2010 through 2018. Overall, 3178 pairs were matched 1:1 based on sex, age, baseline BMI, time of treatment initiation, and smoking status. The study period extended from January 2010 until December 2023. The measured outcome was the incidence of ORC, defined as any of the following diagnoses: multiple myeloma, meningioma, adenocarcinoma of esophagus; stomach, colorectal, liver or bile duct, gallbladder, pancreas, corpus uteri, ovary, renal-cell kidney, thyroid, and postmenopausal breast cancer. Of the 6356 study participants, 3884 (61.1%) were females. At baseline, the mean age was 52.3 years (SD: 9.28), and the mean BMI was 41.5 kg/m Our finding suggest that first-generation GLP1-RA treatment does not increase ORC risk in patients receiving GLP1-RA treatment for diabetes and weight loss. Moreover, this may point at additional pathways beyond weight loss in which GLP-1RAs might contribute to the decreased risk for ORC, such as reducing inflammation. However, future studies, including randomized controlled trials and larger prospective cohort studies are needed to validate the observed effects and explore the underlying mechanisms. No financial or in-kind support was provided for the conduct of this study.",
+  "claims": [
+    "c_7c47a47114",
+    "c_3e13fdb273",
+    "c_f9208a9536",
+    "c_8a5437e0dd",
+    "c_3c42c7105e",
+    "c_949d7373d2",
+    "c_d8ab4be64d",
+    "c_29610e3598",
+    "c_24ca258b58"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": "No financial or in-kind support was provided for the conduct of this study",
+    "conflicts": "Dr Dicker reported receiving grants, personal fees, and non-financial support from NovoNordisk and Eli Lilly; and personal fees and non-financial support from Boehringer Ingelheim outside the submitted work.",
+    "code_availability": null,
+    "protocol_url": null,
+    "data_sharing": "Due to Clalit Health Services' data privacy regulations and per the institutional Helsinki and data utilization committee approvals for this study, the data used for this study cannot be shared."
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_fa8f966d4789",
+        "ordinal": 1,
+        "start_char": 0,
+        "end_char": 11706,
+        "core_start_char": 0,
+        "core_end_char": 11706,
+        "section": "# Glucagon-like peptide-1 receptor agonists compared with bariatric metabolic surgery and the risk of obesity-related cancer: an observational, retrospective cohort study",
+        "block_start": 0,
+        "block_end": 34,
+        "document_sha256": "82968011b3d744cc9339c1fef2db233c2ac2062d0facf0aa6cdaeda0e3c3b4ed",
+        "characters": 11706,
+        "sha256": "cdd5341ff0d12b9351b06fdc7808468b06d364903810bea837b6365782cda927"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_d61bfc95a912",
+        "ordinal": 2,
+        "start_char": 10800,
+        "end_char": 22800,
+        "core_start_char": 11708,
+        "core_end_char": 22800,
+        "section": "## Study population",
+        "block_start": 35,
+        "block_end": 68,
+        "document_sha256": "82968011b3d744cc9339c1fef2db233c2ac2062d0facf0aa6cdaeda0e3c3b4ed",
+        "characters": 12000,
+        "sha256": "30d08b7ce7bebdcb8bc46e780ac64b065001b7a86f2f7130964e162723197510"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_ac56f5f4650e",
+        "ordinal": 3,
+        "start_char": 22582,
+        "end_char": 34582,
+        "core_start_char": 22802,
+        "core_end_char": 34582,
+        "section": "## Discussion",
+        "block_start": 69,
+        "block_end": 90,
+        "document_sha256": "82968011b3d744cc9339c1fef2db233c2ac2062d0facf0aa6cdaeda0e3c3b4ed",
+        "characters": 12000,
+        "sha256": "7d7045f990492e6873f8a99df065aedcdb406d840fdf5bda60cf34c4529e0535"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "unsupported",
+    "headline_claims": [
+      {
+        "text": "GLP-1 receptor agonists compared with bariatric metabolic surgery and the risk of obesity-related cancer",
+        "effect": null,
+        "direction": null,
+        "population": "adults with obesity and diabetes",
+        "outcome": "obesity-related cancer risk",
+        "mapped_claim_ids": [
+          "c_1fcbef83e1",
+          "c_1f4ea41893",
+          "c_4ace862039",
+          "c_79f2cd359c",
+          "c_f6e3fb9afe"
+        ],
+        "verdict": "supported",
+        "rationale": "The title accurately describes the study design: a comparison of GLP-1 RA versus BMS for ORC risk in adults with obesity and diabetes. Multiple full-text claims confirm this comparison was made."
+      },
+      {
+        "text": "First-generation GLP-1 RA treatment does not increase ORC risk compared to bariatric metabolic surgery",
+        "effect": "no increase",
+        "direction": "no difference",
+        "population": "patients with diabetes and obesity receiving GLP-1 RA for diabetes and weight loss",
+        "outcome": "obesity-related cancer incidence",
+        "mapped_claim_ids": [
+          "c_1f4ea41893",
+          "c_4ace862039",
+          "c_79f2cd359c",
+          "c_f6e3fb9afe"
+        ],
+        "verdict": "supported",
+        "rationale": "Multiple full-text claims show HRs close to 1.0 with confidence intervals crossing 1 (e.g., HR=0.97 [0.74,1.25]; HR=1.07 [0.86,1.35]; HR=1.11 [0.86,1.44]; HR=0.87 [0.68,1.13]), all indicating no statistically significant difference in ORC incidence between GLP-1 RA and BMS."
+      },
+      {
+        "text": "GLP-1 RAs might contribute to decreased risk for ORC through additional pathways beyond weight loss, such as reducing inflammation",
+        "effect": "reduction",
+        "direction": "reduction",
+        "population": "adults with obesity and diabetes",
+        "outcome": "obesity-related cancer risk via non-weight-loss mechanisms",
+        "mapped_claim_ids": [
+          "c_58a4e9e477",
+          "c_f625e3d0e3",
+          "c_01e1cdc637"
+        ],
+        "verdict": "overclaim",
+        "rationale": "The full-text claims do show a statistically significant direct effect of GLP-1 RA beyond weight loss (relative risk reduction ~0.41, CI [0.15, 0.59/0.6]), which supports the mechanistic suggestion. However, the abstract frames this as a speculative possibility ('may point at additional pathways') while the full-text mediation analysis provides a quantified direct effect. The claim about inflammation specifically is unsupported by any full-text claim—it is speculative. Additionally, the primary HR analyses show no significant overall difference, so attributing a 'decreased risk' to GLP-1 RA overstates the primary findings. The mediation finding is a secondary/exploratory analysis whose clinical interpretation is uncertain."
+      },
+      {
+        "text": "Future studies including RCTs and larger prospective cohort studies are needed to validate the observed effects and explore underlying mechanisms",
+        "effect": null,
+        "direction": null,
+        "population": null,
+        "outcome": null,
+        "mapped_claim_ids": [],
+        "verdict": "unsupported",
+        "rationale": "This is a call for future research stated in the abstract conclusion. No full-text claim among the provided list addresses this assertion directly. It is a standard limitation/future directions statement not mapped to any provided claim ID."
+      }
+    ],
+    "source": "title+abstract",
+    "fetched": "full-text",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": null
+  }
+}

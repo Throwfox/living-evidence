@@ -1,0 +1,345 @@
+{
+  "node_type": "study",
+  "study_id": "s_1ede9b32d6",
+  "study_class": "observational",
+  "study_design": "cohort",
+  "design_code": "C15208",
+  "pub_types": [
+    "Journal Article",
+    "Observational Study"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "41257737",
+    "doi": "10.1186/s12933-025-02986-0",
+    "pmcid": "12628983"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "41257737",
+      "date": "2025"
+    }
+  ],
+  "trials": [],
+  "title": "Risk of all-cause death and pancreatic events following GLP-1 RA initiation in people with obesity or type 2 diabetes: observations from a federated research network.",
+  "year": 2025,
+  "version": 3,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 5,
+    "successful_chunks": 5,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_6b88c96d090d",
+      "ch_6997441a393c",
+      "ch_0def142b1284",
+      "ch_098667817c6d",
+      "ch_f4d9fe55d1af"
+    ],
+    "document_sha256": "e3f7e4f2971dd3015d6451f09db8569c7e91017c038224698354f281ed58a17f",
+    "extraction_signature": "e759b588737a36ff5861f2325fef9db3db67dd2bca390fa74e3573cd6d892ab8",
+    "source_text_sha256": "e3f7e4f2971dd3015d6451f09db8569c7e91017c038224698354f281ed58a17f",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:41257737",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.92,
+    "reason": "TIEBREAK(0.92): This study uses real-world data from a federated research network (TriNetX) to evaluate GLP-1 RA use vs. non-use in adults with obesity or type 2 diabetes, reporting effect estimates (HRs) for pancreatic cancer and other pancreatic outcomes. It is a retrospective observational cohort study with propensity score matching, meeting inclusion criteria 1-4. Pancreatic cancer is explicitly reported as an outcome. [A=False B=True]",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": "cohort",
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": true,
+  "review_reasons": [
+    "extraction metadata conflict: transparency.data_sharing: 'TriNetX operates in compliance with HIPAA; access to data is governed through formal data-sharing agreements with participating institutions' != 'Access to the data is governed through formal data-sharing agreements with participating institutions.'",
+    "reviewer disagreement (tiebreak)"
+  ],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "Limited data are available on the risk of pancreatic adverse events among people with obesity or type 2 diabetes mellitus (T2DM) initiating glucagon-like peptide-1 receptor agonist (GLP-1 RA). Retrospective study utilizing data from a federated research network (TriNetX). Adult people (≥ 18 years) with a diagnosis of obesity (body mass index ≥ 30 kg/m We identified 1,562,626 people who initiated treatment with GLP-1 RA (mean age 55.3 ± 14.0 years; 59.2% female) and 18,652,572 those who did not (mean age 50.6 ± 18.7 years; 54.5% female). Before PSM, GLP-1 RA Users were older, more frequently female, and exhibited a higher burden of endocrine, metabolic and gastrointestinal disorders. After PSM, GLP-1 RA use was associated with a substantially lower risk of all-cause death (HR 0.554, 95% CI 0.542-0.566), and small increased risk of the composite outcome (HR 1.062, 95% CI 1.023-1.102) and acute pancreatitis (HR 1.058, 95% CI 1.015-1.103), with no differences in chronic pancreatitis or pancreatic cancer. The excess risk of acute pancreatitis was more pronounced during the early phase of follow-up (first 6 months). Subgroup analyses showed a higher reduction in death and composite outcome among people aged < 65 years. Additional significant interactions were observed for all-cause death in females and in people with a history of smoking, alcohol use, heart failure, chronic kidney disease, or cholelithiasis. GLP-1 RA use was associated with substantially reduced all-cause death but a small increased risk of acute pancreatitis, particularly during early treatment. The survival benefit was more pronounced in younger people and those with cardiometabolic comorbidities, highlighting the need for a careful risk-benefit evaluation when prescribing GLP-1 RAs in high-risk individuals.",
+  "claims": [
+    "c_12b347cccb",
+    "c_fab4ed487a",
+    "c_0ec9f10aa9",
+    "c_0ae04e3aec",
+    "c_ff81067128",
+    "c_e4591f104d",
+    "c_b7e094fad2",
+    "c_33c1f151b3",
+    "c_2c0ee56b43",
+    "c_0be939ff0f",
+    "c_550f8f1edf",
+    "c_cae0e4dc5a",
+    "c_9791502aa7",
+    "c_5175bb1af5",
+    "c_e3ad225487",
+    "c_0839f11b50",
+    "c_d85ee803e9",
+    "c_455ca3fc7c",
+    "c_7a8aa8255f",
+    "c_34a552e6b7",
+    "c_272bca42db",
+    "c_7e010a6425",
+    "c_4ae1eb1d2e",
+    "c_4ca9771356",
+    "c_6717f579f7",
+    "c_d50a3ed531",
+    "c_8060b182e9",
+    "c_608b3dd359",
+    "c_999afd6e1c",
+    "c_38007a3e9f",
+    "c_07faa9c9c6",
+    "c_9086f56563",
+    "c_449e297106",
+    "c_249aa499d6",
+    "c_91346f64b2",
+    "c_d7d91690ec",
+    "c_3417567c84",
+    "c_5d96b978c3",
+    "c_906517340d",
+    "c_c41844bdb8",
+    "c_fe348ce13e",
+    "c_cc8f87b9eb",
+    "c_d601b95e0f",
+    "c_94bb15f3fb",
+    "c_ed7b02069b",
+    "c_91270b1ef4",
+    "c_fbc810ad0e",
+    "c_59c8ecbfc2",
+    "c_644ec68c9b",
+    "c_9a5cdf1bf3",
+    "c_9c609a1b69",
+    "c_233c700b2e",
+    "c_4d3081aa98",
+    "c_208980f06d",
+    "c_d74f46bef4",
+    "c_f3701eb54a",
+    "c_481ab3ad39",
+    "c_6bc923abc3",
+    "c_067b954dca",
+    "c_61dedf3e34",
+    "c_2d4b87d977",
+    "c_c8c8bc7737",
+    "c_b6357e6bca",
+    "c_0cebde7556",
+    "c_59875d6047",
+    "c_67eab6bc02",
+    "c_e84bf25820",
+    "c_d7978e4806",
+    "c_4c6158124b",
+    "c_845f6639f3",
+    "c_a9a8545f35",
+    "c_4425501a19",
+    "c_710e616e7a",
+    "c_9dc95853b3",
+    "c_85d737036c",
+    "c_a74301e0cf"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": null,
+    "conflicts": null,
+    "code_availability": null,
+    "protocol_url": null,
+    "data_sharing": "TriNetX operates in compliance with HIPAA; access to data is governed through formal data-sharing agreements with participating institutions"
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_6b88c96d090d",
+        "ordinal": 1,
+        "start_char": 0,
+        "end_char": 11676,
+        "core_start_char": 0,
+        "core_end_char": 11676,
+        "section": "# Risk of all–cause death and pancreatic events following GLP-1 RA initiation in people with obesity or type 2 diabetes: observations from a federated research network",
+        "block_start": 0,
+        "block_end": 41,
+        "document_sha256": "e3f7e4f2971dd3015d6451f09db8569c7e91017c038224698354f281ed58a17f",
+        "characters": 11676,
+        "sha256": "9595d9f96a89d3c2ded91ff919601f299468240607a7d6489ab0139fde3cad67"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_0def142b1284",
+        "ordinal": 3,
+        "start_char": 22395,
+        "end_char": 34283,
+        "core_start_char": 23481,
+        "core_end_char": 34283,
+        "section": "## Discussion",
+        "block_start": 75,
+        "block_end": 93,
+        "document_sha256": "e3f7e4f2971dd3015d6451f09db8569c7e91017c038224698354f281ed58a17f",
+        "characters": 11888,
+        "sha256": "01fe93be43e1552c46282741cdacfa23840774c60c1922a2b8d49a72b01af620"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_098667817c6d",
+        "ordinal": 4,
+        "start_char": 33688,
+        "end_char": 44254,
+        "core_start_char": 34285,
+        "core_end_char": 44254,
+        "section": "## Supplementary Information",
+        "block_start": 94,
+        "block_end": 102,
+        "document_sha256": "e3f7e4f2971dd3015d6451f09db8569c7e91017c038224698354f281ed58a17f",
+        "characters": 10566,
+        "sha256": "221f0e326eb8574db558520b31b7b9a6f885760452d894008726f0108ae916e4"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "caveat_omitted",
+    "headline_claims": [
+      {
+        "text": "GLP-1 RA use was associated with substantially reduced all-cause death",
+        "effect": "HR 0.554",
+        "direction": "lower risk",
+        "population": "People with obesity or type 2 diabetes",
+        "outcome": "All-cause death",
+        "mapped_claim_ids": [
+          "c_28fb2b5b21",
+          "c_bc95f2afcc",
+          "c_19029fc28c",
+          "c_5356a5cfce"
+        ],
+        "verdict": "supported",
+        "rationale": "Multiple full-text claims confirm HR 0.554 (95% CI 0.542–0.566) for all-cause death with GLP-1 RA vs non-GLP-1 RA users after PSM, consistent with the headline's characterization of 'substantially reduced' mortality."
+      },
+      {
+        "text": "GLP-1 RA use was associated with a small increased risk of acute pancreatitis",
+        "effect": "HR 1.058",
+        "direction": "increased risk",
+        "population": "People with obesity or type 2 diabetes",
+        "outcome": "Acute pancreatitis",
+        "mapped_claim_ids": [
+          "c_0f93fe035e",
+          "c_1981360c8c",
+          "c_2954bd4d67",
+          "c_b2164096a0"
+        ],
+        "verdict": "supported",
+        "rationale": "Full-text claims confirm HR 1.058 (95% CI 1.015–1.103) for acute pancreatitis, consistent with the headline's description of a 'small increased risk'."
+      },
+      {
+        "text": "The increased risk of acute pancreatitis was particularly pronounced during early treatment (first 6 months)",
+        "effect": null,
+        "direction": "increased risk more pronounced in early phase",
+        "population": "People with obesity or type 2 diabetes",
+        "outcome": "Acute pancreatitis during first 6 months",
+        "mapped_claim_ids": [
+          "c_b319041ee7",
+          "c_d2be77fc23"
+        ],
+        "verdict": "supported",
+        "rationale": "Full-text claims confirm that the excess risk of acute pancreatitis was more pronounced during the first 6 months of follow-up."
+      },
+      {
+        "text": "The survival benefit was more pronounced in younger people",
+        "effect": null,
+        "direction": "greater reduction in younger adults",
+        "population": "Adults aged <65 years with obesity or type 2 diabetes",
+        "outcome": "All-cause death",
+        "mapped_claim_ids": [
+          "c_bab3bd38a2",
+          "c_f8378c3ffd"
+        ],
+        "verdict": "supported",
+        "rationale": "Full-text claims confirm a more pronounced reduction in all-cause death in people aged <65 years compared to older individuals."
+      },
+      {
+        "text": "The survival benefit was more pronounced in those with cardiometabolic comorbidities",
+        "effect": null,
+        "direction": "greater reduction in higher comorbidity burden",
+        "population": "People with obesity or type 2 diabetes and cardiometabolic comorbidities",
+        "outcome": "All-cause death",
+        "mapped_claim_ids": [
+          "c_b65d411def",
+          "c_b7c3afaa62",
+          "c_c1480131cd"
+        ],
+        "verdict": "supported",
+        "rationale": "Full-text claims confirm significant interactions for all-cause death in people with heart failure and other comorbidities, and a greater reduction in those with higher comorbidity burden, consistent with the headline's claim."
+      },
+      {
+        "text": "No differences in chronic pancreatitis or pancreatic cancer",
+        "effect": null,
+        "direction": "no significant difference",
+        "population": "People with obesity or type 2 diabetes",
+        "outcome": "Chronic pancreatitis and pancreatic cancer",
+        "mapped_claim_ids": [
+          "c_b40c90999b",
+          "c_c6ba8a2adb",
+          "c_0697b408ab",
+          "c_4b1ddeace7",
+          "c_9a102cf6fd",
+          "c_451167cef5",
+          "c_a11e062052"
+        ],
+        "verdict": "caveat_omitted",
+        "rationale": "The main analysis (PSM vs non-GLP-1 RA users) shows no significant difference for chronic pancreatitis (HR 0.973) and pancreatic cancer (HR 1.031). However, some sensitivity analyses (c_11e23c55f1, c_2d3bafe00b) show increased pancreatic cancer risk in certain comparisons. The headline omits this material caveat that some sensitivity analyses did find increased pancreatic cancer risk."
+      },
+      {
+        "text": "Highlighting the need for careful risk-benefit evaluation when prescribing GLP-1 RAs in high-risk individuals",
+        "effect": null,
+        "direction": null,
+        "population": "High-risk individuals with obesity or type 2 diabetes",
+        "outcome": "Clinical decision-making",
+        "mapped_claim_ids": [
+          "c_bab3bd38a2",
+          "c_b65d411def",
+          "c_b7c3afaa62"
+        ],
+        "verdict": "supported",
+        "rationale": "This is an interpretive conclusion consistent with the subgroup findings showing differential effects in younger vs older patients and those with various comorbidities, supporting the need for individualized risk-benefit assessment."
+      }
+    ],
+    "source": "title+abstract",
+    "fetched": "full-text",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": null
+  }
+}

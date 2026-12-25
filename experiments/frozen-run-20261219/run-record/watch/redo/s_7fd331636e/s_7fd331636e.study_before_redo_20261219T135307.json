@@ -1,0 +1,188 @@
+{
+  "node_type": "study",
+  "study_id": "s_7fd331636e",
+  "study_class": "observational",
+  "study_design": "cohort",
+  "design_code": "C15208",
+  "pub_types": [
+    "Journal Article"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "37876318",
+    "doi": "10.1111/dme.15248"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "37876318",
+      "date": "2024"
+    }
+  ],
+  "trials": [],
+  "title": "Glucagon like peptide-1 receptor agonists and the risk of skin cancer among patients with type 2 diabetes: Population-based cohort study.",
+  "year": 2024,
+  "version": 2,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 6,
+    "successful_chunks": 6,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_33c156d63ed2",
+      "ch_d60fadeafbc4",
+      "ch_a33b3be3cb08",
+      "ch_2d63d0f4fa7f",
+      "ch_a5061bc50dc1",
+      "ch_529ee4d6a82d"
+    ],
+    "document_sha256": "bbf80d5a1b582c01bab734ee409f5dbdde4477fecb8725b3dd5de5f27f7266cb",
+    "extraction_signature": "96f11cf9c1e186b05ca769798116cdc15a78ed28b5b8bd44fdd1cee8ce0ccc1e",
+    "source_text_sha256": "bbf80d5a1b582c01bab734ee409f5dbdde4477fecb8725b3dd5de5f27f7266cb",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:37876318",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.99,
+    "reason": "A(0.98): This is a population-based cohort study using real-world data (UK Clinical Practice Research Datalink) that evaluates GLP-1 receptor agonists versus an active comparator (sulfonylureas) on cancer outcomes (melanoma and nonmelanoma skin cancer) in adults with type 2 diabetes. It employs a new-user active-comparator cohort design with propensity score weighting and reports hazard ratios with 95% CIs. Meets all inclusion criteria: (1) real-world data study with cancer outcome, (2) type 2 diabetes population, (3) observational/non-interventional design, (4) reports effect estimates (HRs). No exclusion criteria apply. | B(1.0): This is a population-based cohort study using real-world data (UK CPRD) to evaluate the association between GLP-1 receptor agonists and skin cancer risk in patients with type 2 diabetes, meeting all PICOS criteria.",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": "cohort",
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": false,
+  "review_reasons": [],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "The objective of this study was to determine whether the use of glucagon-like peptide-1 receptor agonists (GLP-1 RAs) is associated with an increased risk of melanoma and nonmelanoma skin cancer, separately, compared with the use of sulfonylureas among patients with type 2 diabetes. Using the United Kingdom Clinical Practice Research Datalink (2007-2019), we assembled two new-user active comparator cohorts. In the first cohort assessing melanoma as the outcome, 11,786 new users of GLP-1 RAs were compared with 208,519 new users of sulfonylureas. In the second cohort assessing nonmelanoma skin cancer as the outcome, 11,774 new users of GLP-1 RAs were compared with 207,788 new users of sulfonylureas. Cox proportional hazards models weighted using propensity score fine stratification were fit to estimate hazard ratios (HRs) and 95% confidence intervals (CIs) of melanoma and nonmelanoma skin cancer, respectively. Compared with sulfonylureas, GLP-1 RAs were not associated with an increased risk of either melanoma (42.6 vs. 43.9 per 100,000 person-years, respectively; HR 0.96, 95% CI 0.53-1.75) or nonmelanoma skin cancer (243.9 vs. 229.9 per 100,000 person-years, respectively; HR 1.03, 95% CI 0.80-1.33). There was no evidence of an association between cumulative duration of use with either melanoma or nonmelanoma skin cancer. Consistent results were observed in secondary and sensitivity analyses. In this population-based cohort study, GLP-1 RAs were not associated with an increased risk of melanoma or nonmelanoma skin cancer, compared with sulfonylureas.",
+  "claims": [
+    "c_71e42d42c8",
+    "c_fbb1d4d3a0",
+    "c_b710dbded6",
+    "c_b6b25b6cda",
+    "c_4cc824f412",
+    "c_7bdab89959",
+    "c_af7d3ad722",
+    "c_d4e6050851",
+    "c_e7a4a39861",
+    "c_11c427e09c",
+    "c_be53f2496d",
+    "c_546dc62710",
+    "c_ab7175db9b",
+    "c_cba14310f0",
+    "c_734b0cbe32",
+    "c_93413fae7a",
+    "c_ddac05adc0",
+    "c_4f369bba42",
+    "c_e4c5c1f577",
+    "c_5157c6ef4f",
+    "c_7cc50e146d",
+    "c_7971501324",
+    "c_814ebfe55d",
+    "c_ada20638e5",
+    "c_68c8dbbe74",
+    "c_3d5df4e8f3"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": "Canadian Institutes of Health Research, Grant/Award Number: FDN-143328",
+    "conflicts": null,
+    "code_availability": null,
+    "protocol_url": null,
+    "data_sharing": null
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_33c156d63ed2",
+        "ordinal": 1,
+        "start_char": 0,
+        "end_char": 10803,
+        "core_start_char": 0,
+        "core_end_char": 10803,
+        "section": null,
+        "block_start": 0,
+        "block_end": 50,
+        "document_sha256": "bbf80d5a1b582c01bab734ee409f5dbdde4477fecb8725b3dd5de5f27f7266cb",
+        "characters": 10803,
+        "sha256": "e3144c0be701911f4f9b69e56195c39d9e9c86b5934a415dd634bed06af01697"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_d60fadeafbc4",
+        "ordinal": 2,
+        "start_char": 10388,
+        "end_char": 21159,
+        "core_start_char": 10805,
+        "core_end_char": 21159,
+        "section": "## 2.6 | Potential confounders",
+        "block_start": 51,
+        "block_end": 68,
+        "document_sha256": "bbf80d5a1b582c01bab734ee409f5dbdde4477fecb8725b3dd5de5f27f7266cb",
+        "characters": 10771,
+        "sha256": "990921825e84d3b8584f76b1df2e83102fb0988cacc80099e16c3ee424ca786b"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_a33b3be3cb08",
+        "ordinal": 3,
+        "start_char": 20543,
+        "end_char": 32543,
+        "core_start_char": 21161,
+        "core_end_char": 32543,
+        "section": "## TABLE 1 (Continued)",
+        "block_start": 69,
+        "block_end": 90,
+        "document_sha256": "bbf80d5a1b582c01bab734ee409f5dbdde4477fecb8725b3dd5de5f27f7266cb",
+        "characters": 12000,
+        "sha256": "88442c335a141079f9a5c202930c96ed11e19115084515d31d9bd64b4f04281c"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "unjudged",
+    "headline_claims": [],
+    "source": "title+abstract",
+    "fetched": "none",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": "no full-text claims to compare"
+  }
+}

@@ -1,0 +1,275 @@
+{
+  "node_type": "study",
+  "study_id": "s_afc0e280e2",
+  "study_class": "observational",
+  "study_design": "cohort",
+  "design_code": "C15208",
+  "pub_types": [
+    "Journal Article"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "39001440",
+    "doi": "10.3390/cancers16132377",
+    "pmcid": "11240387"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "39001440",
+      "date": "2024"
+    }
+  ],
+  "trials": [],
+  "title": "Non-Insulin Antidiabetic Agents and Lung Cancer Risk in Drug-Naive Patients with Type 2 Diabetes Mellitus: A Nationwide Retrospective Cohort Study.",
+  "year": 2024,
+  "version": 3,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 3,
+    "successful_chunks": 3,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_522a597fef92",
+      "ch_58a8c4362795",
+      "ch_44249376bce5"
+    ],
+    "document_sha256": "27cc74af7ae56d4c74a82a65ed37a1cbe7080c430597d77e9741a9d7e5fb6405",
+    "extraction_signature": "6a4fff6ccef41d685df587b0f8656e896aac1da58d443143f1a4776674d13d80",
+    "source_text_sha256": "27cc74af7ae56d4c74a82a65ed37a1cbe7080c430597d77e9741a9d7e5fb6405",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:39001440",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.975,
+    "reason": "A(0.95): This study meets all inclusion criteria: (1) uses real-world data (electronic health records via TriNetX platform) to evaluate GLP-1 receptor agonists and reports a cancer outcome (lung cancer); (2) population is adults with type 2 diabetes, eligible for GLP-1 RA therapy; (3) observational/non-interventional design using a retrospective cohort approach with propensity score matching; (4) reports effect estimates (HR with 95% CI) for GLP-1 RA on cancer outcome. It is not excluded by any criterion: not an RCT, GLP-1 RA is the exposure of interest, population is appropriately defined by T2DM status, human study with primary real-world data analysis. Aligns well with the scope of real-world evidence studies on GLP-1 RA and cancer risk. | B(1.0): This is a retrospective cohort study using real-world data (TriNetX electronic health records) to evaluate the association between GLP-1 receptor agonists and lung cancer risk in adults with type 2 diabetes, providing hazard ratios as effect estimates.",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": "cohort",
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": true,
+  "review_reasons": [
+    "extraction metadata conflict: transparency.data_sharing: 'De-identified data from TriNetX Analytics Platform' != 'Data from TriNetX are population-level; we were not able to independently verify individual cancer diagnoses through patient-level data points.'"
+  ],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "Lung cancer (LC) is the second most common cancer and the leading cause of cancer deaths in the U.S. Insulin therapy, a key treatment for managing Type 2 Diabetes Mellitus (T2DM), is associated with increased LC risk. The impact of non-insulin antidiabetic drugs, particularly GLP-1 receptor agonists (GLP-1RAs), on LC risk is not well understood. This study evaluated LC risk in T2DM patients, comparing seven non-insulin antidiabetic agents to insulin. Using the TriNetX Analytics platform, we analyzed the de-identified electronic health records of 1,040,341 T2DM patients treated between 2005 and 2019, excluding those with prior antidiabetic use or LC diagnoses. We calculated hazard ratios and confidence intervals for LC risk and used propensity score matching to control for confounding factors. All non-insulin antidiabetic drugs, except alpha-glucosidase inhibitors, were associated with significantly reduced LC risk compared to insulin, with GLP-1RAs showing the greatest reduction (HR: 0.49, 95% CI: 0.41, 0.59). GLP-1RAs were consistently associated with lowered LC risk across all histological types, races, genders, and smoking statuses. These findings suggest that non-insulin antidiabetic drugs, particularly GLP-1RAs, may be preferable for managing T2DM while reducing LC risk.",
+  "claims": [
+    "c_90a33bdfda",
+    "c_3bc03b07aa",
+    "c_0c5d87898c",
+    "c_1f26f5bde3",
+    "c_d9e5bfa3fd",
+    "c_5a2ce1360e",
+    "c_a817f7d7a5",
+    "c_272519ce43",
+    "c_3254faf823",
+    "c_43734302fb",
+    "c_ac3b215d5e",
+    "c_761e1ad287",
+    "c_6e600507af",
+    "c_2576bc2bc9",
+    "c_001b1fe8a6",
+    "c_90b04f70db",
+    "c_1186394169",
+    "c_2c8cbc6c4b",
+    "c_d199e73027"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": null,
+    "conflicts": null,
+    "code_availability": "R, version 4.0.2",
+    "protocol_url": null,
+    "data_sharing": "De-identified data from TriNetX Analytics Platform"
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_522a597fef92",
+        "ordinal": 1,
+        "start_char": 0,
+        "end_char": 11619,
+        "core_start_char": 0,
+        "core_end_char": 11619,
+        "section": "# Non-Insulin Antidiabetic Agents and Lung Cancer Risk in Drug-Naive Patients with Type 2 Diabetes Mellitus: A Nationwide Retrospective Cohort Study",
+        "block_start": 0,
+        "block_end": 18,
+        "document_sha256": "27cc74af7ae56d4c74a82a65ed37a1cbe7080c430597d77e9741a9d7e5fb6405",
+        "characters": 11619,
+        "sha256": "e38ae9d64ad48fbbbcbf011870a2f7c9285779e9afa418e66b3a616d9634a80b"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_58a8c4362795",
+        "ordinal": 2,
+        "start_char": 11049,
+        "end_char": 22882,
+        "core_start_char": 11621,
+        "core_end_char": 22882,
+        "section": "## 4. Discussion",
+        "block_start": 19,
+        "block_end": 31,
+        "document_sha256": "27cc74af7ae56d4c74a82a65ed37a1cbe7080c430597d77e9741a9d7e5fb6405",
+        "characters": 11833,
+        "sha256": "c89ba12a56ef0cebc184587a1f32bfd7d797b77c0c2d9d32dcc3c1dc93342c8e"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_44249376bce5",
+        "ordinal": 3,
+        "start_char": 22170,
+        "end_char": 30408,
+        "core_start_char": 22884,
+        "core_end_char": 30408,
+        "section": "## 5. Conclusions",
+        "block_start": 32,
+        "block_end": 34,
+        "document_sha256": "27cc74af7ae56d4c74a82a65ed37a1cbe7080c430597d77e9741a9d7e5fb6405",
+        "characters": 8238,
+        "sha256": "db2d17b566c74b85276b6f8251a8bfcf5cfa4e767e1967c10aff60be63aa90e6"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "unsupported",
+    "headline_claims": [
+      {
+        "text": "All non-insulin antidiabetic drugs, except alpha-glucosidase inhibitors, were associated with significantly reduced LC risk compared to insulin",
+        "effect": "reduced risk",
+        "direction": "decreased",
+        "population": "drug-naive T2DM patients",
+        "outcome": "lung cancer risk",
+        "mapped_claim_ids": [
+          "c_d6d45764a8",
+          "c_9a577649cc",
+          "c_a6c6d9cc2c",
+          "c_87c583ecee"
+        ],
+        "verdict": "supported",
+        "rationale": "The full-text claims support that GLP-1RAs (c_87c583ecee), TZDs (c_9a577649cc), and SGLT2 inhibitors (c_a6c6d9cc2c) all showed significantly reduced LC risk vs insulin, while alpha-glucosidase inhibitors showed a null direction (c_d6d45764a8), consistent with the headline's exception."
+      },
+      {
+        "text": "GLP-1RAs showing the greatest reduction (HR: 0.49, 95% CI: 0.41, 0.59)",
+        "effect": "HR=0.49, 95% CI: 0.41, 0.59",
+        "direction": "decreased",
+        "population": "drug-naive T2DM patients",
+        "outcome": "lung cancer risk",
+        "mapped_claim_ids": [
+          "c_87c583ecee",
+          "c_e240d55e2c"
+        ],
+        "verdict": "supported",
+        "rationale": "c_87c583ecee reports HR=0.489 CI [0.408, 0.586] for GLP-1RAs vs insulin, which matches the headline's reported HR of 0.49 (95% CI: 0.41, 0.59) closely. c_e240d55e2c also reports HR=0.489 in the same direction."
+      },
+      {
+        "text": "GLP-1RAs were consistently associated with lowered LC risk across all histological types",
+        "effect": "reduced risk",
+        "direction": "decreased",
+        "population": "drug-naive T2DM patients",
+        "outcome": "lung cancer risk by histological subtype",
+        "mapped_claim_ids": [
+          "c_ece83cbc97",
+          "c_2f91df2cd0",
+          "c_3294b5107f",
+          "c_ce701633fc",
+          "c_f8295d6a39"
+        ],
+        "verdict": "supported",
+        "rationale": "Full-text claims show decreased risk for adenocarcinoma (c_f8295d6a39), squamous cell carcinoma (c_3294b5107f), large cell carcinoma (c_ce701633fc), and small cell lung cancer (c_2f91df2cd0), and c_ece83cbc97 broadly supports decreased risk across histologies."
+      },
+      {
+        "text": "GLP-1RAs were consistently associated with lowered LC risk across all races",
+        "effect": "reduced risk",
+        "direction": "decreased",
+        "population": "drug-naive T2DM patients stratified by race",
+        "outcome": "lung cancer risk",
+        "mapped_claim_ids": [
+          "c_0a8c292b77",
+          "c_74c55a2835",
+          "c_3202eb8e8b",
+          "c_acd9a49bb4"
+        ],
+        "verdict": "supported",
+        "rationale": "Claims c_0a8c292b77 and c_3202eb8e8b support decreased risk in White patients, and c_74c55a2835 and c_acd9a49bb4 support decreased risk in Black patients, consistent with the headline's claim of reduced risk across races."
+      },
+      {
+        "text": "GLP-1RAs were consistently associated with lowered LC risk across all genders",
+        "effect": "reduced risk",
+        "direction": "decreased",
+        "population": "drug-naive T2DM patients stratified by gender",
+        "outcome": "lung cancer risk",
+        "mapped_claim_ids": [],
+        "verdict": "unsupported",
+        "rationale": "No full-text claims in the provided list specifically address gender-stratified analyses for GLP-1RAs vs insulin on lung cancer risk."
+      },
+      {
+        "text": "GLP-1RAs were consistently associated with lowered LC risk across all smoking statuses",
+        "effect": "reduced risk",
+        "direction": "decreased",
+        "population": "drug-naive T2DM patients stratified by smoking status",
+        "outcome": "lung cancer risk",
+        "mapped_claim_ids": [],
+        "verdict": "unsupported",
+        "rationale": "No full-text claims in the provided list specifically address smoking-status-stratified analyses for GLP-1RAs vs insulin on lung cancer risk."
+      },
+      {
+        "text": "Non-insulin antidiabetic drugs, particularly GLP-1RAs, may be preferable for managing T2DM while reducing LC risk",
+        "effect": "reduced risk",
+        "direction": "decreased",
+        "population": "T2DM patients",
+        "outcome": "lung cancer risk",
+        "mapped_claim_ids": [
+          "c_87c583ecee",
+          "c_9a577649cc",
+          "c_a6c6d9cc2c"
+        ],
+        "verdict": "caveat_omitted",
+        "rationale": "While the data support reduced LC risk for GLP-1RAs and other non-insulin agents vs insulin, the headline's suggestion that these drugs 'may be preferable' omits the key caveat that this is an observational retrospective study with potential residual confounding, and the comparator is insulin (not placebo), limiting causal inference about absolute LC risk reduction."
+      }
+    ],
+    "source": "title+abstract",
+    "fetched": "full-text",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": null
+  }
+}

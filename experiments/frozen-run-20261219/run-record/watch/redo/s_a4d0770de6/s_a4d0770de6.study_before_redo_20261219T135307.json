@@ -1,0 +1,248 @@
+{
+  "node_type": "study",
+  "study_id": "s_a4d0770de6",
+  "study_class": "observational",
+  "study_design": "cohort",
+  "design_code": "C15208",
+  "pub_types": [
+    "Journal Article",
+    "Multicenter Study",
+    "Research Support, Non-U.S. Gov't"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "34254177",
+    "doi": "10.1007/s00125-021-05508-1",
+    "pmcid": "8423638"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "34254177",
+      "date": "2021"
+    }
+  ],
+  "trials": [],
+  "title": "Use of incretin-based drugs and risk of cholangiocarcinoma: Scandinavian cohort study.",
+  "year": 2021,
+  "version": 3,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 3,
+    "successful_chunks": 3,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_0f07b30d2ad0",
+      "ch_c7f7317d4b6c",
+      "ch_f65bd7542503"
+    ],
+    "document_sha256": "535c6a7075a790601571aa16f937e32f847f19ccf99721f87b2b9e623c065e78",
+    "extraction_signature": "6863196fafcee8ac3bbc08955604c748f59cd717663e7076f5cff67aaf5053c8",
+    "source_text_sha256": "535c6a7075a790601571aa16f937e32f847f19ccf99721f87b2b9e623c065e78",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:34254177",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.975,
+    "reason": "A(0.95): This is a real-world cohort study using nationwide registry data from three Scandinavian countries examining GLP-1 receptor agonist use and cancer risk (cholangiocarcinoma) in patients with type 2 diabetes. It meets all inclusion criteria: (1) uses real-world data (administrative registers), (2) population eligible for GLP-1 RA therapy (type 2 diabetes patients), (3) observational/non-interventional active-comparator new-user cohort design, and (4) reports effect estimates (adjusted HR with 95% CI). It is not excluded by any criterion: not an RCT, GLP-1 RA is the exposure of interest, population defined by diabetes eligibility, human study with primary real-world data analysis. | B(1.0): This is a large-scale, multi-country observational cohort study using real-world registry data to compare GLP-1 receptor agonists with an active comparator (sulfonylureas) regarding the risk of a specific cancer (cholangiocarcinoma) in patients with type 2 diabetes, reporting hazard ratios.",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": "cohort",
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": false,
+  "review_reasons": [],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "Concerns have been raised regarding a potential association of use of the incretin-based drugs dipeptidyl peptidase 4 (DPP4) inhibitors and glucagon-like peptide-1 (GLP-1)-receptor agonists with risk of cholangiocarcinoma. We examined this association in nationwide data from three countries. We used data from nationwide registers in Sweden, Denmark and Norway, 2007-2018, to conduct two cohort studies, one for DPP4 inhibitors and one for GLP-1-receptor agonists, to investigate the risk of incident cholangiocarcinoma compared with an active-comparator drug class (sulfonylureas). The cohorts included patients initiating treatment episodes with DPP4 inhibitors vs sulfonylureas, and GLP-1-receptor agonists vs sulfonylureas. We used Cox regression models, adjusted for potential confounders, to estimate hazard ratios from day 366 after treatment initiation to account for cancer latency. The main analyses of DPP4 inhibitors included 1,414,144 person-years of follow-up from 222,577 patients receiving DPP4 inhibitors (median [IQR] follow-up time, 4.5 [2.6-7.0] years) and 123,908 patients receiving sulfonylureas (median [IQR] follow-up time, 5.1 [2.9-7.8] years) during which 350 cholangiocarcinoma events occurred. Use of DPP4 inhibitors, compared with sulfonylureas, was not associated with a statistically significant increase in risk of cholangiocarcinoma (incidence rate 26 vs 23 per 100,000 person-years; adjusted HR, 1.15 [95% CI 0.90, 1.46]; absolute rate difference 3 [95% CI -3, 10] events per 100,000 person-years). The main analyses of GLP-1-receptor agonists included 1,036,587 person-years of follow-up from 96,813 patients receiving GLP-1-receptor agonists (median [IQR] follow-up time, 4.4 [2.4-6.9] years) and 142,578 patients receiving sulfonylureas (median [IQR] follow-up time, 5.5 [3.2-8.1] years) during which 249 cholangiocarcinoma events occurred. Use of GLP-1-receptor agonists was not associated with a statistically significant increase in risk of cholangiocarcinoma (incidence rate 26 vs 23 per 100,000 person-years; adjusted HR, 1.25 [95% CI 0.89, 1.76]; absolute rate difference 3 [95% CI -5, 13] events per 100,000 patient-years). In this analysis using nationwide data from three countries, use of DPP4 inhibitors and GLP-1-receptor agonists, compared with sulfonylureas, was not associated with a significantly increased risk of cholangiocarcinoma.",
+  "claims": [
+    "c_34ac865f3d",
+    "c_5dbfced7e1",
+    "c_0464cb0c4a",
+    "c_07ab044217",
+    "c_341475a152",
+    "c_0ccf84ee82",
+    "c_158dc83e1f",
+    "c_d53fa98886",
+    "c_953797684b",
+    "c_e48d399328",
+    "c_dbdd9626dd",
+    "c_e4f9d63b28",
+    "c_2cb37185b3",
+    "c_e36d797b4e",
+    "c_cbfead1e1f",
+    "c_bac344fe0c",
+    "c_f44407879c",
+    "c_0ff9ad30e0",
+    "c_ca997a6a06"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": "The study was supported by the Swedish Research Council, the Swedish Cancer Society, and the Karolinska Institutet.",
+    "conflicts": "The authors declare that there are no relationships or activities that could appear to have influenced the submitted work.",
+    "code_availability": "SAS version 9.4",
+    "protocol_url": "10.1007/s00125-021-05508-1",
+    "data_sharing": null
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_0f07b30d2ad0",
+        "ordinal": 1,
+        "start_char": 0,
+        "end_char": 11238,
+        "core_start_char": 0,
+        "core_end_char": 11238,
+        "section": "# Use of incretin-based drugs and risk of cholangiocarcinoma: Scandinavian cohort study",
+        "block_start": 0,
+        "block_end": 21,
+        "document_sha256": "535c6a7075a790601571aa16f937e32f847f19ccf99721f87b2b9e623c065e78",
+        "characters": 11238,
+        "sha256": "02e8950d839bda9b24c42eb200cb7e775e5019d6872d075be958a26d7f9173b4"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_c7f7317d4b6c",
+        "ordinal": 2,
+        "start_char": 10040,
+        "end_char": 21287,
+        "core_start_char": 11240,
+        "core_end_char": 21287,
+        "section": "## Statistical analyses",
+        "block_start": 22,
+        "block_end": 39,
+        "document_sha256": "535c6a7075a790601571aa16f937e32f847f19ccf99721f87b2b9e623c065e78",
+        "characters": 11247,
+        "sha256": "8721f649cb98710d24f2348b9f8c4319233f68c9862a94b4d8967cf6c6f27c94"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_f65bd7542503",
+        "ordinal": 3,
+        "start_char": 20754,
+        "end_char": 28547,
+        "core_start_char": 21289,
+        "core_end_char": 28547,
+        "section": "## Supplementary Information",
+        "block_start": 40,
+        "block_end": 44,
+        "document_sha256": "535c6a7075a790601571aa16f937e32f847f19ccf99721f87b2b9e623c065e78",
+        "characters": 7793,
+        "sha256": "be8a923978b86cbd302371ebf3b5a673ec577ccea5dadba20adeb0c4990201ee"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "supported",
+    "headline_claims": [
+      {
+        "text": "Use of incretin-based drugs (DPP4 inhibitors and GLP-1-receptor agonists) and risk of cholangiocarcinoma examined in Scandinavian cohort study",
+        "effect": null,
+        "direction": null,
+        "population": "Adults with type 2 diabetes in Scandinavia",
+        "outcome": "Cholangiocarcinoma risk",
+        "mapped_claim_ids": [
+          "c_426aa0494c",
+          "c_ea3b4aaaa3"
+        ],
+        "verdict": "supported",
+        "rationale": "The title accurately describes the study design (Scandinavian cohort study) and the exposure (incretin-based drugs including DPP4 inhibitors and GLP-1-receptor agonists) and outcome (cholangiocarcinoma risk), consistent with the full-text claims."
+      },
+      {
+        "text": "GLP-1-receptor agonists were not associated with a statistically significant increase in risk of cholangiocarcinoma compared with sulfonylureas (HR 1.25, 95% CI 0.89–1.76)",
+        "effect": "1.25",
+        "direction": "non-significant increase",
+        "population": "Adults with type 2 diabetes initiating GLP-1-receptor agonists or sulfonylureas in Scandinavia",
+        "outcome": "Cholangiocarcinoma incidence",
+        "mapped_claim_ids": [
+          "c_426aa0494c",
+          "c_ea3b4aaaa3",
+          "c_d47212dcb4"
+        ],
+        "verdict": "supported",
+        "rationale": "Multiple full-text claims (c_426aa0494c, c_ea3b4aaaa3, c_d47212dcb4) confirm HR=1.25 (95% CI 0.89, 1.76) for GLP-1-receptor agonists vs sulfonylureas, with a non-significant direction, exactly matching the abstract conclusion."
+      },
+      {
+        "text": "Absolute rate difference for GLP-1-receptor agonists vs sulfonylureas was 3 events per 100,000 person-years (95% CI -5, 13)",
+        "effect": "3.0",
+        "direction": "non-significant increase",
+        "population": "Adults with type 2 diabetes initiating GLP-1-receptor agonists or sulfonylureas",
+        "outcome": "Cholangiocarcinoma incidence absolute rate difference",
+        "mapped_claim_ids": [
+          "c_e99488ff0b"
+        ],
+        "verdict": "supported",
+        "rationale": "Claim c_e99488ff0b directly reports absolute rate difference=3.0 (95% CI -5.0, 13.0), matching the abstract statement."
+      },
+      {
+        "text": "Incidence rate of cholangiocarcinoma was 26 per 100,000 person-years in GLP-1-receptor agonist users",
+        "effect": "26.0",
+        "direction": "descriptive",
+        "population": "Adults with type 2 diabetes using GLP-1-receptor agonists",
+        "outcome": "Cholangiocarcinoma incidence rate",
+        "mapped_claim_ids": [
+          "c_fb30d71ec9"
+        ],
+        "verdict": "supported",
+        "rationale": "Claim c_fb30d71ec9 confirms an incidence rate of 26.0 per 100,000 person-years for GLP-1-receptor agonist users, matching the abstract figure."
+      },
+      {
+        "text": "Use of DPP4 inhibitors and GLP-1-receptor agonists, compared with sulfonylureas, was not associated with a significantly increased risk of cholangiocarcinoma",
+        "effect": null,
+        "direction": "non-significant",
+        "population": "Adults with type 2 diabetes in Scandinavia",
+        "outcome": "Cholangiocarcinoma incidence",
+        "mapped_claim_ids": [
+          "c_426aa0494c",
+          "c_ea3b4aaaa3",
+          "c_d47212dcb4",
+          "c_e99488ff0b"
+        ],
+        "verdict": "supported",
+        "rationale": "The overall conclusion that neither DPP4 inhibitors nor GLP-1-receptor agonists were associated with a statistically significant increase in cholangiocarcinoma risk compared with sulfonylureas is supported by the full-text claims, which consistently show non-significant HRs with confidence intervals crossing 1.0."
+      }
+    ],
+    "source": "title+abstract",
+    "fetched": "abstract",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": null
+  }
+}

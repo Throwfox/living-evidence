@@ -1,0 +1,265 @@
+{
+  "node_type": "study",
+  "study_id": "s_1a620b4f9d",
+  "study_class": "observational",
+  "study_design": "cohort",
+  "design_code": "C15208",
+  "pub_types": [
+    "Journal Article"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "40427123",
+    "doi": "10.3390/cancers17101624",
+    "pmcid": "12109998"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "40427123",
+      "date": "2025"
+    }
+  ],
+  "trials": [],
+  "title": "Anti-Obesity Medications and the Risk of Obesity-Related Cancers in Older Women: A Propensity Score Matching Analysis of 2007-2015 SEER-Medicare Data.",
+  "year": 2025,
+  "version": 3,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 5,
+    "successful_chunks": 5,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_dbfbfd6641c9",
+      "ch_d500845d1a72",
+      "ch_febfee05677f",
+      "ch_b6a5e1b27df0",
+      "ch_ce133905e514"
+    ],
+    "document_sha256": "7ac87493b6c92cf5f231bdd8cbb9ec469a26ac15845130ade358fc393f06dc45",
+    "extraction_signature": "0d116c6092b3df6da50afdd9d7a2111b46524dc28a6a0810c9167204c8fabaef",
+    "source_text_sha256": "7ac87493b6c92cf5f231bdd8cbb9ec469a26ac15845130ade358fc393f06dc45",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:40427123",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.875,
+    "reason": "A(0.85): Study uses real-world data (SEER-Medicare) with observational design and propensity score matching to evaluate anti-obesity medications and cancer outcomes in an obesity-eligible population. Likely includes GLP-1 RAs among anti-obesity medications examined. Meets inclusion criteria 1-3; effect estimates for cancer outcomes expected but cannot fully confirm from title alone. No abstract limits certainty but design and data source strongly suggest relevance. | B(0.9): The study uses real-world data (SEER-Medicare) to evaluate the risk of obesity-related cancers associated with anti-obesity medications (which include GLP-1 RAs like liraglutide) in a relevant population (older women, likely eligible for therapy) using an observational design (propensity score matching).",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": "cohort",
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": true,
+  "review_reasons": [
+    "extraction metadata conflict: transparency.code_availability: 'NDC and CPT codes available upon request' != 'All statistical analyses were conducted using SAS (v.9.4, SAS Institute, Cary, NC, USA) and R (v.4.3.1, RStudio, Boston, MA, USA).'",
+    "low confidence (0.875)"
+  ],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "",
+  "claims": [
+    "c_139047a08d",
+    "c_90ec0b3093",
+    "c_96736a2d28",
+    "c_60c1941df5",
+    "c_3844ca8864",
+    "c_b3588139e8",
+    "c_75b28a8564",
+    "c_dff7be8032",
+    "c_6701ba057b",
+    "c_da2ece70a3",
+    "c_ac8112ad1c",
+    "c_282a9d19d3",
+    "c_91f6bb16ab",
+    "c_2a77b1945a",
+    "c_9484ba8e2e",
+    "c_7826f0231c",
+    "c_6d5f6bd285",
+    "c_4bcd9d6889",
+    "c_857a75ea56",
+    "c_98ea94bea1",
+    "c_74f7e8d30c",
+    "c_85672387d3",
+    "c_0c520ca180",
+    "c_ad39d0fa66",
+    "c_3c3d97f00b",
+    "c_8042d6669f",
+    "c_878451000e",
+    "c_3012053c47",
+    "c_1b410cfe61",
+    "c_d4dfc961d4",
+    "c_f40df66160",
+    "c_605b949c40",
+    "c_84ec695e98",
+    "c_68024651d3",
+    "c_509b6abcce",
+    "c_d69b014601",
+    "c_7b9e6d32ac",
+    "c_c927d8269f",
+    "c_0ce41bf410",
+    "c_998b4c7e2e",
+    "c_0162bdfa88",
+    "c_9dffd9325c",
+    "c_d54e856e45",
+    "c_721d28a61c",
+    "c_648ae71937",
+    "c_e9560017fb",
+    "c_c61655792a",
+    "c_873db58635",
+    "c_73a1234dd6",
+    "c_cdd670e797",
+    "c_9dff859958",
+    "c_aff3b3262e",
+    "c_d9bdc8698e",
+    "c_f85cea8bb8",
+    "c_1647eeff9a",
+    "c_209d760d23",
+    "c_ebc42787f5",
+    "c_939c9df8c7",
+    "c_4258885854",
+    "c_efa28aa2c5"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": null,
+    "conflicts": null,
+    "code_availability": "NDC and CPT codes available upon request",
+    "protocol_url": null,
+    "data_sharing": "Secondary data analysis of de-identified SEER-Medicare data; IRB approval obtained (Approval Code: 20-0237; Approval date: 15 September 2020)"
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_febfee05677f",
+        "ordinal": 3,
+        "start_char": 22620,
+        "end_char": 34620,
+        "core_start_char": 22645,
+        "core_end_char": 34620,
+        "section": "## 4. Discussion",
+        "block_start": 34,
+        "block_end": 44,
+        "document_sha256": "7ac87493b6c92cf5f231bdd8cbb9ec469a26ac15845130ade358fc393f06dc45",
+        "characters": 12000,
+        "sha256": "fdbdba1be266aadae87fe62d843cd5d99edbf90c4be4ff819da7bbf6c97316de"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "supported",
+    "headline_claims": [
+      {
+        "text": "Anti-obesity medications are associated with reduced risk of obesity-related cancers in older women",
+        "effect": "reduced risk",
+        "direction": "inverse",
+        "population": "older women (aged ≥65 years) in SEER-Medicare",
+        "outcome": "obesity-related cancers (ORCs)",
+        "mapped_claim_ids": [
+          "c_42d53ec449",
+          "c_dfbe2e92ff",
+          "c_7acd1ada07",
+          "c_6ae980e3be",
+          "c_84816b8548"
+        ],
+        "verdict": "supported",
+        "rationale": "Multiple full-text claims (c_42d53ec449: HR=0.78 [0.73,0.84]; c_dfbe2e92ff: HR=0.78 [0.73,0.84]) directly support that AOM ever-use is associated with decreased incidence of obesity-related cancers in older women in SEER-Medicare."
+      },
+      {
+        "text": "The study uses propensity score matching analysis",
+        "effect": null,
+        "direction": null,
+        "population": "older women in SEER-Medicare",
+        "outcome": null,
+        "mapped_claim_ids": [
+          "c_dfbe2e92ff",
+          "c_42d53ec449"
+        ],
+        "verdict": "supported",
+        "rationale": "The title explicitly states propensity score matching analysis, and the full-text claims are consistent with a matched cohort design using SEER-Medicare data."
+      },
+      {
+        "text": "The study uses 2007-2015 SEER-Medicare data",
+        "effect": null,
+        "direction": null,
+        "population": "women aged ≥65 years with continuous Medicare Part D enrollment 2007-2015",
+        "outcome": null,
+        "mapped_claim_ids": [
+          "c_dfbe2e92ff",
+          "c_42d53ec449",
+          "c_db28e2b07e"
+        ],
+        "verdict": "supported",
+        "rationale": "Multiple full-text claims explicitly reference 'Women aged ≥65 years with continuous Medicare Part D enrollment 2007-2015', consistent with the title's claim of 2007-2015 SEER-Medicare data."
+      },
+      {
+        "text": "The study examines older women specifically",
+        "effect": null,
+        "direction": null,
+        "population": "women aged ≥65 years",
+        "outcome": null,
+        "mapped_claim_ids": [
+          "c_42d53ec449",
+          "c_dfbe2e92ff",
+          "c_df607cc6d9",
+          "c_db28e2b07e"
+        ],
+        "verdict": "supported",
+        "rationale": "All full-text claims specify 'Women aged ≥65 years' or 'Older women', consistent with the title's focus on older women."
+      },
+      {
+        "text": "The study examines obesity-related cancers specifically",
+        "effect": null,
+        "direction": null,
+        "population": "older women",
+        "outcome": "obesity-related cancers",
+        "mapped_claim_ids": [
+          "c_42d53ec449",
+          "c_dfbe2e92ff",
+          "c_3e28e284d3",
+          "c_eb98c3c475"
+        ],
+        "verdict": "supported",
+        "rationale": "Full-text claims explicitly examine obesity-related cancers (ORCs) as the primary outcome, consistent with the title."
+      }
+    ],
+    "source": "title+abstract",
+    "fetched": "full-text",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": null
+  }
+}

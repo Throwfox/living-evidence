@@ -1,0 +1,228 @@
+{
+  "node_type": "study",
+  "study_id": "s_01d79624ef",
+  "study_class": "observational",
+  "study_design": "cohort",
+  "design_code": "C15208",
+  "pub_types": [
+    "Journal Article"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "41123105",
+    "doi": "10.1111/eci.70140"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "41123105",
+      "date": "2026"
+    }
+  ],
+  "trials": [],
+  "title": "GLP-1 receptor agonists in patients with MGUS: A real-world propensity-matched study.",
+  "year": 2026,
+  "version": 3,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 5,
+    "successful_chunks": 5,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_994c56827ed1",
+      "ch_87f6462f272b",
+      "ch_aca49b1fffb4",
+      "ch_e6a0d2e43276",
+      "ch_72a233813608"
+    ],
+    "document_sha256": "a509b79b0061577a54a8be74aad5958d4367093003969cf200b991fb4e73c2d0",
+    "extraction_signature": "c277c89e695032bac5fbb29b6610066c20bf58e8fd4d723dd9e929119faa6abf",
+    "source_text_sha256": "a509b79b0061577a54a8be74aad5958d4367093003969cf200b991fb4e73c2d0",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:41123105",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.9,
+    "reason": "TIEBREAK(0.9): This is a real-world retrospective cohort study using TriNetX electronic health records data, evaluating GLP-1 RA use versus non-use in adults with DM or overweight/obesity (GLP-1 RA eligible population) and reporting cancer-related effect estimates (HR for progression to multiple myeloma, progression-free survival, overall survival). It meets all inclusion criteria: real-world data, eligible population (DM or overweight/obesity), observational design with propensity score matching, and reports HRs for cancer outcomes. [A=False B=True]",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": "cohort",
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": true,
+  "review_reasons": [
+    "extraction metadata conflict: transparency.data_sharing: 'This study was conducted using anonymized, aggregated data from the TriNetX platform' != 'The data that support the findings of this study are available from the corresponding author upon reasonable request.'",
+    "extraction metadata conflict: transparency.data_sharing: 'This study was conducted using anonymized, aggregated data from the TriNetX platform; therefore, approval by an institutional review board was not required.' != 'The data that support the findings of this study are available from the corresponding author upon reasonable request.'",
+    "reviewer disagreement (tiebreak)"
+  ],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "Monoclonal gammopathy of undetermined significance (MGUS) is a premalignant plasma cell disorder with potential progression to multiple myeloma (MM). Glucagon-like peptide-1 receptor agonists (GLP-1 RAs) have demonstrated potential anti-neoplastic properties. This study evaluated the association between GLP-1 RA use and clinical outcomes in individuals with MGUS and concurrent DM, overweight or obesity. A retrospective cohort study was conducted using the TriNetX global health research network. Adults with MGUS and either DM or overweight/obesity were identified. Propensity score matching (1:1) was performed, resulting in two balanced cohorts. The primary outcome was progression-free survival (PFS). Secondary outcomes included overall survival (OS), time to progression to multiple myeloma (MM) and major cardiovascular events, including myocardial infarction (MI), ischemic stroke, ischemic heart disease and heart failure (HF). Among 30,034 matched patients, 823 patients in the GLP-1 RA group and 2317 in the control group progressed to symptomatic MM or died. GLP-1 RA use was associated with significantly improved PFS [HR (95% CI): .63 (.58-.68)] and OS [HR (95% CI): .61 (.56-.66)]. A reduced risk of progression to symptomatic MM was also observed [HR (95% CI): .82 (.69-.98)]. GLP-1 RA users had lower cumulative incidence of MI, HF, ischemic heart disease, and stroke; however, these differences were not confirmed in time-to-event analyses. GLP-1 RA therapy was associated with significantly improved PFS and OS in MGUS patients with metabolic comorbidities. While fewer cardiovascular events were observed, these findings were not statistically confirmed over time.",
+  "claims": [
+    "c_a1890facb2",
+    "c_b7a6ed7d17",
+    "c_6e0a999b0f",
+    "c_b46c930e04",
+    "c_82641c066e",
+    "c_5e3d981bae",
+    "c_5468952bd7",
+    "c_8b18f88b63",
+    "c_6d09677edf",
+    "c_ef858117d7",
+    "c_49971a9fc3",
+    "c_5466c2c937",
+    "c_901391d125",
+    "c_685640d7fc",
+    "c_b3f39470dd",
+    "c_ea305d1aa7",
+    "c_72ff5f3793",
+    "c_6032c407dd",
+    "c_bf6e138b3f",
+    "c_b280e8c06e",
+    "c_9658cf8806",
+    "c_e66428a676",
+    "c_b3f1faa157",
+    "c_0e0774f241",
+    "c_7afd276538",
+    "c_1a32116dd8",
+    "c_077f030ef3",
+    "c_d4d1e25b78",
+    "c_1947990007"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": "There are no sources of funding to report.",
+    "conflicts": "The authors declare that there is no conflict of interest.",
+    "code_availability": null,
+    "protocol_url": "NCT04850846",
+    "data_sharing": "This study was conducted using anonymized, aggregated data from the TriNetX platform; therefore, approval by an institutional review board was not required."
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_994c56827ed1",
+        "ordinal": 1,
+        "start_char": 0,
+        "end_char": 11997,
+        "core_start_char": 0,
+        "core_end_char": 11997,
+        "section": null,
+        "block_start": 0,
+        "block_end": 48,
+        "document_sha256": "a509b79b0061577a54a8be74aad5958d4367093003969cf200b991fb4e73c2d0",
+        "characters": 11997,
+        "sha256": "cea36b6a152cc87dce3fa7268ec267986cd27fe98aa7d399f36cad8199677152"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_87f6462f272b",
+        "ordinal": 2,
+        "start_char": 11873,
+        "end_char": 23873,
+        "core_start_char": 11999,
+        "core_end_char": 23873,
+        "section": "## 2.4 | Statistical analysis",
+        "block_start": 49,
+        "block_end": 76,
+        "document_sha256": "a509b79b0061577a54a8be74aad5958d4367093003969cf200b991fb4e73c2d0",
+        "characters": 12000,
+        "sha256": "5803cbdf1963f665bc352a68197bc1e5fa67caa4f73e21d1e52d5d7cfbfc35be"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_aca49b1fffb4",
+        "ordinal": 3,
+        "start_char": 23873,
+        "end_char": 35471,
+        "core_start_char": 23875,
+        "core_end_char": 35471,
+        "section": "## 3.3 | Effect of GLP- 1 RAs on progression to symptomatic myeloma",
+        "block_start": 77,
+        "block_end": 96,
+        "document_sha256": "a509b79b0061577a54a8be74aad5958d4367093003969cf200b991fb4e73c2d0",
+        "characters": 11598,
+        "sha256": "26c64e401e8a15161b00da105fdebc9edc26ee64e95c227432c3dfb58f5e77b0"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_e6a0d2e43276",
+        "ordinal": 4,
+        "start_char": 35390,
+        "end_char": 47390,
+        "core_start_char": 35473,
+        "core_end_char": 47390,
+        "section": "## 3.3 | Effect of GLP- 1 RAs on progression to symptomatic myeloma",
+        "block_start": 97,
+        "block_end": 146,
+        "document_sha256": "a509b79b0061577a54a8be74aad5958d4367093003969cf200b991fb4e73c2d0",
+        "characters": 12000,
+        "sha256": "363a14fce8a818b44ed833d7de9cc4f405f7fc1a49135d66e760e1dcd97988e5"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_72a233813608",
+        "ordinal": 5,
+        "start_char": 46225,
+        "end_char": 50877,
+        "core_start_char": 47392,
+        "core_end_char": 50877,
+        "section": "## REFERENCES",
+        "block_start": 147,
+        "block_end": 165,
+        "document_sha256": "a509b79b0061577a54a8be74aad5958d4367093003969cf200b991fb4e73c2d0",
+        "characters": 4652,
+        "sha256": "99af3ebc9a5e89e9ec28ed77ee8e809c311c67ee174bbfca13003fed65624722"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "unjudged",
+    "headline_claims": [],
+    "source": "title+abstract",
+    "fetched": "none",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": "no full-text claims to compare"
+  }
+}

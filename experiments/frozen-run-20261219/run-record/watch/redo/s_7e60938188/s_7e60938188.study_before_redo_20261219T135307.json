@@ -1,0 +1,229 @@
+{
+  "node_type": "study",
+  "study_id": "s_7e60938188",
+  "study_class": "observational",
+  "study_design": null,
+  "design_code": "C16084",
+  "pub_types": [
+    "Journal Article"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "39418202",
+    "doi": "10.1093/jnci/djae260"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "39418202",
+      "date": "2025"
+    }
+  ],
+  "trials": [],
+  "title": "Glucagon-like peptide-1 receptor agonists and pancreatic cancer risk: target trial emulation using real-world data.",
+  "year": 2025,
+  "version": 2,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 5,
+    "successful_chunks": 5,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_1d89575b7981",
+      "ch_ccf43db88f29",
+      "ch_47a7ea7d0a36",
+      "ch_811949ec0b7f",
+      "ch_12acc8239854"
+    ],
+    "document_sha256": "6c0040c447f00f749cb9a3a61a0f63e3a2d40c463ca78455ba8efedab0a90e97",
+    "extraction_signature": "76ab5ec26d223c433387e30ee1c1852659b2d0b1b4146499e0363d3ebdf8fc44",
+    "source_text_sha256": "6c0040c447f00f749cb9a3a61a0f63e3a2d40c463ca78455ba8efedab0a90e97",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:39418202",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.99,
+    "reason": "A(0.98): This study meets all inclusion criteria: (1) uses real-world data (retrospective cohort from electronic health records or administrative claims); (2) population is adults with type 2 diabetes eligible for GLP-1 RA therapy; (3) observational/non-interventional design using target trial emulation with propensity-score matching and active comparators (other antidiabetes medications); (4) reports effect estimates (hazard ratios with 95% confidence intervals) for GLP-1 RA on cancer outcome (pancreatic cancer incidence). Excludes RCTs and preclinical studies. Directly addresses the research question on GLP-1 RA and cancer risk in real-world data. | B(1.0): The study is a retrospective cohort study using real-world data (target trial emulation) to evaluate the association between GLP-1 receptor agonists and pancreatic cancer risk in adults with type 2 diabetes, meeting all PICOS and inclusion criteria.",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": null,
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": false,
+  "review_reasons": [],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "Data on the effects of glucagon-like peptide-1 receptor agonists (GLP-1RAs) on pancreatic cancer incidence are limited and inconsistent. Here we evaluate the association of GLP-1RAs, alone and in combinations, with incident pancreatic cancer risk in a real-world population, stratified by obesity and smoking status. This retrospective cohort included patients with type 2 diabetes mellitus who were prescribed GLP-1RAs or other nonglucagon-like peptide-1 receptor agonist antidiabetes medications between January 2013 and March 2019 and had no prior diagnosis of pancreatic cancer. The incident (first-time) diagnosis of pancreatic cancer during a 5-year follow-up was compared between propensity-score matched cohorts of patients prescribed GLP-1RAs vs other nonglucagon-like peptide-1 receptor agonist antidiabetes medications. Subgroup analyses were performed in patients stratified by the status of obesity and tobacco use disorder. We also compared GLP-1RA combination therapies with monotherapies. Time-to-first-event analysis was performed using Cox proportional hazards and Kaplan-Meier survival analysis, with the hazard ratio and 95% confidence interval calculated. The study population comprised 1 636 056 eligible patients including 167 091 prescribed GLP-1RAs and 1 468 965 prescribed other antidiabetes medications. GLP-1RAs were associated with a statistically significant decreased risk for pancreatic cancer incidence compared with each of 6 nonglucagon-like peptide-1 receptor agonist antidiabetes medications with hazard ratios ranging from 0.42 to 0.82. The reduction was greater in patients with obesity and tobacco use disorder than in those without. GLP-1RA combination therapies were associated with lower pancreatic cancer risk compared with monotherapies. GLP-1RAs were associated with reduced pancreatic cancer incidence in patients with type 2 diabetes mellitus. Further studies and trials are needed to explore mechanisms and confirm causal effects.",
+  "claims": [
+    "c_7e529211e5",
+    "c_0469c43cfd",
+    "c_c32c1a55d3",
+    "c_66a39fe9c8",
+    "c_128408aaed",
+    "c_7ec3891b96",
+    "c_b4184ef41c",
+    "c_28cb76cf2b",
+    "c_dcec1db6ef",
+    "c_2f7b92751e",
+    "c_e6e5750309",
+    "c_5f2f05d3e8",
+    "c_3bd6c2c499",
+    "c_cc7499c2c4",
+    "c_dde167d53e",
+    "c_9cfdb81dc6",
+    "c_984bb8d1cb",
+    "c_9caa0518dc",
+    "c_844be8f1bd",
+    "c_ac42340ed8",
+    "c_aab35c5df2",
+    "c_6655f0eb25",
+    "c_a311973208",
+    "c_c3e6dc77b9",
+    "c_f27b0e4602",
+    "c_1f094296a2",
+    "c_1db4a1cb6e",
+    "c_bc842925d9",
+    "c_36351131d2",
+    "c_73c6b73282",
+    "c_f5a1745264",
+    "c_c537fac6ee",
+    "c_ed00a03210",
+    "c_2c9414e33a",
+    "c_54cdefdd3a",
+    "c_7d4570c539",
+    "c_ce1d5e2041",
+    "c_9e88b0fbfa",
+    "c_c7728d52cc",
+    "c_6776e12e75",
+    "c_9502c9490b",
+    "c_b71f18af95",
+    "c_dd1b80ea3c",
+    "c_a247ba0365",
+    "c_aa03b29a85",
+    "c_d001116dba",
+    "c_aac9a27ed6",
+    "c_b9a4c0e5f4",
+    "c_73f9bfa168",
+    "c_fc68dd1a18",
+    "c_861a73c4af"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": "National Cancer Institute Case Comprehensive Cancer Center (CA221718, CA043703), American Cancer Society (RSG-16-049-01—MPC), the Landon FoundationAACR (15-20-27-XU), National Institute of Health Director's New Innovator Award Program (DP2HD084068), National Institute on Aging (AG057557, AG061388, AG062272, AG07664), National Institute on Alcohol Abuse and Alcoholism (AA029831), and National Center for Advancing Translational Sciences (NCATS) (TR004528)",
+    "conflicts": "None declared",
+    "code_availability": "Data and code to reproduce the analyses can be accessed at https://github.com/liwang0904/GLP_PC",
+    "protocol_url": null,
+    "data_sharing": "Data and code available at https://github.com/liwang0904/GLP_PC"
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_1d89575b7981",
+        "ordinal": 1,
+        "start_char": 0,
+        "end_char": 11330,
+        "core_start_char": 0,
+        "core_end_char": 11330,
+        "section": null,
+        "block_start": 0,
+        "block_end": 34,
+        "document_sha256": "6c0040c447f00f749cb9a3a61a0f63e3a2d40c463ca78455ba8efedab0a90e97",
+        "characters": 11330,
+        "sha256": "6a386b8fd5eb560ef2754f0b12354b29458e78010c4176ae3a73ba8c514019f6"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_ccf43db88f29",
+        "ordinal": 2,
+        "start_char": 11202,
+        "end_char": 23202,
+        "core_start_char": 11332,
+        "core_end_char": 23202,
+        "section": "## Assignment procedures",
+        "block_start": 35,
+        "block_end": 52,
+        "document_sha256": "6c0040c447f00f749cb9a3a61a0f63e3a2d40c463ca78455ba8efedab0a90e97",
+        "characters": 12000,
+        "sha256": "8b96a729eb45bb72bf94c2b55a6555248ac6139a661bbf2062330fd5d342ef4e"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_47a7ea7d0a36",
+        "ordinal": 3,
+        "start_char": 23202,
+        "end_char": 35075,
+        "core_start_char": 23204,
+        "core_end_char": 35075,
+        "section": "## Associations of GLP-1RAs with pancreatic cancer risk in patients with type 2 diabetes",
+        "block_start": 53,
+        "block_end": 73,
+        "document_sha256": "6c0040c447f00f749cb9a3a61a0f63e3a2d40c463ca78455ba8efedab0a90e97",
+        "characters": 11873,
+        "sha256": "67bfed8826d91425712c9388055b17d0d01ca4b522ff78465547cd4115a0fdbd"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_811949ec0b7f",
+        "ordinal": 4,
+        "start_char": 34546,
+        "end_char": 46546,
+        "core_start_char": 35077,
+        "core_end_char": 46546,
+        "section": "## Five−year risk of incident pancreatic cancer in patients with type 2 diabetes (comparison between propensity−score matched groups: GLP−1RAs vs other antidiabetes medications)",
+        "block_start": 74,
+        "block_end": 101,
+        "document_sha256": "6c0040c447f00f749cb9a3a61a0f63e3a2d40c463ca78455ba8efedab0a90e97",
+        "characters": 12000,
+        "sha256": "02c1c48eadf532a6cee08a17729aeb81a87e98167f29e67647fadcfe647082de"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "unjudged",
+    "headline_claims": [],
+    "source": "title+abstract",
+    "fetched": "none",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": "no full-text claims to compare"
+  }
+}

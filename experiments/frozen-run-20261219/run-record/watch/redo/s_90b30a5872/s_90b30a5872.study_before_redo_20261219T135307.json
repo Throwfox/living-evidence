@@ -1,0 +1,346 @@
+{
+  "node_type": "study",
+  "study_id": "s_90b30a5872",
+  "study_class": "observational",
+  "study_design": "cohort",
+  "design_code": "C15208",
+  "pub_types": [
+    "Journal Article"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "39435881",
+    "doi": "10.1111/1753-0407.70013",
+    "pmcid": "11494487"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "39435881",
+      "date": "2024"
+    }
+  ],
+  "trials": [],
+  "title": "The potential adverse effects of hypodermic glucagon-like peptide -1 receptor agonist on patients with type 2 diabetes: A population-based study.",
+  "year": 2024,
+  "version": 3,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 5,
+    "successful_chunks": 5,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_4a3bbdb67cde",
+      "ch_5fa299cee983",
+      "ch_442a59337b76",
+      "ch_f65695755cb4",
+      "ch_de8f6ebae3b7"
+    ],
+    "document_sha256": "847f74b8ba4826b38efbf315a1d1edcbc978d95ec40161bd411e68b4a013873f",
+    "extraction_signature": "35ed483d5db715e6719673f15c54e0cc3c84274601329ddb741bc0403c9ebd05",
+    "source_text_sha256": "847f74b8ba4826b38efbf315a1d1edcbc978d95ec40161bd411e68b4a013873f",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:39435881",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.96,
+    "reason": "A(0.92): This is a real-world population-based retrospective cohort study using electronic health records from Shenzhen, China. It evaluates GLP-1 RA use in type 2 diabetes patients (meeting population criteria) and reports cancer outcomes (thyroid cancer: sHR 2.25, 95% CI 1.23-4.10), which is a cancer-related outcome. The study uses an active-comparator new-user cohort design (GLP-1 RAs vs. metformin-only and insulin-only users) and reports effect estimates (subdistributional hazard ratios). It is observational/non-interventional and uses real-world data. The study meets inclusion criteria 1-4 and is not excluded by any exclusion criterion. | B(1.0): This is a retrospective cohort study using real-world data from a Chinese population to evaluate the association between GLP-1 receptor agonist use in patients with type 2 diabetes and the risk of thyroid cancer, reporting subdistributional hazard ratios.",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": "cohort",
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": false,
+  "review_reasons": [],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "Glucagon-like peptide-1 receptor agonists (GLP-1 RAs), a class of injectable antidiabetic drugs, have shown significant efficacies in improving glycemic and weight control in patients with type 2 diabetes (T2D). However, the long-term safety of GLP-1 RAs remains insufficiently studied. This study aimed to provide real-world evidence on potential adverse outcomes associated with GLP-1 RAs use in T2D patients without major chronic diseases including impaired cardiac or renal function. We conducted a retrospective cohort study involving 7746 T2D patients on GLP-1 RAs in Shenzhen, China. They were compared with 124 371 metformin-only users and 36 146 insulin-only users, forming two therapy control groups. GLP-1 RAs users were also further 1:2 paired with the control groups. Competing risk survival analyses were conducted to assess the incidence risks, presenting subdistributional hazard ratios (sHRs) with 95% confidence intervals (CIs) for various adverse outcomes associated with GLP-1 RAs use. Compared with metformin-only users, GLP-1 RAs use was associated with increased risks of various adverse outcomes (sHRs with 95% CIs), including pancreatitis (2.01, 1.24-3.24), acute nephritis (3.20, 2.17-4.70), kidney failure (3.73, 2.74-5.08), thyroid cancer (2.25, 1.23-4.10), and thyroid dysfunction (1.27, 1.00-1.63), respectively; Similar results were also found when compared with insulin-only users. Importantly, long-term (≥12 months) GLP-1 RAs use may further elevate the incidence risks of pancreatitis, acute nephritis, thyroid cancer, and thyroid dysfunction. Compared with traditional T2D treatments, GLP-1 RAs use may be associated with increased risks of various adverse outcomes in a Chinese population. Cautions were strongly warranted in the use of GLP-1 RAs. Further validation is crucial across diverse populations.",
+  "claims": [
+    "c_cbba21d44e",
+    "c_1149882968",
+    "c_1e28fb5147",
+    "c_c0e20033df",
+    "c_d01efb969d",
+    "c_064668e3fd",
+    "c_a569256e9d",
+    "c_14f8faf479",
+    "c_e0ae7a597e",
+    "c_1d5460fa27",
+    "c_cf8df2c573",
+    "c_9b8a97d917",
+    "c_787a153353",
+    "c_f4cc7efef5",
+    "c_172ddff4d0",
+    "c_801a8c4698",
+    "c_f1f08ebc1b",
+    "c_162b1ad06a",
+    "c_76d7946dcf",
+    "c_b55f7ade0f",
+    "c_033afccd29",
+    "c_f0469df49b",
+    "c_42a5528e24",
+    "c_950b243c5c",
+    "c_cd2bcc6a38",
+    "c_531a5b2974",
+    "c_b63b16bd12",
+    "c_b738593949",
+    "c_4235c61c9f",
+    "c_51f5388a46",
+    "c_8410f94f47",
+    "c_3b3048c46a",
+    "c_b136a874fa",
+    "c_2ca26f7567",
+    "c_9bce0ace75",
+    "c_8ae29b498d",
+    "c_e012f2c914",
+    "c_15679995e2",
+    "c_daabc12c72",
+    "c_9b1e93b46e",
+    "c_745357cf47",
+    "c_df4da24982",
+    "c_9ed6f995ab",
+    "c_fab7707cca",
+    "c_99fb2de596",
+    "c_dedfec0494",
+    "c_c4cb56e32e",
+    "c_b94c0658e1",
+    "c_1c635bae79",
+    "c_e6cea345b0",
+    "c_d02cc07d75",
+    "c_518acf85a3",
+    "c_f594d7ae42",
+    "c_805fffb555",
+    "c_b6d0b2d01d",
+    "c_01e95dc3ff",
+    "c_f40ae81689",
+    "c_7007a25ee3",
+    "c_8b3cd62031",
+    "c_bfdee96346",
+    "c_8ea8c5c2b1",
+    "c_8706eeb7fe",
+    "c_bdc8817e76",
+    "c_519f1919a4",
+    "c_38411c5c20",
+    "c_c8a0b07f29",
+    "c_b096300fc2",
+    "c_fb39929558",
+    "c_b022532730",
+    "c_fed97347bb",
+    "c_a3ed568399",
+    "c_32bc3e20b9",
+    "c_aeec1e8afd",
+    "c_a3277e4c1f",
+    "c_f80242069a",
+    "c_23fe9c4373",
+    "c_4299dd9e4a",
+    "c_4039c771b8",
+    "c_181c78854b",
+    "c_5c671738a4",
+    "c_5fd6866216",
+    "c_614d9aea0d",
+    "c_868bd6f116",
+    "c_21b1faebf9",
+    "c_bef7a46a7e",
+    "c_112e080471",
+    "c_4df3f7cc98",
+    "c_cb6c89e63a",
+    "c_0ba51ce094",
+    "c_bdf1a187d0",
+    "c_f72568f618",
+    "c_b5aa5913e7",
+    "c_aecb71cf73",
+    "c_450dd7d55a"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": "R&D project of Pazhou Lab (Huangpu) under Grant 2023K0610, National Natural Science Foundation of China (12126602, 82030102, 42107465), Shenzhen Medical Academy of Research and Translation (C2302001), Shenzhen Science and Technology Innovation Committee (ZDSYS20200810171403013), Ministry of Science and Technology of China (2022YFC3702703)",
+    "conflicts": "The authors declare no conflicts of interest.",
+    "code_availability": null,
+    "protocol_url": null,
+    "data_sharing": null
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_4a3bbdb67cde",
+        "ordinal": 1,
+        "start_char": 0,
+        "end_char": 10899,
+        "core_start_char": 0,
+        "core_end_char": 10899,
+        "section": "# The potential adverse effects of hypodermic glucagon‐like peptide ‐1 receptor agonist on patients with type 2 diabetes: A population‐based study",
+        "block_start": 0,
+        "block_end": 25,
+        "document_sha256": "847f74b8ba4826b38efbf315a1d1edcbc978d95ec40161bd411e68b4a013873f",
+        "characters": 10899,
+        "sha256": "f2837a0ae6370d1ac30b07c0bf4a15cb9f05f35401a0b256ec2373fcd94273a2"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_442a59337b76",
+        "ordinal": 3,
+        "start_char": 20865,
+        "end_char": 31333,
+        "core_start_char": 22065,
+        "core_end_char": 31333,
+        "section": "## DISCUSSION",
+        "block_start": 44,
+        "block_end": 64,
+        "document_sha256": "847f74b8ba4826b38efbf315a1d1edcbc978d95ec40161bd411e68b4a013873f",
+        "characters": 10468,
+        "sha256": "79863308ab55c84ec10b8a7fc591d0fe5041c87e3c835849306079de5a67115f"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "caveat_omitted",
+    "headline_claims": [
+      {
+        "text": "GLP-1 RAs use was associated with increased risk of pancreatitis (sHR=2.01, 95% CI 1.24-3.24) compared with metformin-only users",
+        "effect": "2.01",
+        "direction": "increased",
+        "population": "T2D patients in Shenzhen, China",
+        "outcome": "pancreatitis incidence",
+        "mapped_claim_ids": [
+          "c_b7a297104a"
+        ],
+        "verdict": "supported",
+        "rationale": "Full-text claim c_b7a297104a directly reports sHR=2.01 CI [1.24, 3.24] for pancreatitis vs metformin-only users, matching the headline exactly."
+      },
+      {
+        "text": "GLP-1 RAs use was associated with increased risk of acute nephritis (sHR=3.20, 95% CI 2.17-4.70) compared with metformin-only users",
+        "effect": "3.20",
+        "direction": "increased",
+        "population": "T2D patients in Shenzhen, China",
+        "outcome": "acute nephritis incidence",
+        "mapped_claim_ids": [
+          "c_a9c7f73b50"
+        ],
+        "verdict": "supported",
+        "rationale": "Full-text claim c_a9c7f73b50 directly reports sHR=3.2 CI [2.17, 4.7] for acute nephritis vs metformin-only users, matching the headline exactly."
+      },
+      {
+        "text": "GLP-1 RAs use was associated with increased risk of kidney failure (sHR=3.73, 95% CI 2.74-5.08) compared with metformin-only users",
+        "effect": "3.73",
+        "direction": "increased",
+        "population": "T2D patients in Shenzhen, China",
+        "outcome": "kidney failure incidence",
+        "mapped_claim_ids": [
+          "c_dc74a9b21f"
+        ],
+        "verdict": "supported",
+        "rationale": "Full-text claim c_dc74a9b21f directly reports sHR=3.73 CI [2.74, 5.08] for kidney failure vs metformin-only users, matching the headline exactly."
+      },
+      {
+        "text": "GLP-1 RAs use was associated with increased risk of thyroid cancer (sHR=2.25, 95% CI 1.23-4.10) compared with metformin-only users",
+        "effect": "2.25",
+        "direction": "increased",
+        "population": "T2D patients in Shenzhen, China",
+        "outcome": "thyroid cancer incidence",
+        "mapped_claim_ids": [
+          "c_b34b2a647c"
+        ],
+        "verdict": "supported",
+        "rationale": "Full-text claim c_b34b2a647c directly reports sHR=2.25 CI [1.23, 4.1] for thyroid cancer vs metformin-only users, matching the headline exactly."
+      },
+      {
+        "text": "GLP-1 RAs use was associated with increased risk of thyroid dysfunction (sHR=1.27, 95% CI 1.00-1.63) compared with metformin-only users",
+        "effect": "1.27",
+        "direction": "increased",
+        "population": "T2D patients in Shenzhen, China",
+        "outcome": "thyroid dysfunction incidence",
+        "mapped_claim_ids": [
+          "c_09a006bf05"
+        ],
+        "verdict": "caveat_omitted",
+        "rationale": "Full-text claim c_09a006bf05 reports sHR=1.27 CI [1.0, 1.63], which has a lower bound exactly at 1.0, indicating borderline statistical significance. The headline presents this as a clear increased risk without noting the CI touches 1.0, omitting a material caveat about the marginal significance of this finding."
+      },
+      {
+        "text": "Similar results were also found when compared with insulin-only users",
+        "effect": null,
+        "direction": "increased",
+        "population": "T2D patients in Shenzhen, China",
+        "outcome": "multiple adverse outcomes",
+        "mapped_claim_ids": [
+          "c_136ac2e648",
+          "c_e2a419ba45",
+          "c_fe422bd56f"
+        ],
+        "verdict": "supported",
+        "rationale": "Full-text claims c_136ac2e648 (thyroid cancer vs insulin), c_e2a419ba45 (thyroid dysfunction vs insulin), and c_fe422bd56f (pancreatitis vs insulin) all show increased direction when comparing GLP-1 RAs to insulin-only users, supporting the general claim of similar results."
+      },
+      {
+        "text": "Long-term (≥12 months) GLP-1 RAs use may further elevate the incidence risks of pancreatitis, acute nephritis, thyroid cancer, and thyroid dysfunction",
+        "effect": null,
+        "direction": "increased",
+        "population": "T2D patients in Shenzhen, China",
+        "outcome": "pancreatitis, acute nephritis, thyroid cancer, thyroid dysfunction",
+        "mapped_claim_ids": [
+          "c_475723528c",
+          "c_bb279bd7e2"
+        ],
+        "verdict": "caveat_omitted",
+        "rationale": "Claims c_475723528c and c_bb279bd7e2 support duration-response relationships for some outcomes (thyroid cancer, leukemia) with long-term use, but the specific claim about pancreatitis and acute nephritis with ≥12 months use is not directly supported by the provided claim IDs. The headline asserts four specific outcomes for long-term use but only partial support exists in the provided claims, and no sHRs are provided for the duration-stratified analyses, making this an overclaim for the specific outcomes listed."
+      },
+      {
+        "text": "GLP-1 RAs use may be associated with increased risks of various adverse outcomes in a Chinese population compared with traditional T2D treatments",
+        "effect": null,
+        "direction": "increased",
+        "population": "Chinese T2D patients",
+        "outcome": "various adverse outcomes",
+        "mapped_claim_ids": [
+          "c_b7a297104a",
+          "c_a9c7f73b50",
+          "c_dc74a9b21f",
+          "c_b34b2a647c",
+          "c_09a006bf05",
+          "c_fe422bd56f",
+          "c_136ac2e648",
+          "c_e2a419ba45"
+        ],
+        "verdict": "caveat_omitted",
+        "rationale": "Multiple full-text claims support increased risks of various adverse outcomes vs both metformin and insulin comparators. However, the headline omits the material caveat that this is an observational study with potential confounding by indication (GLP-1 RA users may have had more complex disease), and that the study excluded patients with major chronic diseases, limiting generalizability. The conclusion 'cautions were strongly warranted' goes beyond what the observational design can support without noting these limitations."
+      }
+    ],
+    "source": "title+abstract",
+    "fetched": "full-text",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": null
+  }
+}

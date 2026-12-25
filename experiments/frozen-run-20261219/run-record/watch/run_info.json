@@ -1,0 +1,113 @@
+{
+  "commit": "136af9688145d3af156c97fe8d0f7e5c864d6d51",
+  "branch": "mengshan/extraction-v2-20261215",
+  "started": "2026-12-19T05:49:50Z",
+  "key_usage_at_start": 583.060410085,
+  "limits_at_start": {
+    "figures_cap_usd": 12.0,
+    "total_cap_usd": 180.0,
+    "projected_total_usd": 172.0,
+    "projection_after_chunks": 60,
+    "usd_per_chunk": 0.6,
+    "usd_per_chunk_after_chunks": 40,
+    "failed_chunk_share": 0.03,
+    "failed_chunks_min": 3,
+    "study_failed_chunk_share": 0.5,
+    "consecutive_failed_studies": 2,
+    "single_extractor_share": 0.1,
+    "single_extractor_after_chunks": 30,
+    "scope_drops_one_study": 5,
+    "scope_drops": 12,
+    "judge_drop_share": 0.3,
+    "judge_drop_after_drafts": 300,
+    "not_verified_share": 0.2,
+    "not_verified_after_claims": 150,
+    "verifier_failures": 10,
+    "zero_claim_streak": 5,
+    "canary_share_of_reference": 0.7,
+    "figures_failed_share": 0.2,
+    "stall_minutes": 25,
+    "flag_study_usd": 10.0,
+    "flag_study_not_verified_share": 0.4,
+    "flag_study_drop_share": 0.5
+  },
+  "extract_seconds_before": 55419.242253780365,
+  "commit_before_restart": "9b9be5456522f7f2ab7ff86db90bc9ad6ff207d2",
+  "canary_before_restart": {
+    "W2-16": "W2-16: 16 of 23 gold estimates found (strict, verified claims; best dev result 21, pause under 17.8); 16 pipeline claims"
+  },
+  "restarted": "2026-12-19T09:42:05Z",
+  "limits_at_restart": {
+    "figures_cap_usd": 12.0,
+    "total_cap_usd": 180.0,
+    "projected_total_usd": 172.0,
+    "projection_after_chunks": 60,
+    "usd_per_chunk": 0.6,
+    "usd_per_chunk_after_chunks": 40,
+    "failed_chunk_share": 0.03,
+    "failed_chunks_min": 3,
+    "study_failed_chunk_share": 0.5,
+    "consecutive_failed_studies": 2,
+    "single_extractor_share": 0.1,
+    "single_extractor_after_chunks": 30,
+    "scope_drops_one_study": 5,
+    "scope_drops": 12,
+    "judge_drop_share": 0.3,
+    "judge_drop_after_drafts": 300,
+    "not_verified_share": 0.2,
+    "not_verified_after_claims": 150,
+    "verifier_failures": 10,
+    "zero_claim_streak": 5,
+    "canary_share_of_reference": 0.85,
+    "figures_failed_share": 0.2,
+    "stall_minutes": 25,
+    "flag_study_usd": 10.0,
+    "flag_study_not_verified_share": 0.4,
+    "flag_study_drop_share": 0.5
+  },
+  "chunks_total": 450,
+  "canary": {
+    "W2-16": "W2-16: 23 of 23 gold estimates found (strict, verified claims; best dev result 23, pause under 19.6); 23 pipeline claims",
+    "W2-05": "W2-05: 16 of 16 gold estimates found (strict, verified claims; best dev result 16, pause under 13.6); 20 pipeline claims",
+    "W2-03": "W2-03: 58 of 58 gold estimates found (strict, verified claims; best dev result 58, pause under 49.3); 76 pipeline claims",
+    "W2-19": "W2-19: 70 of 70 gold estimates found (strict, verified claims; best dev result 66, pause under 56.1); 311 pipeline claims",
+    "W2-02": "W2-02: 32 of 34 gold estimates found (strict, verified claims; best dev result 32, pause under 27.2); 42 pipeline claims"
+  },
+  "commits": [
+    "9b9be5456522f7f2ab7ff86db90bc9ad6ff207d2",
+    "8b1088a3190caa85c3326e78fba0d3f76ee83602",
+    "41ac281bca476af3697b9f17c6f7ab3c54aabd27",
+    "b9d27b28afa1d1a9d101b6d70cf53e5c9f9aa139",
+    "136af9688145d3af156c97fe8d0f7e5c864d6d51",
+    "fc8139c",
+    "a6cc730"
+  ],
+  "reverify": {
+    "decided": "2026-12-19, by the user (\"开始重做 94 篇\"; pause when the results change a lot)",
+    "commit": "136af9688145d3af156c97fe8d0f7e5c864d6d51",
+    "copy_before": "/Users/zhaomengshan/living-evidence-work/frozen-run-20261218/store_before_reverify_20261219"
+  },
+  "compare_with": "/Users/zhaomengshan/living-evidence-work/frozen-run-20261218/store_before_reverify_20261219",
+  "expect_reextraction": [
+    "s_8814969efd"
+  ],
+  "reverify_79": {
+    "key_usage_before": 730.717882035,
+    "started": "2026-12-20T02:33:45Z",
+    "claims": "watch/reverify_79_claim_ids.json",
+    "finished": "2026-12-20T02:40:53Z",
+    "key_usage_after": 731.581946535,
+    "run": "reverify-20261220T023348Z-1a14301c",
+    "correction": "54 put back, 25 kept; see store/_audit/runs/reverify-20261220T023348Z-1a14301c/correction.json"
+  },
+  "github": {
+    "pushed": "2026-12-20T04:54:06Z",
+    "remote": "origin (Throwfox/living-evidence)",
+    "remote_branch": "mengshan/extraction-next-20261127",
+    "from": "625c42f49b8f2c1e14cacd6fa88f733cc9e34df7",
+    "to": "a6cc730151c3db7d32fd57766d516a5adbd4bcbf",
+    "how": "fast-forward, no force; the old branch tip is an ancestor of the new head (94 commits added: 71 already on origin/dev, 23 new to GitHub)",
+    "local_branch": "mengshan/extraction-v2-20261215",
+    "not_pushed": "run scripts in the Desktop extraction-qa folder (frozen_run.py, reverify_claims.py, printed_numbers_audit.py, gold_match_strict.py, gold_sets.json)"
+  }
+}

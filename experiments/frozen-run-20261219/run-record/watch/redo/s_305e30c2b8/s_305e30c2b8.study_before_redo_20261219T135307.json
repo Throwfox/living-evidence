@@ -1,0 +1,193 @@
+{
+  "node_type": "study",
+  "study_id": "s_305e30c2b8",
+  "study_class": "observational",
+  "study_design": "cohort",
+  "design_code": "C15208",
+  "pub_types": [
+    "Journal Article"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "42227662",
+    "doi": "10.1200/OP-26-00485"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "42227662",
+      "date": "2026"
+    }
+  ],
+  "trials": [],
+  "title": "GLP-1 Agonists Are Associated With a Significant Reduction in Breast Cancer Incidence in Women.",
+  "year": 2026,
+  "version": 2,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 4,
+    "successful_chunks": 4,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_d6c2628303ce",
+      "ch_72a04674561c",
+      "ch_ea5e541afd74",
+      "ch_dd9fec3e6b05"
+    ],
+    "document_sha256": "dca79e57579f600f137b6664423a7fa46f3e09d4e49a7ec8795dc660402a8676",
+    "extraction_signature": "6d01e74c5f9a990bb8154f084832d4a57ada2b992b3ff6b294c25effb810ca5c",
+    "source_text_sha256": "dca79e57579f600f137b6664423a7fa46f3e09d4e49a7ec8795dc660402a8676",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:42227662",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.975,
+    "reason": "A(0.95): This retrospective cohort study uses electronic health records (real-world data) to evaluate GLP-1 receptor agonist use and reports a cancer outcome (breast cancer incidence) in a population of women with overweight/obesity (BMI ≥25) and/or type 2 diabetes. The study employs propensity score matching to address confounding, which is consistent with observational real-world evidence methodology. It reports an effect estimate (OR with 95% CI) for the association between GLP-1 use and breast cancer incidence. The design is non-interventional and observational, meeting all inclusion criteria and avoiding exclusion criteria. | B(1.0): This is a retrospective cohort study using real-world electronic health record data to evaluate the association between GLP-1 receptor agonist use and breast cancer incidence in a population of women with BMI >= 25 (overweight/obese), meeting all inclusion criteria.",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": "cohort",
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": true,
+  "review_reasons": [
+    "extraction metadata conflict: transparency.conflicts: 'Disclosures provided by the authors are available with this article at DOI https://doi.org/10.1200/OP-26-00485.' != 'John B. Buse reports consulting or advisory roles with multiple pharmaceutical companies including Novo Nordisk, Amgen, Lilly, and others; research funding from Novo Nordisk and other companies. Other authors report no conflicts or minimal conflicts.'"
+  ],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "Excess weight is a key modifiable risk factor for breast cancer. Glucagon-like peptide-1 receptor agonists (GLP-1) promote weight loss and improve metabolic health, but their effect on breast cancer risk remains unclear. We conducted a retrospective cohort study from January 1, 2022, to June 30, 2025, using electronic health records. We identified 217,624 unique women who underwent breast imaging; restricting to ages 45-80 years with a BMI ≥25 and a documented imaging outcome (n = 111,646; median age 61 years). The primary outcome was breast cancer detection. GLP-1 use was defined as a first prescription before the examination date and assessed in relation to race, ethnicity, age, and type 2 diabetes. To address potential confounding between these covariates and GLP-1 exposure, we performed one-to-one, case-control matching using propensity scores on the basis of age, race, ethnicity, highest BMI, breast density, and history of type 2 diabetes. The propensity matching to the GLP-1 use group was performed using the greedy nearest neighbor approach. GLP-1 exposure was associated with a lower incidence of breast cancer (odds ratio [OR], 0.649 [95% CI, 0.569 to 0.741];  In this large observational study of women undergoing breast imaging at a major academic center and affiliated sites, GLP-1 treatment was associated with a lower incidence of breast cancer, independent of age, race, ethnicity, BMI, breast density, and diabetes. The findings support the need for prospective trials investigating GLP-1 agonists for breast cancer prevention.",
+  "claims": [
+    "c_27e53e82e8",
+    "c_1f0b6c468f",
+    "c_ba8ce4cb1c",
+    "c_5fee04dbc8",
+    "c_9acf8ff454",
+    "c_d738e9c143",
+    "c_3b4f343c9c",
+    "c_b7390afd1d",
+    "c_6d80b4cedc",
+    "c_64ccc834ba",
+    "c_f516b409d6",
+    "c_330af35ff8",
+    "c_39e14b8b9f",
+    "c_eef336e6c5"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": null,
+    "conflicts": "Disclosures provided by the authors are available with this article at DOI https://doi.org/10.1200/OP-26-00485.",
+    "code_availability": null,
+    "protocol_url": null,
+    "data_sharing": null
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_d6c2628303ce",
+        "ordinal": 1,
+        "start_char": 0,
+        "end_char": 11670,
+        "core_start_char": 0,
+        "core_end_char": 11670,
+        "section": null,
+        "block_start": 0,
+        "block_end": 33,
+        "document_sha256": "dca79e57579f600f137b6664423a7fa46f3e09d4e49a7ec8795dc660402a8676",
+        "characters": 11670,
+        "sha256": "0ee68a9104660e81e62c9944abb71742f7e7cd897af4df08e1992bfd1a2f0942"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_72a04674561c",
+        "ordinal": 2,
+        "start_char": 11493,
+        "end_char": 23493,
+        "core_start_char": 11672,
+        "core_end_char": 23493,
+        "section": "## RESULTS",
+        "block_start": 34,
+        "block_end": 67,
+        "document_sha256": "dca79e57579f600f137b6664423a7fa46f3e09d4e49a7ec8795dc660402a8676",
+        "characters": 12000,
+        "sha256": "88209af14d93d3fcaba9aab1757f7320c55fa3173e9e541e55f695dc11b24379"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_ea5e541afd74",
+        "ordinal": 3,
+        "start_char": 23493,
+        "end_char": 35434,
+        "core_start_char": 23495,
+        "core_end_char": 35434,
+        "section": "## DISCUSSION",
+        "block_start": 68,
+        "block_end": 128,
+        "document_sha256": "dca79e57579f600f137b6664423a7fa46f3e09d4e49a7ec8795dc660402a8676",
+        "characters": 11941,
+        "sha256": "c9abd9a518edf564e51da3c6bf2924bd145ce3ff21524c05d6b62a8267a2e577"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_dd9fec3e6b05",
+        "ordinal": 4,
+        "start_char": 34351,
+        "end_char": 41863,
+        "core_start_char": 35436,
+        "core_end_char": 41863,
+        "section": "## REFERENCES",
+        "block_start": 129,
+        "block_end": 154,
+        "document_sha256": "dca79e57579f600f137b6664423a7fa46f3e09d4e49a7ec8795dc660402a8676",
+        "characters": 7512,
+        "sha256": "bb65a7c969dfc775bb16f27b109e81736ccce64e6b9e76555f441bd862596401"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "unjudged",
+    "headline_claims": [],
+    "source": "title+abstract",
+    "fetched": "none",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": "no full-text claims to compare"
+  }
+}

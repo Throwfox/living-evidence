@@ -1,0 +1,478 @@
+{
+ "_comment": "Which gold sheet scores which paper. Paths start at the 'Living Evidence' folder. One reader per paper is the reference (reference: true); the pooled figures use reference readers only, other readers are scored beside them. Split agreed on 2026-12-09: dev = Week 2 #02, #03, #05, #16, #19; test = Week 1 #01-#05 and the other 15 Week 2 papers. The test set is locked: gold_match_strict.py refuses it without --unblind-test, to be passed only after the extraction run is frozen.",
+ "sets": {
+  "dev": {
+   "locked": false,
+   "papers": [
+    {
+     "paper": "W2-02",
+     "pmid": "37664227",
+     "gold": [
+      {
+       "reader": "Grace (reviewed)",
+       "file": "Annotation/Week 2 results/Grace/Copy of Week 2 Annotations (Articles 1-5)--Grace Timm.xlsx",
+       "sheet": "2",
+       "reference": true
+      },
+      {
+       "reader": "Tien-Yu (reviewed)",
+       "file": "Annotation/Week 2 results/Jiale/Annotation_TY_revised.xlsx",
+       "sheet": "37664227"
+      }
+     ]
+    },
+    {
+     "paper": "W2-03",
+     "pmid": "41257737",
+     "gold": [
+      {
+       "reader": "Grace (reviewed)",
+       "file": "Annotation/Week 2 results/Grace/Copy of Week 2 Annotations (Articles 1-5)--Grace Timm.xlsx",
+       "sheet": "3",
+       "reference": true
+      }
+     ]
+    },
+    {
+     "paper": "W2-05",
+     "pmid": "41749007",
+     "gold": [
+      {
+       "reader": "Grace (reviewed)",
+       "file": "Annotation/Week 2 results/Grace/Copy of Week 2 Annotations (Articles 1-5)--Grace Timm.xlsx",
+       "sheet": "5",
+       "reference": true
+      }
+     ]
+    },
+    {
+     "paper": "W2-16",
+     "pmid": "42389160",
+     "gold": [
+      {
+       "reader": "Mengshan",
+       "file": "Annotation/Week 2 results/Mengshan/Week2_15_20_MSZ.xlsx",
+       "sheet": "16",
+       "reference": true
+      }
+     ]
+    },
+    {
+     "paper": "W2-19",
+     "pmid": "39796706",
+     "gold": [
+      {
+       "reader": "Mengshan",
+       "file": "Annotation/Week 2 results/Mengshan/Week2_15_20_MSZ.xlsx",
+       "sheet": "19",
+       "reference": true
+      }
+     ]
+    }
+   ]
+  },
+  "test": {
+   "locked": true,
+   "_comment": "Reference readers set 2026-12-19 (scoring plan section 2): W2-01 Grace (reviewed), W2-15 Jiale (reviewed by Tien-Yu). Week 1 #01-#05 have four readers and no reference: scored per reader, left out of the pooled figures.",
+   "papers": [
+    {
+     "paper": "W1-01",
+     "pmid": "42117589",
+     "gold": [
+      {
+       "reader": "Grace",
+       "file": "Annotation/Week 1 results/Grace/Week 1 Annotations_Grace Timm.xlsx",
+       "sheet": "42117589"
+      },
+      {
+       "reader": "Jiale",
+       "file": "Annotation/Week 1 results/Jiale/Annotation_Jiale.xlsx",
+       "sheet": "1"
+      },
+      {
+       "reader": "Mengshan",
+       "file": "Annotation/Week 1 results/Mengshan/Week1_5_MSZ.xlsx",
+       "sheet": "1"
+      },
+      {
+       "reader": "Tien-Yu",
+       "file": "Annotation/Week 1 results/Tien-Yu/Annotation_TY.xlsx",
+       "sheet": "42117589"
+      }
+     ]
+    },
+    {
+     "paper": "W1-02",
+     "pmid": "38060218",
+     "gold": [
+      {
+       "reader": "Grace",
+       "file": "Annotation/Week 1 results/Grace/Week 1 Annotations_Grace Timm.xlsx",
+       "sheet": "38060218"
+      },
+      {
+       "reader": "Jiale",
+       "file": "Annotation/Week 1 results/Jiale/Annotation_Jiale.xlsx",
+       "sheet": "2"
+      },
+      {
+       "reader": "Mengshan",
+       "file": "Annotation/Week 1 results/Mengshan/Week1_5_MSZ.xlsx",
+       "sheet": "2"
+      },
+      {
+       "reader": "Tien-Yu",
+       "file": "Annotation/Week 1 results/Tien-Yu/Annotation_TY.xlsx",
+       "sheet": "38060218"
+      }
+     ]
+    },
+    {
+     "paper": "W1-03",
+     "pmid": "39001440",
+     "gold": [
+      {
+       "reader": "Grace",
+       "file": "Annotation/Week 1 results/Grace/Week 1 Annotations_Grace Timm.xlsx",
+       "sheet": "39001440"
+      },
+      {
+       "reader": "Jiale",
+       "file": "Annotation/Week 1 results/Jiale/Annotation_Jiale.xlsx",
+       "sheet": "3"
+      },
+      {
+       "reader": "Mengshan",
+       "file": "Annotation/Week 1 results/Mengshan/Week1_5_MSZ.xlsx",
+       "sheet": "3"
+      },
+      {
+       "reader": "Tien-Yu",
+       "file": "Annotation/Week 1 results/Tien-Yu/Annotation_TY.xlsx",
+       "sheet": "39001440"
+      }
+     ]
+    },
+    {
+     "paper": "W1-04",
+     "pmid": "41969188",
+     "gold": [
+      {
+       "reader": "Grace",
+       "file": "Annotation/Week 1 results/Grace/Week 1 Annotations_Grace Timm.xlsx",
+       "sheet": "41969188"
+      },
+      {
+       "reader": "Jiale",
+       "file": "Annotation/Week 1 results/Jiale/Annotation_Jiale.xlsx",
+       "sheet": "4"
+      },
+      {
+       "reader": "Mengshan",
+       "file": "Annotation/Week 1 results/Mengshan/Week1_5_MSZ.xlsx",
+       "sheet": "4"
+      },
+      {
+       "reader": "Tien-Yu",
+       "file": "Annotation/Week 1 results/Tien-Yu/Annotation_TY.xlsx",
+       "sheet": "41969188"
+      }
+     ]
+    },
+    {
+     "paper": "W1-05",
+     "pmid": "41906175",
+     "gold": [
+      {
+       "reader": "Grace",
+       "file": "Annotation/Week 1 results/Grace/Week 1 Annotations_Grace Timm.xlsx",
+       "sheet": "41906175"
+      },
+      {
+       "reader": "Jiale",
+       "file": "Annotation/Week 1 results/Jiale/Annotation_Jiale.xlsx",
+       "sheet": "5"
+      },
+      {
+       "reader": "Mengshan",
+       "file": "Annotation/Week 1 results/Mengshan/Week1_5_MSZ.xlsx",
+       "sheet": "5"
+      },
+      {
+       "reader": "Tien-Yu",
+       "file": "Annotation/Week 1 results/Tien-Yu/Annotation_TY.xlsx",
+       "sheet": "41906175"
+      }
+     ]
+    },
+    {
+     "paper": "W2-01",
+     "pmid": "41473903",
+     "gold": [
+      {
+       "reader": "Grace (reviewed)",
+       "file": "Annotation/Week 2 results/Grace/Copy of Week 2 Annotations (Articles 1-5)--Grace Timm.xlsx",
+       "sheet": "1",
+       "reference": true
+      },
+      {
+       "reader": "Tien-Yu (reviewed)",
+       "file": "Annotation/Week 2 results/Jiale/Annotation_TY_revised.xlsx",
+       "sheet": "41473903"
+      }
+     ]
+    },
+    {
+     "paper": "W2-04",
+     "pmid": "42521622",
+     "gold": [
+      {
+       "reader": "Grace (reviewed)",
+       "file": "Annotation/Week 2 results/Grace/Copy of Week 2 Annotations (Articles 1-5)--Grace Timm.xlsx",
+       "sheet": "4",
+       "reference": true
+      }
+     ]
+    },
+    {
+     "paper": "W2-06",
+     "pmid": "38967919",
+     "gold": [
+      {
+       "reader": "Tien-Yu (reviewed)",
+       "file": "Annotation/Week 2 results/Jiale/Annotation_TY_revised.xlsx",
+       "sheet": "38967919",
+       "reference": true
+      }
+     ]
+    },
+    {
+     "paper": "W2-07",
+     "pmid": "41693146",
+     "gold": [
+      {
+       "reader": "Tien-Yu (reviewed)",
+       "file": "Annotation/Week 2 results/Jiale/Annotation_TY_revised.xlsx",
+       "sheet": "41693146",
+       "reference": true
+      }
+     ]
+    },
+    {
+     "paper": "W2-08",
+     "pmid": "40465422",
+     "gold": [
+      {
+       "reader": "Tien-Yu (reviewed)",
+       "file": "Annotation/Week 2 results/Jiale/Annotation_TY_revised.xlsx",
+       "sheet": "40465422",
+       "reference": true
+      }
+     ]
+    },
+    {
+     "paper": "W2-09",
+     "pmid": "42584814",
+     "gold": [
+      {
+       "reader": "Tien-Yu (reviewed)",
+       "file": "Annotation/Week 2 results/Jiale/Annotation_TY_revised.xlsx",
+       "sheet": "42584814",
+       "reference": true
+      }
+     ]
+    },
+    {
+     "paper": "W2-10",
+     "pmid": "41502515",
+     "gold": [
+      {
+       "reader": "Tien-Yu (reviewed)",
+       "file": "Annotation/Week 2 results/Jiale/Annotation_TY_revised.xlsx",
+       "sheet": "41502515",
+       "reference": true
+      }
+     ]
+    },
+    {
+     "paper": "W2-11",
+     "pmid": "41178701",
+     "gold": [
+      {
+       "reader": "Jiale (reviewed)",
+       "file": "Annotation/Week 2 results/Tien-Yu/Annotation_Week2_Jiale_review.xlsx",
+       "sheet": "41178701",
+       "reference": true
+      }
+     ]
+    },
+    {
+     "paper": "W2-12",
+     "pmid": "41287564",
+     "gold": [
+      {
+       "reader": "Jiale (reviewed)",
+       "file": "Annotation/Week 2 results/Tien-Yu/Annotation_Week2_Jiale_review.xlsx",
+       "sheet": "41287564",
+       "reference": true
+      }
+     ]
+    },
+    {
+     "paper": "W2-13",
+     "pmid": "41182904",
+     "gold": [
+      {
+       "reader": "Jiale (reviewed)",
+       "file": "Annotation/Week 2 results/Tien-Yu/Annotation_Week2_Jiale_review.xlsx",
+       "sheet": "41182904",
+       "reference": true
+      }
+     ]
+    },
+    {
+     "paper": "W2-14",
+     "pmid": "39514091",
+     "gold": [
+      {
+       "reader": "Jiale (reviewed)",
+       "file": "Annotation/Week 2 results/Tien-Yu/Annotation_Week2_Jiale_review.xlsx",
+       "sheet": "39514091",
+       "reference": true
+      }
+     ]
+    },
+    {
+     "paper": "W2-15",
+     "pmid": "30538516",
+     "gold": [
+      {
+       "reader": "Jiale (reviewed)",
+       "file": "Annotation/Week 2 results/Tien-Yu/Annotation_Week2_Jiale_review.xlsx",
+       "sheet": "30538516",
+       "reference": true
+      },
+      {
+       "reader": "Mengshan",
+       "file": "Annotation/Week 2 results/Mengshan/Week2_15_20_MSZ.xlsx",
+       "sheet": "15"
+      }
+     ]
+    },
+    {
+     "paper": "W2-17",
+     "pmid": "40599584",
+     "gold": [
+      {
+       "reader": "Mengshan",
+       "file": "Annotation/Week 2 results/Mengshan/Week2_15_20_MSZ.xlsx",
+       "sheet": "17",
+       "reference": true
+      }
+     ]
+    },
+    {
+     "paper": "W2-18",
+     "pmid": "41583363",
+     "gold": [
+      {
+       "reader": "Mengshan",
+       "file": "Annotation/Week 2 results/Mengshan/Week2_15_20_MSZ.xlsx",
+       "sheet": "18",
+       "reference": true
+      }
+     ]
+    },
+    {
+     "paper": "W2-20",
+     "pmid": "40679827",
+     "gold": [
+      {
+       "reader": "Mengshan",
+       "file": "Annotation/Week 2 results/Mengshan/Week2_15_20_MSZ.xlsx",
+       "sheet": "20",
+       "reference": true
+      }
+     ]
+    }
+   ]
+  },
+  "test_first5": {
+   "locked": true,
+   "_comment": "First look (scoring plan section 8): random.Random(20261219).sample(sorted W2 test ids, 5). Same entries as in 'test'; these papers stay in the test set.",
+   "papers": [
+    {
+     "paper": "W2-09",
+     "pmid": "42584814",
+     "gold": [
+      {
+       "reader": "Tien-Yu (reviewed)",
+       "file": "Annotation/Week 2 results/Jiale/Annotation_TY_revised.xlsx",
+       "sheet": "42584814",
+       "reference": true
+      }
+     ]
+    },
+    {
+     "paper": "W2-12",
+     "pmid": "41287564",
+     "gold": [
+      {
+       "reader": "Jiale (reviewed)",
+       "file": "Annotation/Week 2 results/Tien-Yu/Annotation_Week2_Jiale_review.xlsx",
+       "sheet": "41287564",
+       "reference": true
+      }
+     ]
+    },
+    {
+     "paper": "W2-13",
+     "pmid": "41182904",
+     "gold": [
+      {
+       "reader": "Jiale (reviewed)",
+       "file": "Annotation/Week 2 results/Tien-Yu/Annotation_Week2_Jiale_review.xlsx",
+       "sheet": "41182904",
+       "reference": true
+      }
+     ]
+    },
+    {
+     "paper": "W2-15",
+     "pmid": "30538516",
+     "gold": [
+      {
+       "reader": "Jiale (reviewed)",
+       "file": "Annotation/Week 2 results/Tien-Yu/Annotation_Week2_Jiale_review.xlsx",
+       "sheet": "30538516",
+       "reference": true
+      },
+      {
+       "reader": "Mengshan",
+       "file": "Annotation/Week 2 results/Mengshan/Week2_15_20_MSZ.xlsx",
+       "sheet": "15"
+      }
+     ]
+    },
+    {
+     "paper": "W2-20",
+     "pmid": "40679827",
+     "gold": [
+      {
+       "reader": "Mengshan",
+       "file": "Annotation/Week 2 results/Mengshan/Week2_15_20_MSZ.xlsx",
+       "sheet": "20",
+       "reference": true
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "scoring_plan": {
+  "file": "extraction-qa/scoring_plan_test_set_20261219.md",
+  "sha256": "f7158e8e079e67ef33fb60fc6bd81555a534d7ae5cec664c4a4d3c9364f1fe2f",
+  "locked": "2026-12-19",
+  "amended": "2026-12-19: amendment 1 before unblinding; amendment 2 (section 13) after unblinding"
+ }
+}

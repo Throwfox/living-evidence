@@ -1,0 +1,318 @@
+{
+  "node_type": "study",
+  "study_id": "s_fed55f7114",
+  "study_class": "observational",
+  "study_design": "cohort",
+  "design_code": "C15208",
+  "pub_types": [
+    "Journal Article"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "41573744",
+    "doi": "10.3389/fmolb.2025.1701515",
+    "pmcid": "12819283"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "41573744",
+      "date": "2025"
+    }
+  ],
+  "trials": [],
+  "title": "Effect of treatment duration on the associations between three modern antidiabetic drugs and survival outcomes of lung cancer in China.",
+  "year": 2025,
+  "version": 3,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 8,
+    "successful_chunks": 8,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_dcd5273f2323",
+      "ch_8a5fa62b846c",
+      "ch_5fe0d2332524",
+      "ch_bf09b5d14d30",
+      "ch_f6e12c1e6261",
+      "ch_17ed89b389a1",
+      "ch_8d4d47332053",
+      "ch_e0cbfb5bb101"
+    ],
+    "document_sha256": "f4a2b9c957fe7e3526e0869d0582b7d1622efdc264584c77056913a6dd005f0d",
+    "extraction_signature": "0dad923041811b41be0b7183f7966a681f462973192231e7974328a4395052c9",
+    "source_text_sha256": "f4a2b9c957fe7e3526e0869d0582b7d1622efdc264584c77056913a6dd005f0d",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:41573744",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.82,
+    "reason": "TIEBREAK(0.82): This is a retrospective observational study using real-world data (National Healthcare Big Data Center) examining GLP-1RA (among other antidiabetic drugs) and cancer survival outcomes (PFS and OS) in lung cancer patients with type 2 diabetes. It reports effect estimates (HRs) for GLP-1RA on cancer outcomes. Although the population is assembled as lung cancer patients (which could trigger exclusion criterion 3), they are defined by having type 2 diabetes and using GLP-1RA-eligible medications, satisfying inclusion criterion 2. The study meets inclusion criteria 1-4 and is not excluded by criteria 1, 2, 4, 5, or 6. Exclusion criterion 3 is borderline since the cohort is cancer patients, but they are explicitly defined by T2D status and antidiabetic drug use, keeping them within GLP-1RA-eligible populations. [A=False B=True]",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": "cohort",
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": true,
+  "review_reasons": [
+    "low confidence (0.82)",
+    "reviewer disagreement (tiebreak)"
+  ],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "Some antidiabetic drugs have been shown to have tumor suppressor or activator properties. The associations between the treatment durations of three relatively new classes of antidiabetic medications, namely glucagon-like peptide-1 receptor agonists (GLP-1RA), dipeptidyl peptidase 4 inhibitors (DPP-4I), and sodium-glucose cotransporter 2 inhibitors (SGLT-2I), and lung cancer prognosis remain unclear. A retrospective analysis was conducted on 11,357 newly diagnosed lung cancer patients with type 2 diabetes; these patients were recruited from the National Healthcare Big Data (East) Center and were divided into three groups based on their use of DPP-4I, GLP-1RA, or SGLT-2I, along with categorization of their treatment durations. Cox proportional hazards models were employed to assess the associations between drug duration and survival outcomes, including progression-free survival (PFS) and overall survival (OS). The multivariable models were adjusted for covariates like age, sex, smoking status, biomarkers, and cancer treatments. Sensitivity analyses and Kaplan-Meier estimates were used to validate the findings. In terms of the PFS, the highest quartile of GLP-1RA treatment (≥560 days) showed a lower incidence of cancer progression (hazard ratio (HR): 0.43; 95% confidence interval (CI): 0.18, 1.03), although the results were not statistically significant. DPP-4I and SGLT-2I showed less consistent trends. In terms of OS, GLP-1RA demonstrated a linear dose-response characteristic with reduced mortality risk over longer treatment durations, whereas DPP-4I and SGLT-2I showed non-linear associations. The sensitivity analyses confirmed these findings. Longer treatment durations of GLP-1RA, SGLT-2I, and DPP-4I reduced the risks of disease progression and mortality in lung cancer patients with type 2 diabetes. Among these drug classes, GLP-1RA showed consistent benefits while DPP-4I and SGLT-2I had non-linear associations, with shorter treatment durations being linked to higher risk.",
+  "claims": [
+    "c_94a0e76d1c",
+    "c_875b5c82c1",
+    "c_62de2a70cb",
+    "c_291912d655",
+    "c_831878181b",
+    "c_6e2c924bac",
+    "c_7e80491a10",
+    "c_d6d61ee203",
+    "c_abb2aec398",
+    "c_caaf7ec013",
+    "c_c9568a0998",
+    "c_cf947191b1",
+    "c_d1bf491403",
+    "c_bf4b28f2b7",
+    "c_ecfcf23898",
+    "c_69d8aaba41",
+    "c_83c5676aab",
+    "c_e65b4d92ef",
+    "c_d6bffdfc82",
+    "c_fc65eb2bec",
+    "c_acfdb789de",
+    "c_4581d4a42f",
+    "c_607aac0fb8",
+    "c_a7d4a6d16a",
+    "c_6f79fc0fc2",
+    "c_67f3ad5434",
+    "c_39b81eee4e",
+    "c_3fb021acc8",
+    "c_0903b60a1e",
+    "c_a40711c034",
+    "c_5b1ac26e79",
+    "c_3daa135013",
+    "c_672e57e1d9",
+    "c_e3d32aceb0",
+    "c_00ebf35ad7",
+    "c_a4c2b2f125",
+    "c_d61966e8b4",
+    "c_b03a6a9f2a",
+    "c_eab12052e5",
+    "c_ccb9d5d167",
+    "c_827ae7b5ea",
+    "c_1cf8320f03",
+    "c_182238adcb",
+    "c_5a4faa4181",
+    "c_b1b3788e0c",
+    "c_26785df076",
+    "c_d08e602593",
+    "c_08771da6ed",
+    "c_6bde640104",
+    "c_69fc21a62d",
+    "c_521b487810",
+    "c_8a9f5fb7be",
+    "c_bed748d4b4",
+    "c_bd9bf7ba63",
+    "c_76ee0648aa",
+    "c_6d6b99d152",
+    "c_db5c3ce177",
+    "c_76196c3ee1",
+    "c_4d3bc1789a",
+    "c_127f07c88b",
+    "c_cbe3273ba6",
+    "c_a666d62a84",
+    "c_9188d08b7f",
+    "c_1cbd69544c",
+    "c_08df202971",
+    "c_d97a375875",
+    "c_6f918f37ba",
+    "c_61827424b4",
+    "c_4efa11ef47"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": null,
+    "conflicts": null,
+    "code_availability": "SAS software (version 9.4) and R software (version 4.4.1)",
+    "protocol_url": null,
+    "data_sharing": null
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_dcd5273f2323",
+        "ordinal": 1,
+        "start_char": 0,
+        "end_char": 11617,
+        "core_start_char": 0,
+        "core_end_char": 11617,
+        "section": "# Effect of treatment duration on the associations between three modern antidiabetic drugs and survival outcomes of lung cancer in China",
+        "block_start": 0,
+        "block_end": 29,
+        "document_sha256": "f4a2b9c957fe7e3526e0869d0582b7d1622efdc264584c77056913a6dd005f0d",
+        "characters": 11617,
+        "sha256": "966d4d5481ac47b9cdfbc1c93ad4568fe0d909bc578641c0d095564a8f6418e7"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_5fe0d2332524",
+        "ordinal": 3,
+        "start_char": 22948,
+        "end_char": 27943,
+        "core_start_char": 23239,
+        "core_end_char": 27943,
+        "section": "## Discussion",
+        "block_start": 49,
+        "block_end": 49,
+        "document_sha256": "f4a2b9c957fe7e3526e0869d0582b7d1622efdc264584c77056913a6dd005f0d",
+        "characters": 4995,
+        "sha256": "175dc81d8a2281c68cc792785e595fdc888bd97828a94766e7407e493fecceb5"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "overclaim",
+    "headline_claims": [
+      {
+        "text": "The highest quartile of GLP-1RA treatment (≥560 days) showed a lower incidence of cancer progression (HR: 0.43; 95% CI: 0.18, 1.03), although the results were not statistically significant",
+        "effect": "0.43",
+        "direction": "protective",
+        "population": "Lung cancer patients with type 2 diabetes",
+        "outcome": "Progression-free survival (PFS)",
+        "mapped_claim_ids": [
+          "c_3a1c3d36fe",
+          "c_75a7cffce9"
+        ],
+        "verdict": "supported",
+        "rationale": "The full-text claim c_3a1c3d36fe and c_75a7cffce9 both report HR=0.43 (95% CI: 0.18, 1.03) for GLP-1RA Q4 vs. non-users on PFS, with the direction noted as not statistically significant, matching the abstract exactly."
+      },
+      {
+        "text": "GLP-1RA demonstrated a linear dose-response characteristic with reduced mortality risk over longer treatment durations",
+        "effect": null,
+        "direction": "protective linear dose-response",
+        "population": "Lung cancer patients with type 2 diabetes",
+        "outcome": "Overall survival (OS)",
+        "mapped_claim_ids": [
+          "c_3c336c873c",
+          "c_0c8e1a6560",
+          "c_90e2afac2c"
+        ],
+        "verdict": "caveat_omitted",
+        "rationale": "Full-text claims c_3c336c873c and c_0c8e1a6560 support a linear dose-response protective trend for GLP-1RA on OS. However, the abstract conclusion presents this as a definitive finding without noting that the highest quartile OS result (HR=0.44, 95% CI: 0.16–1.18) was not statistically significant, which is a material caveat."
+      },
+      {
+        "text": "DPP-4I and SGLT-2I showed non-linear associations with OS",
+        "effect": null,
+        "direction": "non-linear",
+        "population": "Lung cancer patients with type 2 diabetes",
+        "outcome": "Overall survival (OS)",
+        "mapped_claim_ids": [
+          "c_6b1a57a793",
+          "c_7dc32efcde"
+        ],
+        "verdict": "supported",
+        "rationale": "Full-text claims c_6b1a57a793 and c_7dc32efcde describe non-linear associations for DPP-4I and SGLT-2I with OS, consistent with the abstract statement."
+      },
+      {
+        "text": "DPP-4I and SGLT-2I showed less consistent trends for PFS",
+        "effect": null,
+        "direction": "less consistent",
+        "population": "Lung cancer patients with type 2 diabetes",
+        "outcome": "Progression-free survival (PFS)",
+        "mapped_claim_ids": [
+          "c_50cda856bc",
+          "c_114d69af62"
+        ],
+        "verdict": "supported",
+        "rationale": "Full-text claims c_50cda856bc and c_114d69af62 describe less consistent trends for DPP-4I and SGLT-2I on PFS, matching the abstract."
+      },
+      {
+        "text": "Longer treatment durations of GLP-1RA, SGLT-2I, and DPP-4I reduced the risks of disease progression and mortality in lung cancer patients with type 2 diabetes",
+        "effect": null,
+        "direction": "protective",
+        "population": "Lung cancer patients with type 2 diabetes",
+        "outcome": "Disease progression and mortality",
+        "mapped_claim_ids": [
+          "c_3a1c3d36fe",
+          "c_3c336c873c",
+          "c_6b1a57a793",
+          "c_7dc32efcde",
+          "c_50cda856bc",
+          "c_114d69af62"
+        ],
+        "verdict": "overclaim",
+        "rationale": "The conclusion broadly states that longer durations of all three drug classes reduced risks of progression and mortality. However, the GLP-1RA PFS result was not statistically significant (HR=0.43, 95% CI: 0.18–1.03), and DPP-4I/SGLT-2I showed non-linear or less consistent trends rather than a straightforward reduction. The sweeping conclusion overstates the evidence, particularly for DPP-4I and SGLT-2I where shorter durations were linked to higher risk (non-linear), and for GLP-1RA PFS which was non-significant."
+      },
+      {
+        "text": "Shorter treatment durations of DPP-4I and SGLT-2I being linked to higher risk",
+        "effect": null,
+        "direction": "harmful",
+        "population": "Lung cancer patients with type 2 diabetes",
+        "outcome": "Disease progression and mortality",
+        "mapped_claim_ids": [
+          "c_6b1a57a793",
+          "c_7dc32efcde"
+        ],
+        "verdict": "supported",
+        "rationale": "Full-text claims c_6b1a57a793 and c_7dc32efcde explicitly note that shorter treatment durations of DPP-4I and SGLT-2I are linked to higher risk in the non-linear association context."
+      },
+      {
+        "text": "GLP-1RA showed consistent benefits",
+        "effect": null,
+        "direction": "protective",
+        "population": "Lung cancer patients with type 2 diabetes",
+        "outcome": "Disease progression and mortality",
+        "mapped_claim_ids": [
+          "c_3c336c873c",
+          "c_0c8e1a6560",
+          "c_3a1c3d36fe"
+        ],
+        "verdict": "caveat_omitted",
+        "rationale": "While GLP-1RA shows a consistent protective direction across PFS and OS, the PFS result for the highest quartile was not statistically significant (HR=0.43, 95% CI: 0.18–1.03), and the OS highest quartile was also non-significant (HR=0.44, 95% CI: 0.16–1.18). Describing these as 'consistent benefits' omits the material caveat of statistical non-significance."
+      }
+    ],
+    "source": "title+abstract",
+    "fetched": "full-text",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": null
+  }
+}

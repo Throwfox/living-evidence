@@ -1,0 +1,177 @@
+{
+  "node_type": "study",
+  "study_id": "s_9bf8961e09",
+  "study_class": "observational",
+  "study_design": "cohort",
+  "design_code": "C15208",
+  "pub_types": [
+    "Journal Article"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "40679827",
+    "doi": "10.1001/jamanetworkopen.2025.21887",
+    "pmcid": "12274974"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "40679827",
+      "date": "2025"
+    }
+  ],
+  "trials": [],
+  "title": "GLP-1 RA Use and Survival Among Older Adults With Cancer and Type 2 Diabetes.",
+  "year": 2025,
+  "version": 3,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 2,
+    "successful_chunks": 2,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_cce1bcdd4203",
+      "ch_25c96485ff00"
+    ],
+    "document_sha256": "bfd8eb6223f8955bdc35aeaedadce5fdf4f0d308327ba9e86a700201fc2adde5",
+    "extraction_signature": "e7d06fa443d3b520113388b2e97e965f35aa516551b6a10467599a12ef43d99b",
+    "source_text_sha256": "bfd8eb6223f8955bdc35aeaedadce5fdf4f0d308327ba9e86a700201fc2adde5",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:40679827",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.72,
+    "reason": "TIEBREAK(0.72): The title directly references GLP-1 RA use and a cancer outcome (survival) in a population with type 2 diabetes, consistent with the PICOS. The 'older adults with cancer' framing raises a potential exclusion concern (population assembled as cancer patients rather than by GLP-1 RA eligibility), but the type 2 diabetes qualifier keeps it within eligible population criteria. No abstract is available to confirm study design or data source, but the title suggests a real-world observational study. Confidence is moderate due to lack of abstract. [A=False B=True]",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": "cohort",
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": true,
+  "review_reasons": [
+    "low confidence (0.72)",
+    "reviewer disagreement (tiebreak)"
+  ],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "",
+  "claims": [
+    "c_1dba1b3429",
+    "c_76f4b27095",
+    "c_892e1d5b15",
+    "c_dc40bf6055",
+    "c_717abb1fcc",
+    "c_6a7e4a46f6",
+    "c_9df12674a3",
+    "c_3ec45a8a8f",
+    "c_63317cbe8f",
+    "c_e45745e038",
+    "c_969b10d464",
+    "c_e124063682",
+    "c_2dde534920",
+    "c_4b97c7550e",
+    "c_d3e808754f",
+    "c_9ff43c947a",
+    "c_eac2c2f1ad",
+    "c_d5d2bc8c70",
+    "c_ef4b461ca4",
+    "c_3b401777ed",
+    "c_9746db03a1",
+    "c_9690834940",
+    "c_def3a30b06",
+    "c_13c0a38d42",
+    "c_d3872f2345",
+    "c_342f603e76",
+    "c_ef42625b9f",
+    "c_8a9360cd10",
+    "c_82200c6968",
+    "c_e55bded99c",
+    "c_5372b1991d",
+    "c_c414ae3ba8",
+    "c_3fa4342873",
+    "c_a96f2b21c8",
+    "c_99bd99530c",
+    "c_21f0aa80ed",
+    "c_2478356208",
+    "c_c4d6d80de0",
+    "c_049b738625"
+  ],
+  "synthesis": null,
+  "transparency": null,
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_cce1bcdd4203",
+        "ordinal": 1,
+        "start_char": 0,
+        "end_char": 11860,
+        "core_start_char": 0,
+        "core_end_char": 11860,
+        "section": "# GLP-1 RA Use and Survival Among Older Adults With Cancer and Type 2 Diabetes",
+        "block_start": 0,
+        "block_end": 15,
+        "document_sha256": "bfd8eb6223f8955bdc35aeaedadce5fdf4f0d308327ba9e86a700201fc2adde5",
+        "characters": 11860,
+        "sha256": "51356f5c6133f5cf56621d878541b5dec441dcc8f6522f1c77d62eebfedd2ae5"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "caveat_omitted",
+    "headline_claims": [
+      {
+        "text": "GLP-1 RA Use and Survival Among Older Adults With Cancer and Type 2 Diabetes",
+        "effect": "association with survival",
+        "direction": "positive (improved survival)",
+        "population": "Older adults with cancer and type 2 diabetes",
+        "outcome": "Survival (all-cause mortality)",
+        "mapped_claim_ids": [
+          "c_762cf361e5",
+          "c_7aa9e1b45b",
+          "c_09aea51c55",
+          "c_df4fda5823"
+        ],
+        "verdict": "caveat_omitted",
+        "rationale": "The title accurately describes the study topic (GLP-1 RA use and survival in older adults with cancer and T2D). The full-text supports a survival benefit of GLP-1RAs vs DPP4is (HR=0.60, CI [0.51, 0.70]) but no significant difference vs SGLT2is (HR=1.03, CI [0.85, 1.23]). The headline does not specify the comparator, which is a material caveat: the survival benefit is comparator-dependent. The title alone is neutral/descriptive, but the framing implies a general survival benefit without conveying that the result depends critically on the comparator drug class used."
+      }
+    ],
+    "source": "title+abstract",
+    "fetched": "full-text",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": null
+  }
+}

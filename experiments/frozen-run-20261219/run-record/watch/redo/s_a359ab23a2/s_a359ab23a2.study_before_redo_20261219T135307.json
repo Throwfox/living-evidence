@@ -1,0 +1,209 @@
+{
+  "node_type": "study",
+  "study_id": "s_a359ab23a2",
+  "study_class": "observational",
+  "study_design": "cohort",
+  "design_code": "C15208",
+  "pub_types": [
+    "Comparative Study",
+    "Journal Article"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "41560595",
+    "doi": "10.1111/dom.70505"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "41560595",
+      "date": "2026"
+    }
+  ],
+  "trials": [],
+  "title": "Comparative effectiveness of GLP-1 receptor agonists, SGLT2 inhibitors and DPP-4 inhibitors on liver outcomes in metabolic dysfunction-associated steatotic liver disease: A retrospective cohort study.",
+  "year": 2026,
+  "version": 2,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 4,
+    "successful_chunks": 4,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_7fffc690792e",
+      "ch_ab1751d5914c",
+      "ch_cdd159157e28",
+      "ch_8b01670341c5"
+    ],
+    "document_sha256": "f87d667dcf959d285d9ec1dca3f366e890ab2b19f29b6d95e86922ed2b12e44c",
+    "extraction_signature": "745e82cd6d235da20c2050176c4530594f148b47ce0781cd06beaf0f008beeb5",
+    "source_text_sha256": "f87d667dcf959d285d9ec1dca3f366e890ab2b19f29b6d95e86922ed2b12e44c",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:41560595",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.92,
+    "reason": "TIEBREAK(0.92): This retrospective cohort study uses real-world healthcare claims data to compare GLP-1 RA vs. SGLT2i and DPP-4i in adults with T2DM and MASLD, reporting effect estimates (HRs) for hepatocellular carcinoma (a cancer outcome) as part of a composite liver endpoint. It meets all inclusion criteria: real-world data, T2DM population eligible for GLP-1 RA therapy, observational active-comparator new-user cohort design, and reports HRs for a cancer-related outcome (HCC). [A=False B=True]",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": "cohort",
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": true,
+  "review_reasons": [
+    "reviewer disagreement (tiebreak)"
+  ],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "Metabolic dysfunction-associated steatotic liver disease (MASLD) is common in individuals with type 2 diabetes mellitus (T2DM). MASLD carries a substantial risk of progression to cirrhosis or hepatocellular carcinoma (HCC). Whether the metabolic benefits of antidiabetic therapy may alter this progression remains under-investigated. We aimed to evaluate the incidence of cirrhosis or HCC across the commonly used second-line antidiabetic agent classes in patients with coexisting MASLD and T2DM. We conducted a retrospective cohort study using healthcare claims databases in the United States. Patients with MASLD and T2DM initiating one of the three antidiabetic agent classes, glucagon-like peptide-1 receptor agonists (GLP-1RA), sodium-glucose cotransporter-2 inhibitors (SGLT2i), and dipeptidyl peptidase-4 inhibitors (DPP-4i) were included. Propensity score (PS) matching was applied to control for baseline differences between treatment groups. Cumulative incidence of cirrhosis or HCC over 2 years was estimated with Kaplan-Meier method, and risks between treatment groups were compared using Cox regression. The analysis included three PS-matched cohorts: 4538 GLP-1RA versus DPP-4i pairs, 4754 SGLT2i versus GLP-1RA pairs, and 4333 SGLT2i versus DPP-4i pairs. In the intention-to-treat analysis, no statistically significant differences in the risk of cirrhosis or HCC were observed at 2 years across treatment comparisons (GLP-1RA vs. DPP-4i: hazard ratios [HR] 0.80, 95% confidence intervals [CI] 0.58-1.09; GLP-1RA vs. SGLT2i: HR 0.76, 95% CI 0.55-1.04; SGLT2i vs. DPP-4i: HR 0.78, 95% CI 0.58-1.05). In this large real-world study, we found no clear or consistent differences in liver-related outcomes across GLP-1RA, SGLT2i, and DPP-4i users over a 2-year period.",
+  "claims": [
+    "c_d969d8d453",
+    "c_8eedd50fdf",
+    "c_18546d8cb5",
+    "c_c7a52e2a96",
+    "c_77fb01a957",
+    "c_6760c5046b",
+    "c_da60e7759e",
+    "c_2c672fedd3",
+    "c_190ae9b194",
+    "c_efea647e97",
+    "c_1771e8c5a7",
+    "c_57c84f72ee",
+    "c_9abdb4d611",
+    "c_25f05ab139",
+    "c_2c22d6bac7",
+    "c_8e300f58d7",
+    "c_d63ffb0664",
+    "c_5d6380d3d9",
+    "c_0e3631a9e2",
+    "c_5efc775d47",
+    "c_7fb813a95d",
+    "c_7ee8f243c7",
+    "c_20232238ad",
+    "c_e2efcb2caa",
+    "c_4ff95bcbb4",
+    "c_07420159f8",
+    "c_af82da36f5",
+    "c_6171ce7855",
+    "c_1d15453892"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": "The authors received no specific funding for this work.",
+    "conflicts": "The authors declare no conflicts of interest.",
+    "code_availability": null,
+    "protocol_url": null,
+    "data_sharing": "The datasets analysed during the current study are not publicly available because they were obtained from a proprietary commercial database licenced for research use."
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_7fffc690792e",
+        "ordinal": 1,
+        "start_char": 0,
+        "end_char": 11918,
+        "core_start_char": 0,
+        "core_end_char": 11918,
+        "section": null,
+        "block_start": 0,
+        "block_end": 45,
+        "document_sha256": "f87d667dcf959d285d9ec1dca3f366e890ab2b19f29b6d95e86922ed2b12e44c",
+        "characters": 11918,
+        "sha256": "320900598345cc56be9b5a0b33b03ec580476a7bf18c276027826c5aac72f915"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_ab1751d5914c",
+        "ordinal": 2,
+        "start_char": 11457,
+        "end_char": 23457,
+        "core_start_char": 11920,
+        "core_end_char": 23457,
+        "section": "## 2.7 | Statistical analysis",
+        "block_start": 46,
+        "block_end": 69,
+        "document_sha256": "f87d667dcf959d285d9ec1dca3f366e890ab2b19f29b6d95e86922ed2b12e44c",
+        "characters": 12000,
+        "sha256": "87d0c91d3ee9ad6364f0d2ef6a61614bae1a3efee376e54fafc3bd766d8ea2e2"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_cdd159157e28",
+        "ordinal": 3,
+        "start_char": 22985,
+        "end_char": 34854,
+        "core_start_char": 23459,
+        "core_end_char": 34854,
+        "section": "## 3 | RESULTS",
+        "block_start": 70,
+        "block_end": 99,
+        "document_sha256": "f87d667dcf959d285d9ec1dca3f366e890ab2b19f29b6d95e86922ed2b12e44c",
+        "characters": 11869,
+        "sha256": "fe36484b4246549bdb428224aa161bfe4c23f67709da7d7c639c48911a7e97c0"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_8b01670341c5",
+        "ordinal": 4,
+        "start_char": 33759,
+        "end_char": 44871,
+        "core_start_char": 34856,
+        "core_end_char": 44871,
+        "section": "## 4.1 | Limitations",
+        "block_start": 100,
+        "block_end": 146,
+        "document_sha256": "f87d667dcf959d285d9ec1dca3f366e890ab2b19f29b6d95e86922ed2b12e44c",
+        "characters": 11112,
+        "sha256": "a7856564912b9f9e564ec2417bcf8002a9cb8aedb89a416f035e916a81b4ec17"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "unjudged",
+    "headline_claims": [],
+    "source": "title+abstract",
+    "fetched": "none",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": "no full-text claims to compare"
+  }
+}

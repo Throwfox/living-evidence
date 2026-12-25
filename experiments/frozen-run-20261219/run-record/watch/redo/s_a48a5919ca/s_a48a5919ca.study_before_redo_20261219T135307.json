@@ -1,0 +1,170 @@
+{
+  "node_type": "study",
+  "study_id": "s_a48a5919ca",
+  "study_class": "observational",
+  "study_design": "cohort",
+  "design_code": "C15208",
+  "pub_types": [
+    "Journal Article"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "42434976",
+    "doi": "10.1093/oncolo/oyag268",
+    "pmcid": "13395082"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "42434976",
+      "date": "2026"
+    }
+  ],
+  "trials": [],
+  "title": "GLP-1 receptor agonist use and overall survival among women with type 2 diabetes and breast cancer: a retrospective cohort study.",
+  "year": 2026,
+  "version": 3,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 1,
+    "successful_chunks": 1,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_1489333e5aea"
+    ],
+    "document_sha256": "10ae9b0a31c354a2ec6ef5add6593717ab0d6fec635b2ef5e81169fee8898e1a",
+    "extraction_signature": "5ba516dcfce8937bcd363018f03131fd160a7fa2d2dcb925fd4ac20a2bb97825",
+    "source_text_sha256": "10ae9b0a31c354a2ec6ef5add6593717ab0d6fec635b2ef5e81169fee8898e1a",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:42434976",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.82,
+    "reason": "TIEBREAK(0.82): This is a retrospective cohort study using real-world data (EHR from a single institution) evaluating GLP-1 RA use in adults with type 2 diabetes and reports a cancer outcome (overall survival after breast cancer diagnosis). It provides an effect estimate (HR=0.51) for GLP-1 RA exposure vs. non-exposure. Although the population is assembled as breast cancer patients with T2D (rather than a T2D cohort followed for cancer incidence), the study still meets inclusion criteria: the population is defined by T2D eligibility for GLP-1 RA, uses real-world data, is observational, and reports a GLP-1 RA effect estimate on a cancer-related outcome (survival). The exclusion criterion 3 targets populations 'assembled irrespective of diabetes or obesity status,' but here T2D is a defining criterion for inclusion, so this cohort is within scope. [A=False B=True]",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": "cohort",
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": true,
+  "review_reasons": [
+    "low confidence (0.82)",
+    "reviewer disagreement (tiebreak)"
+  ],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "Diabetes and obesity are associated with worse prognosis in women with breast cancer. However, the impact of glucagon-like peptide-1 receptor agonists (GLP-1RA) on survival following breast cancer diagnosis remains unclear. We conducted a single institution, propensity-score matched, retrospective, 2-year landmark study of women with type 2 diabetes (T2D) diagnosed with breast cancer at City of Hope (2009-2025). Patients were categorized based on post-diagnosis exposure to GLP-1RA. Patients were compared across exposure groups using t-tests for continuous variables, chi-square tests for categorical variables, multivariable Cox proportional hazards models for overall mortality risk, and Kaplan-Meier plots for survival time. In 226 matched pairs, there were 47 deaths (30 in unexposed patients and 17 in exposed patients). GLP-1RA exposure was associated with a significantly lower risk of overall mortality (HR = 0.51, 95% CI 0.28-0.93, P = .03) on multivariable analysis. A sensitivity analysis in stage I-III patients yielded similar results (HR = 0.45, 95% CI 0.23-0.85, P = .01). Kaplan-Meier survival analysis also showed an association between increased overall survival and GLP-1RA exposure (log-rank P = .02). In this retrospective cohort of women with T2D and breast cancer, GLP-1RA use after diagnosis was associated with improved overall survival in T2D. These findings reflect all-cause mortality and do not distinguish between cancer-specific and non-cancer causes of death and should therefore be interpreted accordingly.",
+  "claims": [
+    "c_6eefaa0de0",
+    "c_45e24ec602",
+    "c_8e85cfb6bd",
+    "c_246c24ea8a"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": null,
+    "conflicts": null,
+    "code_availability": "SAS (version 9.4, SAS Institute Inc) or R (version 4.2.0, https://www.r-project.org/)",
+    "protocol_url": null,
+    "data_sharing": null
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_1489333e5aea",
+        "ordinal": 1,
+        "start_char": 0,
+        "end_char": 11724,
+        "core_start_char": 0,
+        "core_end_char": 11724,
+        "section": "# GLP-1 receptor agonist use and overall survival among women with type 2 diabetes and breast cancer: a retrospective cohort study",
+        "block_start": 0,
+        "block_end": 32,
+        "document_sha256": "10ae9b0a31c354a2ec6ef5add6593717ab0d6fec635b2ef5e81169fee8898e1a",
+        "characters": 11724,
+        "sha256": "10ae9b0a31c354a2ec6ef5add6593717ab0d6fec635b2ef5e81169fee8898e1a"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "caveat_omitted",
+    "headline_claims": [
+      {
+        "text": "GLP-1 receptor agonist use is associated with improved overall survival among women with type 2 diabetes and breast cancer",
+        "effect": "HR=0.51",
+        "direction": "decreased mortality / improved survival",
+        "population": "Women with type 2 diabetes and breast cancer",
+        "outcome": "Overall survival / overall mortality",
+        "mapped_claim_ids": [
+          "c_b4fd6b35b2",
+          "c_c29d7344b5"
+        ],
+        "verdict": "caveat_omitted",
+        "rationale": "The headline is directionally supported by c_b4fd6b35b2 (HR=0.51, 95% CI 0.28-0.93) and c_c29d7344b5 (Kaplan-Meier log-rank). However, the headline omits the material caveat explicitly stated in the abstract that the outcome reflects all-cause mortality and does not distinguish cancer-specific from non-cancer causes of death, which is a key limitation for interpreting a 'breast cancer' survival claim. The title frames this as a breast cancer survival study, which may mislead readers into inferring cancer-specific benefit."
+      },
+      {
+        "text": "The study is a retrospective cohort study using propensity-score matching",
+        "effect": null,
+        "direction": null,
+        "population": "Women with type 2 diabetes and breast cancer",
+        "outcome": null,
+        "mapped_claim_ids": [
+          "c_b4fd6b35b2"
+        ],
+        "verdict": "supported",
+        "rationale": "The full-text claims describe a retrospective cohort with propensity-score matched pairs (226 matched pairs), consistent with the headline's description of study design."
+      },
+      {
+        "text": "GLP-1RA use after diagnosis was associated with improved overall survival in T2D (abstract conclusion)",
+        "effect": "HR=0.51",
+        "direction": "decreased mortality",
+        "population": "Women with type 2 diabetes and breast cancer",
+        "outcome": "Overall survival (all-cause mortality)",
+        "mapped_claim_ids": [
+          "c_b4fd6b35b2",
+          "c_c29d7344b5"
+        ],
+        "verdict": "caveat_omitted",
+        "rationale": "The association is supported by c_b4fd6b35b2 and c_c29d7344b5. However, the abstract conclusion omits the caveat that this is all-cause mortality and cannot distinguish cancer-specific from non-cancer deaths, which is a material limitation explicitly noted later in the abstract but not foregrounded in the conclusion statement."
+      }
+    ],
+    "source": "title+abstract",
+    "fetched": "full-text",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": null
+  }
+}

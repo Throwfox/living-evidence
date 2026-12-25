@@ -1,0 +1,250 @@
+{
+  "node_type": "study",
+  "study_id": "s_3dfe5abe6a",
+  "study_class": "observational",
+  "study_design": "cohort",
+  "design_code": "C15208",
+  "pub_types": [
+    "Journal Article",
+    "Research Support, N.I.H., Extramural",
+    "Research Support, Non-U.S. Gov't"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "36170656",
+    "doi": "10.2337/dc22-1174"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "36170656",
+      "date": "2022"
+    }
+  ],
+  "trials": [],
+  "title": "Sodium-Glucose Cotransporter 2 Inhibitors and the Short-term Risk of Bladder Cancer: An International Multisite Cohort Study.",
+  "year": 2022,
+  "version": 2,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 6,
+    "successful_chunks": 6,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_4f8416b4b3aa",
+      "ch_fefe341328c8",
+      "ch_e799fb6f1e95",
+      "ch_a41590f076f3",
+      "ch_28c5ed9b8403",
+      "ch_7bb1742ff194"
+    ],
+    "document_sha256": "b22bf85188a9a13e86df3dbd911b9b399e274a09ef50bb84bf7a989f8f37bcc7",
+    "extraction_signature": "30509857c48511a025dca7e8a2539af64d7546b761027d8827e0ce01f06df142",
+    "source_text_sha256": "b22bf85188a9a13e86df3dbd911b9b399e274a09ef50bb84bf7a989f8f37bcc7",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:36170656",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.82,
+    "reason": "TIEBREAK(0.82): This is a real-world, new-user active-comparator cohort study using multiple administrative claims/EHR databases in adults with type 2 diabetes. GLP-1 RAs are used as an active comparator against SGLT2 inhibitors, and bladder cancer incidence is the outcome. Although the primary exposure of interest is SGLT2 inhibitors (not GLP-1 RAs), the study directly estimates a hazard ratio for bladder cancer comparing SGLT2 inhibitors vs. GLP-1 RAs, which inherently provides a real-world effect estimate for GLP-1 RA use on bladder cancer risk relative to SGLT2 inhibitors. This satisfies inclusion criteria 1–4 (real-world data, T2D population, observational new-user active-comparator design, effect estimate reported for GLP-1 RA vs. comparator on a cancer outcome). The exclusion criteria do not rule it out. [A=False B=True]",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": "cohort",
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": true,
+  "review_reasons": [
+    "extraction metadata conflict: transparency.funding: 'Project Grant (Number: 169040) from the Canadian Institutes of Health Research' != 'Project Grant from the Canadian Institutes of Health Research (#169040)'",
+    "low confidence (0.82)",
+    "reviewer disagreement (tiebreak)"
+  ],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "To determine whether sodium-glucose cotransporter 2 (SGLT2) inhibitors, compared with glucagon-like peptide 1 receptor agonists (GLP-1RAs) or dipeptidyl peptidase 4 (DPP-4) inhibitors, are associated with an increased risk of early bladder cancer events. We conducted a multisite, population-based, new-user, active comparator cohort study using the U.K. Clinical Practice Research Datalink, Medicare fee-for-service, Optum's de-identifed Clinformatics Data Mart Database (CDM), and MarketScan Health databases from January 2013 through December 2020. We assembled two cohorts of adults with type 2 diabetes initiating 1) SGLT2 inhibitors or GLP-1RAs and 2) SGLT2 inhibitors or DPP-4 inhibitors. Cox proportional hazards models were fit to estimate hazard ratios (HRs) and 95% CIs of incident bladder cancer. The models were weighted using propensity score fine stratification. Site-specific HRs were pooled using random-effects models. SGLT2 inhibitor (n = 453,560) and GLP-1RA (n = 375,997) users had a median follow-up ranging from 1.5 to 2.2 years. Overall, SGLT2 inhibitors were not associated with an increased risk of bladder cancer compared with GLP-1RAs (HR 0.90, 95% CI 0.81-1.00). Similarly, when compared with DPP-4 inhibitors (n = 853,186), SGLT2 inhibitors (n = 347,059) were not associated with an increased risk of bladder cancer (HR 0.99, 95% CI 0.91-1.09) over a median follow-up ranging from 1.6 to 2.6 years. Results were consistent across sensitivity analyses. Contrary to previous randomized controlled trials, these findings indicate that the use of SGLT2 inhibitors is not associated with an increased risk of bladder cancer compared with GLP-1RAs or DPP-4 inhibitors. This should provide reassurance on the short-term effects of SGLT2 inhibitors on bladder cancer incidence.",
+  "claims": [
+    "c_854f2a9eb9",
+    "c_2d0ea155e9",
+    "c_e44f7a73bf",
+    "c_e3bad05388",
+    "c_70ff7eec60",
+    "c_2f33a0dd67",
+    "c_5205981fef",
+    "c_4736b55898",
+    "c_7998b95757",
+    "c_8cc989041d",
+    "c_8dc925c861",
+    "c_7aea672665",
+    "c_d81db898d4",
+    "c_ff742193a8",
+    "c_22e1775f6e",
+    "c_61d36926e5",
+    "c_4b373a61d3",
+    "c_7247d19082",
+    "c_dd5195413d",
+    "c_8904c953a6",
+    "c_bfd9e17535",
+    "c_b779f2e29c",
+    "c_11b0e82076",
+    "c_97bf5d9b70",
+    "c_eaa0a0be87",
+    "c_d2dbee2ac1",
+    "c_f26a490786",
+    "c_f4fc50097f",
+    "c_97ff75da04",
+    "c_3e1990063f",
+    "c_cbc011da53",
+    "c_211c5f4798",
+    "c_bb04d0a55c",
+    "c_75769111cb",
+    "c_f1b48957c2",
+    "c_311971d8fe",
+    "c_57d2ee56c1",
+    "c_4b5082ea15",
+    "c_c5a0b483c4",
+    "c_19a5f5a629",
+    "c_df8a4a1920",
+    "c_74e5329763",
+    "c_66f4f0f9ca",
+    "c_b5bc0d6db3",
+    "c_63d4f66d3e",
+    "c_bf4c0fdce1",
+    "c_4092518b92",
+    "c_0118adf3ed"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": "Project Grant (Number: 169040) from the Canadian Institutes of Health Research",
+    "conflicts": "DA, HT, HY, SV, BH, OY, and LC have no conflicts of interest to disclose. RWP has received consulting fees from Biogen, Merck, Nant Pharma, and Pfizer for work unrelated to this study. SS is investigator of investigator-initiated grants to Brigham and Women's Hospital from Boehringer Ingelheim and is a consultant to Aetion Inc., a software manufacturer of which he owns equity, unrelated to the topic of this study. EP is co-investigator of a research grant to the Brigham and Women's Hospital from Boehringer-Ingelheim, outside the submitted work. LA has received consulting fees from Janssen and Pfizer for work unrelated to this study.",
+    "code_availability": null,
+    "protocol_url": null,
+    "data_sharing": "Data are available with approval through the individual constituent entities controlling access to the data. Specifically, the primary care data can be requested via application to the Clinical Practice Research Datalink (https://www.cprd.com). Because electronic health records are classified as 'sensitive data' by the UK Data Protection Act, information governance restrictions prevent data sharing via public deposition."
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_4f8416b4b3aa",
+        "ordinal": 1,
+        "start_char": 0,
+        "end_char": 11911,
+        "core_start_char": 0,
+        "core_end_char": 11911,
+        "section": "## Sodium–glucose cotransporter 2 inhibitors and the short-term risk of bladder cancer: an international multisite cohort study",
+        "block_start": 0,
+        "block_end": 55,
+        "document_sha256": "b22bf85188a9a13e86df3dbd911b9b399e274a09ef50bb84bf7a989f8f37bcc7",
+        "characters": 11911,
+        "sha256": "342b8ea7c7d8d1ebee9b51be831d4bc42ff06e39973daa242a4313270b2fb888"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_fefe341328c8",
+        "ordinal": 2,
+        "start_char": 11106,
+        "end_char": 23106,
+        "core_start_char": 11913,
+        "core_end_char": 23106,
+        "section": "## Exposure Definition",
+        "block_start": 56,
+        "block_end": 91,
+        "document_sha256": "b22bf85188a9a13e86df3dbd911b9b399e274a09ef50bb84bf7a989f8f37bcc7",
+        "characters": 12000,
+        "sha256": "102c96a3bde1dac616846dcd8b252072ab2ebedbcce5b8896392afdd7a817f3b"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_e799fb6f1e95",
+        "ordinal": 3,
+        "start_char": 23021,
+        "end_char": 35021,
+        "core_start_char": 23108,
+        "core_end_char": 35021,
+        "section": "## DISCUSSION",
+        "block_start": 92,
+        "block_end": 134,
+        "document_sha256": "b22bf85188a9a13e86df3dbd911b9b399e274a09ef50bb84bf7a989f8f37bcc7",
+        "characters": 12000,
+        "sha256": "4a3ebae70446306d4c3207265c655b3b43436d326d3874c3d94f719a991f8cf6"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_a41590f076f3",
+        "ordinal": 4,
+        "start_char": 34603,
+        "end_char": 46603,
+        "core_start_char": 35023,
+        "core_end_char": 46603,
+        "section": "## REFERENCES",
+        "block_start": 135,
+        "block_end": 204,
+        "document_sha256": "b22bf85188a9a13e86df3dbd911b9b399e274a09ef50bb84bf7a989f8f37bcc7",
+        "characters": 12000,
+        "sha256": "c7576a33da883132f87730dd6f19c8c952b69fb509f6bf72b1444160ce59dff2"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_28c5ed9b8403",
+        "ordinal": 5,
+        "start_char": 45627,
+        "end_char": 57627,
+        "core_start_char": 46605,
+        "core_end_char": 57627,
+        "section": "## FIGURE LEGENDS",
+        "block_start": 205,
+        "block_end": 238,
+        "document_sha256": "b22bf85188a9a13e86df3dbd911b9b399e274a09ef50bb84bf7a989f8f37bcc7",
+        "characters": 12000,
+        "sha256": "b49a590fdd640098eb515048d4362832b697fa88b4eb9e03f0384ab27c687bc5"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "unjudged",
+    "headline_claims": [],
+    "source": "title+abstract",
+    "fetched": "none",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": "no full-text claims to compare"
+  }
+}

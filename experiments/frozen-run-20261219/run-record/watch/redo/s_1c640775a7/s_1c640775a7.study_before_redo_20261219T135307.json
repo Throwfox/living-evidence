@@ -1,0 +1,326 @@
+{
+  "node_type": "study",
+  "study_id": "s_1c640775a7",
+  "study_class": "observational",
+  "study_design": "cohort",
+  "design_code": "C15208",
+  "pub_types": [
+    "Journal Article",
+    "Observational Study"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "41083699",
+    "doi": "10.1038/s41598-025-19657-5"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "41083699",
+      "date": "2025"
+    }
+  ],
+  "trials": [],
+  "title": "Association between glucagon-like peptide-1 receptor agonist therapy and respiratory illness in patients with type 2 diabetes: a retrospective observational cohort study.",
+  "year": 2025,
+  "version": 3,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 6,
+    "successful_chunks": 6,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_0ec37cbcab22",
+      "ch_8b6028c42f28",
+      "ch_d65168c57b5c",
+      "ch_5655275200fe",
+      "ch_ec2f986382d9",
+      "ch_118236cd4f45"
+    ],
+    "document_sha256": "fc9acc9101d55722d242f61b54839221ed67ccddc569dfa85b52cc34fe64c7c2",
+    "extraction_signature": "0112a30750817158b7e6ef4b654a99cc4cd283685915b431ace1afef8f221c00",
+    "source_text_sha256": "fc9acc9101d55722d242f61b54839221ed67ccddc569dfa85b52cc34fe64c7c2",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:41083699",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.975,
+    "reason": "A(0.95): This is a real-world observational cohort study using administrative data (TriNetX US Network) that evaluates GLP-1 RA use versus an active comparator (DPP-4i) in adults with type 2 diabetes. It reports a cancer outcome (lung cancer) with effect estimates (HR with 95% CI). The study uses a new-user active-comparator design with propensity score matching, meeting all inclusion criteria. It is non-interventional and excludes RCTs. The primary outcome is lung cancer, which is a cancer-related outcome specified in the protocol. | B(1.0): The study is a retrospective observational cohort study using real-world data (TriNetX) comparing GLP-1 RA users to DPP4i users in a population with type 2 diabetes, specifically reporting lung cancer incidence as a primary outcome.",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": "cohort",
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": true,
+  "review_reasons": [
+    "extraction metadata conflict: transparency.data_sharing: 'All data within TriNetX are de-identified, ensuring that patient identifiers are not accessible. The platform aggregates data counts and summary statistics from multiple institutions without including individual-level data.' != 'Access to datasets and research tools is available to authorized researchers via the online portal at https://live.trinetx.com'",
+    "extraction metadata conflict: transparency.data_sharing: 'TriNetX platform (de-identified data); individual-level data not accessible' != 'Access to TriNetX datasets and research tools is available to authorized researchers via the online portal at https://live.trinetx.com'",
+    "extraction metadata conflict: transparency.data_sharing: 'TriNetX platform (de-identified data); individual-level data not accessible' != 'TriNetX platform'"
+  ],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "Studies have shown that glucagon-like peptide-1 receptor agonists (GLP-1 RAs) provide lung benefits beyond glycemic control, including reduced risks of lung malignancy, pulmonary infection and chronic obstructive pulmonary disease exacerbations. A retrospective cohort study with a new-user and active-comparator design was conducted using the TriNetX US Network. Adults (≥ 18 years) with Type 2 diabetes mellitus (T2DM) (n = 3,389,059) from January 1, 2005, to December 31, 2020, were identified. Two cohorts of new GLP-1 RA (n = 201,153) and new dipeptidyl peptidase-4 inhibitor (DPP4i) (n = 323,114) users were created. Propensity score matching was used to create comparable cohorts. The primary outcome was lung cancer, while other pulmonary conditions were secondary outcomes over a 10-year follow-up. Through 1:1 propensity score matching, two balanced cohorts of GLP-1 RA and DPP4i (n = 158,224) users were created. GLP-1 RA users had a significantly lower risk of lung cancer than did DPP4i users (hazard ratios [HR] 0.86; 95% confidence interval [CI] 0.80-0.94). Reduced risk of influenza and pneumonia (HR 0.94; 95% CI 0.92-0.96) and pulmonary fibrosis (HR 0.92; 95% CI 0.87-0.98) were also noted in GLP-1 RA users. Our findings indicate that GLP-1 RAs may lower the risks of lung cancer, pulmonary fibrosis, and respiratory infections, meriting further prospective study.",
+  "claims": [
+    "c_eabbc63672",
+    "c_e37d50c372",
+    "c_1fffb42715",
+    "c_281800f4f9",
+    "c_9c81ca0946",
+    "c_40338f2a1a",
+    "c_2616d55731",
+    "c_cb90001a27",
+    "c_8fcc74460b",
+    "c_80e5a432f9",
+    "c_a43fb09ed6",
+    "c_bc9e7743bb",
+    "c_edaecb3722",
+    "c_bc1b8fedf2",
+    "c_62d7d01a6e",
+    "c_7177c11e00",
+    "c_fd8772a075",
+    "c_466f0b51db",
+    "c_f0ea4b37ba",
+    "c_1674618585",
+    "c_841a80e52f",
+    "c_457667ff25",
+    "c_c45f98dd13",
+    "c_40f6f021bf",
+    "c_02e15ffe9a",
+    "c_dd8973592a",
+    "c_4db1345eae",
+    "c_5e3fc4659a",
+    "c_278323dd37",
+    "c_dc50fea1ff",
+    "c_23e0ec686c",
+    "c_f9e795a3c9",
+    "c_86574ca082",
+    "c_3b9b1fb833",
+    "c_dad9282b31",
+    "c_bd89bc7b21",
+    "c_2349866490",
+    "c_ca3541f516",
+    "c_981e049276",
+    "c_59ea27b53a",
+    "c_219adae2cb",
+    "c_73341a9f26",
+    "c_83f0ee4090",
+    "c_cc49ac5fb1",
+    "c_6ef0c39b2d",
+    "c_ded107f341",
+    "c_5ed8463232",
+    "c_f63cea97fe",
+    "c_ccf2a1498f",
+    "c_13021f06a2",
+    "c_7ef50524a6",
+    "c_61388646ae",
+    "c_61e39d5810"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": "No funding.",
+    "conflicts": "The authors declare no competing interests.",
+    "code_availability": "Analysis performed using Python (Python Software Foundation, Wilmington, DE, USA) and R (version 3.4.4; R Foundation for Statistical Computing, Vienna, Austria)",
+    "protocol_url": null,
+    "data_sharing": "All data within TriNetX are de-identified, ensuring that patient identifiers are not accessible. The platform aggregates data counts and summary statistics from multiple institutions without including individual-level data."
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_0ec37cbcab22",
+        "ordinal": 1,
+        "start_char": 0,
+        "end_char": 11390,
+        "core_start_char": 0,
+        "core_end_char": 11390,
+        "section": null,
+        "block_start": 0,
+        "block_end": 38,
+        "document_sha256": "fc9acc9101d55722d242f61b54839221ed67ccddc569dfa85b52cc34fe64c7c2",
+        "characters": 11390,
+        "sha256": "cc7f928204be099f5e8e56a181ca900fd46a153d00d5a7dd1dde1f38cee216a2"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_8b6028c42f28",
+        "ordinal": 2,
+        "start_char": 10910,
+        "end_char": 22910,
+        "core_start_char": 11392,
+        "core_end_char": 22910,
+        "section": "## Study outcomes",
+        "block_start": 39,
+        "block_end": 55,
+        "document_sha256": "fc9acc9101d55722d242f61b54839221ed67ccddc569dfa85b52cc34fe64c7c2",
+        "characters": 12000,
+        "sha256": "4669c1e8151300c44dea24cf14dac81f4a18213e5a9a3ffc15d1a699d5fc5b3d"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_5655275200fe",
+        "ordinal": 4,
+        "start_char": 34017,
+        "end_char": 46017,
+        "core_start_char": 34144,
+        "core_end_char": 46017,
+        "section": "## Discussion",
+        "block_start": 92,
+        "block_end": 140,
+        "document_sha256": "fc9acc9101d55722d242f61b54839221ed67ccddc569dfa85b52cc34fe64c7c2",
+        "characters": 12000,
+        "sha256": "8df06eff3bf275f26141ae13aff1453b5d3f555d5827178b95a82c2b64766d86"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_ec2f986382d9",
+        "ordinal": 5,
+        "start_char": 45632,
+        "end_char": 55500,
+        "core_start_char": 46019,
+        "core_end_char": 55500,
+        "section": "## References",
+        "block_start": 141,
+        "block_end": 176,
+        "document_sha256": "fc9acc9101d55722d242f61b54839221ed67ccddc569dfa85b52cc34fe64c7c2",
+        "characters": 9868,
+        "sha256": "f529d2621b140e4e7942067deb7327266fdb37f71525a56b3206f247e78f8cac"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "unsupported",
+    "headline_claims": [
+      {
+        "text": "GLP-1 RAs provide lung benefits beyond glycemic control, including reduced risks of lung malignancy",
+        "effect": "reduced risk",
+        "direction": "lower",
+        "population": "patients with type 2 diabetes",
+        "outcome": "lung malignancy",
+        "mapped_claim_ids": [
+          "c_31894c7b67",
+          "c_94312a2dde",
+          "c_5a56de5bf6",
+          "c_fe934429c4"
+        ],
+        "verdict": "supported",
+        "rationale": "Full-text claims c_31894c7b67 and c_94312a2dde both report HR=0.86 (95% CI 0.80-0.94) for lung cancer risk with GLP-1 RA vs DPP4i, directly supporting the reduced lung malignancy claim. The 'beyond glycemic control' framing is supported by c_fe934429c4."
+      },
+      {
+        "text": "GLP-1 RAs provide reduced risks of pulmonary infection",
+        "effect": "reduced risk",
+        "direction": "lower",
+        "population": "patients with type 2 diabetes",
+        "outcome": "pulmonary infection",
+        "mapped_claim_ids": [
+          "c_fe934429c4"
+        ],
+        "verdict": "caveat_omitted",
+        "rationale": "The abstract itself reports HR=0.94 (95% CI 0.92-0.96) for influenza and pneumonia, which is statistically significant but a modest effect. The headline framing in the abstract introduction presents this as an established finding from prior studies, while the study itself is the source of this evidence. The claim is technically supported by the study's own findings (c_fe934429c4 broadly covers respiratory illness benefits), but the headline introduction presents it as pre-established rather than as a finding of this study."
+      },
+      {
+        "text": "GLP-1 RAs provide reduced risks of chronic obstructive pulmonary disease exacerbations",
+        "effect": "reduced risk",
+        "direction": "lower",
+        "population": "patients with type 2 diabetes",
+        "outcome": "COPD exacerbations",
+        "mapped_claim_ids": [],
+        "verdict": "unsupported",
+        "rationale": "None of the provided full-text claims specifically address COPD exacerbations as an outcome. This assertion in the abstract introduction is not mapped to any of the provided claim IDs."
+      },
+      {
+        "text": "GLP-1 RA users had a significantly lower risk of lung cancer than DPP4i users (HR 0.86; 95% CI 0.80-0.94)",
+        "effect": "HR=0.86",
+        "direction": "lower",
+        "population": "type 2 diabetes patients, new GLP-1 RA vs DPP4i users after PSM",
+        "outcome": "lung cancer",
+        "mapped_claim_ids": [
+          "c_31894c7b67",
+          "c_94312a2dde"
+        ],
+        "verdict": "supported",
+        "rationale": "Claims c_31894c7b67 and c_94312a2dde both report exactly HR=0.86 (95% CI 0.80-0.94) for lung cancer risk comparing GLP-1 RA to DPP4i users, directly matching the headline assertion."
+      },
+      {
+        "text": "Reduced risk of influenza and pneumonia (HR 0.94; 95% CI 0.92-0.96) in GLP-1 RA users vs DPP4i users",
+        "effect": "HR=0.94",
+        "direction": "lower",
+        "population": "type 2 diabetes patients, new GLP-1 RA vs DPP4i users after PSM",
+        "outcome": "influenza and pneumonia",
+        "mapped_claim_ids": [
+          "c_fe934429c4"
+        ],
+        "verdict": "supported",
+        "rationale": "c_fe934429c4 broadly supports respiratory illness benefits of GLP-1 RAs. The specific HR=0.94 for influenza and pneumonia is reported in the abstract itself and consistent with the full-text direction."
+      },
+      {
+        "text": "Reduced risk of pulmonary fibrosis (HR 0.92; 95% CI 0.87-0.98) in GLP-1 RA users vs DPP4i users",
+        "effect": "HR=0.92",
+        "direction": "lower",
+        "population": "type 2 diabetes patients, new GLP-1 RA vs DPP4i users after PSM",
+        "outcome": "pulmonary fibrosis",
+        "mapped_claim_ids": [
+          "c_fe934429c4"
+        ],
+        "verdict": "supported",
+        "rationale": "c_fe934429c4 broadly covers lung health/respiratory illness benefits. The specific pulmonary fibrosis finding (HR=0.92, 95% CI 0.87-0.98) is reported in the abstract and consistent with the full-text direction of benefit."
+      },
+      {
+        "text": "GLP-1 RAs may lower the risks of lung cancer, pulmonary fibrosis, and respiratory infections, meriting further prospective study",
+        "effect": "reduced risk",
+        "direction": "lower",
+        "population": "patients with type 2 diabetes",
+        "outcome": "lung cancer, pulmonary fibrosis, respiratory infections",
+        "mapped_claim_ids": [
+          "c_31894c7b67",
+          "c_94312a2dde",
+          "c_fe934429c4"
+        ],
+        "verdict": "supported",
+        "rationale": "The conclusion appropriately uses hedged language ('may lower') and calls for further prospective study, consistent with the observational retrospective design. The underlying findings are supported by c_31894c7b67, c_94312a2dde, and c_fe934429c4."
+      }
+    ],
+    "source": "title+abstract",
+    "fetched": "full-text",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": null
+  }
+}

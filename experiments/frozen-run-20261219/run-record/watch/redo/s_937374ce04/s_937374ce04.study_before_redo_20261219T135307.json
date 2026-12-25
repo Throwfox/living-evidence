@@ -1,0 +1,334 @@
+{
+  "node_type": "study",
+  "study_id": "s_937374ce04",
+  "study_class": "observational",
+  "study_design": null,
+  "design_code": "C16084",
+  "pub_types": [
+    "Journal Article"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "41906175",
+    "doi": "10.1186/s13098-026-02151-x",
+    "pmcid": "13154574"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "41906175",
+      "date": "2026"
+    }
+  ],
+  "trials": [],
+  "title": "Association of dual SGLT-2 inhibitor and GLP-1 receptor agonist therapy with colon cancer risk in post-polypectomy patients with diabetes: a target trial emulation.",
+  "year": 2026,
+  "version": 3,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 4,
+    "successful_chunks": 4,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_9d0ba43eadd7",
+      "ch_45eb6286314b",
+      "ch_e8553cab8f8c",
+      "ch_a890677edc73"
+    ],
+    "document_sha256": "e5a4c4ddedfa4cccd5a4e5d5ffb784b7a8d43c11939a24ce60ce2de2afde6f47",
+    "extraction_signature": "d154fe78f50fedac1471dc36f71fc6528a7c1329b22f075ab3d8d387c41779ca",
+    "source_text_sha256": "e5a4c4ddedfa4cccd5a4e5d5ffb784b7a8d43c11939a24ce60ce2de2afde6f47",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:41906175",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.975,
+    "reason": "A(0.95): This is a target trial emulation using real-world data (TriNetX) that evaluates GLP-1 receptor agonist use (as part of dual therapy) on cancer outcomes in adults with type 2 diabetes. It meets all inclusion criteria: (1) uses real-world data and reports cancer outcomes, (2) population is adults with T2DM eligible for GLP-1 RA, (3) observational/non-interventional target trial emulation design, (4) reports effect estimates (HRs) for cancer outcomes. It is not excluded by any criterion. The study directly addresses the research question regarding GLP-1 RA association with cancer risk in a real-world setting. | B(1.0): This is a target trial emulation using real-world data (TriNetX) comparing GLP-1 receptor agonist therapy (as part of dual therapy and monotherapy) to SGLT-2 inhibitors in adults with type 2 diabetes, specifically reporting on the risk of incident colon cancer.",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": null,
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": true,
+  "review_reasons": [
+    "extraction metadata conflict: transparency.data_sharing: 'The online version contains supplementary material available at 10.1186/s13098-026-02151-x' != 'TriNetX Global Collaborative Network'"
+  ],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "BACKGROUND: Patients with type 2 diabetes mellitus (T2DM) have an elevated risk of colorectal cancer. SGLT-2 inhibitors and GLP-1 receptor agonists have demonstrated potential anticancer properties through distinct mechanisms. However, the association of combination therapy with colon cancer risk remains unknown. METHODS: We conducted a target trial emulation using the TriNetX Global Collaborative Network (2017–2025). Adults with T2DM and a history of polypectomy receiving dual therapy (SGLT-2 inhibitor plus GLP-1 receptor agonist) were compared with SGLT-2 inhibitor monotherapy using 1:1 propensity score matching without replacement. A new-user design and 180-day landmark analysis were employed to address immortal time bias. The primary outcome was incident colon cancer. Secondary outcomes included colectomy, other gastrointestinal cancers, cardiovascular events, renal outcomes, and all-cause mortality. Bonferroni correction was applied for multiple secondary comparisons (α = 0.05/11 = 0.0045). RESULTS: After propensity score matching, 28,934 patients were included in each group. Dual therapy was associated with a lower risk of colon cancer compared with SGLT-2 inhibitor alone (HR 0.786, 95% CI 0.671–0.919; P = 0.003), representing a 21% relative risk reduction (NNT = 490 over 5 years). Significant reductions were also observed in colectomy (HR 0.456), other gastrointestinal cancers (HR 0.690), end-stage renal disease (HR 0.808), major adverse kidney events (HR 0.710), and all-cause mortality (HR 0.658). Negative control outcomes showed no meaningful differences, supporting study validity. CONCLUSIONS: In post-polypectomy T2DM patients, dual therapy was associated with a 21% lower risk of colon cancer versus SGLT-2 inhibitor monotherapy. Co-primary analysis demonstrated this association also persisted when comparing dual therapy against GLP-1 receptor agonist monotherapy alone (HR 0.871; P = 0.041), indicating additive chemopreventive effects of the combination warranting prospective investigation.",
+  "claims": [
+    "c_a8aa5f3e74",
+    "c_e72e42cbb5",
+    "c_e23d946aa6",
+    "c_0a59769a85",
+    "c_6f0e6232f7",
+    "c_f5f4fcd6df",
+    "c_bd72af4226",
+    "c_5a0ae93778",
+    "c_617d92f7ba",
+    "c_afe6553418",
+    "c_b182211c27",
+    "c_1b8e0f34c5",
+    "c_37bad4b7dc",
+    "c_f98e5803f4",
+    "c_1480b95b35",
+    "c_b4a442bd65",
+    "c_e8372bf958",
+    "c_cc432f15a6",
+    "c_e93afa95dd",
+    "c_195ef9bed9",
+    "c_bf6b6fa461",
+    "c_c8d0b9ddf3",
+    "c_ef7fec00c4",
+    "c_653bba7ec4",
+    "c_6331305361",
+    "c_5f512f2338",
+    "c_bcc9e6485a",
+    "c_1a8a5c6986",
+    "c_e5536ff4d8",
+    "c_1153d557b4",
+    "c_76c2abc3b4",
+    "c_927b66827d",
+    "c_22d464c027",
+    "c_915c729c78",
+    "c_ecacf5d7df",
+    "c_3eb0e62ebf",
+    "c_2fd69fb830",
+    "c_b39a5e404d",
+    "c_5fbc8dd8af",
+    "c_63ab454073",
+    "c_f3ff485e24",
+    "c_aeb9afd060",
+    "c_67408d3c27",
+    "c_bc10490ed2",
+    "c_9d4fcc2850",
+    "c_9e42d2f699",
+    "c_37cdfddcb4",
+    "c_02c01ed9c5",
+    "c_73651a1ddf",
+    "c_21ea9a04ad",
+    "c_194a3b1343",
+    "c_5a7512a8d0",
+    "c_db1d12aab3",
+    "c_2dd42891d0",
+    "c_568ea09952",
+    "c_de64562799",
+    "c_b1cd4edf1a",
+    "c_06b5aba4c7",
+    "c_c2c8429c28",
+    "c_2383f82929",
+    "c_13c9661962",
+    "c_7dd4c2af5b",
+    "c_0cc7a93d10",
+    "c_5e98abd60f",
+    "c_ff3ec82c22",
+    "c_092c1730ee"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": null,
+    "conflicts": null,
+    "code_availability": "TriNetX platform does not support competing risk analyses or time-varying exposure analysis",
+    "protocol_url": null,
+    "data_sharing": "The online version contains supplementary material available at 10.1186/s13098-026-02151-x"
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_9d0ba43eadd7",
+        "ordinal": 1,
+        "start_char": 0,
+        "end_char": 11494,
+        "core_start_char": 0,
+        "core_end_char": 11494,
+        "section": "# Association of dual SGLT-2 inhibitor and GLP-1 receptor agonist therapy with colon cancer risk in post-polypectomy patients with diabetes: a target trial emulation",
+        "block_start": 0,
+        "block_end": 40,
+        "document_sha256": "e5a4c4ddedfa4cccd5a4e5d5ffb784b7a8d43c11939a24ce60ce2de2afde6f47",
+        "characters": 11494,
+        "sha256": "b78536e108848ec6e46e9332136dc67a52b2b34bd6649c0239048b22950cd60b"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_45eb6286314b",
+        "ordinal": 2,
+        "start_char": 10558,
+        "end_char": 22558,
+        "core_start_char": 11496,
+        "core_end_char": 22558,
+        "section": "## Secondary outcomes",
+        "block_start": 41,
+        "block_end": 59,
+        "document_sha256": "e5a4c4ddedfa4cccd5a4e5d5ffb784b7a8d43c11939a24ce60ce2de2afde6f47",
+        "characters": 12000,
+        "sha256": "20061a1ebf906acd48d0bfea146d5860c05f45ba7d727077fb17ebe94f7f7e8b"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_e8553cab8f8c",
+        "ordinal": 3,
+        "start_char": 21637,
+        "end_char": 31151,
+        "core_start_char": 22560,
+        "core_end_char": 31151,
+        "section": "## Supplementary Information",
+        "block_start": 60,
+        "block_end": 67,
+        "document_sha256": "e5a4c4ddedfa4cccd5a4e5d5ffb784b7a8d43c11939a24ce60ce2de2afde6f47",
+        "characters": 9514,
+        "sha256": "8de11e380d926f97fe500e3550c6a7682e91a542df03d0530e419f2059b8fb8c"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "unsupported",
+    "headline_claims": [
+      {
+        "text": "Dual therapy was associated with a 21% lower risk of colon cancer versus SGLT-2 inhibitor monotherapy (HR 0.786, 95% CI 0.671–0.919; P = 0.003)",
+        "effect": "HR 0.786 (21% relative risk reduction)",
+        "direction": "lower risk",
+        "population": "Post-polypectomy patients with type 2 diabetes mellitus",
+        "outcome": "Incident colon cancer",
+        "mapped_claim_ids": [
+          "c_0e1eb6122a",
+          "c_d7f25451f7"
+        ],
+        "verdict": "supported",
+        "rationale": "Full-text claims c_0e1eb6122a and c_d7f25451f7 both report HR=0.786 (95% CI 0.671–0.919) for colon cancer incidence with dual therapy vs. SGLT-2 inhibitor monotherapy in post-polypectomy T2DM patients, directly matching the headline assertion."
+      },
+      {
+        "text": "Significant reductions were also observed in colectomy (HR 0.456)",
+        "effect": "HR 0.456",
+        "direction": "lower risk",
+        "population": "Post-polypectomy patients with type 2 diabetes mellitus",
+        "outcome": "Colectomy",
+        "mapped_claim_ids": [
+          "c_079f4b4d9a",
+          "c_30fa5735b2",
+          "c_d7d9b0beda"
+        ],
+        "verdict": "supported",
+        "rationale": "Multiple full-text claims (c_079f4b4d9a, c_30fa5735b2, c_d7d9b0beda) report HR=0.456 (CI [0.264, 0.79]) for colectomy with dual therapy vs. SGLT-2 inhibitor monotherapy, consistent with the headline."
+      },
+      {
+        "text": "Significant reductions were also observed in other gastrointestinal cancers (HR 0.690)",
+        "effect": "HR 0.690",
+        "direction": "lower risk",
+        "population": "Post-polypectomy patients with type 2 diabetes mellitus",
+        "outcome": "Other gastrointestinal cancers",
+        "mapped_claim_ids": [
+          "c_55c492ac68",
+          "c_ce27bf607b",
+          "c_d9035b63f2"
+        ],
+        "verdict": "supported",
+        "rationale": "Full-text claims c_55c492ac68, c_ce27bf607b, and c_d9035b63f2 all report HR=0.69 (CI [0.604, 0.789]) for other gastrointestinal cancers with dual therapy vs. SGLT-2 inhibitor monotherapy, matching the headline."
+      },
+      {
+        "text": "Significant reductions were also observed in end-stage renal disease (HR 0.808)",
+        "effect": "HR 0.808",
+        "direction": "lower risk",
+        "population": "Post-polypectomy patients with type 2 diabetes mellitus",
+        "outcome": "End-stage renal disease",
+        "mapped_claim_ids": [
+          "c_928e4df23f",
+          "c_4cae129320"
+        ],
+        "verdict": "supported",
+        "rationale": "Full-text claims c_928e4df23f and c_4cae129320 report HR=0.808 for ESRD with dual therapy vs. SGLT-2 inhibitor monotherapy, consistent with the headline."
+      },
+      {
+        "text": "Significant reductions were also observed in major adverse kidney events (HR 0.710)",
+        "effect": "HR 0.710",
+        "direction": "lower risk",
+        "population": "Post-polypectomy patients with type 2 diabetes mellitus",
+        "outcome": "Major adverse kidney events (MAKE)",
+        "mapped_claim_ids": [
+          "c_161d67af5c",
+          "c_c68b539c12"
+        ],
+        "verdict": "supported",
+        "rationale": "Full-text claims c_161d67af5c and c_c68b539c12 report HR=0.71 for MAKE with dual therapy vs. SGLT-2 inhibitor monotherapy, consistent with the headline."
+      },
+      {
+        "text": "Significant reductions were also observed in all-cause mortality (HR 0.658)",
+        "effect": "HR 0.658",
+        "direction": "lower risk",
+        "population": "Post-polypectomy patients with type 2 diabetes mellitus",
+        "outcome": "All-cause mortality",
+        "mapped_claim_ids": [
+          "c_192bc62e90",
+          "c_56d1e83b66"
+        ],
+        "verdict": "supported",
+        "rationale": "Full-text claims c_192bc62e90 and c_56d1e83b66 report HR=0.658 for all-cause mortality with dual therapy vs. SGLT-2 inhibitor monotherapy, consistent with the headline."
+      },
+      {
+        "text": "This association also persisted when comparing dual therapy against GLP-1 receptor agonist monotherapy alone (HR 0.871; P = 0.041), indicating additive chemopreventive effects",
+        "effect": "HR 0.871",
+        "direction": "lower risk",
+        "population": "Post-polypectomy patients with type 2 diabetes mellitus",
+        "outcome": "Incident colon cancer",
+        "mapped_claim_ids": [
+          "c_2dbea011a6",
+          "c_377f858ea6",
+          "c_fc4b02d609"
+        ],
+        "verdict": "caveat_omitted",
+        "rationale": "Full-text claims c_2dbea011a6, c_377f858ea6, and c_fc4b02d609 support HR=0.871 (CI [0.777, 0.993]) for dual therapy vs. GLP-1 monotherapy. However, the headline characterizes this as demonstrating 'additive chemopreventive effects,' which is an interpretive leap beyond what an observational association can establish. Additionally, the P=0.041 value does not survive Bonferroni correction (α=0.0045) described in the methods for secondary outcomes, yet the abstract presents it as a 'co-primary analysis' — this framing omits the caveat that the result is borderline and the study is observational."
+      },
+      {
+        "text": "Negative control outcomes showed no meaningful differences, supporting study validity",
+        "effect": "null",
+        "direction": "null",
+        "population": "Post-polypectomy patients with type 2 diabetes mellitus",
+        "outcome": "Negative control outcomes",
+        "mapped_claim_ids": [],
+        "verdict": "unsupported",
+        "rationale": "No full-text claim in the provided list addresses negative control outcomes or their null results. The assertion cannot be mapped to any provided claim id."
+      }
+    ],
+    "source": "title+abstract",
+    "fetched": "full-text",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": null
+  }
+}

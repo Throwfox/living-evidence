@@ -1,0 +1,228 @@
+{
+  "node_type": "study",
+  "study_id": "s_0cddc60d55",
+  "study_class": "observational",
+  "study_design": "cohort",
+  "design_code": "C15208",
+  "pub_types": [
+    "Journal Article",
+    "Observational Study"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "41693146",
+    "doi": "10.1210/clinem/dgag051",
+    "pmcid": "13404424"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "41693146",
+      "date": "2026"
+    }
+  ],
+  "trials": [],
+  "title": "Exposure to GLP-1RA and Risk of Structural Progression in Differentiated Thyroid Cancer.",
+  "year": 2026,
+  "version": 3,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 3,
+    "successful_chunks": 3,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_345cc42b78ca",
+      "ch_05c7c1d0e311",
+      "ch_5b57d272841a"
+    ],
+    "document_sha256": "130724406400a75e1ca27cd5dab46e7c1d3485ed2da20bba7d075ac4df891f79",
+    "extraction_signature": "559b315b55d09fb09a3453c9f3f91d3cb725978adbca4d272f7f85315fef0dc5",
+    "source_text_sha256": "130724406400a75e1ca27cd5dab46e7c1d3485ed2da20bba7d075ac4df891f79",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:41693146",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.92,
+    "reason": "TIEBREAK(0.92): This is a retrospective observational cohort study using real-world data from a tertiary care center that evaluates GLP-1RA exposure (intervention) versus non-exposure (comparator) in adults with differentiated thyroid cancer who have diabetes or obesity (GLP-1RA-eligible population), and reports an effect estimate (HR) for a cancer outcome (DTC recurrence/progression). It meets all four inclusion criteria and is not excluded by any exclusion criterion. [A=False B=True]",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": "cohort",
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": true,
+  "review_reasons": [
+    "reviewer disagreement (tiebreak)"
+  ],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "Glucagon-like peptide-1 receptor agonists (GLP-1RAs) benefit patients with diabetes mellitus (DM) and obesity. While contraindicated in medullary thyroid cancer, their effect in well-differentiated thyroid cancer (DTC) remains poorly understood. To determine the impact of GLP-1RAs on the risk of DTC recurrence/progression. Retrospective observational cohort study at a tertiary care center in New York. Five hundred thirty-six patients with DTC exposed to GLP-1RA were matched 1:1 to 536 patients with DTC never exposed to GLP-1RA by age, date of DTC diagnosis, TNM stage, body mass index (BMI), and DM. A multistate model enabled us to assess the impact of GLP-1RA as a time-dependent variable on the transition of patients with DTC from a \"no/stable disease\" state to a \"recurrence/progression\" state. A total of 1072 patients, median age 49, 71% females, 54% with DM, mean BMI ± SD 35 ± 7 kg/m², 84% with American Joint Committee on Cancer stage I disease, 58% with American Thyroid Association (ATA) intermediate or high risk of recurrence, with median GLP-1RA exposure of 16 months were followed for a median of 69 months. GLP-1RA use was not significantly associated with recurrence or progression of disease in the survival cohort [hazard ratio (HR) = 0.87, 95% confidence interval (CI) 0.62-1.21, P = .39) or the entire cohort (HR = 0.75, 95% CI 0.54-1.03, P = .07) on a multivariable model adjusted for age, ATA risk, radioactive iodine therapy, and DM. We did not find GLP-1RA to be significantly associated with recurrent/progressive DTC. Eligible patients with DTC should not be denied the cardiometabolic benefits of GLP-1RA when clinically indicated.",
+  "claims": [
+    "c_ff5748f918",
+    "c_f832f8161f",
+    "c_b988d10d2c",
+    "c_9fc5ca3a2d",
+    "c_d43792ca04",
+    "c_74de29ed42",
+    "c_e90a08fa08",
+    "c_13ecf7ae8d",
+    "c_e0da5fc04f",
+    "c_42f60a567f",
+    "c_6a2055ee4d",
+    "c_344a4811fc"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": null,
+    "conflicts": null,
+    "code_availability": "R statistical software version 4.4.1",
+    "protocol_url": null,
+    "data_sharing": null
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_345cc42b78ca",
+        "ordinal": 1,
+        "start_char": 0,
+        "end_char": 11716,
+        "core_start_char": 0,
+        "core_end_char": 11716,
+        "section": "# Exposure to GLP-1RA and risk of structural progression in differentiated thyroid cancer",
+        "block_start": 0,
+        "block_end": 26,
+        "document_sha256": "130724406400a75e1ca27cd5dab46e7c1d3485ed2da20bba7d075ac4df891f79",
+        "characters": 11716,
+        "sha256": "2a00d9d761571fc640c8c6d4a3314738d722553b8d108a0627588be0b2d496ae"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_05c7c1d0e311",
+        "ordinal": 2,
+        "start_char": 11706,
+        "end_char": 23161,
+        "core_start_char": 11718,
+        "core_end_char": 23161,
+        "section": "## Results",
+        "block_start": 27,
+        "block_end": 40,
+        "document_sha256": "130724406400a75e1ca27cd5dab46e7c1d3485ed2da20bba7d075ac4df891f79",
+        "characters": 11455,
+        "sha256": "adc483d900213a5baf54fb8bd0787ce1cf3ca4da9341d6c37e800eefb356e46a"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_5b57d272841a",
+        "ordinal": 3,
+        "start_char": 21963,
+        "end_char": 32188,
+        "core_start_char": 23163,
+        "core_end_char": 32188,
+        "section": "## Discussion",
+        "block_start": 41,
+        "block_end": 50,
+        "document_sha256": "130724406400a75e1ca27cd5dab46e7c1d3485ed2da20bba7d075ac4df891f79",
+        "characters": 10225,
+        "sha256": "9a68b54440b530df028670d11b17672854a3a78b8d4403300f1a17745cde46ae"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "caveat_omitted",
+    "headline_claims": [
+      {
+        "text": "Exposure to GLP-1RA and Risk of Structural Progression in Differentiated Thyroid Cancer",
+        "effect": null,
+        "direction": null,
+        "population": "patients with differentiated thyroid cancer",
+        "outcome": "structural progression",
+        "mapped_claim_ids": [
+          "c_62d03cbf0e",
+          "c_d7834618c9",
+          "c_fce015fe34"
+        ],
+        "verdict": "supported",
+        "rationale": "The title accurately frames the study as examining the association between GLP-1RA exposure and structural progression/recurrence in DTC, which is precisely what the full-text claims address. No directional claim is made in the title itself."
+      },
+      {
+        "text": "GLP-1RA was not significantly associated with recurrence or progression of DTC in the survival cohort (HR=0.87, 95% CI 0.62-1.21, P=.39)",
+        "effect": "HR=0.87",
+        "direction": "non-significant",
+        "population": "survival cohort of patients with DTC",
+        "outcome": "recurrence or progression of DTC",
+        "mapped_claim_ids": [
+          "c_fce015fe34"
+        ],
+        "verdict": "supported",
+        "rationale": "Claim c_fce015fe34 directly reports HR=0.87, CI [0.62, 1.21], non-significant, matching the abstract's survival cohort result."
+      },
+      {
+        "text": "GLP-1RA was not significantly associated with recurrence or progression of DTC in the entire cohort (HR=0.75, 95% CI 0.54-1.03, P=.07)",
+        "effect": "HR=0.75",
+        "direction": "non-significant",
+        "population": "entire cohort of patients with DTC",
+        "outcome": "recurrence or progression of DTC",
+        "mapped_claim_ids": [
+          "c_62d03cbf0e"
+        ],
+        "verdict": "supported",
+        "rationale": "Claim c_62d03cbf0e directly reports HR=0.75, CI [0.54, 1.03], non-significant for the entire cohort, matching the abstract conclusion."
+      },
+      {
+        "text": "Eligible patients with DTC should not be denied the cardiometabolic benefits of GLP-1RA when clinically indicated",
+        "effect": null,
+        "direction": "no harm",
+        "population": "eligible patients with DTC",
+        "outcome": "clinical recommendation regarding GLP-1RA use",
+        "mapped_claim_ids": [
+          "c_d7834618c9",
+          "c_62d03cbf0e",
+          "c_fce015fe34"
+        ],
+        "verdict": "caveat_omitted",
+        "rationale": "The recommendation is grounded in the non-significant association findings (supported by c_d7834618c9, c_62d03cbf0e, c_fce015fe34), but the abstract omits material caveats: this is a retrospective observational study with relatively short median GLP-1RA exposure (16 months), the entire-cohort HR of 0.75 had a CI that nearly crossed significance (0.54-1.03, P=.07), and the study cannot rule out a modest effect. The strong clinical recommendation does not fully reflect these limitations."
+      }
+    ],
+    "source": "title+abstract",
+    "fetched": "full-text",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": null
+  }
+}

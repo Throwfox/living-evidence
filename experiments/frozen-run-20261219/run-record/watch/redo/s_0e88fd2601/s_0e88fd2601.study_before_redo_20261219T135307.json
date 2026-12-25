@@ -1,0 +1,207 @@
+{
+  "node_type": "study",
+  "study_id": "s_0e88fd2601",
+  "study_class": "observational",
+  "study_design": "cohort",
+  "design_code": "C15208",
+  "pub_types": [
+    "Journal Article"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "40347221",
+    "doi": "10.1007/s40264-025-01551-8"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "40347221",
+      "date": "2025"
+    }
+  ],
+  "trials": [],
+  "title": "Incretin-Based Drugs and the Incidence of Endometrial Cancer Among People with Type 2 Diabetes: Active Comparator New-User Design.",
+  "year": 2025,
+  "version": 2,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 5,
+    "successful_chunks": 5,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_d26d120ec62d",
+      "ch_7c2072404169",
+      "ch_ce6200235bf9",
+      "ch_ddd7c19b5721",
+      "ch_10fd8c74cea6"
+    ],
+    "document_sha256": "29765b4ecd8a27e4514aa2c9c449995dfd60ced530a11e4a00ae67022719cc50",
+    "extraction_signature": "165361ec838f1c54c88c6904dbd9731957dede2ebdcb74f5076b971296fab148",
+    "source_text_sha256": "29765b4ecd8a27e4514aa2c9c449995dfd60ced530a11e4a00ae67022719cc50",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:40347221",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.975,
+    "reason": "A(0.95): This study meets all inclusion criteria: (1) uses real-world data (UK Clinical Practice Research Datalink); (2) population is women with type 2 diabetes eligible for GLP-1 RA therapy; (3) employs an active-comparator new-user cohort design (non-interventional); (4) reports effect estimates (HRs with 95% CIs) for GLP-1 RA on cancer outcome (endometrial cancer). It is not excluded by any criterion: not an RCT, GLP-1 RA is the primary exposure, population is appropriately defined by diabetes status, human study with primary real-world data analysis. The study directly addresses the research question regarding GLP-1 RA use and cancer outcomes in a real-world setting. | B(1.0): The study is a real-world evidence study using the UK Clinical Practice Research Datalink (electronic health records) to evaluate the association between GLP-1 receptor agonists and the risk of endometrial cancer in adults with type 2 diabetes, using an active-comparator new-user cohort design.",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": "cohort",
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": true,
+  "review_reasons": [
+    "extraction metadata conflict: transparency.conflicts: 'Dr. Azoulay reports having received personal fees from Pfizer and Roche, and being a consultant for several law firms for litigation related to various drugs, all unrelated to the current study.' != 'L.A. received speaking and consulting fees from Pfizer, Roche and Boehringer Ingelheim for work unrelated to this project; other authors declare that they have no competing interests or relationships that could have appeared to influence the submitted work. L.A. is an editorial Board member of Drug Safety.'",
+    "extraction metadata conflict: transparency.conflicts: 'Dr. Azoulay reports having received personal fees from Pfizer and Roche, and being a consultant for several law firms for litigation related to various drugs, all unrelated to the current study.' != 'L.A. received speaking and consulting fees from Pfizer, Roche and Boehringer Ingelheim for work unrelated to this project; other authors declare that they have no competing interests'",
+    "extraction metadata conflict: transparency.funding: 'The Author(s), under exclusive licence to Springer Nature Switzerland AG 2025' != 'Canadian Institutes of Health Research (FDN-143328)'",
+    "extraction metadata conflict: transparency.funding: 'The Author(s), under exclusive licence to Springer Nature Switzerland AG 2025' != 'Foundation Scheme grant from the Canadian Institutes of Health Research (FDN-143328)'",
+    "extraction metadata conflict: transparency.funding: 'The Author(s), under exclusive licence to Springer Nature Switzerland AG 2025' != 'This study was supported by a project grant from the Canadian Institutes of Health Research'"
+  ],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "The use of incretin-based drugs may be associated with a decreased risk of endometrial cancer among women with type 2 diabetes. Using data from the UK Clinical Practice Research Datalink and linked databases, two new-user active comparator cohorts of women with type 2 diabetes who initiated glucagon-like peptide 1 receptor agonists (GLP-1 RAs) or sulfonylureas (cohort 1) and DPP-4 inhibitors or sulfonylureas (cohort 2) were assembled. Propensity score fine stratification weighted Cox proportional hazards models were fitted to estimate adjusted hazard ratios (HRs) and 95% confidence intervals (CIs) for incident endometrial cancer. Cohort 1 included 9239 new users of GLP-1 RAs and 80,086 new users of sulfonylureas. The GLP-1 RAs were not associated with a decreased risk of endometrial cancer when compared with sulfonylureas (HR: 1.11, 95% CI: 0.66-1.88). In a duration-response secondary analysis, use of GLP-1 RAs for more than two years was associated with an increased risk of endometrial cancer (HR: 2.47, 95% CI: 1.37-4.43) when compared to sulfonylureas When analysed by drug type, exenatide was associated with an elevated risk when compared to sulfonylureas (HR: 2.26, 95% CI:1.06-4.82). Cohort 2 included 42,486 new users of DPP-4 inhibitors and 79,353 new users of sulfonylureas. DPP-4 inhibitors were not associated with a decreased risk of endometrial cancer compared with sulfonylureas (HR: 1.00, 95% CI: 0.76-1.32). In a duration-response secondary analysis, use of DPP-4 inhibitors for more than two years was associated with an increased risk of endometrial cancer (HR: 1.63, 95% CI: 1.14-2.33) when compared to sulfonylureas. In this population-based study, the use of GLP-1 RAs and DPP-4 inhibitors was not associated with a decreased risk of endometrial cancer when compared with the use of sulfonylureas among women with type 2 diabetes.",
+  "claims": [
+    "c_a3212ee4d3",
+    "c_8c8736c9f2",
+    "c_85c3863b54",
+    "c_45a6f4727a",
+    "c_d5de8bcedd",
+    "c_fba27bc7bd",
+    "c_f70494a5b6",
+    "c_3fc8d7c5c9",
+    "c_c2b4fffd88",
+    "c_e1810bec37",
+    "c_6f6de30910",
+    "c_dd0138127c",
+    "c_0bc27b10a7",
+    "c_7f235a28c1",
+    "c_b89d14b14d",
+    "c_2c06403a3d",
+    "c_824f3fd62c",
+    "c_577c6b0609",
+    "c_55f6999400",
+    "c_ad06ac0ff9",
+    "c_1f650ee3ce",
+    "c_9e0777a59e",
+    "c_23b335a72e"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": "The Author(s), under exclusive licence to Springer Nature Switzerland AG 2025",
+    "conflicts": "Dr. Azoulay reports having received personal fees from Pfizer and Roche, and being a consultant for several law firms for litigation related to various drugs, all unrelated to the current study.",
+    "code_availability": "Codes may be made privately available upon reasonable request to the corresponding author.",
+    "protocol_url": "CPRD’s Research Data Governance (Protocol 23_003631)",
+    "data_sharing": "Because electronic health records are classified as “sensitive data” by the UK Data Protection Act, information governance restrictions (to protect patient confidentiality) prevent data sharing via public deposition. Data are available with approval through the individual constituent entities controlling access to the data."
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_d26d120ec62d",
+        "ordinal": 1,
+        "start_char": 0,
+        "end_char": 11670,
+        "core_start_char": 0,
+        "core_end_char": 11670,
+        "section": null,
+        "block_start": 0,
+        "block_end": 42,
+        "document_sha256": "29765b4ecd8a27e4514aa2c9c449995dfd60ced530a11e4a00ae67022719cc50",
+        "characters": 11670,
+        "sha256": "af532e8a9c6067a8fde1ee3336702ad5f0c16dd7e43a5ca44c8348043d9eec28"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_7c2072404169",
+        "ordinal": 2,
+        "start_char": 11664,
+        "end_char": 23664,
+        "core_start_char": 11672,
+        "core_end_char": 23664,
+        "section": "## 2.5 Potential Confounders",
+        "block_start": 43,
+        "block_end": 67,
+        "document_sha256": "29765b4ecd8a27e4514aa2c9c449995dfd60ced530a11e4a00ae67022719cc50",
+        "characters": 12000,
+        "sha256": "9201b623ab109d03226dcca4c5f0923eab177e96d1a4afeece5f0d173be0c697"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_ddd7c19b5721",
+        "ordinal": 4,
+        "start_char": 32781,
+        "end_char": 44781,
+        "core_start_char": 33031,
+        "core_end_char": 44781,
+        "section": "## 3.2 DPP‑4 Inhibitors vs Sulfonylureas",
+        "block_start": 81,
+        "block_end": 108,
+        "document_sha256": "29765b4ecd8a27e4514aa2c9c449995dfd60ced530a11e4a00ae67022719cc50",
+        "characters": 12000,
+        "sha256": "56f86a6aaaac62f71be52251f9427f9b9977b4e99e9ca0146f580bd1cef4df91"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_10fd8c74cea6",
+        "ordinal": 5,
+        "start_char": 43745,
+        "end_char": 52402,
+        "core_start_char": 44783,
+        "core_end_char": 52402,
+        "section": "## Consent to Participate Not applicable.",
+        "block_start": 109,
+        "block_end": 147,
+        "document_sha256": "29765b4ecd8a27e4514aa2c9c449995dfd60ced530a11e4a00ae67022719cc50",
+        "characters": 8657,
+        "sha256": "4d0edb1b04b360e6f3aa507f280e9d59f8f98eb09b9a2b064093c45a00c73c98"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "unjudged",
+    "headline_claims": [],
+    "source": "title+abstract",
+    "fetched": "none",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": "no full-text claims to compare"
+  }
+}

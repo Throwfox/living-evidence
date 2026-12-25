@@ -1,0 +1,516 @@
+{
+ "set": "test_first5",
+ "store": "/Users/zhaomengshan/living-evidence-work/dev-run-20261208/store",
+ "claims": "curated",
+ "papers": [
+  {
+   "paper": "W2-09",
+   "pmid": "42584814",
+   "reader": "Tien-Yu (reviewed)",
+   "reference": true,
+   "text_from": "pipeline",
+   "gold_columns_without_estimate": 0,
+   "gold_status": {
+    "strict": 15,
+    "conflict": 23,
+    "missed": 207
+   },
+   "pipeline_status": {
+    "conflict": 23,
+    "non_comparative": 4,
+    "strict": 15,
+    "narrative": 11,
+    "repeat_of_gold": 4,
+    "not_in_gold": 12
+   },
+   "rules": {
+    "all gold estimates": {
+     "tp": 15,
+     "gold": 245,
+     "pipeline": 58,
+     "precision": 0.25862068965517243,
+     "recall": 0.061224489795918366,
+     "f1": 0.099009900990099,
+     "lenient_tp": 15,
+     "lenient_recall": 0.061224489795918366,
+     "lenient_precision": 0.25862068965517243
+    },
+    "numbers are in the extractor's text": {
+     "tp": 15,
+     "gold": 20,
+     "pipeline": 36,
+     "precision": 0.4166666666666667,
+     "recall": 0.75,
+     "f1": 0.5357142857142857,
+     "lenient_tp": 15,
+     "lenient_recall": 0.75,
+     "lenient_precision": 0.4166666666666667
+    },
+    "… and not a sensitivity analysis": {
+     "tp": 15,
+     "gold": 20,
+     "pipeline": 36,
+     "precision": 0.4166666666666667,
+     "recall": 0.75,
+     "f1": 0.5357142857142857,
+     "lenient_tp": 15,
+     "lenient_recall": 0.75,
+     "lenient_precision": 0.4166666666666667
+    },
+    "… and a cancer outcome": {
+     "tp": 15,
+     "gold": 20,
+     "pipeline": 36,
+     "precision": 0.4166666666666667,
+     "recall": 0.75,
+     "f1": 0.5357142857142857,
+     "lenient_tp": 15,
+     "lenient_recall": 0.75,
+     "lenient_precision": 0.4166666666666667
+    },
+    "… and main analysis (no sensitivity, no subgroup)": {
+     "tp": 15,
+     "gold": 20,
+     "pipeline": 36,
+     "precision": 0.4166666666666667,
+     "recall": 0.75,
+     "f1": 0.5357142857142857,
+     "lenient_tp": 15,
+     "lenient_recall": 0.75,
+     "lenient_precision": 0.4166666666666667
+    }
+   }
+  },
+  {
+   "paper": "W2-12",
+   "pmid": "41287564",
+   "reader": "Jiale (reviewed)",
+   "reference": true,
+   "text_from": "pipeline",
+   "gold_columns_without_estimate": 0,
+   "gold_status": {
+    "strict": 1,
+    "missed": 3
+   },
+   "pipeline_status": {
+    "narrative": 4,
+    "strict": 1,
+    "repeat_of_gold": 1
+   },
+   "rules": {
+    "all gold estimates": {
+     "tp": 1,
+     "gold": 4,
+     "pipeline": 2,
+     "precision": 0.5,
+     "recall": 0.25,
+     "f1": 0.3333333333333333,
+     "lenient_tp": 1,
+     "lenient_recall": 0.25,
+     "lenient_precision": 0.5
+    },
+    "numbers are in the extractor's text": {
+     "tp": 1,
+     "gold": 4,
+     "pipeline": 2,
+     "precision": 0.5,
+     "recall": 0.25,
+     "f1": 0.3333333333333333,
+     "lenient_tp": 1,
+     "lenient_recall": 0.25,
+     "lenient_precision": 0.5
+    },
+    "… and not a sensitivity analysis": {
+     "tp": 1,
+     "gold": 4,
+     "pipeline": 2,
+     "precision": 0.5,
+     "recall": 0.25,
+     "f1": 0.3333333333333333,
+     "lenient_tp": 1,
+     "lenient_recall": 0.25,
+     "lenient_precision": 0.5
+    },
+    "… and a cancer outcome": {
+     "tp": 1,
+     "gold": 4,
+     "pipeline": 2,
+     "precision": 0.5,
+     "recall": 0.25,
+     "f1": 0.3333333333333333,
+     "lenient_tp": 1,
+     "lenient_recall": 0.25,
+     "lenient_precision": 0.5
+    },
+    "… and main analysis (no sensitivity, no subgroup)": {
+     "tp": 1,
+     "gold": 4,
+     "pipeline": 2,
+     "precision": 0.5,
+     "recall": 0.25,
+     "f1": 0.3333333333333333,
+     "lenient_tp": 1,
+     "lenient_recall": 0.25,
+     "lenient_precision": 0.5
+    }
+   }
+  },
+  {
+   "paper": "W2-13",
+   "pmid": "41182904",
+   "reader": "Jiale (reviewed)",
+   "reference": true,
+   "text_from": "pipeline",
+   "gold_columns_without_estimate": 6,
+   "gold_status": {
+    "strict": 12
+   },
+   "pipeline_status": {
+    "repeat_of_gold": 6,
+    "strict": 12,
+    "narrative": 19,
+    "non_comparative": 7
+   },
+   "rules": {
+    "all gold estimates": {
+     "tp": 12,
+     "gold": 12,
+     "pipeline": 25,
+     "precision": 0.48,
+     "recall": 1.0,
+     "f1": 0.6486486486486487,
+     "lenient_tp": 12,
+     "lenient_recall": 1.0,
+     "lenient_precision": 0.48
+    },
+    "numbers are in the extractor's text": {
+     "tp": 12,
+     "gold": 12,
+     "pipeline": 25,
+     "precision": 0.48,
+     "recall": 1.0,
+     "f1": 0.6486486486486487,
+     "lenient_tp": 12,
+     "lenient_recall": 1.0,
+     "lenient_precision": 0.48
+    },
+    "… and not a sensitivity analysis": {
+     "tp": 12,
+     "gold": 12,
+     "pipeline": 25,
+     "precision": 0.48,
+     "recall": 1.0,
+     "f1": 0.6486486486486487,
+     "lenient_tp": 12,
+     "lenient_recall": 1.0,
+     "lenient_precision": 0.48
+    },
+    "… and a cancer outcome": {
+     "tp": 6,
+     "gold": 6,
+     "pipeline": 19,
+     "precision": 0.3157894736842105,
+     "recall": 1.0,
+     "f1": 0.4799999999999999,
+     "lenient_tp": 6,
+     "lenient_recall": 1.0,
+     "lenient_precision": 0.3157894736842105
+    },
+    "… and main analysis (no sensitivity, no subgroup)": {
+     "tp": 12,
+     "gold": 12,
+     "pipeline": 25,
+     "precision": 0.48,
+     "recall": 1.0,
+     "f1": 0.6486486486486487,
+     "lenient_tp": 12,
+     "lenient_recall": 1.0,
+     "lenient_precision": 0.48
+    }
+   }
+  },
+  {
+   "paper": "W2-15",
+   "pmid": "30538516",
+   "reader": "Jiale (reviewed)",
+   "reference": true,
+   "text_from": "pipeline",
+   "gold_columns_without_estimate": 0,
+   "gold_status": {
+    "strict": 9,
+    "rounded": 1,
+    "missed": 27
+   },
+   "pipeline_status": {
+    "strict": 9,
+    "narrative": 4,
+    "repeat_of_gold": 2,
+    "rounded": 1
+   },
+   "rules": {
+    "all gold estimates": {
+     "tp": 9,
+     "gold": 37,
+     "pipeline": 12,
+     "precision": 0.75,
+     "recall": 0.24324324324324326,
+     "f1": 0.3673469387755103,
+     "lenient_tp": 10,
+     "lenient_recall": 0.2702702702702703,
+     "lenient_precision": 0.8333333333333334
+    },
+    "numbers are in the extractor's text": {
+     "tp": 9,
+     "gold": 36,
+     "pipeline": 12,
+     "precision": 0.75,
+     "recall": 0.25,
+     "f1": 0.375,
+     "lenient_tp": 10,
+     "lenient_recall": 0.2777777777777778,
+     "lenient_precision": 0.8333333333333334
+    },
+    "… and not a sensitivity analysis": {
+     "tp": 8,
+     "gold": 29,
+     "pipeline": 10,
+     "precision": 0.8,
+     "recall": 0.27586206896551724,
+     "f1": 0.4102564102564103,
+     "lenient_tp": 8,
+     "lenient_recall": 0.27586206896551724,
+     "lenient_precision": 0.8
+    },
+    "… and a cancer outcome": {
+     "tp": 9,
+     "gold": 36,
+     "pipeline": 12,
+     "precision": 0.75,
+     "recall": 0.25,
+     "f1": 0.375,
+     "lenient_tp": 10,
+     "lenient_recall": 0.2777777777777778,
+     "lenient_precision": 0.8333333333333334
+    },
+    "… and main analysis (no sensitivity, no subgroup)": {
+     "tp": 8,
+     "gold": 29,
+     "pipeline": 10,
+     "precision": 0.8,
+     "recall": 0.27586206896551724,
+     "f1": 0.4102564102564103,
+     "lenient_tp": 8,
+     "lenient_recall": 0.27586206896551724,
+     "lenient_precision": 0.8
+    }
+   }
+  },
+  {
+   "paper": "W2-15",
+   "pmid": "30538516",
+   "reader": "Mengshan",
+   "reference": false,
+   "text_from": "pipeline",
+   "gold_columns_without_estimate": 0,
+   "gold_status": {
+    "strict": 10,
+    "missed": 27
+   },
+   "pipeline_status": {
+    "strict": 10,
+    "narrative": 4,
+    "repeat_of_gold": 2
+   },
+   "rules": {
+    "all gold estimates": {
+     "tp": 10,
+     "gold": 37,
+     "pipeline": 12,
+     "precision": 0.8333333333333334,
+     "recall": 0.2702702702702703,
+     "f1": 0.4081632653061225,
+     "lenient_tp": 10,
+     "lenient_recall": 0.2702702702702703,
+     "lenient_precision": 0.8333333333333334
+    },
+    "numbers are in the extractor's text": {
+     "tp": 10,
+     "gold": 35,
+     "pipeline": 12,
+     "precision": 0.8333333333333334,
+     "recall": 0.2857142857142857,
+     "f1": 0.42553191489361697,
+     "lenient_tp": 10,
+     "lenient_recall": 0.2857142857142857,
+     "lenient_precision": 0.8333333333333334
+    },
+    "… and not a sensitivity analysis": {
+     "tp": 10,
+     "gold": 35,
+     "pipeline": 12,
+     "precision": 0.8333333333333334,
+     "recall": 0.2857142857142857,
+     "f1": 0.42553191489361697,
+     "lenient_tp": 10,
+     "lenient_recall": 0.2857142857142857,
+     "lenient_precision": 0.8333333333333334
+    },
+    "… and a cancer outcome": {
+     "tp": 10,
+     "gold": 35,
+     "pipeline": 12,
+     "precision": 0.8333333333333334,
+     "recall": 0.2857142857142857,
+     "f1": 0.42553191489361697,
+     "lenient_tp": 10,
+     "lenient_recall": 0.2857142857142857,
+     "lenient_precision": 0.8333333333333334
+    },
+    "… and main analysis (no sensitivity, no subgroup)": {
+     "tp": 10,
+     "gold": 35,
+     "pipeline": 12,
+     "precision": 0.8333333333333334,
+     "recall": 0.2857142857142857,
+     "f1": 0.42553191489361697,
+     "lenient_tp": 10,
+     "lenient_recall": 0.2857142857142857,
+     "lenient_precision": 0.8333333333333334
+    }
+   }
+  },
+  {
+   "paper": "W2-20",
+   "pmid": "40679827",
+   "reader": "Mengshan",
+   "reference": true,
+   "text_from": "pipeline",
+   "gold_columns_without_estimate": 0,
+   "gold_status": {
+    "strict": 1,
+    "conflict": 1,
+    "missed": 35
+   },
+   "pipeline_status": {
+    "non_comparative": 2,
+    "narrative": 7,
+    "conflict": 1,
+    "strict": 1
+   },
+   "rules": {
+    "all gold estimates": {
+     "tp": 1,
+     "gold": 37,
+     "pipeline": 4,
+     "precision": 0.25,
+     "recall": 0.02702702702702703,
+     "f1": 0.04878048780487805,
+     "lenient_tp": 1,
+     "lenient_recall": 0.02702702702702703,
+     "lenient_precision": 0.25
+    },
+    "numbers are in the extractor's text": {
+     "tp": 1,
+     "gold": 37,
+     "pipeline": 4,
+     "precision": 0.25,
+     "recall": 0.02702702702702703,
+     "f1": 0.04878048780487805,
+     "lenient_tp": 1,
+     "lenient_recall": 0.02702702702702703,
+     "lenient_precision": 0.25
+    },
+    "… and not a sensitivity analysis": {
+     "tp": 1,
+     "gold": 37,
+     "pipeline": 4,
+     "precision": 0.25,
+     "recall": 0.02702702702702703,
+     "f1": 0.04878048780487805,
+     "lenient_tp": 1,
+     "lenient_recall": 0.02702702702702703,
+     "lenient_precision": 0.25
+    },
+    "… and a cancer outcome": {
+     "tp": 0,
+     "gold": 0,
+     "pipeline": 2,
+     "precision": 0.0,
+     "recall": null,
+     "f1": null,
+     "lenient_tp": 0,
+     "lenient_recall": null,
+     "lenient_precision": 0.0
+    },
+    "… and main analysis (no sensitivity, no subgroup)": {
+     "tp": 1,
+     "gold": 2,
+     "pipeline": 3,
+     "precision": 0.3333333333333333,
+     "recall": 0.5,
+     "f1": 0.4,
+     "lenient_tp": 1,
+     "lenient_recall": 0.5,
+     "lenient_precision": 0.3333333333333333
+    }
+   }
+  }
+ ],
+ "pooled_reference": {
+  "all gold estimates": {
+   "tp": 38,
+   "gold": 335,
+   "pipeline": 101,
+   "precision": 0.37623762376237624,
+   "recall": 0.11343283582089553,
+   "f1": 0.17431192660550457,
+   "lenient_tp": 39,
+   "lenient_recall": 0.11641791044776119,
+   "lenient_precision": 0.38613861386138615
+  },
+  "numbers are in the extractor's text": {
+   "tp": 38,
+   "gold": 109,
+   "pipeline": 79,
+   "precision": 0.4810126582278481,
+   "recall": 0.3486238532110092,
+   "f1": 0.4042553191489362,
+   "lenient_tp": 39,
+   "lenient_recall": 0.3577981651376147,
+   "lenient_precision": 0.4936708860759494
+  },
+  "… and not a sensitivity analysis": {
+   "tp": 37,
+   "gold": 102,
+   "pipeline": 77,
+   "precision": 0.4805194805194805,
+   "recall": 0.3627450980392157,
+   "f1": 0.4134078212290503,
+   "lenient_tp": 37,
+   "lenient_recall": 0.3627450980392157,
+   "lenient_precision": 0.4805194805194805
+  },
+  "… and a cancer outcome": {
+   "tp": 31,
+   "gold": 66,
+   "pipeline": 71,
+   "precision": 0.43661971830985913,
+   "recall": 0.4696969696969697,
+   "f1": 0.4525547445255474,
+   "lenient_tp": 32,
+   "lenient_recall": 0.48484848484848486,
+   "lenient_precision": 0.4507042253521127
+  },
+  "… and main analysis (no sensitivity, no subgroup)": {
+   "tp": 37,
+   "gold": 67,
+   "pipeline": 76,
+   "precision": 0.4868421052631579,
+   "recall": 0.5522388059701493,
+   "f1": 0.5174825174825174,
+   "lenient_tp": 37,
+   "lenient_recall": 0.5522388059701493,
+   "lenient_precision": 0.4868421052631579
+  }
+ }
+}

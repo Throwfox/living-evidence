@@ -1,0 +1,293 @@
+{
+  "node_type": "study",
+  "study_id": "s_8814969efd",
+  "study_class": "observational",
+  "study_design": "cohort",
+  "design_code": "C15208",
+  "pub_types": [
+    "Journal Article"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "27797785",
+    "doi": "10.1136/bmj.i5340"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "27797785",
+      "date": "2016"
+    }
+  ],
+  "trials": [],
+  "title": "Glucagon-like peptide-1 analogues and risk of breast cancer in women with type 2 diabetes: population based cohort study using the UK Clinical Practice Research Datalink.",
+  "year": 2016,
+  "version": 3,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 5,
+    "successful_chunks": 5,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_a854ef1667ab",
+      "ch_9a37d497f93b",
+      "ch_8c8bccd0d798",
+      "ch_22d2f424ebd8",
+      "ch_aabe20ac77f8"
+    ],
+    "document_sha256": "1599cf7e5354b7563a8abc0a531a77186d45d8f740c8731341d21625746bc28c",
+    "extraction_signature": "d71c5d855bda7c1cea8a429583f3b1793ed2b95e97b4ef8aba6273adffc7edc4",
+    "source_text_sha256": "1599cf7e5354b7563a8abc0a531a77186d45d8f740c8731341d21625746bc28c",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:27797785",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.99,
+    "reason": "A(0.98): This study meets all inclusion criteria: (1) uses real-world data from UK Clinical Practice Research Datalink (electronic health records); (2) population is women with type 2 diabetes eligible for GLP-1 RA therapy; (3) observational/non-interventional cohort design with active comparator (DPP-4 inhibitors); (4) reports hazard ratios for GLP-1 RA use on breast cancer incidence. Excludes RCTs and preclinical studies. Directly addresses the research question on cancer outcomes in GLP-1 RA users. | B(1.0): This is a population-based cohort study using real-world data (UK CPRD) to evaluate the risk of breast cancer in adults with type 2 diabetes using GLP-1 receptor agonists compared to DPP-4 inhibitors, meeting all inclusion criteria.",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": "cohort",
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": true,
+  "review_reasons": [
+    "extraction metadata conflict: transparency.conflicts: 'All authors have completed the ICMJE uniform disclosure form at www.icmje.org/coi_disclosure.pdf' != 'RWP holds the Albert Boehringer I chair and is the recipient of a Chercheur-National career award from the Fonds de Recherche du Quebec-Santé (FRQS); RWP also reports personal fees from Pfizer, Novartis, Abbvie, and Amgen, outside the submitted work; LA is the recipient of a Chercheur-Boursier career award from the FRQS; all other authors have no financial relationships'",
+    "extraction metadata conflict: transparency.funding: 'Canadian Institutes of Health Research' != 'This study was funded by a foundation grant from the Canadian Institutes of Health Research.'",
+    "extraction metadata conflict: transparency.protocol_url: '16_096R' != 'protocol number 16_096R'"
+  ],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "To determine whether the use of glucagon-like peptide-1 (GLP-1) analogues, compared with the use of dipeptidylpeptidase-4 (DPP-4) inhibitors, is associated with an increased risk of incident breast cancer in patients with type 2 diabetes.  Population based cohort study.  Clinical Practice Research Datalink, UK.  44 984 women aged at least 40 years, who were newly treated with glucose lowering drugs between 1 January 2007 and 31 March 2015, with follow-up until 31 March 2016.  Time varying use of GLP-1 analogues compared with use of DPP-4 inhibitors, with exposures lagged by one year for latency purposes. Time dependent Cox proportional hazards models were used to estimate adjusted hazard ratios with 95% confidence intervals of incident breast cancer associated with use of GLP-1 analogues overall, by cumulative duration of use, and time since initiation.  The cohort was followed for a mean of 3.5 years (standard deviation 2.2), with 549 incident events of breast cancer recorded (crude incidence 3.5 (95% confidence interval 3.3 to 3.8) per 1000 person years). Overall, compared with use of DPP-4 inhibitors, use of GLP-1 analogues was not associated with an increased risk of breast cancer (incidence 4.4 v 3.4 per 1000 person years; hazard ratio 1.40 (95% confidence interval 0.91 to 2.16)). Hazard ratios gradually increased with longer durations of use, with a peak between two to three years of GLP-1 use (2.66 (95% confidence interval 1.32 to 5.38)), and returned closer to the null after more than three years of use (0.98 (0.24 to 4.03)). A similar pattern was observed with time since initiation of GLP-1 analogues.  In this population based cohort study, use of GLP-1 analogues was not associated with an overall increased risk of breast cancer. Although it is not possible to rule out a tumour promoter effect, the observed duration-response associations are likely the result of a transient increase in detection of breast cancers in GLP-1 analogue users.",
+  "claims": [
+    "c_04ddc5b724",
+    "c_176d19f70a",
+    "c_86a9662e37",
+    "c_9c883bfb85",
+    "c_7fd858c99e",
+    "c_a14f5b6789",
+    "c_981358a865",
+    "c_bcc65aad0b",
+    "c_bd623617a8",
+    "c_c4a492ac45",
+    "c_85e8b0dc03",
+    "c_24d383fb5e",
+    "c_ab6a33c7d2",
+    "c_36fda53a01",
+    "c_0a39646a9a",
+    "c_eba9511fef",
+    "c_4fd4691692",
+    "c_5bcf1e1cd2",
+    "c_7db5467af0",
+    "c_049a7689e2",
+    "c_4a7bb5368d",
+    "c_066cd4368c",
+    "c_573675e0a8",
+    "c_a406cd0ac8",
+    "c_94716f17bf",
+    "c_5304502e0d",
+    "c_e717342ce2",
+    "c_88d2b2c938",
+    "c_62f3cd83b9",
+    "c_bb842bcf18",
+    "c_866f3fb468",
+    "c_2968aab201",
+    "c_d91749729f",
+    "c_68007c6b8d",
+    "c_51b9c6ae00",
+    "c_972139234b",
+    "c_681b57dd6f",
+    "c_54da1c7525",
+    "c_12545ed3d2",
+    "c_d1c05f3bf3",
+    "c_bf77f07815",
+    "c_4b79c7dc7f"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": "This study was funded by a foundation grant from the Canadian Institutes of Health Research.",
+    "conflicts": "RWP holds the Albert Boehringer I chair and is the recipient of a Chercheur-National career award from the Fonds de Recherche du Quebec-Santé (FRQS; Quebec Foundation for Health Research); RWP also reports personal fees from Pfizer, Novartis, Abbvie, and Amgen, outside the submitted work; LA is the recipient of a Chercheur-Boursier career award from the FRQS; all other authors have no financial relationships with any organisations that might have an interest in the submitted work in the previous three years",
+    "code_availability": null,
+    "protocol_url": null,
+    "data_sharing": "No additional data available."
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_a854ef1667ab",
+        "ordinal": 1,
+        "start_char": 0,
+        "end_char": 11917,
+        "core_start_char": 0,
+        "core_end_char": 11917,
+        "section": null,
+        "block_start": 0,
+        "block_end": 60,
+        "document_sha256": "1599cf7e5354b7563a8abc0a531a77186d45d8f740c8731341d21625746bc28c",
+        "characters": 11917,
+        "sha256": "1c062e352bdc8210aacfc8625f5d3e8c771175277185f46b51226bd3eef83f7e"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_9a37d497f93b",
+        "ordinal": 2,
+        "start_char": 11578,
+        "end_char": 23578,
+        "core_start_char": 11919,
+        "core_end_char": 23578,
+        "section": "## Potential confounders",
+        "block_start": 61,
+        "block_end": 102,
+        "document_sha256": "1599cf7e5354b7563a8abc0a531a77186d45d8f740c8731341d21625746bc28c",
+        "characters": 12000,
+        "sha256": "18c7c46c53ab779bfaf42c94ef98303bdb1f98a93fad3cea661c9e9a565cf3fa"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_8c8bccd0d798",
+        "ordinal": 3,
+        "start_char": 23012,
+        "end_char": 28936,
+        "core_start_char": 23580,
+        "core_end_char": 28936,
+        "section": "## Principal findings",
+        "block_start": 103,
+        "block_end": 111,
+        "document_sha256": "1599cf7e5354b7563a8abc0a531a77186d45d8f740c8731341d21625746bc28c",
+        "characters": 5924,
+        "sha256": "b9d967c3b74f7f33fb711c63847c485092bee1e05e6ffb0877682fcf0728b5c0"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_22d2f424ebd8",
+        "ordinal": 4,
+        "start_char": 28766,
+        "end_char": 40766,
+        "core_start_char": 28938,
+        "core_end_char": 40766,
+        "section": "## Principal findings",
+        "block_start": 112,
+        "block_end": 158,
+        "document_sha256": "1599cf7e5354b7563a8abc0a531a77186d45d8f740c8731341d21625746bc28c",
+        "characters": 12000,
+        "sha256": "336c17b27a1945124dbf02414e1f8c8c041ad5b83a0b3de8416b588791466449"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "caveat_omitted",
+    "headline_claims": [
+      {
+        "text": "GLP-1 analogues compared with DPP-4 inhibitors are not associated with an increased risk of incident breast cancer overall",
+        "effect": "null association",
+        "direction": "null",
+        "population": "Women aged at least 40 years with type 2 diabetes newly treated with glucose lowering drugs",
+        "outcome": "Incident breast cancer",
+        "mapped_claim_ids": [
+          "c_04ddc5b724",
+          "c_d7b55e860c"
+        ],
+        "verdict": "caveat_omitted",
+        "rationale": "The overall HR of 1.40 (95% CI 0.91–2.16) is statistically non-significant, supporting the 'no overall increased risk' claim. However, the headline omits material caveats: a statistically significant elevated HR was observed at 2–3 years of cumulative use (HR 2.66, CI 1.32–5.38) and 3.1–4 years since initiation (HR 2.62, CI 1.37–4.99), and a sensitivity analysis with a 2-year lag showed a significant HR of 1.63 (CI 1.0–2.65). The headline's framing as simply 'not associated' omits these important subgroup findings."
+      },
+      {
+        "text": "Hazard ratios gradually increased with longer durations of use, peaking between two to three years of GLP-1 use (HR 2.66, 95% CI 1.32 to 5.38)",
+        "effect": "2.66",
+        "direction": "increased",
+        "population": "Women with type 2 diabetes using GLP-1 analogues for 2.1–3 years cumulative duration",
+        "outcome": "Incident breast cancer",
+        "mapped_claim_ids": [
+          "c_176d19f70a",
+          "c_cf048718c5"
+        ],
+        "verdict": "supported",
+        "rationale": "The full-text claims c_176d19f70a and c_cf048718c5 both report an adjusted HR of 2.66 (95% CI 1.32–5.38) for 2.1–3 years of cumulative GLP-1 analogue use compared with DPP-4 inhibitors, directly supporting this assertion."
+      },
+      {
+        "text": "Hazard ratios returned closer to the null after more than three years of use (HR 0.98, 95% CI 0.24 to 4.03)",
+        "effect": "0.98",
+        "direction": "null",
+        "population": "Women with type 2 diabetes using GLP-1 analogues for >3 years cumulative duration",
+        "outcome": "Incident breast cancer",
+        "mapped_claim_ids": [
+          "c_5075f30e69",
+          "c_5fde7e57ae"
+        ],
+        "verdict": "supported",
+        "rationale": "Claims c_5075f30e69 and c_5fde7e57ae both report an adjusted HR of 0.98 (95% CI 0.24–4.03) for >3 years of cumulative GLP-1 analogue use, directly supporting this assertion."
+      },
+      {
+        "text": "A similar pattern was observed with time since initiation of GLP-1 analogues",
+        "effect": "similar pattern",
+        "direction": "similar",
+        "population": "Women with type 2 diabetes",
+        "outcome": "Incident breast cancer by time since initiation",
+        "mapped_claim_ids": [
+          "c_64f8304a14",
+          "c_47c6b63301",
+          "c_8347f60e93",
+          "c_b46ba685af"
+        ],
+        "verdict": "supported",
+        "rationale": "Claim c_64f8304a14 explicitly states a similar pattern to cumulative duration was observed with time since initiation. Claims c_47c6b63301 and c_8347f60e93 show a peak HR of 2.62 (CI 1.37–4.99) at 3.1–4 years since initiation, and c_b46ba685af shows return toward null after >4 years, consistent with the described pattern."
+      },
+      {
+        "text": "The observed duration-response associations are likely the result of a transient increase in detection of breast cancers in GLP-1 analogue users rather than a tumour promoter effect",
+        "effect": "detection bias explanation",
+        "direction": "null (causal)",
+        "population": "Women with type 2 diabetes",
+        "outcome": "Breast cancer detection/incidence",
+        "mapped_claim_ids": [
+          "c_a9613b65fc",
+          "c_e4e4af9773",
+          "c_efc8b68103"
+        ],
+        "verdict": "caveat_omitted",
+        "rationale": "The abstract itself acknowledges it is 'not possible to rule out a tumour promoter effect,' which is a material caveat. The detection bias interpretation is supported by the mammography screening subgroup analysis (c_a9613b65fc/c_e4e4af9773 showing HR 0.88 in those with prior screening vs. c_efc8b68103 showing HR 1.94 in those without), but the headline presents the detection explanation as the likely conclusion while the full text acknowledges uncertainty. This is a caveat omission in the title framing."
+      }
+    ],
+    "source": "title+abstract",
+    "fetched": "full-text",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": null
+  }
+}

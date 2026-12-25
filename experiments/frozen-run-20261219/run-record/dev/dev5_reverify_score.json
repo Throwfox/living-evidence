@@ -1,0 +1,493 @@
+{
+ "papers": {
+  "W2-16": {
+   "gold": 23,
+   "tp_before": 23,
+   "tp_after": 23,
+   "claims": 23,
+   "verified_before": 23,
+   "verified_after": 23,
+   "gold_status": {
+    "strict": 23
+   },
+   "pipeline_status": {
+    "strict": 23
+   },
+   "precision_before": 1.0,
+   "precision_after": 1.0,
+   "same_claim_ids": true
+  },
+  "W2-05": {
+   "gold": 32,
+   "tp_before": 16,
+   "tp_after": 16,
+   "claims": 20,
+   "verified_before": 20,
+   "verified_after": 20,
+   "gold_status": {
+    "strict": 16,
+    "missed": 16
+   },
+   "pipeline_status": {
+    "repeat_of_gold": 4,
+    "strict": 16
+   },
+   "precision_before": 0.8,
+   "precision_after": 0.8,
+   "same_claim_ids": true
+  },
+  "W2-03": {
+   "gold": 67,
+   "tp_before": 58,
+   "tp_after": 57,
+   "claims": 112,
+   "verified_before": 80,
+   "verified_after": 79,
+   "gold_status": {
+    "strict": 57,
+    "missed": 10
+   },
+   "pipeline_status": {
+    "not_in_gold": 5,
+    "strict": 57,
+    "repeat_of_gold": 17
+   },
+   "precision_before": 0.725,
+   "precision_after": 0.7215189873417721,
+   "same_claim_ids": true
+  },
+  "W2-19": {
+   "gold": 70,
+   "tp_before": 66,
+   "tp_after": 70,
+   "claims": 346,
+   "verified_before": 328,
+   "verified_after": 344,
+   "gold_status": {
+    "strict": 70
+   },
+   "pipeline_status": {
+    "strict": 70,
+    "not_in_gold": 210,
+    "repeat_of_gold": 64
+   },
+   "precision_before": 0.20121951219512196,
+   "precision_after": 0.20348837209302326,
+   "same_claim_ids": true
+  },
+  "W2-02": {
+   "gold": 56,
+   "tp_before": 32,
+   "tp_after": 32,
+   "claims": 47,
+   "verified_before": 43,
+   "verified_after": 44,
+   "gold_status": {
+    "strict": 32,
+    "conflict": 1,
+    "missed": 23
+   },
+   "pipeline_status": {
+    "strict": 32,
+    "repeat_of_gold": 9,
+    "not_in_gold": 2,
+    "conflict": 1
+   },
+   "precision_before": 0.7619047619047619,
+   "precision_after": 0.7272727272727273,
+   "same_claim_ids": true
+  }
+ },
+ "lost": [
+  {
+   "paper": "W2-03",
+   "claim_id": "c_233c700b2e",
+   "before": "verified/supported",
+   "after": "unsupported/missing_supplement",
+   "effect": "HR",
+   "value": 0.556,
+   "ci": [
+    0.544,
+    0.568
+   ],
+   "outcome": "All-cause death",
+   "analysis_population": "propensity score matched cohort, no history of alcohol use",
+   "note_after": "The claim reports HR 0.556 (95% CI 0.544–0.568) for all-cause death in the no history of alcohol use subgroup from a propensity score matched cohort. Figure 3 is described as containing subgroup analyses by alcohol use history, but the actual numeric values from Figure 3 are not provided in the source text. The overall After PSM HR for all-cause death is 0.554 (0.542, 0.566), which does not match ",
+   "note_before": "Figure 3 in the paper shows subgroup HRs for all-cause death by alcohol use history. The claim's HR 0.556 (0.544, 0.568) corresponds to the 'without history of alcohol use' subgroup from Figure 3. The overall population result in Table 2 is HR 0.554 (0.542, 0.566), which is a different result (overa"
+  },
+  {
+   "paper": "W2-03",
+   "claim_id": "c_272bca42db",
+   "before": "verified/supported",
+   "after": "mismatch/source_conflict",
+   "effect": "HR",
+   "value": 1.068,
+   "ci": [
+    1.023,
+    1.114
+   ],
+   "outcome": "Acute pancreatitis",
+   "analysis_population": "Propensity score matched cohort",
+   "note_after": "The claim labels the analysis as 'Propensity score matched cohort' with '1 year follow-up', but the HR 1.068 (95% CI 1.023–1.114) comes from the 'Diabetes-severity model' complementary analysis, not the primary PSM cohort. The primary PSM 1-year analysis reports different HRs for acute pancreatitis (1.143 in early phase, 1.097 in late phase). The claim's population and analysis labels do not match",
+   "note_before": "The claim's finding (HR 1.068, 95% CI 1.023–1.114) for acute pancreatitis is directly supported by the source text in the diabetes-severity model analysis section: 'Among secondary outcomes, the risk of acute pancreatitis was higher (HR 1.068, 95% CI 1.023–1.114)'. The intervention, comparator, outc"
+  },
+  {
+   "paper": "W2-03",
+   "claim_id": "c_c8c8bc7737",
+   "before": "verified/supported",
+   "after": "unsupported/source_not_found",
+   "effect": "HR",
+   "value": 1.051,
+   "ci": [
+    1.005,
+    1.099
+   ],
+   "outcome": "Composite pancreatic outcome (acute pancreatitis, chronic pancreatitis)",
+   "analysis_population": "propensity score matched cohort, age <65 years",
+   "note_after": "the claim's confidence interval (1.005 to 1.099) is not printed in the paper text or figure readings, so the claim is not passed; the verifiers had accepted it: The source text includes a table with composite outcome results after PSM showing HR 1.062 (1.023, 1.102) for the overall cohort, and Figure 4 caption explicitly describes subgroup analysis by age (≥65 vs <65 years) for composite outcome. ",
+   "note_before": "Verifier A correctly identified the HR 1.051 (1.005, 1.099) for the composite pancreatic outcome in the <65 years age subgroup from Figure 4 subgroup analysis. The source text describes Figure 4 as showing risks of composite outcome by age subgroup (≥65 vs <65 years), and Verifier A found the matchi"
+  },
+  {
+   "paper": "W2-19",
+   "claim_id": "c_7e347c8e06",
+   "before": "verified/supported",
+   "after": "mismatch/source_conflict",
+   "effect": "HR",
+   "value": 1.642,
+   "ci": [
+    0.876,
+    3.078
+   ],
+   "outcome": "Neuroendocrine tumors (NET)",
+   "analysis_population": "propensity-score matched cohort",
+   "note_after": "The claim reports NET HR 1.642 (0.876, 3.078) from the table, but the figure caption shows NET HR 0.874 (0.622-1.229). These are two different numbers for the same result in the same source. The figure value represents the five-year risk in the propensity-matched cohort as stated in the caption. | source: NET HR 0.874 (0.622-1.229)",
+   "note_before": "The claim's finding of HR 1.642 (0.876, 3.078) for NET is found in the table data provided in the source. The intervention, comparator, outcome, and population all match the study design described in the source. | source: HR 1.642 (0.876, 3.078)"
+  }
+ ],
+ "gained": [
+  {
+   "paper": "W2-03",
+   "claim_id": "c_0839f11b50",
+   "before": "mismatch/source_conflict",
+   "after": "verified/supported",
+   "effect": "HR",
+   "value": 1.01,
+   "ci": [
+    0.955,
+    1.063
+   ],
+   "outcome": "Composite pancreatic outcome (acute pancreatitis or chronic pancreatitis)",
+   "analysis_population": "Propensity score matched cohort",
+   "note_after": "The claim's finding (HR 1.010, 95% CI 0.955–1.063) for the composite pancreatic outcome in the late phase (day 211 to day 395) of the propensity score matched cohort is directly supported by the source text: 'However, no significant associations were detected for the composite outcome (HR 1.010, 95% CI 0.955–1.063)' in the late phase section. | source: HR 1.010, 95% CI 0.955–1.063",
+   "note_before": "The claim reports HR 1.010 (95% CI 0.955–1.063) for the composite pancreatic outcome, which matches the late-phase subgroup result (day 211–395). However, the primary matched cohort analysis reports HR 1.062 (95% CI 1.023–1.102) for the same composite outcome. The claim does not specify a time-restr"
+  },
+  {
+   "paper": "W2-03",
+   "claim_id": "c_9086f56563",
+   "before": "unsupported/missing_supplement",
+   "after": "verified/supported",
+   "effect": "HR",
+   "value": 1.058,
+   "ci": [
+    1.015,
+    1.103
+   ],
+   "outcome": "Acute pancreatitis",
+   "analysis_population": "propensity score matched cohort",
+   "note_after": "The claim's finding of HR 1.058 (95% CI 1.015–1.103) for acute pancreatitis in the propensity score matched cohort over 1 year is directly supported by the source text. The source states: 'Among secondary outcomes, GLP-1 RA Users showed a higher risk of acute pancreatitis (HR 1.058, 95% CI 1.015–1.103)' in the matched cohort analysis. All elements match: intervention (GLP-1 RA Users), comparator (",
+   "note_before": "The source text provided includes only baseline characteristics (Table 1) and the conclusion section. The specific HR 1.058 (95% CI 1.015, 1.103) for acute pancreatitis is not present in the provided source text. The table row cited in the claim ('Acute pancreatitis, n (%) | 4501 (0.29) | 4397 (0.28"
+  },
+  {
+   "paper": "W2-19",
+   "claim_id": "c_0b75a6a0f4",
+   "before": "mismatch/source_conflict",
+   "after": "verified/supported",
+   "effect": "HR",
+   "value": 0.775,
+   "ci": [
+    0.606,
+    0.991
+   ],
+   "outcome": "Thyroid cancer incidence",
+   "analysis_population": "female patients",
+   "note_after": "The claim's finding of HR 0.775 (95% CI 0.606-0.991) for thyroid cancer incidence in female patients matches exactly the value reported in Table 5 for the Female column, Thyroid row. The intervention, comparator, outcome, population, analysis population (female), and time frame are all consistent with the source data. | source: HR 0.775 (95% CI 0.606-0.991)",
+   "note_before": "The claim attributes HR 0.775 (0.606, 0.991) to the general population of adult patients with obesity, but the source text (Table 5) shows this value is specifically for the Female subgroup in a sex-stratified analysis. The claim's population label does not specify female-only, making this a mismatc"
+  },
+  {
+   "paper": "W2-19",
+   "claim_id": "c_2ba9c410af",
+   "before": "mismatch/source_conflict",
+   "after": "verified/supported",
+   "effect": "HR",
+   "value": 2.493,
+   "ci": [
+    1.309,
+    4.746
+   ],
+   "outcome": "Mesothelioma incidence",
+   "analysis_population": "Propensity score matched cohort",
+   "note_after": "The claim's finding of HR 2.493 (95% CI 1.309-4.746) for mesothelial cancer with liraglutide is directly supported by the source text. The prose states: 'Liraglutide was found to be associated with a significantly increased risk of mesothelial cancer (HR = 2.493, 95% CI = 1.309–4.746).' This matches the claim exactly. The table also reports the same value for mesothelial cancer in the liraglutide ",
+   "note_before": "The source table shows HR 2.493 (1.309, 4.746) for Mesothelial in the middle column (semaglutide comparison), but the claim specifies liraglutide as the intervention. The liraglutide comparison (first column) shows HR 0.434 (0.259, 0.727) for Mesothelial. The figure caption also reports mesothelial "
+  },
+  {
+   "paper": "W2-19",
+   "claim_id": "c_4f5a446ec6",
+   "before": "mismatch/source_conflict",
+   "after": "verified/supported",
+   "effect": "HR",
+   "value": 1.77,
+   "ci": [
+    0.684,
+    4.577
+   ],
+   "outcome": "Bone and cartilage cancer incidence",
+   "analysis_population": "Propensity score matched cohort",
+   "note_after": "The claim's HR 1.77 (0.684, 4.577) for Bone/cartilage cancer under liraglutide vs non-users matches the middle column of the source table exactly. The figure (Figure 2) shows a different value of 0.775 (0.45-1.335), but that figure appears to report the overall GLP-1RA cohort result, not the liraglutide-specific result. The table clearly has three columns corresponding to different drug comparison",
+   "note_before": "The claim attributes HR 1.77 (0.684, 4.577) to Liraglutide vs non-users for Bone/cartilage cancer. However, examining the table structure, the three columns appear to represent different drugs (e.g., semaglutide, liraglutide, dulaglutide or similar ordering). The value 1.77 (0.684, 4.577) is in the "
+  },
+  {
+   "paper": "W2-19",
+   "claim_id": "c_50038ff159",
+   "before": "mismatch/source_conflict",
+   "after": "verified/supported",
+   "effect": "HR",
+   "value": 0.765,
+   "ci": [
+    0.429,
+    1.364
+   ],
+   "outcome": "Stomach cancer incidence",
+   "analysis_population": "female patients",
+   "note_after": "The claim's finding of HR 0.765 (95% CI 0.429-1.364) for stomach cancer in female patients matches exactly the value reported in Table 5 for the Female column, Stomach row. The intervention (GLP-1 receptor agonists: liraglutide, semaglutide, or dulaglutide), comparator (no GLP-1RA use), outcome (stomach cancer), population (adult patients with obesity without prior neoplasm), analysis population (",
+   "note_before": "The HR 0.765 (0.429, 1.364) for stomach cancer appears in Table 5 under the Female subgroup only, not for the overall adult population with obesity. The claim labels the population as 'Adult patients with obesity without prior neoplasm diagnosis' (i.e., the overall cohort), but this value is specifi"
+  },
+  {
+   "paper": "W2-19",
+   "claim_id": "c_6add954487",
+   "before": "mismatch/source_conflict",
+   "after": "verified/supported",
+   "effect": "HR",
+   "value": 0.648,
+   "ci": [
+    0.522,
+    0.805
+   ],
+   "outcome": "Respiratory cancer incidence",
+   "analysis_population": "female patients",
+   "note_after": "The claim's finding of HR 0.648 (95% CI 0.522-0.805) for respiratory cancer in female patients is directly supported by Table 5, which shows sex-stratified cancer risk analysis. The exact values match the 'Female' row for 'Respiratory' cancer type. | source: HR 0.648 (95% CI 0.522-0.805) for respiratory cancer in female patients",
+   "note_before": "The HR 0.648 (0.522, 0.805) in Table 5 is specifically for the Female subgroup for Respiratory cancer. The claim attributes this to the general population 'Adult patients with obesity without prior neoplasm diagnosis' without specifying female sex. The male HR is 0.714 (0.561, 0.909). The source val"
+  },
+  {
+   "paper": "W2-19",
+   "claim_id": "c_7f735d55d7",
+   "before": "mismatch/source_conflict",
+   "after": "verified/supported",
+   "effect": "HR",
+   "value": 0.605,
+   "ci": [
+    0.519,
+    0.704
+   ],
+   "outcome": "Skin cancer incidence",
+   "analysis_population": "male patients",
+   "note_after": "The claim reports HR 0.605 (95% CI 0.519-0.704) for skin cancer in male patients, which exactly matches the value in Table 5 under the 'Male' column for 'Skin cancer'. | source: HR 0.605 (95% CI 0.519-0.704)",
+   "note_before": "The claim presents HR 0.605 (0.519, 0.704) for skin cancer in the overall adult obesity population, but this value appears in Table 5 under the Male subgroup only. The overall population result for skin cancer is not shown in the provided source text, and the male-specific result cannot be attribute"
+  },
+  {
+   "paper": "W2-19",
+   "claim_id": "c_81b51df477",
+   "before": "mismatch/source_conflict",
+   "after": "verified/supported",
+   "effect": "HR",
+   "value": 0.56,
+   "ci": [
+    0.376,
+    0.839
+   ],
+   "outcome": "Eye, brain, CNS cancer incidence",
+   "analysis_population": "BMI 30-39 kg/m²",
+   "note_after": "The claim's finding of HR 0.56 (95% CI 0.376-0.839) for Eye, brain, CNS cancer incidence in GLP-1RA-treated versus untreated patients in the BMI 30-39 kg/m² subgroup is directly supported by Table 6 of the source. | source: HR 0.56 (95% CI 0.376, 0.839)",
+   "note_before": "The value HR 0.56 (0.376, 0.839) for Eye, brain, CNS appears in Table 6 under the BMI 30-39 kg/m² subgroup, not for the overall obesity population. The claim describes the population as 'Adults aged 18-75 years with obesity (BMI ≥30 kg/m²)' which implies the overall population, but the matching numb"
+  },
+  {
+   "paper": "W2-19",
+   "claim_id": "c_83a55b9794",
+   "before": "mismatch/source_conflict",
+   "after": "verified/supported",
+   "effect": "HR",
+   "value": 0.881,
+   "ci": [
+    0.596,
+    1.3
+   ],
+   "outcome": "Neuroendocrine tumor (NET) incidence",
+   "analysis_population": "Female patients",
+   "note_after": "The claim reports NET incidence in female patients with HR 0.881 (95% CI 0.596-1.300), which is exactly found in Table 5 under the Female column for NET. | source: HR 0.881 (95% CI 0.596-1.300)",
+   "note_before": "The value HR 0.881 (0.596, 1.300) appears in Table 5 specifically for the Female subgroup for NET, not for the overall population. The claim describes the population as 'Adult patients aged 18-75 years with obesity (BMI ≥30 kg/m²) without prior diagnosis of benign or malignant neoplasms' without sex"
+  },
+  {
+   "paper": "W2-19",
+   "claim_id": "c_a4fd1951fe",
+   "before": "mismatch/source_conflict",
+   "after": "verified/supported",
+   "effect": "HR",
+   "value": 0.719,
+   "ci": [
+    0.595,
+    0.87
+   ],
+   "outcome": "Lymphoid and hematopoietic cancer incidence",
+   "analysis_population": "Female patients",
+   "note_after": "The claim reports HR 0.719 (95% CI 0.595-0.870) for lymphoid and hematopoietic cancer in female patients treated with GLP-1 receptor agonists versus untreated patients. This exact value is found in Table 5 under the 'Female' column for 'Lymphoid and hematopoietic' cancer type, matching the claim's specification of female patients as the analysis population. | source: HR 0.719 (95% CI 0.595, 0.870)",
+   "note_before": "The claim presents HR 0.719 (0.595, 0.870) as the overall population result for lymphoid and hematopoietic cancer, but in the source text this value appears only in Table 5 under the Female subgroup column. The Male subgroup shows HR 0.628 (0.516, 0.765). There is no overall (non-sex-stratified) res"
+  },
+  {
+   "paper": "W2-19",
+   "claim_id": "c_a801ea1c23",
+   "before": "mismatch/source_conflict",
+   "after": "verified/supported",
+   "effect": "HR",
+   "value": 0.631,
+   "ci": [
+    0.434,
+    0.917
+   ],
+   "outcome": "Melanoma incidence",
+   "analysis_population": "female patients",
+   "note_after": "The claim's finding of HR 0.631 (95% CI 0.434-0.917) for melanoma incidence in female patients matches exactly the value reported in Table 5 for the Female column under Melanoma. | source: HR 0.631 (95% CI 0.434-0.917)",
+   "note_before": "The HR 0.631 (0.434, 0.917) for melanoma appears in Table 5 under the 'Female' subgroup, not the overall population. The claim labels the population as 'Adult patients with obesity without prior neoplasm diagnosis' (i.e., the overall cohort), but this specific value is sex-stratified (female only). "
+  },
+  {
+   "paper": "W2-19",
+   "claim_id": "c_acebd5bfe6",
+   "before": "mismatch/source_conflict",
+   "after": "verified/supported",
+   "effect": "HR",
+   "value": 0.81,
+   "ci": [
+    0.526,
+    1.245
+   ],
+   "outcome": "Neuroendocrine tumor (NET) incidence",
+   "analysis_population": "BMI >40 kg/m²",
+   "note_after": "The claim's finding of HR 0.81 (95% CI 0.526-1.245) for NET incidence in the BMI >40 kg/m² subgroup is directly supported by Table 6, which shows exactly this result in the BMI >40 kg/m² column for NET. | source: HR 0.81 (95% CI 0.526, 1.245)",
+   "note_before": "The claim specifies the population as 'Adults aged 18-75 years with obesity (BMI ≥30 kg/m²)' which corresponds to the overall obesity population, for which the source reports NET HR 0.881 (0.596, 1.300). The value in the claim (HR 0.81, CI 0.526-1.245) is from Table 6 for the BMI >40 kg/m² subgroup "
+  },
+  {
+   "paper": "W2-19",
+   "claim_id": "c_bd771fd4a8",
+   "before": "mismatch/source_conflict",
+   "after": "verified/supported",
+   "effect": "HR",
+   "value": 0.628,
+   "ci": [
+    0.516,
+    0.765
+   ],
+   "outcome": "Lymphoid and hematopoietic cancer incidence",
+   "analysis_population": "Male patients",
+   "note_after": "The claim reports HR 0.628 (95% CI 0.516-0.765) for lymphoid and hematopoietic cancer in male patients treated with GLP-1 receptor agonists versus untreated patients. This exact value is found in Table 5 under the 'Male' column for 'Lymphoid and hematopoietic' cancer type. | source: HR 0.628 (95% CI 0.516, 0.765)",
+   "note_before": "The claim presents HR 0.628 (0.516, 0.765) as the result for the general population with obesity, but in the source this value appears in Table 5 under the Male sex-stratified subgroup. The Female subgroup shows HR 0.719 (0.595, 0.870) for the same outcome. The claim does not specify a male subgroup"
+  },
+  {
+   "paper": "W2-19",
+   "claim_id": "c_cb9d51b6fa",
+   "before": "mismatch/source_conflict",
+   "after": "verified/supported",
+   "effect": "HR",
+   "value": 0.6,
+   "ci": [
+    0.495,
+    0.733
+   ],
+   "outcome": "Lymphoid and hematopoietic cancer incidence",
+   "analysis_population": "BMI >40 kg/m²",
+   "note_after": "The claim's finding of HR 0.60 (95% CI 0.495-0.733) for lymphoid and hematopoietic cancer in the BMI >40 kg/m² subgroup is directly supported by Table 6 in the source text, which shows exactly this result for the BMI >40 kg/m² stratum. | source: HR 0.60 (95% CI 0.495, 0.733)",
+   "note_before": "The claim attributes HR 0.60 (0.495, 0.733) to the general obesity population (BMI ≥30 kg/m²), but this value appears in Table 6 specifically for the BMI >40 kg/m² subgroup. The overall population result for lymphoid and hematopoietic cancer is 0.719 (0.595, 0.870) or 0.628 (0.516, 0.765) depending "
+  },
+  {
+   "paper": "W2-19",
+   "claim_id": "c_ddebe84198",
+   "before": "mismatch/source_conflict",
+   "after": "verified/supported",
+   "effect": "HR",
+   "value": 0.626,
+   "ci": [
+    0.529,
+    0.741
+   ],
+   "outcome": "Skin cancer incidence",
+   "analysis_population": "female patients",
+   "note_after": "The claim's finding of HR 0.626 (95% CI 0.529-0.741) for skin cancer in female patients is directly supported by Table 5, which shows sex-stratified cancer risk analysis. The table explicitly reports 'Skin cancer | 0.626 | (0.529, 0.741)' in the Female column, matching the claim exactly. | source: HR 0.626 (95% CI 0.529-0.741)",
+   "note_before": "The HR 0.626 (0.529, 0.741) for skin cancer appears in Table 5 under the Female subgroup column, not for the overall population. The claim describes the population as 'Adult patients with obesity without prior neoplasm diagnosis' (i.e., the overall cohort), but the source value 0.626 is specific to "
+  },
+  {
+   "paper": "W2-19",
+   "claim_id": "c_e4e301bfca",
+   "before": "mismatch/source_conflict",
+   "after": "verified/supported",
+   "effect": "HR",
+   "value": 0.47,
+   "ci": [
+    0.365,
+    0.595
+   ],
+   "outcome": "Respiratory cancer incidence",
+   "analysis_population": "BMI >40 kg/m²",
+   "note_after": "Table 6 in the source text explicitly reports HR 0.47 (0.365, 0.595) for Respiratory cancer in the BMI >40 kg/m² subgroup, exactly matching the claim. The earlier table value of 0.648 (0.522, 0.805) is for a different population/analysis (not BMI-stratified), so there is no internal disagreement for this specific result. | source: HR 0.47 (0.365, 0.595) for BMI >40 kg/m² from Table 6",
+   "note_before": "The source reports HR 0.47 (0.365, 0.595) for Respiratory cancer in the BMI >40 kg/m² subgroup (Table 6), but also reports HR 0.648 (0.522, 0.805) for Respiratory cancer in what appears to be an overall or different analysis (shown in the earlier table). The claim's finding of HR 0.47 (0.365, 0.595)"
+  },
+  {
+   "paper": "W2-19",
+   "claim_id": "c_ef87fa5cce",
+   "before": "mismatch/source_conflict",
+   "after": "verified/supported",
+   "effect": "HR",
+   "value": 1.347,
+   "ci": [
+    1.01,
+    1.795
+   ],
+   "outcome": "Lymphoid/hematopoietic cancers",
+   "analysis_population": "propensity-score matched cohort",
+   "note_after": "The claim reports HR 1.347 (95% CI 1.010-1.795) for lymphoid/hematopoietic cancers in liraglutide users versus propensity-matched non-users. This exact value is found in the source text describing liraglutide analysis: 'hematological cancers (HR = 1.347, 95% CI = 1.010–1.795)' and is also present in Table 7 under the liraglutide column for 'Lymphoid/hematopoietic' row. The population, intervention",
+   "note_before": "The claim reports HR 1.347 (1.010, 1.795) for lymphoid/hematopoietic cancers in GLP-1 users vs non-users. However, the source table shows HR 0.690 (0.595-0.800) for the same outcome, indicating protection rather than increased risk. The prose table in the source shows HR 1.347 (1.010, 1.795), but th"
+  },
+  {
+   "paper": "W2-19",
+   "claim_id": "c_f3dccc664b",
+   "before": "mismatch/source_conflict",
+   "after": "verified/supported",
+   "effect": "HR",
+   "value": 1.616,
+   "ci": [
+    1.127,
+    2.318
+   ],
+   "outcome": "Respiratory cancer incidence",
+   "analysis_population": "Propensity score matched cohort",
+   "note_after": "The claim's finding of HR 1.616 (95% CI 1.127-2.318) for respiratory cancer incidence with liraglutide is directly supported by the source text. The prose states 'respiratory (HR = 1.616, 95% CI = 1.127–2.318)' for liraglutide in the subgroup analysis section, and this exact value appears in Table 7 for the liraglutide column under 'Respiratory'. The analysis is correctly identified as propensity ",
+   "note_before": "The source table has three columns for three different GLP-1RAs (liraglutide, semaglutide, dulaglutide). For respiratory cancer, liraglutide shows HR 0.468 (0.349, 0.629), while the middle column (semaglutide) shows HR 1.616 (1.127, 2.318). The claim attributes the semaglutide value to liraglutide, "
+  },
+  {
+   "paper": "W2-02",
+   "claim_id": "c_31b619d2fd",
+   "before": "mismatch/source_conflict",
+   "after": "verified/supported",
+   "effect": "HR",
+   "value": 0.13,
+   "ci": [
+    0.03,
+    0.58
+   ],
+   "outcome": "All-cause mortality",
+   "analysis_population": "Patients with NASH cirrhosis",
+   "note_after": "The claim's finding (HR 0.13, 95%CI 0.03-0.58) for 5-year all-cause mortality in patients with NASH cirrhosis on dual therapy versus metformin monotherapy is directly supported by the source text: 'Looking at patients with NASH cirrhosis specifically, those on dual therapy had a lower 5-year mortality risk (HR 0.13, 95%CI 0.03-0.58; P=0.002) than those on metformin monotherapy.' All elements match",
+   "note_before": "The claim's population label specifies 'compensated cirrhosis (regardless of cirrhosis cause)', which corresponds to the overall cohort. For that population, the source reports HR 0.61 (95%CI 0.42-0.89). The HR 0.13 (95%CI 0.03-0.58) cited in the claim is specifically for the NASH cirrhosis subgroup"
+  }
+ ],
+ "problems": [
+  "W2-03: gold found fell 58 -> 57"
+ ],
+ "billed_usd": null
+}

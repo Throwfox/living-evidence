@@ -1,0 +1,242 @@
+{
+  "node_type": "study",
+  "study_id": "s_1a8b0d4aa3",
+  "study_class": "observational",
+  "study_design": "cohort",
+  "design_code": "C15208",
+  "pub_types": [
+    "Journal Article",
+    "Research Support, N.I.H., Extramural",
+    "Research Support, Non-U.S. Gov't"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "38967919",
+    "doi": "10.1001/jamanetworkopen.2024.21305",
+    "pmcid": "11227080"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "38967919",
+      "date": "2024"
+    }
+  ],
+  "trials": [],
+  "title": "Glucagon-Like Peptide 1 Receptor Agonists and 13 Obesity-Associated Cancers in Patients With Type 2 Diabetes.",
+  "year": 2024,
+  "version": 3,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 3,
+    "successful_chunks": 3,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_38c7717eba86",
+      "ch_ca8bd03bada7",
+      "ch_a72486d85921"
+    ],
+    "document_sha256": "59e78beb06b7e0189f26f70fc8d9c729553c9b87c242bdfa16fb23ae8a45fc54",
+    "extraction_signature": "f6a0265eca52b3bca1b672a11c0ec6b64f9e4cb7ec01de71c7d4be2776f23ce3",
+    "source_text_sha256": "59e78beb06b7e0189f26f70fc8d9c729553c9b87c242bdfa16fb23ae8a45fc54",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:38967919",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.975,
+    "reason": "A(0.95): This is a retrospective cohort study using real-world EHR data from 1.65 million US patients with type 2 diabetes. It evaluates GLP-1RA use (exposure) versus insulin and metformin (comparators) and reports hazard ratios for 13 obesity-associated cancers (outcomes). The study meets all inclusion criteria: (1) uses real-world EHR data, (2) population is adults with T2D eligible for GLP-1RA, (3) observational/non-interventional design, and (4) reports effect estimates (HRs with 95% CIs). It is not excluded by any criterion—it is not an RCT, focuses on GLP-1RA, includes appropriate population, is human research, and is a primary analysis (not a narrative review or meta-analysis of RCTs). | B(1.0): This is a large-scale retrospective cohort study using real-world electronic health record data to evaluate the association between GLP-1 receptor agonists and the risk of 13 obesity-associated cancers in patients with type 2 diabetes, comparing them to active comparators (insulin and metformin).",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": "cohort",
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": false,
+  "review_reasons": [],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "Thirteen human malignant neoplasms have been identified as obesity-associated cancers (OACs), ie, the presence of excess body fat is associated with increased risk of developing cancer and worse prognosis in patients with these specific tumors. The glucagon-like peptide receptor agonist (GLP-1RA) class of pharmaceuticals are effective agents for the treatment of type 2 diabetes (T2D) and for achieving weight loss, but the association of GLP-1RAs with the incident risk of 13 OACs is unclear. To compare the incident risk of each of the 13 OACs in patients with T2D who were prescribed GLP-1RAs vs insulins or metformin. This retrospective cohort study was based on a nationwide multicenter database of electronic health records (EHRs) of 113 million US patients. The study population included 1 651 452 patients with T2D who had no prior diagnosis of OACs and were prescribed GLP-1RAs, insulins, or metformin during March 2005 to November 2018. Data analysis was conducted on April 26, 2024. Prescription of GLP-1RAs, insulins, or metformin. Incident (first-time) diagnosis of each of the 13 OACs occurring during a 15-year follow-up after the exposure was examined using Cox proportional hazard and Kaplan-Meier survival analyses with censoring applied. Hazard ratios (HRs), cumulative incidences, and 95% CIs were calculated. All models were adjusted for confounders at baseline by propensity-score matching baseline covariates. In the study population of 1 651 452 patients with T2D (mean [SD] age, 59.8 [15.1] years; 827 873 [50.1%] male and 775 687 [47.0%] female participants; 5780 [0.4%] American Indian or Alaska Native, 65 893 [4.0%] Asian, 281 242 [17.0%] Black, 13 707 [0.8%] Native Hawaiian or Other Pacific Islander, and 1 000 780 [60.6%] White participants), GLP-1RAs compared with insulin were associated with a significant risk reduction in 10 of 13 OACs, including in gallbladder cancer (HR, 0.35; 95% CI, 0.15-0.83), meningioma (HR, 0.37; 95% CI, 0.18-0.74), pancreatic cancer (HR, 0.41; 95% CI, 0.33-0.50), hepatocellular carcinoma (HR, 0.47; 95% CI, 0.36-0.61), ovarian cancer (HR, 0.52; 95% CI, 0.03-0.74), colorectal cancer (HR, 0.54; 95% CI, 0.46-0.64), multiple myeloma (HR, 0.59; 95% CI, 0.44-0.77), esophageal cancer (HR, 0.60; 95% CI, 0.42-0.86), endometrial cancer (HR, 0.74; 95% CI, 0.60-0.91), and kidney cancer (HR, 0.76; 95% CI, 0.64-0.91). Although not statistically significant, the HR for stomach cancer was less than 1 among patients who took GLP-1RAs compared with those who took insulin (HR, 0.73; 95% CI, 0.51-1.03). GLP-1RAs were not associated with a reduced risk of postmenopausal breast cancer or thyroid cancer. Of those cancers that showed a decreased risk among patients taking GLP-1RAs compared with those taking insulin, HRs for patients taking GLP-1RAs vs those taking metformin for colorectal and gallbladder cancer were less than 1, but the risk reduction was not statistically significant. Compared with metformin, GLP-1RAs were not associated with a decreased risk of any cancers, but were associated with an increased risk of kidney cancer (HR, 1.54; 95% CI, 1.27-1.87). In this study, GLP-1RAs were associated with lower risks of specific types of OACs compared with insulins or metformin in patients with T2D. These findings provide preliminary evidence of the potential benefit of GLP-1RAs for cancer prevention in high-risk populations and support further preclinical and clinical studies for the prevention of certain OACs.",
+  "claims": [
+    "c_faba03577b",
+    "c_70d28464b4",
+    "c_e3f1e8b6b5",
+    "c_7e6b25ff72",
+    "c_5f0382c9f8",
+    "c_3055bba5ec",
+    "c_244cf10013",
+    "c_daa1d7af75",
+    "c_8efeefb771",
+    "c_632c4896a9",
+    "c_46d95e0f1c",
+    "c_51cbe1ca27",
+    "c_7a3f4f8b2a",
+    "c_48018da465",
+    "c_1cc1e305f4",
+    "c_17b59698af",
+    "c_5a5a11cf56",
+    "c_d75848c731",
+    "c_8adeb974da",
+    "c_bf00dc9a6a",
+    "c_16f6390b81",
+    "c_c70ce35c68",
+    "c_77ad1fc71a",
+    "c_75b4a304e4"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": null,
+    "conflicts": null,
+    "code_availability": "built-in functions of the platform",
+    "protocol_url": null,
+    "data_sharing": "precludes our ability to identify individual patient data"
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_a72486d85921",
+        "ordinal": 3,
+        "start_char": 22836,
+        "end_char": 33395,
+        "core_start_char": 22852,
+        "core_end_char": 33395,
+        "section": "## Limitations",
+        "block_start": 40,
+        "block_end": 47,
+        "document_sha256": "59e78beb06b7e0189f26f70fc8d9c729553c9b87c242bdfa16fb23ae8a45fc54",
+        "characters": 10559,
+        "sha256": "5d372b684926bef58cd0b945153243f087ea736890b28a43c25689bb70fce07f"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "caveat_omitted",
+    "headline_claims": [
+      {
+        "text": "GLP-1RAs compared with insulin were associated with a significant risk reduction in 10 of 13 OACs",
+        "effect": "risk reduction",
+        "direction": "lower",
+        "population": "patients with T2D and no prior OAC diagnosis",
+        "outcome": "10 of 13 obesity-associated cancers",
+        "mapped_claim_ids": [
+          "c_8e4419992c",
+          "c_8f9810263c",
+          "c_4a18712011",
+          "c_0304062c6f",
+          "c_7f8eabf6ae",
+          "c_3406b1ef13",
+          "c_5710be932c",
+          "c_5665b7e59d",
+          "c_b7f099a35f",
+          "c_a200ad785d",
+          "c_28ddad926c"
+        ],
+        "verdict": "supported",
+        "rationale": "Full-text claims confirm statistically significant reduced risk for gallbladder cancer, meningioma, pancreatic cancer, hepatocellular carcinoma, ovarian cancer, colorectal cancer, multiple myeloma, esophageal cancer, endometrial cancer, and kidney cancer vs insulin, consistent with 10 of 13 OACs."
+      },
+      {
+        "text": "GLP-1RAs were not associated with a reduced risk of postmenopausal breast cancer or thyroid cancer",
+        "effect": "no association",
+        "direction": "null",
+        "population": "patients with T2D and no prior OAC diagnosis",
+        "outcome": "postmenopausal breast cancer and thyroid cancer",
+        "mapped_claim_ids": [
+          "c_c5342f3490",
+          "c_b24e19d68b",
+          "c_aa6406192f",
+          "c_238827e68b"
+        ],
+        "verdict": "supported",
+        "rationale": "Full-text claims explicitly state no association between GLP-1RAs and postmenopausal breast cancer or thyroid cancer compared with insulin."
+      },
+      {
+        "text": "Compared with metformin, GLP-1RAs were not associated with a decreased risk of any cancers",
+        "effect": "no association",
+        "direction": "null",
+        "population": "patients with T2D and no prior OAC diagnosis",
+        "outcome": "any obesity-associated cancer",
+        "mapped_claim_ids": [
+          "c_e5f20d0bb5",
+          "c_ef7fd6c493"
+        ],
+        "verdict": "supported",
+        "rationale": "Full-text claims confirm no significant association between GLP-1RAs and reduced OAC risk compared with metformin overall."
+      },
+      {
+        "text": "Compared with metformin, GLP-1RAs were associated with an increased risk of kidney cancer (HR, 1.54; 95% CI, 1.27-1.87)",
+        "effect": "increased risk",
+        "direction": "higher",
+        "population": "patients with T2D and no prior OAC diagnosis",
+        "outcome": "kidney cancer",
+        "mapped_claim_ids": [
+          "c_0e1a103af1",
+          "c_341d07f140"
+        ],
+        "verdict": "supported",
+        "rationale": "Full-text claims confirm HR=1.54 (95% CI 1.27-1.87) for kidney cancer with GLP-1RAs vs metformin, matching the headline exactly."
+      },
+      {
+        "text": "GLP-1RAs were associated with lower risks of specific types of OACs compared with insulins or metformin in patients with T2D",
+        "effect": "risk reduction",
+        "direction": "lower",
+        "population": "patients with T2D",
+        "outcome": "specific obesity-associated cancers",
+        "mapped_claim_ids": [
+          "c_8e4419992c",
+          "c_1a18962f70",
+          "c_eec6c969a9"
+        ],
+        "verdict": "caveat_omitted",
+        "rationale": "While supported for GLP-1RAs vs insulin for 10 OACs, the claim 'compared with insulins or metformin' is misleading because vs metformin the risk reductions for colorectal and gallbladder cancer were not statistically significant, and GLP-1RAs were actually associated with increased kidney cancer risk vs metformin. The headline conclusion bundles both comparators in a way that overstates the metformin comparison."
+      },
+      {
+        "text": "These findings provide preliminary evidence of the potential benefit of GLP-1RAs for cancer prevention in high-risk populations",
+        "effect": "potential benefit",
+        "direction": "lower",
+        "population": "high-risk populations",
+        "outcome": "cancer prevention",
+        "mapped_claim_ids": [
+          "c_8e4419992c"
+        ],
+        "verdict": "caveat_omitted",
+        "rationale": "The full text supports a signal of reduced OAC risk vs insulin in T2D patients, but the headline omits that this is a retrospective observational study with residual confounding, that the benefit was not seen vs metformin, and that the study population is specifically T2D patients rather than 'high-risk populations' broadly. The generalization to 'high-risk populations' and framing as 'cancer prevention' goes beyond what the observational data strictly support."
+      }
+    ],
+    "source": "title+abstract",
+    "fetched": "full-text",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": null
+  }
+}

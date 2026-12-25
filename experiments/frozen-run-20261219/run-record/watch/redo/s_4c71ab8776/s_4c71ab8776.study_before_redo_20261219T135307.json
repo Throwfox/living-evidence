@@ -1,0 +1,415 @@
+{
+  "node_type": "study",
+  "study_id": "s_4c71ab8776",
+  "study_class": "observational",
+  "study_design": null,
+  "design_code": "C16084",
+  "pub_types": [
+    "Journal Article"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "42584814",
+    "doi": "10.1007/s12072-026-11138-9"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "42584814",
+      "date": "2026"
+    }
+  ],
+  "trials": [],
+  "title": "Comparative risk of hepatocellular carcinoma and mortality among initiators of GLP-1 receptor agonists versus other glucose-lowering therapies: a target trial emulation.",
+  "year": 2026,
+  "version": 3,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 8,
+    "successful_chunks": 8,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_2b9d30420177",
+      "ch_6f4769cfecc2",
+      "ch_b24637c6dd13",
+      "ch_192d5bf6ac7e",
+      "ch_9a53b3e21094",
+      "ch_75746f362ab8",
+      "ch_0f881b66d24d",
+      "ch_906b01e50360"
+    ],
+    "document_sha256": "d2237af8d4b018270e7863612f944b5019c230256565407a83bafe65809b41ee",
+    "extraction_signature": "055ee920de80dba8ca3294d6d385a50928ee0821f69096b7f14ad7183a3e85fc",
+    "source_text_sha256": "d2237af8d4b018270e7863612f944b5019c230256565407a83bafe65809b41ee",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:42584814",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.99,
+    "reason": "A(0.98): This study meets all inclusion criteria: (1) uses real-world data (PCORnet-UTSW electronic health records) to evaluate GLP-1 RA and reports cancer outcomes (hepatocellular carcinoma); (2) population is adults with type 2 diabetes eligible for GLP-1 RA therapy; (3) employs target trial emulation with active comparators (metformin, insulin, SGLT2i, DPP4i, sulfonylureas), which is explicitly an approved non-interventional design; (4) reports effect estimates (risk differences with 95% CIs) for GLP-1 RA on HCC incidence. The study avoids all exclusion criteria: it is observational/non-interventional (not an RCT), focuses on GLP-1 RA as the exposure, studies the appropriate population, uses human real-world data, and presents primary analyses rather than a narrative review or meta-analysis of RCTs. | B(1.0): The study is a target trial emulation using real-world data (PCORnet) to compare GLP-1 RA initiators with other glucose-lowering therapies regarding the risk of hepatocellular carcinoma (a cancer outcome) in adults with type 2 diabetes. It meets all inclusion criteria for population, intervention, comparator, outcome, and study design.",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": null,
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": true,
+  "review_reasons": [
+    "extraction metadata conflict: transparency.data_sharing: 'Secondary analyses of de-identified clinical data' != 'The data underlying this study, harmonized via the PCORnet Common Data Model (CDM), are not publicly available to protect participant privacy and comply with institutional contractual obligations. Qualified researchers may request access to de-identified, aggregated, or patient-level data by submitting a research proposal and Data Network Request (DNR) through the PCORnet Front Door (https://pcornet.org).'"
+  ],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "Glucagon-like peptide-1 receptor agonists (GLP-1 RA) may influence pathways involved in hepatocarcinogenesis, but evidence regarding their association with hepatocellular carcinoma (HCC) and mortality risk remains heterogeneous. We evaluated the association between GLP-1 RA initiation and HCC incidence compared with commonly used glucose-lowering medications, with secondary exploratory analyses of all-cause mortality following HCC diagnosis. We emulated active-comparator, new-user target trials using Patient-Centered Clinical Research Network data from UT Southwestern Medical Center (PCORnet-UTSW; 2010-2025). Adults with T2D initiating GLP-1 RA were compared with initiators of metformin, insulin, sodium-glucose cotransporter-2 inhibitors (SGLT2i), dipeptidyl peptidase-4 inhibitors (DPP4i), and sulfonylureas. The primary outcome was incident HCC; a secondary analysis evaluated all-cause mortality after HCC diagnosis. Five-year risks and risk differences under the intention-to-treat (ITT) approach were estimated using pooled logistic regression with inverse probability of treatment weighting. Per-protocol analyses accounted for treatment adherence using inverse probability of censoring weights. GLP-1 RA initiators had lower five-year HCC risk than comparator groups. Under ITT, risk differences were - 0.37% (95% CI - 0.59 to - 0.08) versus metformin, - 0.52% (95% CI - 0.74 to - 0.35) versus insulin, - 0.37% (95% CI - 0.70 to - 0.06) versus DPP4i, and - 0.39% (95% CI - 0.64 to - 0.13) versus sulfonylureas. Findings were stronger in per-protocol analyses and consistent across subgroups, sensitivity analyses and by individual GLP-1 RA agent. Mortality analyses were limited by small sample sizes but suggested a potential survival benefit. GLP-1 RA initiation was associated with lower HCC risk versus several comparators. Mortality findings were inconclusive and exploratory, warranting confirmation in larger studies.",
+  "claims": [
+    "c_3fabab6923",
+    "c_34dcd3383c",
+    "c_30a5c375a3",
+    "c_9505c1a0b7",
+    "c_b438e0eb2a",
+    "c_d5a074ba7f",
+    "c_261f7dd20a",
+    "c_aaf86bf7fe",
+    "c_b7f8f37cbb",
+    "c_56a6e45728",
+    "c_ef1a49110d",
+    "c_b25fedec35",
+    "c_8c42816356",
+    "c_24287814e7",
+    "c_2388ae2c24",
+    "c_3fff1c1c3b",
+    "c_e02bcb2c46",
+    "c_ffbbc2fdaf",
+    "c_c4559ba146",
+    "c_6c772c07a7",
+    "c_359456f8e4",
+    "c_75f566e277",
+    "c_e89038a7f5",
+    "c_a340724718",
+    "c_83e530a489",
+    "c_70b7f69231",
+    "c_5d11bc88eb",
+    "c_ee0804552b",
+    "c_b8cdbd8ebf",
+    "c_5972d93eeb",
+    "c_81f80e31d5",
+    "c_c1852857ff",
+    "c_ec343b0afc",
+    "c_e50b6fae3a",
+    "c_a801a360a3",
+    "c_3fabb8d376",
+    "c_cc16c4d672",
+    "c_e7f086edbb",
+    "c_27a7d9c829",
+    "c_a3c92426a2",
+    "c_171abbf6ff",
+    "c_efb0e64330",
+    "c_0291e6919d",
+    "c_f94b0524ea",
+    "c_18b374447b",
+    "c_14bd8cffa9",
+    "c_1ef519b2f8",
+    "c_8a98ed86ab",
+    "c_8225cc2b82",
+    "c_0161484df4",
+    "c_ea60977ca0",
+    "c_217c02f38c",
+    "c_af6ea5fc30",
+    "c_45c5f9e269"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": "National Cancer Institute (grant No. P30CA142543), Cancer Prevention and Research Institute of Texas (grant No. RP210130), National Institute of Diabetes and Digestive and Kidney Diseases (grant No. P30DK127984), National Center for Advancing Translational Sciences (grant No. UL1 TR003163), and Patient-Centered Outcomes Research Institute (PCORI) Program Awards (RI-MISSOURI-01-PS8).",
+    "conflicts": "Jesus Gibran Hernández-Pérez, Omer Abdelgadir, Subin Jang, Deepali K. Ernest, Xiaotao Zhang, Dimpy Shah, Arthur S. Hong, Jaime P. Almandoz, Lindsay G. Cowell, Sarah E. Messiah and David S. Lopez have declares no conflicts of interest.",
+    "code_availability": "All analyses conducted in R version 4.5.3 using dplyr, tidyr, purrr, lubridate, ggplot2, scales, cowplot, grid, cobalt, tableone, survey, and splines",
+    "protocol_url": null,
+    "data_sharing": "The data underlying this study, harmonized via the PCORnet Common Data Model (CDM), are not publicly available to protect participant privacy and comply with institutional contractual obligations. Qualified researchers may request access to de-identified, aggregated, or patient-level data by submitting a research proposal and Data Network Request (DNR) through the PCORnet Front Door (https:// pcorn et. org)."
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_2b9d30420177",
+        "ordinal": 1,
+        "start_char": 0,
+        "end_char": 11995,
+        "core_start_char": 0,
+        "core_end_char": 11995,
+        "section": null,
+        "block_start": 0,
+        "block_end": 37,
+        "document_sha256": "d2237af8d4b018270e7863612f944b5019c230256565407a83bafe65809b41ee",
+        "characters": 11995,
+        "sha256": "df4404a26914c3ad372464cac36508e5bc5c6acecf411607511d4cc1f23cac42"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_6f4769cfecc2",
+        "ordinal": 2,
+        "start_char": 11971,
+        "end_char": 23214,
+        "core_start_char": 11997,
+        "core_end_char": 23214,
+        "section": "## Specification of the target trials",
+        "block_start": 38,
+        "block_end": 63,
+        "document_sha256": "d2237af8d4b018270e7863612f944b5019c230256565407a83bafe65809b41ee",
+        "characters": 11243,
+        "sha256": "c1ca1f14495ebbca4dfa866ac1f0b35f7cf89a8d7524a22492f1358985c13681"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_b24637c6dd13",
+        "ordinal": 3,
+        "start_char": 22575,
+        "end_char": 31248,
+        "core_start_char": 23216,
+        "core_end_char": 31248,
+        "section": "## Results",
+        "block_start": 64,
+        "block_end": 80,
+        "document_sha256": "d2237af8d4b018270e7863612f944b5019c230256565407a83bafe65809b41ee",
+        "characters": 8673,
+        "sha256": "01f1af8a85116a06401af4f1a976d46b855fb658b71205eb6255fbf4bf9120d2"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_9a53b3e21094",
+        "ordinal": 5,
+        "start_char": 36922,
+        "end_char": 48459,
+        "core_start_char": 37980,
+        "core_end_char": 48459,
+        "section": "## Discussion",
+        "block_start": 95,
+        "block_end": 109,
+        "document_sha256": "d2237af8d4b018270e7863612f944b5019c230256565407a83bafe65809b41ee",
+        "characters": 11537,
+        "sha256": "36465c9311ccb6a7111d1ea6ee35defce702548fc9f9d66a6e3a5e67f8ce484b"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_75746f362ab8",
+        "ordinal": 6,
+        "start_char": 48455,
+        "end_char": 60455,
+        "core_start_char": 48461,
+        "core_end_char": 60455,
+        "section": "## Discussion",
+        "block_start": 110,
+        "block_end": 133,
+        "document_sha256": "d2237af8d4b018270e7863612f944b5019c230256565407a83bafe65809b41ee",
+        "characters": 12000,
+        "sha256": "5cda69356d3d01aae640fc71841ebe8a4b00f43e69cb8f96528a7cafe2ba8276"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "caveat_omitted",
+    "headline_claims": [
+      {
+        "text": "GLP-1 RA initiators had lower five-year HCC risk than comparator groups",
+        "effect": "lower risk",
+        "direction": "favors GLP-1 RA",
+        "population": "Adults with type 2 diabetes initiating glucose-lowering therapy",
+        "outcome": "Five-year hepatocellular carcinoma incidence",
+        "mapped_claim_ids": [
+          "c_e08b553b05",
+          "c_9051183792",
+          "c_021263ce25",
+          "c_412018a82e",
+          "c_347b5f0103",
+          "c_9e7ec332d5",
+          "c_2e2bbfd029"
+        ],
+        "verdict": "caveat_omitted",
+        "rationale": "The headline claim that GLP-1 RA had lower HCC risk versus 'comparator groups' is supported for metformin, insulin, DPP4i, and sulfonylureas, but the SGLT2i comparison did not reach statistical significance (RD=-0.89%, 95% CI -2.02 to 0.004 under ITT; c_3bd1d9d910, c_347b5f0103). The headline omits the material caveat that the SGLT2i comparison was non-significant under ITT."
+      },
+      {
+        "text": "Risk difference versus metformin: -0.37% (95% CI -0.59 to -0.08)",
+        "effect": "-0.37%",
+        "direction": "favors GLP-1 RA",
+        "population": "GLP-1 RA initiators vs metformin initiators",
+        "outcome": "Five-year HCC incidence",
+        "mapped_claim_ids": [
+          "c_e08b553b05",
+          "c_5a966e84f9",
+          "c_b284cd29e8"
+        ],
+        "verdict": "supported",
+        "rationale": "Full-text claims c_e08b553b05 and c_5a966e84f9/c_b284cd29e8 confirm RD=-0.37% (or -0.0037) with CI [-0.59, -0.08] (or [-0.0059, -0.0008]), matching the headline exactly."
+      },
+      {
+        "text": "Risk difference versus insulin: -0.52% (95% CI -0.74 to -0.35)",
+        "effect": "-0.52%",
+        "direction": "favors GLP-1 RA",
+        "population": "GLP-1 RA initiators vs insulin initiators",
+        "outcome": "Five-year HCC incidence",
+        "mapped_claim_ids": [
+          "c_9051183792",
+          "c_8f3c762f8a",
+          "c_61c9e817f8"
+        ],
+        "verdict": "supported",
+        "rationale": "Full-text claims c_9051183792 and c_8f3c762f8a/c_61c9e817f8 confirm RD=-0.52% (or -0.0052) with CI [-0.74, -0.35] (or [-0.0074, -0.0035]), matching the headline exactly."
+      },
+      {
+        "text": "Risk difference versus DPP4i: -0.37% (95% CI -0.70 to -0.06)",
+        "effect": "-0.37%",
+        "direction": "favors GLP-1 RA",
+        "population": "GLP-1 RA initiators vs DPP4i initiators",
+        "outcome": "Five-year HCC incidence",
+        "mapped_claim_ids": [
+          "c_021263ce25",
+          "c_415732e2ed",
+          "c_88200e326b"
+        ],
+        "verdict": "supported",
+        "rationale": "Full-text claims c_021263ce25 and c_415732e2ed/c_88200e326b confirm RD=-0.37% (or -0.0037) with CI [-0.70, -0.06] (or [-0.007, -0.0006]), matching the headline exactly."
+      },
+      {
+        "text": "Risk difference versus sulfonylureas: -0.39% (95% CI -0.64 to -0.13)",
+        "effect": "-0.39%",
+        "direction": "favors GLP-1 RA",
+        "population": "GLP-1 RA initiators vs sulfonylurea initiators",
+        "outcome": "Five-year HCC incidence",
+        "mapped_claim_ids": [
+          "c_412018a82e",
+          "c_84621a6638",
+          "c_18b7c743a1"
+        ],
+        "verdict": "supported",
+        "rationale": "Full-text claims c_412018a82e and c_84621a6638/c_18b7c743a1 confirm RD=-0.39% (or -0.0039) with CI [-0.64, -0.13] (or [-0.0064, -0.0013]), matching the headline exactly."
+      },
+      {
+        "text": "Findings were stronger in per-protocol analyses",
+        "effect": "stronger reduction",
+        "direction": "favors GLP-1 RA",
+        "population": "Adults with type 2 diabetes with sustained treatment exposure",
+        "outcome": "HCC incidence",
+        "mapped_claim_ids": [
+          "c_95e6892f43",
+          "c_1325589fd6",
+          "c_a000a26efa",
+          "c_d5d6c1dccb",
+          "c_bc40a40e92",
+          "c_5ac74ecf9a",
+          "c_23dc870f82"
+        ],
+        "verdict": "supported",
+        "rationale": "Multiple per-protocol claims (c_a000a26efa RD=-0.62, c_d5d6c1dccb RD=-1.02, c_bc40a40e92 RD=-0.83, c_5ac74ecf9a RD=-0.92, c_23dc870f82 RD=-0.77) show larger risk differences than ITT, and c_95e6892f43 explicitly states per-protocol findings were stronger."
+      },
+      {
+        "text": "Findings were consistent across subgroups, sensitivity analyses and by individual GLP-1 RA agent",
+        "effect": "consistent",
+        "direction": "favors GLP-1 RA",
+        "population": "Adults with type 2 diabetes",
+        "outcome": "HCC incidence",
+        "mapped_claim_ids": [
+          "c_4e228b9191",
+          "c_329f27e621",
+          "c_30c0f6f0bd"
+        ],
+        "verdict": "supported",
+        "rationale": "c_4e228b9191 confirms consistency across subgroups, c_329f27e621 confirms consistency by individual GLP-1 RA agent (semaglutide, tirzepatide, earlier-generation), and c_30c0f6f0bd confirms semaglutide-specific consistency."
+      },
+      {
+        "text": "Mortality analyses were limited by small sample sizes but suggested a potential survival benefit",
+        "effect": "potential survival benefit",
+        "direction": "favors GLP-1 RA",
+        "population": "Adults with type 2 diabetes who developed HCC",
+        "outcome": "All-cause mortality after HCC diagnosis",
+        "mapped_claim_ids": [
+          "c_5a1380b77a",
+          "c_a432ccd05b",
+          "c_03eccf28e1",
+          "c_0cc274e181",
+          "c_ae42cbeac3",
+          "c_c3460b33af",
+          "c_1a7d64c8f2"
+        ],
+        "verdict": "supported",
+        "rationale": "c_5a1380b77a and c_a432ccd05b confirm that mortality analyses were less conclusive but point estimates generally favored GLP-1 RA. Individual comparisons (c_03eccf28e1, c_0cc274e181, c_ae42cbeac3, c_c3460b33af) show CIs crossing null, consistent with the 'limited/inconclusive' framing. The one exception (c_1a7d64c8f2 vs metformin) showed a non-significant higher mortality, but the overall characterization as 'potential survival benefit' is consistent with the full-text framing."
+      },
+      {
+        "text": "Mortality findings were inconclusive and exploratory, warranting confirmation in larger studies",
+        "effect": "inconclusive",
+        "direction": "uncertain",
+        "population": "Adults with type 2 diabetes who developed HCC",
+        "outcome": "All-cause mortality after HCC diagnosis",
+        "mapped_claim_ids": [
+          "c_5a1380b77a",
+          "c_a432ccd05b",
+          "c_03eccf28e1",
+          "c_0cc274e181",
+          "c_ae42cbeac3",
+          "c_c3460b33af",
+          "c_1a7d64c8f2",
+          "c_ec0d4df428"
+        ],
+        "verdict": "supported",
+        "rationale": "All mortality comparisons have wide CIs crossing null (c_03eccf28e1, c_0cc274e181, c_ae42cbeac3, c_c3460b33af, c_1a7d64c8f2, c_ec0d4df428), and c_5a1380b77a explicitly characterizes findings as 'less conclusive.' The call for confirmation in larger studies is consistent with the small sample size limitation noted in the full text."
+      },
+      {
+        "text": "GLP-1 RA initiation was associated with lower HCC risk versus several comparators",
+        "effect": "lower risk",
+        "direction": "favors GLP-1 RA",
+        "population": "Adults with type 2 diabetes",
+        "outcome": "HCC incidence",
+        "mapped_claim_ids": [
+          "c_e08b553b05",
+          "c_9051183792",
+          "c_021263ce25",
+          "c_412018a82e",
+          "c_347b5f0103",
+          "c_2e2bbfd029"
+        ],
+        "verdict": "supported",
+        "rationale": "The use of 'several comparators' (rather than 'all') appropriately hedges the SGLT2i non-significant result. Four of five comparators showed statistically significant lower HCC risk, supporting this claim."
+      }
+    ],
+    "source": "title+abstract",
+    "fetched": "full-text",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": null
+  }
+}

@@ -1,0 +1,301 @@
+{
+  "node_type": "study",
+  "study_id": "s_f0a2baf389",
+  "study_class": "observational",
+  "study_design": "cohort",
+  "design_code": "C15208",
+  "pub_types": [
+    "Journal Article"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "41182904",
+    "doi": "10.1002/dmrr.70104",
+    "pmcid": "12582397"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "41182904",
+      "date": "2025"
+    }
+  ],
+  "trials": [],
+  "title": "Long-Term Glucagon-Like Peptide 1 Receptor Agonist Use Is Not Associated With Increased Risk of Thyroid Cancer in Adults With Type 2 Diabetes.",
+  "year": 2025,
+  "version": 3,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 3,
+    "successful_chunks": 3,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_0dcbb5ec7dc8",
+      "ch_921b573b5e2f",
+      "ch_3ddc99eb2cda"
+    ],
+    "document_sha256": "a00ae8aa0dd2fc5732f5db2a8795c7014d53e5eb18a702c7414a0eeb4972c025",
+    "extraction_signature": "e6e689e39dbe414d3d9b46441169e89da574998af5918a64cdb885dc365d8669",
+    "source_text_sha256": "a00ae8aa0dd2fc5732f5db2a8795c7014d53e5eb18a702c7414a0eeb4972c025",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:41182904",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.975,
+    "reason": "A(0.95): This study meets all inclusion criteria: (1) uses real-world data from electronic health records (TriNetX); (2) population of adults with type 2 diabetes eligible for GLP-1 RA therapy; (3) observational non-interventional design with propensity score matching and active comparators; (4) reports effect estimates (incidence of thyroid cancer with GLP-1 RA vs. other antidiabetic medications). It is not excluded by any exclusion criterion: not an RCT, GLP-1 RA is the exposure of interest, population appropriately defined by T2DM status, human study with primary real-world data analysis, and not a meta-analysis of RCTs. | B(1.0): This is a real-world evidence study using electronic health records (TriNetX) to evaluate the association between GLP-1 receptor agonist use and thyroid cancer risk in adults with type 2 diabetes, utilizing a propensity score matched cohort design with active comparators.",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": "cohort",
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": true,
+  "review_reasons": [
+    "extraction metadata conflict: transparency.conflicts: 'The authors declare no conflicts of interest.' != 'The authors declare no conflicts of interest'",
+    "extraction metadata conflict: transparency.data_sharing: 'Due to privacy restrictions imposed by TriNetX, direct access to individual patient level data is not possible, rather only to group aggregates and analyses using the TriNetX system' != 'TriNetX data are de-identified in compliance with HIPAA regulations'",
+    "extraction metadata conflict: transparency.funding: 'The authors have nothing to report.' != 'The authors have nothing to report'"
+  ],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "Glucagon-like peptide-1 receptor agonists (GLP-1RAs) are widely used for type 2 diabetes (T2DM) and obesity, but their potential association with thyroid cancer remains a concern. This study assessed thyroid cancer risk with long-term GLP-1RA use in a large real-world cohort. We conducted a propensity score matched cohort study using electronic health records from TriNetX, including 89,646 adults with T2DM who initiated GLP-1RA therapy between 2014 and 2020, and demonstrated continued use for at least 1 year. Active comparator controls included users of insulin, metformin, sodium-glucose transporter-2 inhibitors, dipeptidyl peptidase-4 inhibitors, sulfonylureas, and thiazolidinediones. The primary outcome was the incidence of thyroid cancer. During a median follow-up of 4.5 ± 2.3 years, GLP-1RA use was not associated with an increased risk of thyroid cancer compared with any of the other antidiabetic medications. As expected, GLP-1RA use was associated with a greater reduction in HbA1c levels, while the negative control outcome remained unaffected. Findings remained consistent across subgroups stratified by sex, age, obesity-status, glycaemic-control, and GLP-1RA type and in multiple sensitivity analyses. In this large real-world cohort study, long-term GLP-1RA use was not associated with an increased risk of thyroid cancer. These findings provide reassurance for the safety of GLP-1RAs and support their continued evidence-based use in clinical practice.",
+  "claims": [
+    "c_24ef2b1bc3",
+    "c_1ebc18f6c8",
+    "c_12953894d3",
+    "c_572261e914",
+    "c_0ef50dc8b7",
+    "c_3afab82d9e",
+    "c_3b6ba61bc5",
+    "c_f56ed11582",
+    "c_d657ff3f35",
+    "c_9d1605b8fd",
+    "c_542e29565d",
+    "c_fc4a2256bb",
+    "c_13b2aab297",
+    "c_2803fa5e20",
+    "c_9093442c5d",
+    "c_bfbc89479f",
+    "c_0865eb8e95",
+    "c_85a3f963f8",
+    "c_4caee8d587",
+    "c_b2fa494e52",
+    "c_dc21f79849",
+    "c_98fe1823b4",
+    "c_706d9fbee7",
+    "c_d8d9aa6575",
+    "c_4be684e8b4",
+    "c_dd970f4e64",
+    "c_edcdb74318",
+    "c_7329e3b980",
+    "c_4240cbf09b",
+    "c_3984ae3c26",
+    "c_036e95385c"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": "The authors have nothing to report.",
+    "conflicts": "The authors declare no conflicts of interest.",
+    "code_availability": null,
+    "protocol_url": null,
+    "data_sharing": "Due to privacy restrictions imposed by TriNetX, direct access to individual patient level data is not possible, rather only to group aggregates and analyses using the TriNetX system"
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_0dcbb5ec7dc8",
+        "ordinal": 1,
+        "start_char": 0,
+        "end_char": 11858,
+        "core_start_char": 0,
+        "core_end_char": 11858,
+        "section": "# Long‐Term Glucagon‐Like Peptide 1 Receptor Agonist Use Is Not Associated With Increased Risk of Thyroid Cancer in Adults With Type 2 Diabetes",
+        "block_start": 0,
+        "block_end": 27,
+        "document_sha256": "a00ae8aa0dd2fc5732f5db2a8795c7014d53e5eb18a702c7414a0eeb4972c025",
+        "characters": 11858,
+        "sha256": "4dc1a4a30722c48db38a06a57cd09abf9982f74a5af5da3354a88349bc3e26e0"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_921b573b5e2f",
+        "ordinal": 2,
+        "start_char": 10744,
+        "end_char": 21306,
+        "core_start_char": 11860,
+        "core_end_char": 21306,
+        "section": "## Results",
+        "block_start": 28,
+        "block_end": 50,
+        "document_sha256": "a00ae8aa0dd2fc5732f5db2a8795c7014d53e5eb18a702c7414a0eeb4972c025",
+        "characters": 10562,
+        "sha256": "826fc4a7fedfbf4ba395045a875906bcd1d656d13d0dcefc29dfd4a8379e4d99"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_3ddc99eb2cda",
+        "ordinal": 3,
+        "start_char": 20165,
+        "end_char": 29792,
+        "core_start_char": 21308,
+        "core_end_char": 29792,
+        "section": "## Supporting information",
+        "block_start": 51,
+        "block_end": 57,
+        "document_sha256": "a00ae8aa0dd2fc5732f5db2a8795c7014d53e5eb18a702c7414a0eeb4972c025",
+        "characters": 9627,
+        "sha256": "a3a44c186c7631be28b734496b4fd48bf90a8602c4cee73e49eb73ed91d03ffd"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "overclaim",
+    "headline_claims": [
+      {
+        "text": "Long-term GLP-1 receptor agonist use is not associated with increased risk of thyroid cancer",
+        "effect": "no increased risk",
+        "direction": "null",
+        "population": "adults with type 2 diabetes",
+        "outcome": "thyroid cancer risk",
+        "mapped_claim_ids": [
+          "c_419325131d",
+          "c_01496d39a0",
+          "c_01faaf7ee5",
+          "c_029ec8828a",
+          "c_316464f633",
+          "c_380898522e",
+          "c_4032248cbe",
+          "c_46d6d1c26c",
+          "c_472fad3338",
+          "c_55d50f7ad0",
+          "c_73fc7f69f4",
+          "c_9c327be415",
+          "c_a552397427"
+        ],
+        "verdict": "supported",
+        "rationale": "Multiple full-text claims consistently show HRs with confidence intervals crossing 1.0 for thyroid cancer across all comparator antidiabetic medication classes, supporting the headline assertion of no increased risk."
+      },
+      {
+        "text": "In adults with type 2 diabetes",
+        "effect": null,
+        "direction": null,
+        "population": "adults with type 2 diabetes",
+        "outcome": null,
+        "mapped_claim_ids": [
+          "c_419325131d",
+          "c_01496d39a0",
+          "c_01faaf7ee5"
+        ],
+        "verdict": "supported",
+        "rationale": "The full-text claims consistently specify adults with type 2 diabetes mellitus as the study population."
+      },
+      {
+        "text": "Findings remained consistent across subgroups stratified by sex, age, obesity-status, glycaemic-control, and GLP-1RA type",
+        "effect": "no increased risk",
+        "direction": "null",
+        "population": "adults with type 2 diabetes stratified by sex, age, obesity status, glycaemic control, GLP-1RA type",
+        "outcome": "thyroid cancer risk",
+        "mapped_claim_ids": [
+          "c_0c24f8547c",
+          "c_43bf5af5b9",
+          "c_5a495c858e",
+          "c_5ec121ec59",
+          "c_c776e1ac99",
+          "c_fe2edff294"
+        ],
+        "verdict": "supported",
+        "rationale": "Full-text claims explicitly report no increased risk across subgroups stratified by sex, age, obesity status, HbA1c level, and GLP-1RA type, consistent with the headline assertion."
+      },
+      {
+        "text": "GLP-1RA use was associated with a greater reduction in HbA1c levels",
+        "effect": "greater reduction",
+        "direction": "positive",
+        "population": "adults with type 2 diabetes",
+        "outcome": "HbA1c reduction",
+        "mapped_claim_ids": [
+          "c_a83a9e2a72",
+          "c_fed13e84a9",
+          "c_4c7acf8b81",
+          "c_7c00d107c1",
+          "c_a88201740a",
+          "c_bd0bb5a1df",
+          "c_e5ae04ea22"
+        ],
+        "verdict": "supported",
+        "rationale": "Multiple full-text claims confirm GLP-1RA use was associated with greater HbA1c reductions compared to metformin, DPP4i, insulin, sulfonylureas, and SGLT2i, supporting this assertion."
+      },
+      {
+        "text": "The negative control outcome remained unaffected",
+        "effect": "no difference",
+        "direction": "null",
+        "population": "adults with type 2 diabetes",
+        "outcome": "negative control composite outcome",
+        "mapped_claim_ids": [
+          "c_43d005426d",
+          "c_fe14377074",
+          "c_6173cba8e9",
+          "c_89bf77f4f4",
+          "c_8f00a8dbd8",
+          "c_99301639f4",
+          "c_b014e898cc",
+          "c_b36d297483"
+        ],
+        "verdict": "supported",
+        "rationale": "Full-text claims confirm the negative control outcome showed no difference between GLP-1RA and comparator groups, consistent with the abstract statement."
+      },
+      {
+        "text": "These findings provide reassurance for the safety of GLP-1RAs and support their continued evidence-based use in clinical practice",
+        "effect": "reassurance of safety",
+        "direction": "positive",
+        "population": "adults with type 2 diabetes",
+        "outcome": "thyroid cancer safety",
+        "mapped_claim_ids": [
+          "c_419325131d",
+          "c_5a495c858e"
+        ],
+        "verdict": "overclaim",
+        "rationale": "While the full-text claims support no increased thyroid cancer risk, the broad claim of 'safety' and recommendation for 'continued evidence-based use in clinical practice' goes beyond what the observational study data can establish. The study only addresses thyroid cancer risk, not overall safety, and observational designs have inherent limitations (residual confounding, etc.) that preclude definitive safety conclusions."
+      }
+    ],
+    "source": "title+abstract",
+    "fetched": "full-text",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": null
+  }
+}

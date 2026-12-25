@@ -1,0 +1,285 @@
+{
+  "node_type": "study",
+  "study_id": "s_6f79df0625",
+  "study_class": "observational",
+  "study_design": "cohort",
+  "design_code": "C15208",
+  "pub_types": [
+    "Journal Article"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "30538516",
+    "doi": "10.2147/DMSO.S171503",
+    "pmcid": "6254592"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "30538516",
+      "date": "2018"
+    }
+  ],
+  "trials": [],
+  "title": "Is there an association between liraglutide use and female breast cancer in a real-world setting?",
+  "year": 2018,
+  "version": 3,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 4,
+    "successful_chunks": 4,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_62e1d25a04ca",
+      "ch_df5eb4cf6c1a",
+      "ch_6ae1bcc4a5fb",
+      "ch_b21c6643ca03"
+    ],
+    "document_sha256": "73b17ca240d4a65f171ceb3c7a9dedf3b2b0017c240dddebd76b42d36d7bb0a8",
+    "extraction_signature": "ab0703c3817d5d6c467be8feaab5c3f6a6e68a339fcc1c047267bc7a7fffa03d",
+    "source_text_sha256": "73b17ca240d4a65f171ceb3c7a9dedf3b2b0017c240dddebd76b42d36d7bb0a8",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:30538516",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.975,
+    "reason": "A(0.95): This is a real-world observational study using administrative claims data from a US health plan (2010-2014) evaluating the association between liraglutide (a GLP-1 RA) and breast cancer incidence among women with type 2 diabetes. It employs propensity score matching and active comparators (exenatide, metformin, pioglitazone, sulfonylureas, DPP-4 inhibitors), reports effect estimates (relative risks with 95% CIs), and uses an intention-to-treat cohort design. The study population is defined by GLP-1 RA eligibility (type 2 diabetes), and the design is non-interventional observational. All inclusion criteria are met and no exclusion criteria apply. | B(1.0): This is a real-world evidence study using US health plan claims data to evaluate the association between a GLP-1 receptor agonist (liraglutide) and a cancer outcome (breast cancer) in a population of adults with type 2 diabetes, using an active-comparator new-user cohort design.",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": "cohort",
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": false,
+  "review_reasons": [],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "Liraglutide is a human glucagon-like peptide-1 receptor agonist approved for treatment of adults with type 2 diabetes mellitus at a maximum dose of 1.8 mg/day (Victoza Women initiating liraglutide or other antidiabetic therapies and who were enrolled in a large US health plan (2010-2014) were included. Comparisons of BC incidence rates were made between matched cohorts of initiators of liraglutide and cohorts of initiators of exenatide, metformin, pioglitazone, sulfonylureas, and dipeptidyl peptidase-4 inhibitors separately and as two \"all comparators\" groupings: with or without exenatide. Women with two or more claims with BC diagnosis codes within 61days of each other were identified as possible cases, with additional confirmation by clinician review of comprehensive claims listings. Propensity score matched intention-to-treat (ITT) and time-on-drug (TOD) analyses were completed via Poisson regression. A latency analysis was performed. Relative risks for BC for liraglutide vs comparators from the ITT analyses ranged from 0.90 (95% CI: 0.67-1.22) for both the \"all comparator\" and \"all comparator except exenatide\" cohorts to 1.46 (95% CI: 0.96-2.22) relative to exenatide. Latency analyses excluding the first year of follow-up yielded slightly attenuated point estimates. The TOD analyses of cumulative use of liraglutide suggested no increased risk of BC. Neither the ITT (overall or latency analysis) nor cumulative TOD analyses suggested an elevated risk of BC among liraglutide initiators. Short length of follow-up and the potential for confounding by unmeasured factors limit the full assessment of long-term risk.",
+  "claims": [
+    "c_c76c2883ad",
+    "c_73bc9c827c",
+    "c_cc7310a1d5",
+    "c_9b51f551de",
+    "c_845481b0e9",
+    "c_196785870f",
+    "c_ac8bc578bb",
+    "c_731c5f6496",
+    "c_2d9c4ba2a4",
+    "c_62cdccfd4b",
+    "c_4cf3b99e29",
+    "c_52c9feb0a6",
+    "c_64611bc82a",
+    "c_93bb5af866",
+    "c_be60b0afbb",
+    "c_79c5bf3e29",
+    "c_81b9cc20bb",
+    "c_cb4bb1c20a",
+    "c_a1f6a5a976",
+    "c_6f3611833e",
+    "c_2a5970f59e",
+    "c_bdcdd25985",
+    "c_ae3f9c6cad",
+    "c_06051e8e05",
+    "c_e170e45119",
+    "c_1b58c06d48",
+    "c_968aed31c2",
+    "c_8bed94a167",
+    "c_d57909cc35",
+    "c_794181c0f5",
+    "c_2dc332a2d2",
+    "c_f81ce87d23",
+    "c_08cfdf88a3",
+    "c_1eaf04cd23",
+    "c_ee51c18210",
+    "c_e3f41c7f3f",
+    "c_dac8c38032",
+    "c_6d54350671",
+    "c_d5751d8f8b",
+    "c_b04bd1e095",
+    "c_e0e96070a5",
+    "c_2a6828bcb5",
+    "c_f7e353cd21",
+    "c_a2065aee8c",
+    "c_fa76eed642",
+    "c_78e0fc90c1",
+    "c_d9a32d9be4",
+    "c_31b8257e46",
+    "c_6fab6756db"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": "This study was funded by Novo Nordisk.",
+    "conflicts": "Authors include employees of Optum and Novo Nordisk.",
+    "code_availability": null,
+    "protocol_url": null,
+    "data_sharing": null
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_df5eb4cf6c1a",
+        "ordinal": 2,
+        "start_char": 10587,
+        "end_char": 22587,
+        "core_start_char": 10683,
+        "core_end_char": 22587,
+        "section": "## Statistical methods",
+        "block_start": 25,
+        "block_end": 43,
+        "document_sha256": "73b17ca240d4a65f171ceb3c7a9dedf3b2b0017c240dddebd76b42d36d7bb0a8",
+        "characters": 12000,
+        "sha256": "fffc17d2c4a3232b8269d57b98a85816f1fa8d2178ebc61a0fb26d6faf4da1e7"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_6ae1bcc4a5fb",
+        "ordinal": 3,
+        "start_char": 21924,
+        "end_char": 32358,
+        "core_start_char": 22589,
+        "core_end_char": 32358,
+        "section": "## Discussion",
+        "block_start": 44,
+        "block_end": 63,
+        "document_sha256": "73b17ca240d4a65f171ceb3c7a9dedf3b2b0017c240dddebd76b42d36d7bb0a8",
+        "characters": 10434,
+        "sha256": "91aec151fa34bc6eabdc8e4de57c6867bdd1dece21cbd989c15fa0069d58fd1a"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "caveat_omitted",
+    "headline_claims": [
+      {
+        "text": "There is an association between liraglutide use and female breast cancer in a real-world setting (question posed in title)",
+        "effect": null,
+        "direction": "null",
+        "population": "Women with type 2 diabetes initiating antidiabetic therapy in US health plan",
+        "outcome": "Breast cancer incidence",
+        "mapped_claim_ids": [
+          "c_0c5be9adb3",
+          "c_956f93a9b0",
+          "c_39a6390930",
+          "c_52260f72f0",
+          "c_cb71f62c6d",
+          "c_fcd1b7f15e"
+        ],
+        "verdict": "supported",
+        "rationale": "The title poses a question rather than asserting an association; the full-text claims collectively show no statistically significant association across multiple comparators, which is consistent with the question framing and the abstract's conclusion of no elevated risk."
+      },
+      {
+        "text": "ITT analyses showed RR ranging from 0.90 (95% CI: 0.67-1.22) for all comparator cohorts to 1.46 (95% CI: 0.96-2.22) relative to exenatide",
+        "effect": "RR 0.90 to 1.46",
+        "direction": "null to slightly increased (not statistically significant)",
+        "population": "Women initiating antidiabetic therapy in US health plan",
+        "outcome": "Breast cancer incidence",
+        "mapped_claim_ids": [
+          "c_39a6390930",
+          "c_52260f72f0",
+          "c_8585ef694a",
+          "c_cb71f62c6d",
+          "c_0650bead55"
+        ],
+        "verdict": "supported",
+        "rationale": "Full-text claims c_39a6390930 and c_52260f72f0 confirm RR=0.90 (95% CI: 0.67-1.22) for all comparator cohorts, and c_cb71f62c6d/c_0650bead55 confirm RR=1.46 (95% CI: 0.96-2.22) vs exenatide, matching the headline exactly."
+      },
+      {
+        "text": "Latency analyses excluding the first year of follow-up yielded slightly attenuated point estimates",
+        "effect": "slightly attenuated",
+        "direction": "attenuated toward null",
+        "population": "Women initiating antidiabetic therapy, first year excluded",
+        "outcome": "Breast cancer incidence",
+        "mapped_claim_ids": [
+          "c_1fab573333",
+          "c_a4be429693"
+        ],
+        "verdict": "supported",
+        "rationale": "c_1fab573333 confirms attenuated (no increased risk) direction for latency analysis, and c_a4be429693 shows RR=0.83 (95% CI: 0.55-1.26) for all comparators excluding exenatide, consistent with slight attenuation. However, c_e345e90fe1 shows RR=1.50 vs metformin in latency analysis, which is not attenuated. The overall claim of 'slightly attenuated' is partially supported but somewhat oversimplified."
+      },
+      {
+        "text": "TOD analyses of cumulative liraglutide use suggested no increased risk of breast cancer",
+        "effect": "no increased risk",
+        "direction": "null",
+        "population": "Women initiating antidiabetic therapy",
+        "outcome": "Breast cancer incidence",
+        "mapped_claim_ids": [
+          "c_956f93a9b0",
+          "c_fcd1b7f15e",
+          "c_1fc86a6902",
+          "c_5266d340fe",
+          "c_6336f903d9"
+        ],
+        "verdict": "supported",
+        "rationale": "Multiple full-text claims (c_956f93a9b0, c_fcd1b7f15e) confirm no increased risk in TOD analyses, and specific cumulative exposure categories (c_1fc86a6902, c_5266d340fe, c_6336f903d9) all show null results."
+      },
+      {
+        "text": "Neither ITT nor cumulative TOD analyses suggested an elevated risk of breast cancer among liraglutide initiators",
+        "effect": "no elevated risk",
+        "direction": "null",
+        "population": "Women initiating liraglutide",
+        "outcome": "Breast cancer incidence",
+        "mapped_claim_ids": [
+          "c_0c5be9adb3",
+          "c_956f93a9b0",
+          "c_39a6390930",
+          "c_52260f72f0",
+          "c_fcd1b7f15e"
+        ],
+        "verdict": "caveat_omitted",
+        "rationale": "The overall conclusion of no elevated risk is broadly supported by most full-text claims. However, the headline omits the material caveat that the liraglutide vs exenatide comparison showed a non-significant but elevated RR of 1.46 (95% CI: 0.96-2.22), which approaches statistical significance and represents a potentially important signal. The abstract does mention this in the results but the conclusion statement omits it."
+      },
+      {
+        "text": "Short length of follow-up and potential for confounding by unmeasured factors limit the full assessment of long-term risk",
+        "effect": null,
+        "direction": null,
+        "population": "Women initiating antidiabetic therapy",
+        "outcome": "Long-term breast cancer risk assessment",
+        "mapped_claim_ids": [
+          "c_0c5be9adb3",
+          "c_956f93a9b0"
+        ],
+        "verdict": "supported",
+        "rationale": "The full-text claims c_0c5be9adb3 and c_956f93a9b0 are consistent with the study's limitations regarding follow-up duration and unmeasured confounding, which are standard limitations acknowledged in pharmacoepidemiological studies of this type."
+      }
+    ],
+    "source": "title+abstract",
+    "fetched": "full-text",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": null
+  }
+}

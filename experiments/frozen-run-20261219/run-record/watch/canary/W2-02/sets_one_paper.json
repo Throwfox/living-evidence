@@ -1,0 +1,26 @@
+{
+ "sets": {
+  "dev": {
+   "locked": false,
+   "papers": [
+    {
+     "paper": "W2-02",
+     "pmid": "37664227",
+     "gold": [
+      {
+       "reader": "Grace (reviewed)",
+       "file": "Annotation/Week 2 results/Grace/Copy of Week 2 Annotations (Articles 1-5)--Grace Timm.xlsx",
+       "sheet": "2",
+       "reference": true
+      },
+      {
+       "reader": "Tien-Yu (reviewed)",
+       "file": "Annotation/Week 2 results/Jiale/Annotation_TY_revised.xlsx",
+       "sheet": "37664227"
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,135 @@
+{
+ "set": "dev",
+ "store": "/Users/zhaomengshan/living-evidence-work/frozen-run-20261218/store",
+ "claims": "verified",
+ "papers": [
+  {
+   "paper": "W2-16",
+   "pmid": "42389160",
+   "reader": "Mengshan",
+   "reference": true,
+   "text_from": "pipeline",
+   "gold_columns_without_estimate": 0,
+   "gold_status": {
+    "strict": 23
+   },
+   "pipeline_status": {
+    "strict": 23
+   },
+   "rules": {
+    "all gold estimates": {
+     "tp": 23,
+     "gold": 23,
+     "pipeline": 23,
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "lenient_tp": 23,
+     "lenient_recall": 1.0,
+     "lenient_precision": 1.0
+    },
+    "numbers are in the extractor's text": {
+     "tp": 23,
+     "gold": 23,
+     "pipeline": 23,
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "lenient_tp": 23,
+     "lenient_recall": 1.0,
+     "lenient_precision": 1.0
+    },
+    "… and not a sensitivity analysis": {
+     "tp": 17,
+     "gold": 17,
+     "pipeline": 17,
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "lenient_tp": 17,
+     "lenient_recall": 1.0,
+     "lenient_precision": 1.0
+    },
+    "… and a cancer outcome": {
+     "tp": 0,
+     "gold": 0,
+     "pipeline": 0,
+     "precision": null,
+     "recall": null,
+     "f1": null,
+     "lenient_tp": 0,
+     "lenient_recall": null,
+     "lenient_precision": null
+    },
+    "… and main analysis (no sensitivity, no subgroup)": {
+     "tp": 17,
+     "gold": 17,
+     "pipeline": 17,
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "lenient_tp": 17,
+     "lenient_recall": 1.0,
+     "lenient_precision": 1.0
+    }
+   }
+  }
+ ],
+ "pooled_reference": {
+  "all gold estimates": {
+   "tp": 23,
+   "gold": 23,
+   "pipeline": 23,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "lenient_tp": 23,
+   "lenient_recall": 1.0,
+   "lenient_precision": 1.0
+  },
+  "numbers are in the extractor's text": {
+   "tp": 23,
+   "gold": 23,
+   "pipeline": 23,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "lenient_tp": 23,
+   "lenient_recall": 1.0,
+   "lenient_precision": 1.0
+  },
+  "… and not a sensitivity analysis": {
+   "tp": 17,
+   "gold": 17,
+   "pipeline": 17,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "lenient_tp": 17,
+   "lenient_recall": 1.0,
+   "lenient_precision": 1.0
+  },
+  "… and a cancer outcome": {
+   "tp": 0,
+   "gold": 0,
+   "pipeline": 0,
+   "precision": null,
+   "recall": null,
+   "f1": null,
+   "lenient_tp": 0,
+   "lenient_recall": null,
+   "lenient_precision": null
+  },
+  "… and main analysis (no sensitivity, no subgroup)": {
+   "tp": 17,
+   "gold": 17,
+   "pipeline": 17,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "lenient_tp": 17,
+   "lenient_recall": 1.0,
+   "lenient_precision": 1.0
+  }
+ }
+}

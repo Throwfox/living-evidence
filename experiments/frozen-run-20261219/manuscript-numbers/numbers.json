@@ -1,0 +1,99 @@
+{
+ "studies_in_store": 109,
+ "studies_extracted": 94,
+ "studies_no_fulltext": 15,
+ "format": {
+  ".xml": 51,
+  ".txt": 37,
+  ".pdf": 6
+ },
+ "design_extracted": {
+  "cohort": 82,
+  "None": 10,
+  "case_control": 2
+ },
+ "years_extracted": {
+  "2016": 1,
+  "2018": 3,
+  "2019": 2,
+  "2020": 2,
+  "2021": 2,
+  "2022": 2,
+  "2023": 2,
+  "2024": 18,
+  "2025": 31,
+  "2026": 30,
+  "None": 1
+ },
+ "published_2024_2026": 79,
+ "findings": 3565,
+ "findings_per_study": {
+  "median": 29.0,
+  "q1": 20.0,
+  "q3": 45.0,
+  "min": 4,
+  "max": 312
+ },
+ "with_ci": 3366,
+ "measure": {
+  "HR": 3018,
+  "OR": 116,
+  "difference": 219,
+  "RR": 135,
+  "other": 77
+ },
+ "relevance": {
+  "protocol_specific": 2646,
+  "out_of_scope": 911,
+  "uncertain": 8
+ },
+ "status": {
+  "verified": 3504,
+  "mismatch": 36,
+  "unsupported": 25
+ },
+ "verified_share": 98.3,
+ "checkers_disagreed": 134,
+ "chunks": 445,
+ "fig_images_read": 100,
+ "fig_images_all": 202,
+ "fig_rows_kept": 1413,
+ "fig_studies_with_text": 50,
+ "fig_studies_read": 79,
+ "fig_disputed": 295,
+ "cost": {
+  "figures": 4.6,
+  "card": 0.7,
+  "extractors": 34.22,
+  "adjudicator": 25.43,
+  "source_check": 27.14,
+  "total": 92.09,
+  "per_paper": 0.98,
+  "per_finding": 0.026
+ },
+ "calls": {
+  "card": 94,
+  "extractors": 890,
+  "adjudicator": 442,
+  "source_check": 7264,
+  "figure_readings": 404
+ },
+ "hours_by_role": {
+  "card": 0.11,
+  "extractors": 5.83,
+  "adjudicator": 0.6
+ },
+ "hours": {
+  "extraction": 6.54,
+  "source_check": 4.22,
+  "total": 10.8
+ },
+ "cost_per_study": {
+  "median": 0.79,
+  "q1": 0.55,
+  "q3": 1.08,
+  "min": 0.1,
+  "max": 5.76
+ },
+ "minutes_per_paper": 6.9
+}

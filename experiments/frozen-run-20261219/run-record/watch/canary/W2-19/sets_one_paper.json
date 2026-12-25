@@ -1,0 +1,21 @@
+{
+ "sets": {
+  "dev": {
+   "locked": false,
+   "papers": [
+    {
+     "paper": "W2-19",
+     "pmid": "39796706",
+     "gold": [
+      {
+       "reader": "Mengshan",
+       "file": "Annotation/Week 2 results/Mengshan/Week2_15_20_MSZ.xlsx",
+       "sheet": "19",
+       "reference": true
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

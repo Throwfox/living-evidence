@@ -1,0 +1,223 @@
+{
+  "node_type": "study",
+  "study_id": "s_8f55547b84",
+  "study_class": "observational",
+  "study_design": "cohort",
+  "design_code": "C15208",
+  "pub_types": [
+    "Comparative Study",
+    "Journal Article",
+    "Multicenter Study"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "40650867",
+    "doi": "10.1002/edm2.70075",
+    "pmcid": "12255231"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "40650867",
+      "date": "2025"
+    }
+  ],
+  "trials": [],
+  "title": "Comparative Effectiveness of Bariatric Surgery Versus GLP-1 Receptor Agonists in Reducing the Risk of New-Onset of NASH: A Retrospective Multinational Cohort Study From North America and Europe.",
+  "year": 2025,
+  "version": 3,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 3,
+    "successful_chunks": 3,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_3267e31e6c7d",
+      "ch_0ccebca810e6",
+      "ch_30e27d05293d"
+    ],
+    "document_sha256": "ab7ddd3ffc9b6318775232a00801c6ed9d410c95e75a651761b6bca7513138de",
+    "extraction_signature": "dfe4bebff8a674139fb00de4e1f6c714c1996e916a1582d666b7632abce9b022",
+    "source_text_sha256": "ab7ddd3ffc9b6318775232a00801c6ed9d410c95e75a651761b6bca7513138de",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:40650867",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.82,
+    "reason": "TIEBREAK(0.82): This is a retrospective cohort study using real-world data (TriNetX platform) comparing bariatric surgery versus GLP-1 RAs in adults with obesity (BMI ≥35). It reports an effect estimate (HR) for a cancer outcome (hepatocellular carcinoma) associated with GLP-1 RA use versus an active comparator (bariatric surgery). The population is defined by obesity/GLP-1 RA eligibility, the design is observational/non-interventional, and a cancer-related outcome (HCC) is reported with an effect estimate. Although GLP-1 RA is the comparator rather than the primary intervention, the study still estimates the association of GLP-1 RA use with HCC risk relative to bariatric surgery, satisfying the inclusion criteria. [A=False B=True]",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": "cohort",
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": true,
+  "review_reasons": [
+    "low confidence (0.82)",
+    "reviewer disagreement (tiebreak)"
+  ],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "Nonalcoholic steatohepatitis (NASH) is a severe form of nonalcoholic fatty liver disease (NAFLD) that can progress to cirrhosis and hepatocellular carcinoma (HCC). Obesity is a major risk factor for NASH, and metabolic interventions such as bariatric surgery (BS) and glucagon-like peptide-1 receptor agonists (GLP-1 RAs) have been explored for their impact on liver-related outcomes. This study evaluates the comparative effectiveness of BS and GLP-1 RAs in reducing the incidence of new-onset NASH and related hepatic complications. This was a large, population-based, retrospective cohort using data from the TriNetX platform. Adult patients with a body mass index (BMI, of 35 or greater and without a history of NAFLD/NASH (without cirrhosis) who underwent BS versus GLP-1RA between January 1, 2014 and December 31, 2019, were included. Patients in the BS group were matched with patients in the GLP-1RA group according to age, demographics, comorbidities and medication by using 1:1 propensity matching. Among 180,022 eligible adults, 143,404 underwent BS, while 36,618 received GLP-1 RA therapy. Following propensity score matching, 33,594 patients in the BS group (mean age 49.1 ± 13.2 years; 72.73% female) were matched to an equal number of individuals in the GLP-1 RA group (mean age 48.9 ± 14.0 years; 72.41% female). Compared to those receiving GLP-1 RA therapy, patients who underwent BS had a significantly lower risk of HCC (HR, 0.304; 95% CI, 0.099-0.931), which showed the strongest protective effect, followed by a substantial reduction in NASH (HR, 0.509; 95% CI, 0.469-0.551). The reduction in liver cirrhosis risk was not statistically significant (HR, 0.865; 95% CI, 0.696-1.075). These associations remained across follow-up periods of 1, 3, 5 and 7 years. These findings suggest that BS was significantly associated with lower risk of new onset of NASH/NAFLD.",
+  "claims": [
+    "c_3e53c55da8",
+    "c_34b4873132",
+    "c_0f46ddce9d",
+    "c_1ca5c17861",
+    "c_f0b28fb009",
+    "c_dcf5de5351",
+    "c_c421f5b823",
+    "c_851793ee8f",
+    "c_22050a024c",
+    "c_3869d46815",
+    "c_b7820af8e0",
+    "c_150b6dd66e",
+    "c_9860e9d55c",
+    "c_c64321bd36",
+    "c_d0a07aff39",
+    "c_0e321b46cb",
+    "c_5640930109",
+    "c_d9fa98bf02",
+    "c_f3f63f9dc3",
+    "c_eb1d680905",
+    "c_ca4c4a6407",
+    "c_a253567681"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": null,
+    "conflicts": "The authors declare no conflicts of interest.",
+    "code_availability": null,
+    "protocol_url": null,
+    "data_sharing": null
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_3267e31e6c7d",
+        "ordinal": 1,
+        "start_char": 0,
+        "end_char": 11998,
+        "core_start_char": 0,
+        "core_end_char": 11998,
+        "section": "# Comparative Effectiveness of Bariatric Surgery Versus GLP‐1 Receptor Agonists in Reducing the Risk of New‐Onset of NASH: A Retrospective Multinational Cohort Study From North America and Europe",
+        "block_start": 0,
+        "block_end": 25,
+        "document_sha256": "ab7ddd3ffc9b6318775232a00801c6ed9d410c95e75a651761b6bca7513138de",
+        "characters": 11998,
+        "sha256": "347d146904de33b4396f1f59bb90f591d949578dd0c7214c77fda3df7e4e5ca8"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_0ccebca810e6",
+        "ordinal": 2,
+        "start_char": 11985,
+        "end_char": 23985,
+        "core_start_char": 12000,
+        "core_end_char": 23985,
+        "section": "## Outcome",
+        "block_start": 26,
+        "block_end": 52,
+        "document_sha256": "ab7ddd3ffc9b6318775232a00801c6ed9d410c95e75a651761b6bca7513138de",
+        "characters": 12000,
+        "sha256": "f87b96fc47e0dc5ff35484ea3be4ab5150634942ce9d5f960ce51bde79f8e793"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "unsupported",
+    "headline_claims": [
+      {
+        "text": "Bariatric surgery had a significantly lower risk of HCC compared to GLP-1 RA therapy (HR 0.304; 95% CI 0.099-0.931)",
+        "effect": "HR=0.304",
+        "direction": "lower risk with bariatric surgery",
+        "population": "Adults with BMI ≥35 without prior NAFLD/NASH, post-propensity score matching",
+        "outcome": "Hepatocellular carcinoma (HCC)",
+        "mapped_claim_ids": [
+          "c_06f5dfe739"
+        ],
+        "verdict": "supported",
+        "rationale": "The full-text claim c_06f5dfe739 directly supports the headline assertion that bariatric surgery was associated with significantly lower HCC risk compared to GLP-1 RA (HR=0.304, 95% CI 0.099-0.931), matching direction and magnitude exactly."
+      },
+      {
+        "text": "Bariatric surgery was associated with a substantial reduction in NASH risk compared to GLP-1 RA (HR 0.509; 95% CI 0.469-0.551)",
+        "effect": "HR=0.509",
+        "direction": "lower risk with bariatric surgery",
+        "population": "Adults with BMI ≥35 without prior NAFLD/NASH, post-propensity score matching",
+        "outcome": "New-onset NASH",
+        "mapped_claim_ids": [],
+        "verdict": "unsupported",
+        "rationale": "No full-text claim among the provided list supports the NASH reduction finding (HR=0.509). The only provided claim (c_06f5dfe739) pertains to HCC, not NASH."
+      },
+      {
+        "text": "The reduction in liver cirrhosis risk was not statistically significant (HR 0.865; 95% CI 0.696-1.075)",
+        "effect": "HR=0.865",
+        "direction": "null/non-significant",
+        "population": "Adults with BMI ≥35 without prior NAFLD/NASH, post-propensity score matching",
+        "outcome": "Liver cirrhosis",
+        "mapped_claim_ids": [],
+        "verdict": "unsupported",
+        "rationale": "No full-text claim among the provided list addresses liver cirrhosis outcomes."
+      },
+      {
+        "text": "BS was significantly associated with lower risk of new onset of NASH/NAFLD",
+        "effect": null,
+        "direction": "lower risk with bariatric surgery",
+        "population": "Adults with BMI ≥35 without prior NAFLD/NASH",
+        "outcome": "New-onset NASH/NAFLD",
+        "mapped_claim_ids": [],
+        "verdict": "unsupported",
+        "rationale": "No full-text claim among the provided list supports the conclusion about new-onset NASH/NAFLD reduction. The only provided claim (c_06f5dfe739) pertains to HCC."
+      },
+      {
+        "text": "These associations remained across follow-up periods of 1, 3, 5 and 7 years",
+        "effect": null,
+        "direction": "consistent across time",
+        "population": "Adults with BMI ≥35 without prior NAFLD/NASH, post-propensity score matching",
+        "outcome": "HCC, NASH, cirrhosis",
+        "mapped_claim_ids": [],
+        "verdict": "unsupported",
+        "rationale": "No full-text claim among the provided list addresses temporal consistency of associations across multiple follow-up periods."
+      }
+    ],
+    "source": "title+abstract",
+    "fetched": "mixed",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": null
+  }
+}

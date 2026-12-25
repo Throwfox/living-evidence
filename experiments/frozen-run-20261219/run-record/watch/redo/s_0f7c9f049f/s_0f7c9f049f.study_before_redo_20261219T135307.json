@@ -1,0 +1,290 @@
+{
+  "node_type": "study",
+  "study_id": "s_0f7c9f049f",
+  "study_class": "observational",
+  "study_design": "cohort",
+  "design_code": "C15208",
+  "pub_types": [
+    "Journal Article"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "40841345",
+    "doi": "10.1002/oby.24366",
+    "pmcid": "12906048"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "40841345",
+      "date": "2025"
+    }
+  ],
+  "trials": [],
+  "title": "Association of Glucagon-Like Peptide-1 Receptor Agonists With Cancer Risk in Older Adults With Type 2 Diabetes.",
+  "year": 2025,
+  "version": 3,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 4,
+    "successful_chunks": 4,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_63ac8445cac0",
+      "ch_7c70a5e83ba8",
+      "ch_57c2415696b7",
+      "ch_1906d3c1ea36"
+    ],
+    "document_sha256": "bdb476e9b5dfaedffe18d0e23e1a9208ce93b0877cecd641e498ac1c366d05e9",
+    "extraction_signature": "80b9510a0dd97920615bac3d3efed7bc13097b56eaa64a7749fec946adac3288",
+    "source_text_sha256": "bdb476e9b5dfaedffe18d0e23e1a9208ce93b0877cecd641e498ac1c366d05e9",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:40841345",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.99,
+    "reason": "A(0.98): Study uses real-world data (Medicare claims 2013-2020) to evaluate GLP-1 RA association with cancer outcomes in adults with type 2 diabetes. Observational design with active comparators (SGLT2i, DPP4i), propensity score matching, and reports effect estimates (HRs) for multiple cancer outcomes. Meets all inclusion criteria and avoids exclusion criteria. | B(1.0): The study is a real-world evidence analysis using Medicare claims data (RWD) to compare GLP-1 RA users with active comparators (SGLT2i and DPP4i) in a population of adults with type 2 diabetes, specifically reporting hazard ratios for various cancer outcomes.",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": "cohort",
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": false,
+  "review_reasons": [],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "The real-world evidence on the association between glucagon-like peptide-1 receptor agonists (GLP-1RAs) and cancer risk remains limited and mixed. In 2013-2020 national Medicare claims data, we included cancer-naïve patients with type 2 diabetes (T2D). We identified those who initiated GLP-1 RA, sodium-glucose cotransporter 2 inhibitor (SGLT2i), or dipeptidyl peptidase 4 inhibitor (DPP4i) and conducted 1:1 propensity score matching for confounding adjustment. Cox proportional hazards models were used to estimate hazard ratios (HR) of nine obesity-associated cancers (thyroid, pancreatic, bladder, colorectal, lung, kidney, breast, endometrial, and prostate cancer). In the matched GLP-1RA versus SGLT2i cohort (n = 21,362 pairs), GLP-1RA users had similar overall cancer risk with SGLT2i users (HR, 1.03 [95% CI, 0.95-1.12]), but GLP-1RAs were associated with an increased kidney cancer risk (HR, 1.43 [1.06-1.92]). In the matched GLP-1RA versus DPP4i cohort (n = 20,962 pairs), the GLP-1RA versus DPP4i comparison showed no significant difference in overall cancer risk (HR, 0.96 [0.89-1.04]) but revealed a significantly elevated endometrial cancer risk (HR, 1.55 [1.01-2.37]). GLP-1RAs might be associated with an increased risk of certain cancer types. Future studies are needed to validate the potential tumorigenic risk associated with GLP1-RAs.",
+  "claims": [
+    "c_5fe99737b8",
+    "c_7889f5d3f7",
+    "c_5d95dfe30d",
+    "c_ed72fa61b2",
+    "c_926d2291b8",
+    "c_46b46fdad8",
+    "c_4aa33a54fb",
+    "c_28b3bee0d7",
+    "c_309bca33da",
+    "c_f52e3ce9f7",
+    "c_2a212fae00",
+    "c_ec55c41f82",
+    "c_314d395591",
+    "c_31827b124d",
+    "c_143896a024",
+    "c_5f2018ade5",
+    "c_f1844f8be8",
+    "c_f933dfdf32",
+    "c_58d214bc01",
+    "c_6c4fd11bba",
+    "c_f25bc797da",
+    "c_bee1a6e4ef",
+    "c_c2de22991f",
+    "c_6896656416",
+    "c_45f5d77163",
+    "c_af6b0d69fe",
+    "c_29db8fea12",
+    "c_483b524012",
+    "c_6f0664c1e9",
+    "c_6c38a441b5",
+    "c_1180729507",
+    "c_cd876675cd",
+    "c_422e886ebc",
+    "c_212eb98b89",
+    "c_c525ab09b0",
+    "c_d915df1153",
+    "c_74f71eb90d",
+    "c_e6da365049",
+    "c_62f19fbfd0",
+    "c_96778908ad",
+    "c_f6741d4b84",
+    "c_7bc83c9908",
+    "c_d561c45347"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": null,
+    "conflicts": "The authors declare no conflicts of interest.",
+    "code_availability": null,
+    "protocol_url": null,
+    "data_sharing": null
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_63ac8445cac0",
+        "ordinal": 1,
+        "start_char": 0,
+        "end_char": 11934,
+        "core_start_char": 0,
+        "core_end_char": 11934,
+        "section": "# Association of Glucagon‐Like Peptide‐1 Receptor Agonists With Cancer Risk in Older Adults With Type 2 Diabetes",
+        "block_start": 0,
+        "block_end": 39,
+        "document_sha256": "bdb476e9b5dfaedffe18d0e23e1a9208ce93b0877cecd641e498ac1c366d05e9",
+        "characters": 11934,
+        "sha256": "79d887a08a6f1962a70e21b1a295e278ced502c1e3e4dc9e4280ae2517e31e26"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_7c70a5e83ba8",
+        "ordinal": 2,
+        "start_char": 11569,
+        "end_char": 23569,
+        "core_start_char": 11936,
+        "core_end_char": 23569,
+        "section": "## Statistical Analysis",
+        "block_start": 40,
+        "block_end": 59,
+        "document_sha256": "bdb476e9b5dfaedffe18d0e23e1a9208ce93b0877cecd641e498ac1c366d05e9",
+        "characters": 12000,
+        "sha256": "a1b23e4391a6dde5c38dc5a115f8578776ff7adf10808719a169091c4a7838fb"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_1906d3c1ea36",
+        "ordinal": 4,
+        "start_char": 28922,
+        "end_char": 37143,
+        "core_start_char": 29549,
+        "core_end_char": 37143,
+        "section": "## Supporting information",
+        "block_start": 69,
+        "block_end": 72,
+        "document_sha256": "bdb476e9b5dfaedffe18d0e23e1a9208ce93b0877cecd641e498ac1c366d05e9",
+        "characters": 8221,
+        "sha256": "28f45f48548140c65da938db779492b2382b52a5e842d74386c7c73397c4e013"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "supported",
+    "headline_claims": [
+      {
+        "text": "GLP-1RA users had similar overall cancer risk with SGLT2i users (HR, 1.03 [95% CI, 0.95-1.12])",
+        "effect": "HR=1.03",
+        "direction": "no significant difference",
+        "population": "Medicare beneficiaries with type 2 diabetes",
+        "outcome": "Overall cancer incidence (nine obesity-associated cancers)",
+        "mapped_claim_ids": [
+          "c_721751be42",
+          "c_95778d268d",
+          "c_2f00f76968"
+        ],
+        "verdict": "supported",
+        "rationale": "Multiple full-text claims confirm HR=1.03 (95% CI 0.95-1.12) for GLP-1RA vs SGLT2i on overall cancer incidence, matching the abstract exactly."
+      },
+      {
+        "text": "GLP-1RAs were associated with an increased kidney cancer risk vs SGLT2i (HR, 1.43 [1.06-1.92])",
+        "effect": "HR=1.43",
+        "direction": "increased risk",
+        "population": "Medicare beneficiaries with type 2 diabetes",
+        "outcome": "Kidney cancer incidence",
+        "mapped_claim_ids": [
+          "c_521c1baac7",
+          "c_fb8825c158"
+        ],
+        "verdict": "supported",
+        "rationale": "Full-text claims c_521c1baac7 and c_fb8825c158 both report HR=1.43 (95% CI 1.06-1.92) for kidney cancer in GLP-1RA vs SGLT2i, matching the abstract exactly."
+      },
+      {
+        "text": "GLP-1RA vs DPP4i showed no significant difference in overall cancer risk (HR, 0.96 [0.89-1.04])",
+        "effect": "HR=0.96",
+        "direction": "no significant difference",
+        "population": "Medicare beneficiaries with type 2 diabetes",
+        "outcome": "Overall cancer incidence (nine obesity-associated cancers)",
+        "mapped_claim_ids": [
+          "c_f29bca5b1a",
+          "c_2fc39a3ac6"
+        ],
+        "verdict": "supported",
+        "rationale": "Full-text claims c_f29bca5b1a and c_2fc39a3ac6 confirm HR=0.96 (95% CI 0.89-1.04) for GLP-1RA vs DPP4i on overall cancer incidence."
+      },
+      {
+        "text": "GLP-1RA vs DPP4i revealed a significantly elevated endometrial cancer risk (HR, 1.55 [1.01-2.37])",
+        "effect": "HR=1.55",
+        "direction": "increased risk",
+        "population": "Medicare beneficiaries with type 2 diabetes",
+        "outcome": "Endometrial cancer incidence",
+        "mapped_claim_ids": [
+          "c_26812483b3",
+          "c_675031da6e",
+          "c_afed971c0e"
+        ],
+        "verdict": "supported",
+        "rationale": "Multiple full-text claims confirm HR=1.55 (95% CI 1.01-2.37) for endometrial cancer in GLP-1RA vs DPP4i, matching the abstract exactly."
+      },
+      {
+        "text": "GLP-1RAs might be associated with an increased risk of certain cancer types",
+        "effect": null,
+        "direction": "increased",
+        "population": "Older adults with type 2 diabetes",
+        "outcome": "Certain cancer types (kidney, endometrial)",
+        "mapped_claim_ids": [
+          "c_521c1baac7",
+          "c_fb8825c158",
+          "c_26812483b3",
+          "c_675031da6e",
+          "c_6f3e87ffc7",
+          "c_37cedd12d7"
+        ],
+        "verdict": "supported",
+        "rationale": "The hedged conclusion that GLP-1RAs might be associated with increased risk of certain cancers is supported by the statistically significant findings for kidney cancer (vs SGLT2i) and endometrial cancer (vs DPP4i) in the full-text claims."
+      },
+      {
+        "text": "The real-world evidence on the association between GLP-1RAs and cancer risk remains limited and mixed",
+        "effect": null,
+        "direction": null,
+        "population": "General",
+        "outcome": "Cancer risk",
+        "mapped_claim_ids": [
+          "c_8178dd1675",
+          "c_abaca30ffa",
+          "c_9a92525437"
+        ],
+        "verdict": "supported",
+        "rationale": "The full-text claims show mixed results across cancer types and comparators (some null, some increased risk), supporting the characterization of the evidence as limited and mixed."
+      }
+    ],
+    "source": "title+abstract",
+    "fetched": "full-text",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": null
+  }
+}

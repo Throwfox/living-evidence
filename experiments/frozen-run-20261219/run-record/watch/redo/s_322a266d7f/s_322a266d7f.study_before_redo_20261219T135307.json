@@ -1,0 +1,258 @@
+{
+  "node_type": "study",
+  "study_id": "s_322a266d7f",
+  "study_class": "observational",
+  "study_design": "cohort",
+  "design_code": "C15208",
+  "pub_types": [
+    "Journal Article"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "41473903",
+    "doi": "10.1016/j.ajmo.2025.100114",
+    "pmcid": "12745096"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "41473903",
+      "date": "2025"
+    }
+  ],
+  "trials": [],
+  "title": "GLP-1 Receptor Agonists Initiation and Risk of Acute Pancreatitis and Pancreatic Cancer: A Real-World Comparative Study.",
+  "year": 2025,
+  "version": 3,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 6,
+    "successful_chunks": 6,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_2f7e654b9fe7",
+      "ch_d574df8b586e",
+      "ch_f6438bde54f8",
+      "ch_37b745e56044",
+      "ch_2cd2825077a5",
+      "ch_663c894fbb7e"
+    ],
+    "document_sha256": "83cc9c8f7bb40b5bae2347594bc66ebe83b157062909de15c6bb96c42a5e2307",
+    "extraction_signature": "b4e6376ad5cd3fbd3aed1024eee132686ba36380297fde24c3317932fab1123b",
+    "source_text_sha256": "83cc9c8f7bb40b5bae2347594bc66ebe83b157062909de15c6bb96c42a5e2307",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:41473903",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.975,
+    "reason": "A(0.95): This study meets all inclusion criteria: (1) uses real-world data (Veterans Health Administration national database); (2) population is adults with type 2 diabetes eligible for GLP-1 RA therapy; (3) observational non-interventional design using new-user active-comparator cohort with propensity score matching; (4) reports effect estimates (OR with 95% CI) for GLP-1 RA on cancer outcomes (pancreatic cancer). It is not excluded: not an RCT, GLP-1 RA is the exposure, population defined by diabetes/GLP-1 eligibility, human study with primary real-world data analysis. The study directly addresses the research question regarding GLP-1 RA use and cancer risk in real-world settings. | B(1.0): The study is a retrospective cohort study using real-world data (Veterans Health Administration) to compare GLP-1 receptor agonists with an active comparator (DPP-4 inhibitors) regarding the risk of pancreatic cancer in a population with type 2 diabetes.",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": "cohort",
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": true,
+  "review_reasons": [
+    "extraction metadata conflict: transparency.conflicts: 'Authors disclose no conflict of interest.' != 'Declaration of competing interest'",
+    "extraction metadata conflict: transparency.data_sharing: 'Data were fully de-identified by VINCI staff before providing access to investigators' != 'preexisting deidentified data'"
+  ],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "Glucagon-like peptide 1 receptor agonist (GLP-1RA) medications are widely used in managing type 2 diabetes because of their cardio-renal-metabolic benefits. However, concerns persist regarding their potential association with acute pancreatitis (AP) and pancreatic cancer. This study's objective was to examine the association of GLP-1RAs with the risk of AP and pancreatic cancer. This retrospective propensity score-matched cohort study used Veterans Health Administration national data during fiscal years 2006 to 2021. Using a new-user active comparator design, we included veterans who initiated either GLP-1RA or dipeptidyl peptidase-4 inhibitor (DPP-4i) medication, the latter as an active comparator. The primary outcomes were incident AP and pancreatic cancer. We excluded patients with a history of pancreatitis, pancreatic tumors, pancreatic congenital anomalies, and alcohol use. Secondary analysis included adjusting for confounders that may have been introduced during the follow-up period, such as gallbladder diseases, and  We matched 88,972 pairs of GLP-1RA and DPP-4i users on all characteristics. AP was diagnosed in 214 (0.24%) DPP-4i users versus 273 (0.31%) GLP-1RA users (OR 1.28; 95% CI, 1.07-1.53), and pancreatic cancer was diagnosed in 154 (0.17%) DPP-4i users versus 211 (0.24%) GLP-1RA users (OR 1.37; 95% CI, 1.11-1.69). Secondary and  GLP-1RAs are associated with a modest but statistically significant increase in the risk of AP and pancreatic cancer compared to DPP-4i. GLP-1RA use is associated with modestly increased odds ratio of acute pancreatitis and pancreatic cancer. Whereas the increased risk seems modest compared to their benefits as shown in the literature, vigilance is recommended, specifically, when GLP-1RAs are used for off label indications.",
+  "claims": [
+    "c_e7a0d35b1e",
+    "c_284dc96480",
+    "c_e3892f5dd0",
+    "c_211ee0d5f4",
+    "c_8a5c5d4caf",
+    "c_de23b2dd3b",
+    "c_102e9bfc00",
+    "c_a870807df7",
+    "c_7e2914aed0",
+    "c_19bb52338a",
+    "c_1ff26a468a",
+    "c_7ac2e74193",
+    "c_c53caa22b3",
+    "c_0f7a5cc5ac",
+    "c_1e9d5050d8",
+    "c_a5da87ccfb",
+    "c_4c5543d2d2",
+    "c_084d556d2b"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": null,
+    "conflicts": "Authors disclose no conflict of interest",
+    "code_availability": null,
+    "protocol_url": null,
+    "data_sharing": null
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_2f7e654b9fe7",
+        "ordinal": 1,
+        "start_char": 0,
+        "end_char": 11918,
+        "core_start_char": 0,
+        "core_end_char": 11918,
+        "section": "# GLP-1 Receptor Agonists Initiation and Risk of Acute Pancreatitis and Pancreatic Cancer: A Real-World Comparative Study",
+        "block_start": 0,
+        "block_end": 29,
+        "document_sha256": "83cc9c8f7bb40b5bae2347594bc66ebe83b157062909de15c6bb96c42a5e2307",
+        "characters": 11918,
+        "sha256": "ce1ed984bce694befd11f8b9adca02fa511091b4ed3fc345626ef61d00b2e8ba"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_d574df8b586e",
+        "ordinal": 2,
+        "start_char": 11725,
+        "end_char": 23725,
+        "core_start_char": 11920,
+        "core_end_char": 23725,
+        "section": "## Prespecified Outcomes",
+        "block_start": 30,
+        "block_end": 57,
+        "document_sha256": "83cc9c8f7bb40b5bae2347594bc66ebe83b157062909de15c6bb96c42a5e2307",
+        "characters": 12000,
+        "sha256": "165f1f2e6290d15b98a80915a231b2e6564b4455172994e2da560070440ec922"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_f6438bde54f8",
+        "ordinal": 3,
+        "start_char": 22980,
+        "end_char": 31249,
+        "core_start_char": 23727,
+        "core_end_char": 31249,
+        "section": "## Strengths and Limitations",
+        "block_start": 58,
+        "block_end": 73,
+        "document_sha256": "83cc9c8f7bb40b5bae2347594bc66ebe83b157062909de15c6bb96c42a5e2307",
+        "characters": 8269,
+        "sha256": "5aa4de042bbc954268b047057074b435920b1284f7c07640a702819de8450d8d"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "caveat_omitted",
+    "headline_claims": [
+      {
+        "text": "GLP-1 Receptor Agonists Initiation and Risk of Acute Pancreatitis and Pancreatic Cancer",
+        "effect": null,
+        "direction": "increased",
+        "population": "patients initiating GLP-1RA",
+        "outcome": "acute pancreatitis and pancreatic cancer",
+        "mapped_claim_ids": [
+          "c_43e9bd944f",
+          "c_5e8af97eea",
+          "c_99e4cde6bc",
+          "c_a72dae08ba"
+        ],
+        "verdict": "supported",
+        "rationale": "The title accurately describes the study's focus on GLP-1RA initiation and risk of AP and pancreatic cancer, which is supported by multiple full-text claims showing increased risk for both outcomes."
+      },
+      {
+        "text": "GLP-1RAs are associated with a modest but statistically significant increase in the risk of acute pancreatitis compared to DPP-4i",
+        "effect": "OR 1.28 (95% CI 1.07-1.53)",
+        "direction": "increased",
+        "population": "veterans with type 2 diabetes initiating GLP-1RA vs DPP-4i",
+        "outcome": "acute pancreatitis",
+        "mapped_claim_ids": [
+          "c_450304bc62",
+          "c_5e8af97eea",
+          "c_43e9bd944f",
+          "c_ed1b9cf37f"
+        ],
+        "verdict": "supported",
+        "rationale": "Full-text claims c_450304bc62 and c_5e8af97eea directly support the OR of 1.28 (95% CI 1.07-1.53) for increased AP risk with GLP-1RA vs DPP-4i, which is statistically significant. The characterization as 'modest' is consistent with the magnitude of the effect."
+      },
+      {
+        "text": "GLP-1RAs are associated with a modest but statistically significant increase in the risk of pancreatic cancer compared to DPP-4i",
+        "effect": "OR 1.37 (95% CI 1.11-1.69)",
+        "direction": "increased",
+        "population": "veterans with type 2 diabetes initiating GLP-1RA vs DPP-4i",
+        "outcome": "pancreatic cancer",
+        "mapped_claim_ids": [
+          "c_7d9c0be125",
+          "c_a72dae08ba",
+          "c_99e4cde6bc",
+          "c_7c64481cad"
+        ],
+        "verdict": "supported",
+        "rationale": "Full-text claims c_7d9c0be125 and c_a72dae08ba directly support the OR of 1.37 (95% CI 1.11-1.69) for increased pancreatic cancer risk with GLP-1RA vs DPP-4i, which is statistically significant. The characterization as 'modest' is consistent with the magnitude."
+      },
+      {
+        "text": "Vigilance is recommended, specifically when GLP-1RAs are used for off-label indications",
+        "effect": null,
+        "direction": null,
+        "population": "patients using GLP-1RA for off-label indications",
+        "outcome": "acute pancreatitis and pancreatic cancer risk",
+        "mapped_claim_ids": [
+          "c_43e9bd944f",
+          "c_99e4cde6bc",
+          "c_5e8af97eea",
+          "c_a72dae08ba"
+        ],
+        "verdict": "caveat_omitted",
+        "rationale": "While the increased risk findings support a general recommendation for vigilance, the specific recommendation for off-label use is a clinical interpretation not directly supported by any full-text claim. The study was conducted in veterans with type 2 diabetes (an approved indication), so the extension to off-label use is an extrapolation not tested in the data. The headline presents this as a conclusion without noting it is speculative."
+      },
+      {
+        "text": "The increased risk seems modest compared to their benefits as shown in the literature",
+        "effect": null,
+        "direction": null,
+        "population": "patients with type 2 diabetes",
+        "outcome": "benefit-risk balance",
+        "mapped_claim_ids": [
+          "c_ed1b9cf37f",
+          "c_7c64481cad"
+        ],
+        "verdict": "caveat_omitted",
+        "rationale": "The NNH values (c_ed1b9cf37f: NNH=1157 for AP; c_7c64481cad: NNH=1130 for pancreatic cancer) support the characterization of modest absolute risk, but the comparison to benefits 'as shown in the literature' is an external reference not substantiated by any full-text claim provided, making this partially unsupported within the study itself."
+      }
+    ],
+    "source": "title+abstract",
+    "fetched": "full-text",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": null
+  }
+}

@@ -1,0 +1,27 @@
+{
+ "finished": "2026-12-19T06:50:25Z",
+ "reader": {
+  "model_a": "google/gemini-3-flash-preview",
+  "model_b": "anthropic/claude-sonnet-4.6",
+  "prompt_version": "figure-read-v2"
+ },
+ "studies_read": 79,
+ "studies_with_text_added": 50,
+ "readings_made": 308,
+ "readings_reused": 96,
+ "read": 100,
+ "no_printed_numbers": 29,
+ "diagram": 45,
+ "readers_disagree": 28,
+ "reader_failed": 0,
+ "image_not_found": 22,
+ "rows_kept": 1413,
+ "rows_or_cells_disputed": 295,
+ "studies_skipped": {
+  "no figure picture in the PDF": 13,
+  "no local full text": 15,
+  "the licence (not stated) does not allow reading the images": 1,
+  "no figure or image table in the XML": 1
+ },
+ "spent_usd": 3.8445
+}

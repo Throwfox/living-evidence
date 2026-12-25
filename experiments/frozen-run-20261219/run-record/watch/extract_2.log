@@ -1,0 +1,56 @@
+extract: 0/109
+extract: 1/109 — s_01d79624ef
+extract: 2/109 — s_026a5b8139
+extract: 3/109 — s_03288ed33f
+extract: 4/109 — s_033df06171
+extract: 5/109 — s_04e9850be8
+extract: 6/109 — s_06d1df6990
+cost: $3.55 for this run (extract, 331 model calls)
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+  File "/Users/zhaomengshan/living-evidence-work/extraction-v2/src/living_evidence/tools/schema/cli.py", line 139, in main
+    return _main(argv, session)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "/Users/zhaomengshan/living-evidence-work/extraction-v2/src/living_evidence/tools/schema/cli.py", line 1061, in _main
+    result = run_extract(args.store, extractor, scope=scope,
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/zhaomengshan/living-evidence-work/extraction-v2/src/living_evidence/tools/pipeline/extract_run.py", line 1758, in run_extract
+    drafts = extractor.extract(text, scope, study.title, study_type=study.study_type)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/zhaomengshan/living-evidence-work/extraction-v2/src/living_evidence/agent/dual_extractor.py", line 452, in extract
+    found, found_trace = extractor.extract_chunk(
+                         ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/zhaomengshan/living-evidence-work/extraction-v2/src/living_evidence/agent/openrouter_extractor.py", line 410, in extract_chunk
+    raw = self._post(_ENDPOINT, headers, payload)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/zhaomengshan/living-evidence-work/extraction-v2/src/living_evidence/agent/openrouter_judge.py", line 67, in _default_post
+    return metered_send(_send, url, headers, body)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/zhaomengshan/living-evidence-work/extraction-v2/src/living_evidence/tools/cost/meter.py", line 197, in metered_send
+    raw = send(url, headers, body)
+          ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/zhaomengshan/living-evidence-work/extraction-v2/src/living_evidence/agent/openrouter_judge.py", line 61, in _send
+    return resp.read()
+           ^^^^^^^^^^^
+  File "/Users/zhaomengshan/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/http/client.py", line 478, in read
+    return self._read_chunked(amt)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/zhaomengshan/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/http/client.py", line 602, in _read_chunked
+    while (chunk_left := self._get_chunk_left()) is not None:
+                         ^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/zhaomengshan/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/http/client.py", line 584, in _get_chunk_left
+    chunk_left = self._read_next_chunk_size()
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/zhaomengshan/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/http/client.py", line 544, in _read_next_chunk_size
+    line = self.fp.readline(_MAXLINE + 1)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/zhaomengshan/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/socket.py", line 720, in readinto
+    return self._sock.recv_into(b)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/zhaomengshan/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/ssl.py", line 1251, in recv_into
+    return self.read(nbytes, buffer)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/zhaomengshan/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/ssl.py", line 1103, in read
+    return self._sslobj.read(len, buffer)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+KeyboardInterrupt

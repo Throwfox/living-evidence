@@ -1,0 +1,224 @@
+{
+  "node_type": "study",
+  "study_id": "s_0a6d3e5cb4",
+  "study_class": "observational",
+  "study_design": null,
+  "design_code": "C16084",
+  "pub_types": [
+    "Journal Article",
+    "Research Support, Non-U.S. Gov't"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "37994187",
+    "doi": "10.1111/joim.13751"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "37994187",
+      "date": "2024"
+    }
+  ],
+  "trials": [],
+  "title": "Lower risks of cirrhosis and hepatocellular carcinoma with GLP-1RAs in type 2 diabetes: A nationwide cohort study using target trial emulation framework.",
+  "year": 2024,
+  "version": 2,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 5,
+    "successful_chunks": 5,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_81fd6c30092b",
+      "ch_8bb8047c9cd5",
+      "ch_7bcf4ca5224e",
+      "ch_1adc066d4dd1",
+      "ch_68d944c1312b"
+    ],
+    "document_sha256": "691b48b42bc7878749cc3e39cddb486030ef776e5ac04089e9f2685f71881194",
+    "extraction_signature": "24677541f35576017962fbc0e0c9232f46f1a5de3ec11975919c357825fbe88b",
+    "source_text_sha256": "691b48b42bc7878749cc3e39cddb486030ef776e5ac04089e9f2685f71881194",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:37994187",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.975,
+    "reason": "A(0.95): This study meets all inclusion criteria: (1) uses real-world data (nationwide Taiwanese cohort) to evaluate GLP-1 receptor agonists and reports cancer-related outcomes (HCC); (2) population is adults with type 2 diabetes eligible for GLP-1 RA therapy; (3) employs observational/non-interventional design using target trial emulation framework with propensity score matching; (4) reports effect estimates (subdistribution hazard ratios with 95% CIs) for GLP-1 RA on cancer outcomes. Excludes no exclusion criteria: not an RCT, GLP-1 RA is the exposure of interest, population is appropriately defined by T2D status, human study with real-world data analysis, and not a narrative review or meta-analysis of RCTs. | B(1.0): The study is a real-world evidence study using a target trial emulation framework on a nationwide cohort of patients with type 2 diabetes. It evaluates the association between GLP-1 receptor agonists and hepatocellular carcinoma (a cancer outcome) compared to long-acting insulins, reporting hazard ratios.",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": null,
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": false,
+  "review_reasons": [],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "To assess the association of cirrhosis and hepatocellular carcinoma (HCC) with the use of glucagon-like peptide-1 receptor agonists (GLP-1RAs) versus long-acting insulins (LAIs), which are the two commonly prescribed injectable glucose-lowering agents (GLAs) for patients with type 2 diabetes (T2D) after the failure of multiple oral GLAs. We emulated a target trial using the nationwide data of a Taiwanese cohort with T2D. Incident new users of GLP-1RAs and LAIs during 2013-2018 were identified, and propensity score (PS) matching was applied to ensure between-group comparability in baseline patient characteristics. The primary outcome was the composite liver disease including cirrhosis or HCC. Each patient was followed until the occurrence of a study outcome, death, or the end of 2019, whichever came first. Subdistribution hazard models were employed to assess the treatment-outcome association. Sensitivity (e.g., stabilized inverse probability of treatment weighting analysis, time-dependent analysis), E-value, and negative control outcome analyses were performed to examine the robustness of study findings. We included 7171 PS-matched pairs of GLP-1RA and LAI users with no significant between-group differences at baseline. Compared with LAIs, the use of GLP-1RAs was associated with significantly reduced risks of composite liver disease (subdistribution hazard ratio [95% confidence interval]: 0.56 [0.42-0.76]), cirrhosis (0.59 [0.43-0.81]), and HCC (0.47 [0.24-0.93]). Results were consistent across sensitivity analyses and among patients with different baseline characteristics. Among T2D patients who require injectable GLAs, the use of GLP-1RAs versus LAIs was associated with lower risks of cirrhosis and HCC.",
+  "claims": [
+    "c_0e06880dbd",
+    "c_0afaec00f2",
+    "c_3172eb4649",
+    "c_87381c5bf5",
+    "c_70e3001385",
+    "c_23a2b0fb7f",
+    "c_f3e2fc1c51",
+    "c_d7c09471f8",
+    "c_dbf780c429",
+    "c_a5fe353eba",
+    "c_3071420279",
+    "c_92589b417c",
+    "c_4bb6555404",
+    "c_10f87b447a",
+    "c_9f4d2d5866",
+    "c_5569638162",
+    "c_19c060dfde",
+    "c_0b22481b84",
+    "c_196ab083f9",
+    "c_7ffec127da",
+    "c_c191cd0958",
+    "c_5cc14f6c84",
+    "c_feea09f764",
+    "c_e32826403b",
+    "c_96b9a748f4",
+    "c_418522ceb5",
+    "c_7cbd0171b6",
+    "c_acf507f7b6",
+    "c_8d0ac45278",
+    "c_3525f47a66",
+    "c_3d9bd254ec",
+    "c_b9c4fa5924",
+    "c_826261e207",
+    "c_6443396797",
+    "c_5b1a8d5913",
+    "c_72a5689420",
+    "c_35c403d6cb",
+    "c_dc2ef6f951",
+    "c_e9b087fffa",
+    "c_e745f5a208",
+    "c_6774915c7d",
+    "c_777a5b3261",
+    "c_93ce2715e0",
+    "c_1bd741c0b9",
+    "c_82ee27fdfd"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": "Ministry of Science and Technology, Taiwan",
+    "conflicts": "The authors declare no conflict of interest.",
+    "code_availability": null,
+    "protocol_url": null,
+    "data_sharing": null
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_81fd6c30092b",
+        "ordinal": 1,
+        "start_char": 0,
+        "end_char": 11675,
+        "core_start_char": 0,
+        "core_end_char": 11675,
+        "section": null,
+        "block_start": 0,
+        "block_end": 35,
+        "document_sha256": "691b48b42bc7878749cc3e39cddb486030ef776e5ac04089e9f2685f71881194",
+        "characters": 11675,
+        "sha256": "ee069e81e764eb728b7417aace1e81f6f828ec87aef149a11edcba8b173bc1e3"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_8bb8047c9cd5",
+        "ordinal": 2,
+        "start_char": 11666,
+        "end_char": 23666,
+        "core_start_char": 11677,
+        "core_end_char": 23666,
+        "section": "## RISKS OF CIRRHOSIS AND HCC WITH GLP-1RAS / C.-T. Yang et al.",
+        "block_start": 36,
+        "block_end": 64,
+        "document_sha256": "691b48b42bc7878749cc3e39cddb486030ef776e5ac04089e9f2685f71881194",
+        "characters": 12000,
+        "sha256": "d43828e9ba38c017d6169d2288ea75f5b870fb483584af57f84c661cf713f4c6"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_7bcf4ca5224e",
+        "ordinal": 3,
+        "start_char": 23556,
+        "end_char": 35556,
+        "core_start_char": 23668,
+        "core_end_char": 35556,
+        "section": "## RISKS OF CIRRHOSIS AND HCC WITH GLP-1RAS / C.-T. Yang et al.",
+        "block_start": 65,
+        "block_end": 95,
+        "document_sha256": "691b48b42bc7878749cc3e39cddb486030ef776e5ac04089e9f2685f71881194",
+        "characters": 12000,
+        "sha256": "85d5f3562990f55d4a27018c15c1b0688d895cd850cc529f7f55462cdb4e065c"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_68d944c1312b",
+        "ordinal": 5,
+        "start_char": 46413,
+        "end_char": 58135,
+        "core_start_char": 47387,
+        "core_end_char": 58135,
+        "section": "## RISKS OF CIRRHOSIS AND HCC WITH GLP-1RAS / C.-T. Yang et al.",
+        "block_start": 156,
+        "block_end": 172,
+        "document_sha256": "691b48b42bc7878749cc3e39cddb486030ef776e5ac04089e9f2685f71881194",
+        "characters": 11722,
+        "sha256": "43cbbfdca5836bcfcfe587a929b44e2bbf4bf1eee2480393faef5147215987a0"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "unjudged",
+    "headline_claims": [],
+    "source": "title+abstract",
+    "fetched": "none",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": "no full-text claims to compare"
+  }
+}

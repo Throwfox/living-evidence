@@ -1,0 +1,341 @@
+{
+  "node_type": "study",
+  "study_id": "s_185104cac9",
+  "study_class": "observational",
+  "study_design": "cohort",
+  "design_code": "C15208",
+  "pub_types": [
+    "Journal Article"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "40465422",
+    "doi": "10.2337/dc25-0154",
+    "pmcid": "12281980"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "40465422",
+      "date": "2025"
+    }
+  ],
+  "trials": [],
+  "title": "Risk of Thyroid Tumors With GLP-1 Receptor Agonists: A Retrospective Cohort Study.",
+  "year": 2025,
+  "version": 3,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 5,
+    "successful_chunks": 5,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_719ed65620e6",
+      "ch_1f213cb4f762",
+      "ch_4cc19fbaf3ac",
+      "ch_8f8e96670778",
+      "ch_15b17ae7b21e"
+    ],
+    "document_sha256": "705c8622b2197f05ee7b1758dd1eb2ed19d4d210cde58dd59e55204d4df010bb",
+    "extraction_signature": "57d07fb088182283cdae64a1951d27718ccd55493806a8a8ee73ec4e2f4edd22",
+    "source_text_sha256": "705c8622b2197f05ee7b1758dd1eb2ed19d4d210cde58dd59e55204d4df010bb",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:40465422",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.975,
+    "reason": "A(0.95): This is a retrospective, active-comparator new-user cohort study using real-world data (administrative claims and EHR databases) that evaluates GLP-1 receptor agonist use and reports cancer-related outcomes (thyroid tumors/malignancy) in adults with type 2 diabetes. It meets all inclusion criteria: (1) uses real-world data with cancer outcome reporting, (2) population is T2DM patients eligible for GLP-1 RA therapy, (3) observational/non-interventional design with active comparators, and (4) reports effect estimates (HRs with 95% CIs). It is not excluded by any criterion. | B(1.0): This is a retrospective, active-comparator new-user cohort study using real-world data (claims and EHR) to evaluate the risk of thyroid tumors (cancer outcome) in adults with type 2 diabetes using GLP-1 receptor agonists compared to other glucose-lowering drugs.",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": "cohort",
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": true,
+  "review_reasons": [
+    "extraction metadata conflict: transparency.code_availability: 'https://github.com/ohdsi-studies/LegendT2dm' != 'standardized implementation across each database'",
+    "extraction metadata conflict: transparency.data_sharing: 'Federated analysis of data without patient-level data sharing' != 'All data results and aggregate data are included in the article. This was a federated analysis, and no raw data were transferred'",
+    "extraction metadata conflict: transparency.data_sharing: 'Federated analysis of data without patient-level data sharing' != 'Data are available from the respective data holders upon request.'",
+    "extraction metadata conflict: transparency.data_sharing: 'Federated analysis of data without patient-level data sharing; all data partners received institutional review board approval or exemption' != 'This was a federated analysis, and no raw data were transferred, which remain with the original data holders and were used under license for the current study and, therefore, are not publicly available.'",
+    "extraction metadata conflict: transparency.data_sharing: 'Federated analysis of data without patient-level data sharing; all data partners received institutional review board approval or exemption' != 'https://doi.org/10.2337/figshare.28952591'",
+    "extraction metadata conflict: transparency.funding: 'This study was supported by the National Library of Medicine of the National Institutes of Health (R01 LM006913) and the National Science Foundation (IIS 1251151).' != 'This study was supported by the National Library of Medicine of the National Institutes of Health.'"
+  ],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "To assess the association between glucagon-like peptide 1 receptor agonist (GLP-1RA) use and risk of incident thyroid tumors. The retrospective, active-comparator new-user cohort study used international administrative claims and electronic health record databases. Participants included patients with type 2 diabetes mellitus (T2DM) with prior metformin therapy initiating a GLP-1RA versus new users of sodium-glucose cotransporter 2 inhibitors (SGLT2is), dipeptidyl peptidase 4 inhibitors (DPP-4is), and sulfonylureas (SUs). The outcome was incident thyroid tumor and thyroid malignancy. Propensity score matching and stratification were used to adjust for confounders with an intention-to-treat and on-treatment strategy. Cox regression was used to estimate hazard ratios (HRs) pooled using a random-effects meta-analysis. Unmeasured confounding was evaluated using negative outcomes, with calibration of the HR. A total of 460,032 users of GLP-1RAs, 717,792 users of SGLT2is, 2,055,583 users of DPP-4is, and 1,119,868 users of SUs were included. Only U.S. cohorts passed study diagnostics. Thyroid tumor incidence ranged from 0.88 to 1.03 per 1,000 person-years in GLP-1RA cohorts. GLP-1RA exposure was not associated with an increased risk of thyroid tumors compared with SGLT2is, DPP-4is, or SUs (meta-analysis: GLP-1RA vs. SGLT2i HR range from 0.83 [95% CI 0.57-1.27] to 0.95 [0.85-1.06]; GLP-1RA vs. SU HR range from 0.95 [0.75-1.20] to 1.03 [0.87-1.23]; GLP-1RA vs. DPP-4i HR range from 0.78 [0.60-1.01] to 0.93 [0.83-1.04]). Analysis using thyroid malignancy and including a 1-year lag period produced similar conclusions. In patients with T2DM initiating second-line treatments, we observed no increased risk of thyroid tumors with GLP-1RA exposure.",
+  "claims": [
+    "c_5428932c57",
+    "c_a53fb56d4d",
+    "c_5ad99fe83d",
+    "c_d265ba6cbe",
+    "c_886f7d3900",
+    "c_2dee6fe49a",
+    "c_7a083ac18c",
+    "c_56acb513f4",
+    "c_cd87289261",
+    "c_bbde742c84",
+    "c_870ef34544",
+    "c_e83f9caf62",
+    "c_c1a4f10df5",
+    "c_302fc0ed59",
+    "c_046a116a47",
+    "c_5873d6a16b",
+    "c_39211f8415",
+    "c_c2ea641769",
+    "c_e85c4daaae",
+    "c_b296fbe504",
+    "c_9863c19ad3",
+    "c_95ad0776c4",
+    "c_d08081d86c",
+    "c_cbf9cf0a66",
+    "c_1f0e71f369"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": "This study was supported by the National Library of Medicine of the National Institutes of Health (R01 LM006913) and the National Science Foundation (IIS 1251151).",
+    "conflicts": "The authors declare no competing interests.",
+    "code_availability": "Study software package available at https://github.com/ohdsi-studies/LegendT2dm",
+    "protocol_url": "Prespecified protocol referenced as LEGEND-T2DM initiative",
+    "data_sharing": "Federated analysis of data without patient-level data sharing"
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_719ed65620e6",
+        "ordinal": 1,
+        "start_char": 0,
+        "end_char": 10719,
+        "core_start_char": 0,
+        "core_end_char": 10719,
+        "section": "# Risk of Thyroid Tumors With GLP-1 Receptor Agonists: A Retrospective Cohort Study",
+        "block_start": 0,
+        "block_end": 23,
+        "document_sha256": "705c8622b2197f05ee7b1758dd1eb2ed19d4d210cde58dd59e55204d4df010bb",
+        "characters": 10719,
+        "sha256": "921af62f5afc45975dc18f8d226d6c05aa4180a320c9c737bff787d4c4a8d677"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_1f213cb4f762",
+        "ordinal": 2,
+        "start_char": 9787,
+        "end_char": 21512,
+        "core_start_char": 10721,
+        "core_end_char": 21512,
+        "section": "## Statistical Analysis",
+        "block_start": 24,
+        "block_end": 46,
+        "document_sha256": "705c8622b2197f05ee7b1758dd1eb2ed19d4d210cde58dd59e55204d4df010bb",
+        "characters": 11725,
+        "sha256": "c826e40f261bad9b24da5d4fb645bb895f2c8a2a47358cb33118f07478c3343a"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_4cc19fbaf3ac",
+        "ordinal": 3,
+        "start_char": 21191,
+        "end_char": 33191,
+        "core_start_char": 21514,
+        "core_end_char": 33191,
+        "section": "## Conclusions",
+        "block_start": 47,
+        "block_end": 52,
+        "document_sha256": "705c8622b2197f05ee7b1758dd1eb2ed19d4d210cde58dd59e55204d4df010bb",
+        "characters": 12000,
+        "sha256": "31a41dcecbcba3651af5d002d803697bd3ac1b8db212e912f5acee76dcb74f4c"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_8f8e96670778",
+        "ordinal": 4,
+        "start_char": 33191,
+        "end_char": 34965,
+        "core_start_char": 33193,
+        "core_end_char": 34965,
+        "section": "## Conclusions",
+        "block_start": 53,
+        "block_end": 53,
+        "document_sha256": "705c8622b2197f05ee7b1758dd1eb2ed19d4d210cde58dd59e55204d4df010bb",
+        "characters": 1774,
+        "sha256": "bb4dba6c720cb820f2ef3e7422b31f4c3081b729fe2e0973d726c79a68093331"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "unsupported",
+    "headline_claims": [
+      {
+        "text": "GLP-1 receptor agonist use is associated with risk of incident thyroid tumors (study assesses this association)",
+        "effect": null,
+        "direction": null,
+        "population": "adults with type 2 diabetes",
+        "outcome": "incident thyroid tumors",
+        "mapped_claim_ids": [
+          "c_0929c7faf5",
+          "c_094bed70b5",
+          "c_f0594e540e"
+        ],
+        "verdict": "supported",
+        "rationale": "The title accurately frames the study as assessing the association between GLP-1RA use and thyroid tumor risk, which is confirmed by the full-text claims describing this exact research question."
+      },
+      {
+        "text": "Retrospective cohort study design",
+        "effect": null,
+        "direction": null,
+        "population": null,
+        "outcome": null,
+        "mapped_claim_ids": [
+          "c_0929c7faf5",
+          "c_094bed70b5"
+        ],
+        "verdict": "supported",
+        "rationale": "The full-text claims consistently describe a retrospective cohort study design with active comparators and new-user design, consistent with the title's characterization."
+      },
+      {
+        "text": "No increased risk of thyroid tumors with GLP-1RA exposure in patients with T2DM initiating second-line treatments",
+        "effect": "no increased risk",
+        "direction": "no association",
+        "population": "patients with T2DM initiating second-line treatments",
+        "outcome": "thyroid tumors",
+        "mapped_claim_ids": [
+          "c_0929c7faf5",
+          "c_094bed70b5",
+          "c_24dada637e",
+          "c_55bbc800e7",
+          "c_f0594e540e",
+          "c_23d9683ece",
+          "c_dfdc8221d3",
+          "c_f8374b00da"
+        ],
+        "verdict": "supported",
+        "rationale": "Multiple full-text claims confirm no increased risk of thyroid tumors with GLP-1RA compared to SGLT2i, DPP-4i, and SU in patients with T2DM initiating second-line therapy. The conclusion is consistent across comparators and analytical approaches."
+      },
+      {
+        "text": "GLP-1RA not associated with increased risk compared with SGLT2 inhibitors",
+        "effect": "HR range 0.83-0.95",
+        "direction": "no increased risk",
+        "population": "adults with T2DM",
+        "outcome": "thyroid tumors",
+        "mapped_claim_ids": [
+          "c_568a52df50",
+          "c_48b06be3f3",
+          "c_23d9683ece",
+          "c_2dd356dec9",
+          "c_2f296d9dc6",
+          "c_ae684ddf46",
+          "c_f134558e10",
+          "c_fbf334408b",
+          "c_e93c972c4b"
+        ],
+        "verdict": "supported",
+        "rationale": "Full-text claims show HR ranges from 0.83 (95% CI 0.57-1.27) to 0.95 (0.85-1.06) for GLP-1RA vs SGLT2i, all non-significant, consistent with the abstract's reported range."
+      },
+      {
+        "text": "GLP-1RA not associated with increased risk compared with DPP-4 inhibitors",
+        "effect": "HR range 0.78-0.93",
+        "direction": "no increased risk",
+        "population": "adults with T2DM",
+        "outcome": "thyroid tumors",
+        "mapped_claim_ids": [
+          "c_092e6974e1",
+          "c_3a4ede957f",
+          "c_171e0fc002",
+          "c_7ac48959c1",
+          "c_7d0591ea22",
+          "c_35286b80ed",
+          "c_6cc2727f47",
+          "c_bb5eb9d8b9",
+          "c_f8374b00da"
+        ],
+        "verdict": "caveat_omitted",
+        "rationale": "The abstract states no increased risk vs DPP-4i, and most full-text claims support this. However, two full-text claims (c_35286b80ed HR=0.81 [0.70-0.95] and c_6cc2727f47 HR=0.79 [0.65-0.97]) show statistically significant lower risk with GLP-1RA vs DPP-4i in certain analyses, suggesting a possible protective signal that the 'no association' framing omits."
+      },
+      {
+        "text": "GLP-1RA not associated with increased risk compared with sulfonylureas",
+        "effect": "HR range 0.95-1.03",
+        "direction": "no increased risk",
+        "population": "adults with T2DM",
+        "outcome": "thyroid tumors",
+        "mapped_claim_ids": [
+          "c_3263342af1",
+          "c_9b7cfea9a2",
+          "c_0f180053dd",
+          "c_10de209cc9",
+          "c_33939397e7",
+          "c_5a09cf400d",
+          "c_81dcadfeeb",
+          "c_c7f46e77de",
+          "c_dfdc8221d3"
+        ],
+        "verdict": "supported",
+        "rationale": "Full-text claims show HR ranges from 0.95 (0.75-1.20) to 1.03 (0.87-1.23) for GLP-1RA vs SU, all non-significant, consistent with the abstract's reported range and conclusion of no increased risk."
+      },
+      {
+        "text": "Analysis using thyroid malignancy produced similar conclusions (no increased risk)",
+        "effect": null,
+        "direction": "no association",
+        "population": "adults with T2DM",
+        "outcome": "thyroid malignancy",
+        "mapped_claim_ids": [
+          "c_5fa69a86e8",
+          "c_889bbfcc78"
+        ],
+        "verdict": "supported",
+        "rationale": "Full-text claims c_5fa69a86e8 and c_889bbfcc78 confirm no association between GLP-1RA and malignant thyroid tumors, consistent with the abstract's statement that malignancy-specific analysis produced similar conclusions."
+      },
+      {
+        "text": "Only U.S. cohorts passed study diagnostics",
+        "effect": null,
+        "direction": null,
+        "population": null,
+        "outcome": null,
+        "mapped_claim_ids": [],
+        "verdict": "unsupported",
+        "rationale": "No full-text claim in the provided list specifically addresses the finding that only U.S. cohorts passed study diagnostics. This is a material caveat about generalizability that appears in the abstract but lacks a corresponding full-text claim ID."
+      }
+    ],
+    "source": "title+abstract",
+    "fetched": "full-text",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": null
+  }
+}

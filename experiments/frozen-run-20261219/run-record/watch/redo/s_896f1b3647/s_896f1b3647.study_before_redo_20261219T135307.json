@@ -1,0 +1,198 @@
+{
+  "node_type": "study",
+  "study_id": "s_896f1b3647",
+  "study_class": "observational",
+  "study_design": "cohort",
+  "design_code": "C15208",
+  "pub_types": [
+    "Journal Article",
+    "Research Support, Non-U.S. Gov't"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "37532786",
+    "doi": "10.1007/s00125-023-05972-x"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "37532786",
+      "date": "2023"
+    }
+  ],
+  "trials": [],
+  "title": "Potential preventive properties of GLP-1 receptor agonists against prostate cancer: a nationwide cohort study.",
+  "year": 2023,
+  "version": 2,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 4,
+    "successful_chunks": 4,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_c710080e52dd",
+      "ch_693ed32eb1c6",
+      "ch_c9dff2a7bf51",
+      "ch_9dd9392c245f"
+    ],
+    "document_sha256": "e5fe7c18100def01760237c044e08b6f5b2ad80d374aa5974c3b7a3a868dbbc7",
+    "extraction_signature": "58980b61f51556bd26970fa3f4b2409b6ed7fe02df7ba55e972755a4166260bd",
+    "source_text_sha256": "e5fe7c18100def01760237c044e08b6f5b2ad80d374aa5974c3b7a3a868dbbc7",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:37532786",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.975,
+    "reason": "A(0.95): This is a nationwide register-based cohort study using real-world data (Danish registers) with an active-comparator, new-user design. It evaluates GLP-1RA use (exposure) versus basal insulin (active comparator) among adults eligible for GLP-1RA therapy (men ≥50 years with type 2 diabetes or related conditions requiring glucose-lowering therapy), reports cancer outcomes (prostate cancer incidence), and provides effect estimates (HRs with 95% CIs). The study is observational/non-interventional and meets all inclusion criteria while avoiding exclusion criteria. | B(1.0): This is a nationwide register-based cohort study using an active-comparator, new-user design (real-world data) evaluating the association between GLP-1 receptor agonists and prostate cancer risk in a population eligible for the therapy (men aged 50+ initiating glucose-lowering drugs).",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": "cohort",
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": true,
+  "review_reasons": [
+    "extraction metadata conflict: transparency.conflicts: 'L. B. Knudsen, A.-M. Catarig and A. J. Clark are employees of Novo Nordisk A/S.' != 'A-MC, AJC and LBK are employees of Novo Nordisk A/S. A-MC, AJC and LBK had no part in the collection, handling or analysis of data. The other authors declare that there are no relationships or activities that might bias, or be perceived to bias, their work.'",
+    "extraction metadata conflict: transparency.data_sharing: 'Data are not publicly available due to Danish legislation.' != 'The data behind the findings of this study are available from the corresponding author upon reasonable request.'",
+    "extraction metadata conflict: transparency.funding: 'The study was supported by the Danish Cancer Society and Novo Nordisk A/S.' != 'LSM received research funding from Novo Nordisk A/S.'"
+  ],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "Glucagon-like peptide-1 receptor agonists (GLP-1RAs) have been suggested to possess antineoplastic properties against prostate cancer. We examined the association between GLP-1RA use and prostate cancer risk in a real-world setting. We performed a nationwide register-based cohort study using an active-comparator, new-user design. We included all men in Denmark aged ≥50 years who commenced use of GLP-1RAs or basal insulin during 2007-2019. HRs and 95% CIs for incident prostate cancer were estimated using multivariable Cox regression in 'intention-to-treat' (ITT)- and 'per-protocol'-like analyses. Among 14,206 initiators of GLP-1RAs and 21,756 initiators of basal insulin, we identified 697 patients with prostate cancer during a mean follow-up period of about 5 years from initiation of the study drugs. In comparison with basal insulin use, GLP-1RA use was associated with an adjusted HR of 0.91 (95% CI 0.73, 1.14) in the 'ITT' analysis and 0.80 (95% CI 0.64, 1.01) in the 'per-protocol' analysis. Stronger inverse associations were seen among older men (≥70 years) ('ITT' HR 0.56; 95% CI 0.38, 0.82; 'per-protocol' HR 0.47; 95% CI 0.30, 0.74), and in patients with CVD ('ITT' HR 0.75; 95% CI 0.53, 1.06; 'per-protocol' HR 0.60; 95% CI 0.39, 0.91). GLP-1RA use was inversely associated with prostate cancer risk compared with use of basal insulin in the 'per-protocol' analysis. Older men and patients with CVD exhibited stronger inverse associations in both the 'ITT' and 'per-protocol' analyses. Our results may indicate that GLP-1RA use could protect against prostate cancer.",
+  "claims": [
+    "c_4331182353",
+    "c_4c361d2c5e",
+    "c_0257ecb55b",
+    "c_78331efd90",
+    "c_28de76e8c0",
+    "c_ce08cd7e48",
+    "c_9407e2e6d4",
+    "c_39e5ef10ca",
+    "c_18fab1f000",
+    "c_22022ca4af",
+    "c_7806e13aed",
+    "c_be4c2c8504",
+    "c_4212270240",
+    "c_4fdabfa1d6",
+    "c_034cf59844",
+    "c_80a9d30402",
+    "c_d28d7e51e6",
+    "c_d1638794bb",
+    "c_72db379c35",
+    "c_5368a02d3a",
+    "c_5ddfcfc157",
+    "c_f5bb3e1d69",
+    "c_5a67e2fc71",
+    "c_06b46ddfac",
+    "c_a8adea515d",
+    "c_d87708f5e9",
+    "c_b4f400e034",
+    "c_068695cc99",
+    "c_e80005ffe7",
+    "c_2590816954",
+    "c_b4779046a1",
+    "c_08cc17b2e6",
+    "c_f796275f3b"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": "The study was supported by the Danish Cancer Society and Novo Nordisk A/S.",
+    "conflicts": "L. B. Knudsen, A.-M. Catarig and A. J. Clark are employees of Novo Nordisk A/S.",
+    "code_availability": null,
+    "protocol_url": null,
+    "data_sharing": "Data are not publicly available due to Danish legislation."
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_c710080e52dd",
+        "ordinal": 1,
+        "start_char": 0,
+        "end_char": 11178,
+        "core_start_char": 0,
+        "core_end_char": 11178,
+        "section": null,
+        "block_start": 0,
+        "block_end": 41,
+        "document_sha256": "e5fe7c18100def01760237c044e08b6f5b2ad80d374aa5974c3b7a3a868dbbc7",
+        "characters": 11178,
+        "sha256": "f7f3f7db25194109899519ec436c5f39628c3c56118498c0d40929cbb848c37c"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_693ed32eb1c6",
+        "ordinal": 2,
+        "start_char": 11089,
+        "end_char": 23089,
+        "core_start_char": 11180,
+        "core_end_char": 23089,
+        "section": "## Methods",
+        "block_start": 42,
+        "block_end": 69,
+        "document_sha256": "e5fe7c18100def01760237c044e08b6f5b2ad80d374aa5974c3b7a3a868dbbc7",
+        "characters": 12000,
+        "sha256": "8c29b80374f81b79966f0d1825b2682a7e0ce1caada193affa02cd6764f04abc"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_c9dff2a7bf51",
+        "ordinal": 3,
+        "start_char": 23069,
+        "end_char": 35069,
+        "core_start_char": 23091,
+        "core_end_char": 35069,
+        "section": "## Results",
+        "block_start": 70,
+        "block_end": 105,
+        "document_sha256": "e5fe7c18100def01760237c044e08b6f5b2ad80d374aa5974c3b7a3a868dbbc7",
+        "characters": 12000,
+        "sha256": "23d288bd66153780c7861cbccd76cb85218190849cba23bfe83fba37d941673b"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "unjudged",
+    "headline_claims": [],
+    "source": "title+abstract",
+    "fetched": "none",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": "no full-text claims to compare"
+  }
+}

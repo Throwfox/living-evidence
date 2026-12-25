@@ -1,0 +1,303 @@
+{
+  "node_type": "study",
+  "study_id": "s_08153fae37",
+  "study_class": "observational",
+  "study_design": "cohort",
+  "design_code": "C15208",
+  "pub_types": [
+    "Journal Article",
+    "Research Support, N.I.H., Extramural"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "42113513",
+    "doi": "10.1001/jamanetworkopen.2026.12133",
+    "pmcid": "13162077"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "42113513",
+      "date": "2026"
+    }
+  ],
+  "trials": [],
+  "title": "Survival and Recurrence With GLP-1 Receptor Agonists in Breast Cancer.",
+  "year": 2026,
+  "version": 3,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 4,
+    "successful_chunks": 4,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_a8e1f970f634",
+      "ch_93664231984f",
+      "ch_36ba4fe74641",
+      "ch_9919010281c3"
+    ],
+    "document_sha256": "97302c3e8a2e65654dd9b85ef4981206ea61ece6ab99f9c9d26a2cd401958689",
+    "extraction_signature": "cb5a25cbc3c9f52b2752f09c75ca8eb23d1a76b29240f2408940cd4e6c726492",
+    "source_text_sha256": "97302c3e8a2e65654dd9b85ef4981206ea61ece6ab99f9c9d26a2cd401958689",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:42113513",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.95,
+    "reason": "TIEBREAK(0.95): This retrospective cohort study uses real-world EHR data (TriNetX US Collaborative Network) to evaluate GLP-1 RA use versus non-use or active comparators (insulin, metformin, SGLT2 inhibitors) in adults with breast cancer who have comorbid obesity or type 2 diabetes. It reports effect estimates (HRs) for cancer outcomes (all-cause mortality and recurrence-free survival). The population is defined by GLP-1 RA eligibility (obesity or T2D), satisfying inclusion criteria. It is a non-interventional observational design with propensity score matching, not an RCT. [A=False B=True]",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": "cohort",
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": true,
+  "review_reasons": [
+    "reviewer disagreement (tiebreak)"
+  ],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "Patients with breast cancer (BC) with comorbid obesity or type 2 diabetes (T2D) experience poorer survival. Glucagon-like peptide-1 receptor agonists (GLP-1 RAs) are approved to treat these comorbidities; however, their associations with BC survival and recurrence remain unclear. To evaluate the association between GLP-1 RA use and 10-year all-cause mortality and recurrence-free survival (RFS) over the 10-year follow-up period, as well as 5- and 10-year all-cause mortality and RFS probabilities among patients with BC. This retrospective cohort study used TriNetX US Collaborative Network data from women (≥18 years) with BC from 68 health care organizations who received a diagnosis between April 1, 2006, and April 1, 2023. Propensity score matching balanced characteristics. Data were analyzed between September 16 and October 3, 2025. GLP-1 RA use (≥2 prescriptions) during the 6 months before and any time after the index diagnosis; nonuse (0 entries). The primary outcome was all-cause mortality, and the secondary outcome was RFS. Cox proportional hazards regression model-estimated hazard ratios (HRs) were restricted to 10 years. Kaplan-Meier estimators were used to calculate 5- and 10-year all-cause mortality and RFS probabilities. Prespecified subgroup (postmenopausal) and landmark (6- and 12-month) analyses were conducted. The study comprised 841 831 eligible patients with BC (mean [SD] age, 69.1 [12.2] years). After exclusions and 1:1 propensity score matching, 3 cohorts were identified: 1610 patients for GLP-1 RA use vs nonuse (patients with obesity [body mass index ≥30]), 2323 patients for GLP-1 RA use vs insulin or metformin (patients with T2D), and 4052 patients for GLP-1 RA use vs sodium-glucose cotransporter 2 inhibitors (patients with T2D). Among patients with obesity, GLP-1 RAs were associated with lower hazard of all-cause mortality (HR, 0.35; 95% CI, 0.21-0.58; P < .001) and RFS (HR, 0.44; 95% CI, 0.30-0.64; P < .001) over a 10-year follow-up period. Among patients with T2D, GLP-1 RAs vs insulin or metformin were associated with lower hazard of all-cause mortality (HR, 0.09; 95% CI, 0.06-0.15; P < .001) and RFS (HR, 0.33; 95% CI, 0.21-0.50; P < .001). No significant differences were observed between GLP-1 RA and sodium-glucose cotransporter 2 inhibitor groups. Subgroup and landmark analyses yielded similar findings. In this cohort study of patients with BC, findings suggested a potential association between GLP-1 RA use and improved outcomes among patients with BC who have obesity and related metabolic conditions. These findings support further evaluation of GLP-1 RA therapy in randomized clinical trials.",
+  "claims": [
+    "c_bde34108b8",
+    "c_2c4addfe72",
+    "c_f34b0aeb37",
+    "c_63a1fe52be",
+    "c_f546a65f9d",
+    "c_0a1e591100",
+    "c_f4406b9f18",
+    "c_ed8300d722",
+    "c_6f16f12a15",
+    "c_d6f9e0b45a",
+    "c_b8af95387b",
+    "c_7e0a9ca2b7",
+    "c_3edae559eb",
+    "c_6dcb98bd6a",
+    "c_82d8643dd0",
+    "c_8ef666d06f",
+    "c_f37190bc45",
+    "c_15c5fdd47a",
+    "c_66cfe60bb8",
+    "c_28dcaf368b",
+    "c_e0c3d419bf",
+    "c_11146c0bef",
+    "c_71d0a4a30e",
+    "c_6916b63cde",
+    "c_5be070b7bc",
+    "c_e73a06cf41",
+    "c_af42e39d65",
+    "c_b4a8ff3618",
+    "c_5fe05247b8",
+    "c_f26e17f262",
+    "c_fc0551b2b5",
+    "c_b5052b6c61",
+    "c_91ae2eb606",
+    "c_9d61536527",
+    "c_026f78b7d3",
+    "c_9698d4ea09",
+    "c_dab99614f3",
+    "c_6940a412f3",
+    "c_55a924e468",
+    "c_1d83b28743",
+    "c_5a85cb22c4",
+    "c_9a983bd07b"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": null,
+    "conflicts": null,
+    "code_availability": null,
+    "protocol_url": null,
+    "data_sharing": "Study used aggregated deidentified data from TriNetX; individual-level data sharing not applicable"
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_a8e1f970f634",
+        "ordinal": 1,
+        "start_char": 0,
+        "end_char": 10700,
+        "core_start_char": 0,
+        "core_end_char": 10700,
+        "section": "# Survival and Recurrence With GLP-1 Receptor Agonists in Breast Cancer",
+        "block_start": 0,
+        "block_end": 29,
+        "document_sha256": "97302c3e8a2e65654dd9b85ef4981206ea61ece6ab99f9c9d26a2cd401958689",
+        "characters": 10700,
+        "sha256": "9b016149bdc596634f68f8587bf38238ba8ec2fca29754367883a343ccc29764"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_93664231984f",
+        "ordinal": 2,
+        "start_char": 9698,
+        "end_char": 21589,
+        "core_start_char": 10702,
+        "core_end_char": 21589,
+        "section": "## Statistical Analysis",
+        "block_start": 30,
+        "block_end": 49,
+        "document_sha256": "97302c3e8a2e65654dd9b85ef4981206ea61ece6ab99f9c9d26a2cd401958689",
+        "characters": 11891,
+        "sha256": "4a282a25be7006e09b720b559763f691befcfaba4afde85ab390326a5fa312ee"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "unsupported",
+    "headline_claims": [
+      {
+        "text": "GLP-1 RAs were associated with lower hazard of all-cause mortality among patients with breast cancer and obesity (HR, 0.35; 95% CI, 0.21-0.58)",
+        "effect": "HR=0.35",
+        "direction": "favorable",
+        "population": "Patients with breast cancer and obesity",
+        "outcome": "All-cause mortality",
+        "mapped_claim_ids": [
+          "c_2158311dfc",
+          "c_f7bd4abd77"
+        ],
+        "verdict": "supported",
+        "rationale": "Full-text claims c_2158311dfc and c_f7bd4abd77 both report HR=0.35 (95% CI 0.21-0.58) for all-cause mortality in breast cancer patients with obesity, exactly matching the abstract's reported figure."
+      },
+      {
+        "text": "GLP-1 RAs were associated with lower hazard of recurrence-free survival among patients with breast cancer and obesity (HR, 0.44; 95% CI, 0.30-0.64)",
+        "effect": "HR=0.44",
+        "direction": "favorable",
+        "population": "Patients with breast cancer and obesity",
+        "outcome": "Recurrence-free survival",
+        "mapped_claim_ids": [
+          "c_021574f9c9",
+          "c_25e42dec75"
+        ],
+        "verdict": "supported",
+        "rationale": "Full-text claims c_021574f9c9 and c_25e42dec75 both report HR=0.44 (95% CI 0.30-0.64) for RFS in breast cancer patients with obesity, exactly matching the abstract's reported figure."
+      },
+      {
+        "text": "GLP-1 RAs vs insulin or metformin were associated with lower hazard of all-cause mortality among patients with breast cancer and T2D (HR, 0.09; 95% CI, 0.06-0.15)",
+        "effect": "HR=0.09",
+        "direction": "favorable",
+        "population": "Patients with breast cancer and T2D",
+        "outcome": "All-cause mortality",
+        "mapped_claim_ids": [
+          "c_ec9e0f7800",
+          "c_f11625b0b1",
+          "c_ac5fd7a0c1"
+        ],
+        "verdict": "supported",
+        "rationale": "Full-text claims c_ec9e0f7800 and c_f11625b0b1 report HR=0.09 (95% CI 0.06-0.15) for all-cause mortality in T2D breast cancer patients vs insulin/metformin, exactly matching the abstract."
+      },
+      {
+        "text": "GLP-1 RAs vs insulin or metformin were associated with lower hazard of recurrence-free survival among patients with breast cancer and T2D (HR, 0.33; 95% CI, 0.21-0.50)",
+        "effect": "HR=0.33",
+        "direction": "favorable",
+        "population": "Patients with breast cancer and T2D",
+        "outcome": "Recurrence-free survival",
+        "mapped_claim_ids": [
+          "c_07fc8c6753",
+          "c_b28dfa10ef",
+          "c_e6ac4f365d"
+        ],
+        "verdict": "supported",
+        "rationale": "Full-text claims c_07fc8c6753, c_b28dfa10ef, and c_e6ac4f365d all report HR=0.33 (95% CI 0.21-0.50) for RFS in T2D breast cancer patients vs insulin/metformin, exactly matching the abstract."
+      },
+      {
+        "text": "No significant differences were observed between GLP-1 RA and SGLT2 inhibitor groups",
+        "effect": "null",
+        "direction": "no significant difference",
+        "population": "Patients with breast cancer and T2D",
+        "outcome": "All-cause mortality and recurrence-free survival",
+        "mapped_claim_ids": [
+          "c_310b00723a",
+          "c_f35305a6b6",
+          "c_034b43cf6f",
+          "c_e3bfda90d6",
+          "c_d8139e5400"
+        ],
+        "verdict": "caveat_omitted",
+        "rationale": "The abstract states no significant differences between GLP-1 RA and SGLT2 inhibitor groups, which is supported by claims c_310b00723a, c_f35305a6b6, c_034b43cf6f, c_e3bfda90d6, and c_d8139e5400. However, some full-text claims (e.g., c_84ab32190c with HR=0.77, c_a9a4c2353f with HR=0.84) suggest statistically significant differences in some analyses, indicating the 'no significant difference' conclusion may not hold uniformly across all analyses and the abstract omits this nuance."
+      },
+      {
+        "text": "Subgroup and landmark analyses yielded similar findings",
+        "effect": "null",
+        "direction": "favorable",
+        "population": "Postmenopausal patients with breast cancer",
+        "outcome": "All-cause mortality and recurrence-free survival",
+        "mapped_claim_ids": [
+          "c_84020a6eb6",
+          "c_21db21676b",
+          "c_96194b9aa6",
+          "c_134133895f",
+          "c_d174f58db9"
+        ],
+        "verdict": "supported",
+        "rationale": "Full-text claims c_84020a6eb6 confirms robustness of primary outcomes in postmenopausal subgroup, and c_21db21676b, c_96194b9aa6, c_134133895f, c_d174f58db9 show favorable results in postmenopausal subgroup analyses consistent with primary findings."
+      },
+      {
+        "text": "GLP-1 RA use is associated with improved outcomes among patients with breast cancer who have obesity and related metabolic conditions",
+        "effect": "improved outcomes",
+        "direction": "favorable",
+        "population": "Patients with breast cancer and obesity or T2D",
+        "outcome": "All-cause mortality and recurrence-free survival",
+        "mapped_claim_ids": [
+          "c_2158311dfc",
+          "c_021574f9c9",
+          "c_ec9e0f7800",
+          "c_07fc8c6753",
+          "c_f7bd4abd77",
+          "c_25e42dec75"
+        ],
+        "verdict": "caveat_omitted",
+        "rationale": "The association with improved outcomes is supported by multiple full-text claims for obesity and T2D vs insulin/metformin comparisons. However, the headline omits the material caveat that this is a retrospective observational study with potential for residual confounding, and that the SGLT2 inhibitor comparison showed no significant difference, limiting the generalizability of the 'improved outcomes' claim across all metabolic conditions."
+      },
+      {
+        "text": "These findings support further evaluation of GLP-1 RA therapy in randomized clinical trials",
+        "effect": "null",
+        "direction": "null",
+        "population": "Patients with breast cancer",
+        "outcome": "null",
+        "mapped_claim_ids": [],
+        "verdict": "unsupported",
+        "rationale": "No full-text claim from the provided list directly supports the recommendation for randomized clinical trials. This is an interpretive conclusion not mapped to any specific quantitative claim in the provided list."
+      }
+    ],
+    "source": "title+abstract",
+    "fetched": "full-text",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": null
+  }
+}

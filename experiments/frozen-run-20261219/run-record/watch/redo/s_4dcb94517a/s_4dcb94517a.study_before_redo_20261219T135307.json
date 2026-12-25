@@ -1,0 +1,279 @@
+{
+  "node_type": "study",
+  "study_id": "s_4dcb94517a",
+  "study_class": "observational",
+  "study_design": "cohort",
+  "design_code": "C15208",
+  "pub_types": [
+    "Journal Article",
+    "Research Support, Non-U.S. Gov't"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "38172833",
+    "doi": "10.1186/s12916-023-03228-4",
+    "pmcid": "10765623"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "38172833",
+      "date": "2024"
+    }
+  ],
+  "trials": [],
+  "title": "Effects of glucagon-like peptide-1 receptor agonists on liver-related and cardiovascular mortality in patients with type 2 diabetes.",
+  "year": 2024,
+  "version": 3,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 3,
+    "successful_chunks": 3,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_f2fa71bd0e7b",
+      "ch_0025cf49f933",
+      "ch_e26400f50409"
+    ],
+    "document_sha256": "18f8b639e0f9236cda382cdc9b3424306f8cdcbdec47086c7e8d9ffee85fd2e3",
+    "extraction_signature": "904d7901603cae8fcee86e1b74c7ba041fa72db883fd67b937a1f1334281f492",
+    "source_text_sha256": "18f8b639e0f9236cda382cdc9b3424306f8cdcbdec47086c7e8d9ffee85fd2e3",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:38172833",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.82,
+    "reason": "TIEBREAK(0.82): This is a real-world observational cohort study using Taiwan's National Health Insurance Research Database (administrative claims) comparing GLP-1 RA users vs. non-users in adults with type 2 diabetes. It reports an effect estimate (aHR) for hepatocellular carcinoma as one of the outcomes, satisfying inclusion criteria 1-4. Although the primary focus is cardiovascular and liver-related mortality, the hepatocellular carcinoma outcome constitutes a cancer-related outcome within the scope of the protocol. [A=False B=True]",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": "cohort",
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": true,
+  "review_reasons": [
+    "low confidence (0.82)",
+    "reviewer disagreement (tiebreak)"
+  ],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "Patients with type 2 diabetes (T2D) tend to have nonalcoholic fatty liver disease (NAFLD) with poorer prognosis. We performed this research to compare the risks of cardiovascular diseases, cirrhosis, liver-related mortality, and cardiovascular mortality between glucagon-like peptide-1 receptor agonist (GLP-1 RA) use and no-use in patients with T2D without viral hepatitis. From January 1, 2008, to December 31, 2018, we used propensity-score matching to identify 31,183 pairs of GLP-1 RA users and nonusers from Taiwan's National Health Insurance Research Database. Multivariable-adjusted Cox proportional hazards models were used to examine the outcomes between the study and control groups. The median (Q1, Q3) follow-up time for GLP-1 RA users and nonusers were 2.19 (1.35, 3.52) and 2.14 (1.19, 3.68) years, respectively. The all-cause mortality incidence rate was 5.67 and 13.06 per 1000 person-years for GLP-1 RA users and nonusers, respectively. Multivariable-adjusted analysis showed that GLP-1 RA use had significantly lower risks of all-cause mortality (aHR 0.48, 95%CI 0.43-0.53), cardiovascular events (aHR 0.92, 95%CI 0.86-0.99), cardiovascular death (aHR 0.57, 95%CI 0.45-0.72), and liver-related death (aHR 0.32, 95%CI 0.13-0.75). However, there was no significant difference in the risk of liver cirrhosis development, hepatic failure, and hepatocellular carcinoma compared to GLP-1 RA no-use. This nationwide cohort study showed that GLP-1 RA use was associated with a significantly lower risk of all-cause mortality, cardiovascular events, and cardiovascular death in patients with T2D among Taiwan population. More prospective studies are warranted to verify our results.",
+  "claims": [
+    "c_7ef1790000",
+    "c_c88cd2a4ee",
+    "c_037998fa27",
+    "c_1f64c1b431",
+    "c_2567ec9cf8",
+    "c_47677777f4",
+    "c_da42339c8e",
+    "c_a7d95c9c37",
+    "c_ca811bdd40",
+    "c_71409cc436",
+    "c_ba72ee13bf",
+    "c_6ce9d2443e",
+    "c_2677956f86",
+    "c_5fd74d68bb",
+    "c_6ac06f37f9",
+    "c_0a14aee244",
+    "c_bc9a27f3d0",
+    "c_5cc0a14610",
+    "c_2c0dfe2522",
+    "c_587da789aa",
+    "c_247ac54638",
+    "c_c1e9e8bf1b",
+    "c_4a2d1cb9a8",
+    "c_3c35481a0b"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": null,
+    "conflicts": null,
+    "code_availability": "SAS version 9.4 and Stata SE version 11.0",
+    "protocol_url": null,
+    "data_sharing": null
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_f2fa71bd0e7b",
+        "ordinal": 1,
+        "start_char": 0,
+        "end_char": 11442,
+        "core_start_char": 0,
+        "core_end_char": 11442,
+        "section": "# Effects of glucagon-like peptide-1 receptor agonists on liver-related and cardiovascular mortality in patients with type 2 diabetes",
+        "block_start": 0,
+        "block_end": 23,
+        "document_sha256": "18f8b639e0f9236cda382cdc9b3424306f8cdcbdec47086c7e8d9ffee85fd2e3",
+        "characters": 11442,
+        "sha256": "58e557d0e0b31c4acdad04634c1574cd5c5d3fd27638ac89526ccbae94b15dcd"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_e26400f50409",
+        "ordinal": 3,
+        "start_char": 19452,
+        "end_char": 27827,
+        "core_start_char": 20222,
+        "core_end_char": 27827,
+        "section": "## Supplementary Information",
+        "block_start": 37,
+        "block_end": 42,
+        "document_sha256": "18f8b639e0f9236cda382cdc9b3424306f8cdcbdec47086c7e8d9ffee85fd2e3",
+        "characters": 8375,
+        "sha256": "124b5c3157c4934b8985f5847015b0ceaa60791642a2df7b8c22bbab1906dab7"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "supported",
+    "headline_claims": [
+      {
+        "text": "GLP-1 RA use was associated with significantly lower risk of all-cause mortality in patients with T2D",
+        "effect": "0.48",
+        "direction": "protective",
+        "population": "Type 2 diabetes patients without viral hepatitis",
+        "outcome": "All-cause mortality",
+        "mapped_claim_ids": [
+          "c_4c1fb6a633",
+          "c_99f070667c",
+          "c_f5e5b7cc24"
+        ],
+        "verdict": "supported",
+        "rationale": "Full-text claims c_4c1fb6a633 and c_99f070667c both report aHR 0.48 (95% CI 0.43-0.53) for all-cause mortality, matching the headline assertion exactly."
+      },
+      {
+        "text": "GLP-1 RA use was associated with significantly lower risk of cardiovascular events in patients with T2D",
+        "effect": "0.92",
+        "direction": "protective",
+        "population": "Type 2 diabetes patients without viral hepatitis",
+        "outcome": "Cardiovascular events / MACE",
+        "mapped_claim_ids": [
+          "c_210dc4131d",
+          "c_2da1f12475"
+        ],
+        "verdict": "supported",
+        "rationale": "Claims c_210dc4131d and c_2da1f12475 report HR 0.92 (95% CI 0.86-0.99) for MACE, matching the headline assertion."
+      },
+      {
+        "text": "GLP-1 RA use was associated with significantly lower risk of cardiovascular death in patients with T2D",
+        "effect": "0.57",
+        "direction": "protective",
+        "population": "Type 2 diabetes patients without viral hepatitis",
+        "outcome": "Cardiovascular death",
+        "mapped_claim_ids": [
+          "c_67eb76f6d5",
+          "c_f484fe658d",
+          "c_2cab04cd79"
+        ],
+        "verdict": "supported",
+        "rationale": "Claims c_67eb76f6d5 and c_f484fe658d report HR 0.57 (95% CI 0.45-0.72) for cardiovascular death, matching the headline assertion."
+      },
+      {
+        "text": "GLP-1 RA use was associated with significantly lower risk of liver-related death in patients with T2D",
+        "effect": "0.32",
+        "direction": "protective",
+        "population": "Type 2 diabetes patients without viral hepatitis",
+        "outcome": "Liver-related death",
+        "mapped_claim_ids": [
+          "c_235fb63475",
+          "c_5fb0d1b4cf",
+          "c_cf9216a1e5"
+        ],
+        "verdict": "supported",
+        "rationale": "Claims c_235fb63475 and c_5fb0d1b4cf report HR 0.32 (95% CI 0.13-0.75) for liver-related death, matching the headline assertion."
+      },
+      {
+        "text": "No significant difference in risk of liver cirrhosis development between GLP-1 RA users and nonusers",
+        "effect": null,
+        "direction": "no significant difference",
+        "population": "Type 2 diabetes patients without viral hepatitis",
+        "outcome": "Liver cirrhosis",
+        "mapped_claim_ids": [
+          "c_013bab3d6e",
+          "c_3557cd0299"
+        ],
+        "verdict": "supported",
+        "rationale": "Claim c_013bab3d6e reports no significant difference in cirrhosis development, consistent with the headline. Claim c_3557cd0299 shows HR 1.1 (0.88-1.37), also non-significant."
+      },
+      {
+        "text": "No significant difference in risk of hepatic failure between GLP-1 RA users and nonusers",
+        "effect": null,
+        "direction": "no significant difference",
+        "population": "Type 2 diabetes patients without viral hepatitis",
+        "outcome": "Hepatic failure",
+        "mapped_claim_ids": [
+          "c_049b5a97f9",
+          "c_3c978ce4b7"
+        ],
+        "verdict": "supported",
+        "rationale": "Claim c_049b5a97f9 reports no significant association for hepatic failure, and c_3c978ce4b7 shows HR 0.92 (0.66-1.3), both non-significant, consistent with the headline."
+      },
+      {
+        "text": "No significant difference in risk of hepatocellular carcinoma between GLP-1 RA users and nonusers",
+        "effect": null,
+        "direction": "no significant difference",
+        "population": "Type 2 diabetes patients without viral hepatitis",
+        "outcome": "Hepatocellular carcinoma",
+        "mapped_claim_ids": [
+          "c_626ca1b6c6",
+          "c_dc8c845292",
+          "c_e81126283d"
+        ],
+        "verdict": "supported",
+        "rationale": "Claims c_626ca1b6c6, c_dc8c845292, and c_e81126283d all report no significant difference in HCC risk, consistent with the headline."
+      },
+      {
+        "text": "The study is a nationwide cohort study from Taiwan",
+        "effect": null,
+        "direction": null,
+        "population": "Taiwan population with T2D",
+        "outcome": null,
+        "mapped_claim_ids": [
+          "c_4c1fb6a633"
+        ],
+        "verdict": "supported",
+        "rationale": "The full-text claims reference Taiwan's National Health Insurance Research Database, confirming this is a nationwide cohort study from Taiwan."
+      }
+    ],
+    "source": "title+abstract",
+    "fetched": "full-text",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": null
+  }
+}

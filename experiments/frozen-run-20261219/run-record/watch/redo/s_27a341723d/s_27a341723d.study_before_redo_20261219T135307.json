@@ -1,0 +1,241 @@
+{
+  "node_type": "study",
+  "study_id": "s_27a341723d",
+  "study_class": "observational",
+  "study_design": "cohort",
+  "design_code": "C15208",
+  "pub_types": [
+    "Journal Article"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "39514091",
+    "doi": "10.1093/jncics/pkae095",
+    "pmcid": "11643351"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "39514091",
+      "date": "2024"
+    }
+  ],
+  "trials": [],
+  "title": "Association between glucagon-like peptide-1 receptor agonist use and progression of monoclonal gammopathy of uncertain significance to multiple myeloma among patients with diabetes.",
+  "year": 2024,
+  "version": 3,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 3,
+    "successful_chunks": 3,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_6ed14c6be71f",
+      "ch_f2f0746fdae3",
+      "ch_4f57c652c55d"
+    ],
+    "document_sha256": "e37f0ea7a6f349ced26734594a4868bac7e5961a45db9c533df25626416c305a",
+    "extraction_signature": "03b20e8ea646720d69f69e998ae2adf8d3d3313768c973626220b017ef7aabf6",
+    "source_text_sha256": "e37f0ea7a6f349ced26734594a4868bac7e5961a45db9c533df25626416c305a",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:39514091",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.82,
+    "reason": "TIEBREAK(0.82): This is a population-based cohort study using real-world data (Veterans Affairs EHR/registry) examining GLP-1 RA use versus non-use in adults with type 2 diabetes, reporting an effect estimate (HR=0.45) for a cancer-related outcome (progression from MGUS to multiple myeloma). It meets inclusion criteria 1-4. The population is defined by diabetes (GLP-1 RA eligibility), though the cohort is assembled among MGUS patients; however, the exposure of interest is GLP-1 RA and the population qualifier is diabetes, not cancer status per se, so exclusion criterion 3 does not clearly apply. [A=False B=True]",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": "cohort",
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": true,
+  "review_reasons": [
+    "low confidence (0.82)",
+    "reviewer disagreement (tiebreak)"
+  ],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "In patients with diabetes and monoclonal gammopathy of uncertain significance (MGUS), the impact of glucagon-like peptide-1 (GLP-1) receptor agonists on the natural history of MGUS is unknown. We aimed to assess the association of GLP-1 receptor agonist use in the progression of MGUS to multiple myeloma in patients with diabetes. This is a population-based cohort study of veterans diagnosed with MGUS from 2006 to 2021 with a prior diagnosis of diabetes. A validated natural language processing algorithm was used to confirm MGUS and progression to multiple myeloma. We performed 1:2 matching for individuals with and without GLP-1 receptor agonist exposure. The Gray test was performed to detect the difference in cumulative incidence functions for progression by GLP-1 receptor agonist use status. The association between time-varying GLP-1 receptor agonist use and progression was estimated through multivariable-adjusted hazard ratio using a stratified Fine-Gray distribution hazard model, with death as a competing event and stratum for the matched patient triad. Our matched cohort included 1097 individuals with MGUS who had ever used GLP-1 receptor agonists and the matched 2194 patients who had never used GLP-1 receptor agonists. Overall, 2.6% of individuals progressed in the GLP-1 receptor agonist ever use group compared with 5.0% in the GLP-1 receptor agonist never use group. Cumulative incidence functions were statistically significantly different between the exposed and unexposed groups (P = .02). GLP-1 receptor agonist use vs no use was associated with decreased progression to multiple myeloma (hazard ratio = 0.45, 95% confidence interval = 0.22 to 0.93, P = .03). For patients with diabetes and MGUS, GLP-1 receptor agonist use is associated with a 55% reduction in risk of progression from MGUS to multiple myeloma compared with no use.",
+  "claims": [
+    "c_803e4c01ff",
+    "c_ee11514cd4",
+    "c_eddec77c85",
+    "c_a617983ba0",
+    "c_25f71f24f5",
+    "c_7f1ffa38b3",
+    "c_a65d157866",
+    "c_2d316d32f2",
+    "c_ee53a28955",
+    "c_2b2f6da141"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": null,
+    "conflicts": null,
+    "code_availability": "NLP algorithm used for outcome verification",
+    "protocol_url": null,
+    "data_sharing": null
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_6ed14c6be71f",
+        "ordinal": 1,
+        "start_char": 0,
+        "end_char": 11959,
+        "core_start_char": 0,
+        "core_end_char": 11959,
+        "section": "# Association between glucagon-like peptide-1 receptor agonist use and progression of monoclonal gammopathy of uncertain significance to multiple myeloma among patients with diabetes",
+        "block_start": 0,
+        "block_end": 23,
+        "document_sha256": "e37f0ea7a6f349ced26734594a4868bac7e5961a45db9c533df25626416c305a",
+        "characters": 11959,
+        "sha256": "b4482937aca115ffeaf14b0d9e7bd929ed02b5a9a9b3b99f378fdff62968ec7a"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_f2f0746fdae3",
+        "ordinal": 2,
+        "start_char": 10988,
+        "end_char": 22774,
+        "core_start_char": 11961,
+        "core_end_char": 22774,
+        "section": "## Statistical analyses",
+        "block_start": 24,
+        "block_end": 35,
+        "document_sha256": "e37f0ea7a6f349ced26734594a4868bac7e5961a45db9c533df25626416c305a",
+        "characters": 11786,
+        "sha256": "5f81f8e9ec86736011c2890596b605bd5fc84baae591208cbb2654ffbdf2ca21"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_4f57c652c55d",
+        "ordinal": 3,
+        "start_char": 21576,
+        "end_char": 29695,
+        "core_start_char": 22776,
+        "core_end_char": 29695,
+        "section": "## Discussion",
+        "block_start": 36,
+        "block_end": 42,
+        "document_sha256": "e37f0ea7a6f349ced26734594a4868bac7e5961a45db9c533df25626416c305a",
+        "characters": 8119,
+        "sha256": "b829fc4a144eccdae091d349183c84ad8327f7d6459d0a5b64f8f5d06d872d3d"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "overclaim",
+    "headline_claims": [
+      {
+        "text": "Association between GLP-1 receptor agonist use and progression of monoclonal gammopathy of uncertain significance to multiple myeloma among patients with diabetes",
+        "effect": "association",
+        "direction": "protective",
+        "population": "patients with diabetes and MGUS",
+        "outcome": "progression from MGUS to multiple myeloma",
+        "mapped_claim_ids": [
+          "c_3b448bdb13",
+          "c_80a24eb3b8",
+          "c_ffe8c283c4"
+        ],
+        "verdict": "supported",
+        "rationale": "The title accurately describes an association study between GLP-1 RA use and MGUS progression in diabetic patients, which is supported by multiple full-text claims showing HR=0.45 in the expected direction."
+      },
+      {
+        "text": "GLP-1 receptor agonist use is associated with a 55% reduction in risk of progression from MGUS to multiple myeloma compared with no use",
+        "effect": "55% reduction in risk",
+        "direction": "protective",
+        "population": "patients with diabetes and MGUS",
+        "outcome": "progression from MGUS to multiple myeloma",
+        "mapped_claim_ids": [
+          "c_3b448bdb13",
+          "c_80a24eb3b8",
+          "c_ffe8c283c4"
+        ],
+        "verdict": "overclaim",
+        "rationale": "The HR of 0.45 (95% CI 0.22–0.93) does correspond to approximately 55% reduction, but the abstract conclusion states this as a point estimate without conveying the wide confidence interval (ranging from ~7% to ~78% reduction) or the uncertainty around the estimate. Dropping the CI from the conclusion overstates the precision of the finding."
+      },
+      {
+        "text": "Cumulative incidence functions were statistically significantly different between GLP-1 RA users and non-users (P=.02)",
+        "effect": "statistically significant difference",
+        "direction": "protective",
+        "population": "matched cohort with diabetes and MGUS",
+        "outcome": "cumulative incidence of progression to multiple myeloma",
+        "mapped_claim_ids": [
+          "c_cde9872a5c",
+          "c_095dff5624"
+        ],
+        "verdict": "supported",
+        "rationale": "Full-text claim c_cde9872a5c directly supports the Gray test p-value of 0.02 showing statistically significant difference in cumulative incidence functions between exposed and unexposed groups."
+      },
+      {
+        "text": "2.6% of individuals progressed in the GLP-1 RA ever use group compared with 5.0% in the never use group",
+        "effect": "lower progression rate",
+        "direction": "protective",
+        "population": "1:2 matched cohort with diabetes and MGUS",
+        "outcome": "progression to multiple myeloma",
+        "mapped_claim_ids": [
+          "c_4a93a674e2",
+          "c_a7ce2b9e0e"
+        ],
+        "verdict": "supported",
+        "rationale": "Claims c_4a93a674e2 and c_a7ce2b9e0e support lower progression rates in GLP-1 RA users vs never users in the matched cohort, consistent with the reported proportions."
+      },
+      {
+        "text": "This is a population-based cohort study of veterans diagnosed with MGUS from 2006 to 2021 with a prior diagnosis of diabetes",
+        "effect": null,
+        "direction": null,
+        "population": "veterans with diabetes and MGUS diagnosed 2006-2021",
+        "outcome": null,
+        "mapped_claim_ids": [
+          "c_5a22ab0945",
+          "c_80a24eb3b8"
+        ],
+        "verdict": "supported",
+        "rationale": "The study design description is consistent with the full-text claims referencing veterans with diabetes and MGUS."
+      }
+    ],
+    "source": "title+abstract",
+    "fetched": "mixed",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": null
+  }
+}

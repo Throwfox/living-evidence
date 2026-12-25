@@ -1,0 +1,230 @@
+{
+  "node_type": "study",
+  "study_id": "s_04e9850be8",
+  "study_class": "observational",
+  "study_design": "cohort",
+  "design_code": "C15208",
+  "pub_types": [
+    "Journal Article"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "42538609",
+    "doi": "10.1002/ijc.70642"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "42538609",
+      "date": "2026"
+    }
+  ],
+  "trials": [],
+  "title": "Sodium-Glucose Cotransporter 2 Inhibitors and Cancer Risk in Patients With Type 2 Diabetes Mellitus: An Active Comparator, New-User Cohort Study.",
+  "year": 2026,
+  "version": 2,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 7,
+    "successful_chunks": 7,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_b647f9b57da2",
+      "ch_cfe93b32aa76",
+      "ch_b19f9ff35bbf",
+      "ch_e728fbbca8ee",
+      "ch_36c57231653f",
+      "ch_fef85eb5d32f",
+      "ch_594baaf7e792"
+    ],
+    "document_sha256": "5826966e8adb62673d7875878c4a0e712a47dc4959404f088675c7acf78d4abc",
+    "extraction_signature": "611272d09905db739e46fbcaba25604cd23775eea761be1739218e2b007bd494",
+    "source_text_sha256": "5826966e8adb62673d7875878c4a0e712a47dc4959404f088675c7acf78d4abc",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:42538609",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.82,
+    "reason": "TIEBREAK(0.82): This is a real-world, active-comparator new-user cohort study using electronic health records (Shenzhen Public Health Data Platform) in adults with type 2 diabetes. Although the primary exposure of interest is SGLT-2i, GLP-1 RAs are explicitly used as an active comparator, and the study reports effect estimates (HRs) for cancer outcomes in GLP-1 RA users versus SGLT-2i users. This provides real-world evidence on GLP-1 RA use and cancer risk in a T2DM population, satisfying the inclusion criteria (real-world data, T2DM population, observational design, effect estimate for GLP-1 RA on cancer outcome). The exclusion criterion regarding 'non-GLP-1 intervention as the exposure of interest' is borderline, but since GLP-1 RA is a named comparator with reported HRs for cancer, the study does report an effect estimate for GLP-1 RA on cancer outcomes. [A=False B=True]",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": "cohort",
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": true,
+  "review_reasons": [
+    "extraction metadata conflict: transparency.conflicts: 'The authors declare no conflicts of interest' != 'The authors declare no conflicts of interest.'",
+    "extraction metadata conflict: transparency.data_sharing: 'The data that support the findings of this study are available from the corresponding author upon reasonable request' != 'The data that support the findings of this study are available from the corresponding author upon reasonable request.'",
+    "low confidence (0.82)",
+    "reviewer disagreement (tiebreak)"
+  ],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "The association between sodium-glucose cotransporter-2 inhibitors (SGLT-2i) and cancer risk in type 2 diabetes mellitus (T2DM) patients remains controversial. This study aimed to investigate whether SGLT-2i use is associated with a reduced risk of overall or site-specific cancer. Using the Shenzhen Public Health Data Platform, we emulated a target trial with an active-comparator, new-user design. Dipeptidyl peptidase-4 inhibitors (DPP-4i) and glucagon-like peptide-1 receptor agonists (GLP-1RA) were used as reference medications. Hazard ratios (HRs) and 95% confidence intervals (CIs) were assessed using overlapping weighting-based Cox proportional hazards models. The cohort included 134,481 patients when using DPP-4i as comparator. During a median follow-up of 1.8 years, 1848 (2.2%) and 1557 (3.0%) cancer cases were identified among SGLT-2i and DPP-4i users. After adjusting for confounders, SGLT-2i was associated with a lower risk of overall cancer compared with DPP-4i (HR: 0.91; 95% CI: 0.85-0.98). A negative association was observed for site-specific cancers, including lung (HR: 0.84; 95% CI: 0.72-0.98) and thyroid cancer (HR: 0.76; 95% CI: 0.61-0.96). In the comparison between SGLT-2i and GLP-1RA, 3371 (2.58%) cancer cases occurred. After adjustment, no significant difference in overall cancer risk was observed between SGLT-2i and GLP-1RA users (HR: 1.03; 95% CI: 0.85-1.25). SGLT-2i was associated with a reduced risk of lung and thyroid cancers compared with DPP-4i, while no statistically significant difference was observed relative to GLP-1RA. These findings provide supportive evidence for the safety of SGLT-2i regarding carcinogenic risk and suggest its potential role in cancer prevention strategies among T2DM patients.",
+  "claims": [
+    "c_1522d86246",
+    "c_a62d972eb9",
+    "c_c8bf064d47",
+    "c_3c953f8f19",
+    "c_c89de49b41",
+    "c_c655d63604",
+    "c_f9c37c3904",
+    "c_cea7617b64",
+    "c_e0be538991",
+    "c_43cdbda20f",
+    "c_bf68a60d41",
+    "c_58f002f793",
+    "c_71d4d70471",
+    "c_c4413ac488",
+    "c_d80a65f243",
+    "c_ed02e330aa",
+    "c_1d5b83568c",
+    "c_c2ea1ae702",
+    "c_6e39cfac6f",
+    "c_5f3d81f42c",
+    "c_2a9dd1eaf9",
+    "c_58a71e7c80",
+    "c_0f68167197",
+    "c_7ba972c869",
+    "c_24d2992d5b",
+    "c_4807dfb128",
+    "c_5bc5d8096b",
+    "c_f68ffb63e8",
+    "c_8aa3b618ee",
+    "c_ac67ebd4e0",
+    "c_ca4184a3ee",
+    "c_8e728d4760",
+    "c_a425e53091",
+    "c_7d0c23fcf8",
+    "c_b6a0e887a9",
+    "c_334f24af53",
+    "c_3ad270d264",
+    "c_b3172fde03",
+    "c_8c9cb28d49",
+    "c_47f263cbaa",
+    "c_adcbcaf358",
+    "c_53a13ea7f4",
+    "c_3122863c24",
+    "c_b839716af7",
+    "c_5164e412eb"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": "National Natural Science Foundation of China (82173616)",
+    "conflicts": "The authors declare no conflicts of interest",
+    "code_availability": null,
+    "protocol_url": null,
+    "data_sharing": "The data that support the findings of this study are available from the corresponding author upon reasonable request"
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_b647f9b57da2",
+        "ordinal": 1,
+        "start_char": 0,
+        "end_char": 9803,
+        "core_start_char": 0,
+        "core_end_char": 9803,
+        "section": null,
+        "block_start": 0,
+        "block_end": 31,
+        "document_sha256": "5826966e8adb62673d7875878c4a0e712a47dc4959404f088675c7acf78d4abc",
+        "characters": 9803,
+        "sha256": "08bfabb6b2b095f9bff4687e685f70af3c1c458623c172570404dd5ef8fa869b"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_cfe93b32aa76",
+        "ordinal": 2,
+        "start_char": 8664,
+        "end_char": 19241,
+        "core_start_char": 9805,
+        "core_end_char": 19241,
+        "section": "## 2.3 | Outcome and Follow- Up",
+        "block_start": 32,
+        "block_end": 35,
+        "document_sha256": "5826966e8adb62673d7875878c4a0e712a47dc4959404f088675c7acf78d4abc",
+        "characters": 10577,
+        "sha256": "ce0695e31668f895e61cb0fbedb586646bed0bae28336763095bb646e8339bc8"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_b19f9ff35bbf",
+        "ordinal": 3,
+        "start_char": 19219,
+        "end_char": 31219,
+        "core_start_char": 19243,
+        "core_end_char": 31219,
+        "section": "## 2.3 | Outcome and Follow- Up",
+        "block_start": 36,
+        "block_end": 59,
+        "document_sha256": "5826966e8adb62673d7875878c4a0e712a47dc4959404f088675c7acf78d4abc",
+        "characters": 12000,
+        "sha256": "b185fe6aec6c224be0298d22fefc11b9f2bb21225f1c8ae72a06eac7d4b8f353"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_e728fbbca8ee",
+        "ordinal": 4,
+        "start_char": 31127,
+        "end_char": 43127,
+        "core_start_char": 31221,
+        "core_end_char": 43127,
+        "section": "## 4 | Discussion",
+        "block_start": 60,
+        "block_end": 91,
+        "document_sha256": "5826966e8adb62673d7875878c4a0e712a47dc4959404f088675c7acf78d4abc",
+        "characters": 12000,
+        "sha256": "1847ea1ce971514be0fc376f71c55cacdc8d6044f3c776c704c5abbda4276c55"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "unjudged",
+    "headline_claims": [],
+    "source": "title+abstract",
+    "fetched": "none",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": "no full-text claims to compare"
+  }
+}

@@ -1,0 +1,121 @@
+{
+ "locked_at_utc": "2026-12-20T05:13:32Z",
+ "scoring_plan": {
+  "file": "scoring_plan_test_set_20261219.md",
+  "sha256": "f7158e8e079e67ef33fb60fc6bd81555a534d7ae5cec664c4a4d3c9364f1fe2f",
+  "history": [
+   {
+    "sha256": "23b248bdb63bd7420851bea15c03735f01e9a99a6816ea34098ec9634d429e46",
+    "version": "first lock"
+   },
+   {
+    "sha256": "b1954c7c5a4a6e28555f5c6a041ce873ed61d748ebaec815a9b09bf53d4c7d86",
+    "version": "amendment 1 (section 12 old-vs-new; section 10 labels), before unblinding",
+    "at_utc": "2026-12-20T05:17:03Z"
+   },
+   {
+    "sha256": "865669d47d04f44e8bdb78f28231218a5abc7dd0825739142eb11cd7846fac3a",
+    "version": "amendment 2 (section 13), AFTER unblinding: paper-level recall at 80/90/100% + full list, paper bootstrap, rerun of 3 cut-off chunks as secondary",
+    "at_utc": "2026-12-20T06:46:59Z"
+   },
+   {
+    "sha256": "f7158e8e079e67ef33fb60fc6bd81555a534d7ae5cec664c4a4d3c9364f1fe2f",
+    "version": "amendment 2b (section 13): per-paper thresholds also for Week 1 (pipeline and reader-vs-reader), AFTER unblinding",
+    "at_utc": "2026-12-20T07:36:06Z"
+   }
+  ]
+ },
+ "pipeline_commit": "a6cc730151c3db7d32fd57766d516a5adbd4bcbf",
+ "pipeline_tag": "frozen-extraction-20261219",
+ "store": "/Users/zhaomengshan/living-evidence-work/frozen-run-20261218/store",
+ "store_hashes_before_label_step": {
+  "claims": {
+   "files": 3565,
+   "sha256": "d84b0b60cb9dca4554e501b1160913b89bec6b197f0d59faabd9075ecddbfb2a"
+  },
+  "studies": {
+   "files": 109,
+   "sha256": "3fe05895e1a300d3f2e9a92c6e88023551a8625457daccb7ca70e971bc63611f"
+  }
+ },
+ "gold_files": {
+  "Annotation/Week 1 results/Grace/Week 1 Annotations_Grace Timm.xlsx": "8e1cbdc571cbbb09f6d2edda28c5a464502569901291a9d88d233dc6ce8517ff",
+  "Annotation/Week 1 results/Jiale/Annotation_Jiale.xlsx": "97b09d5228dca7218592e44344c77ce76e8f6bcb2859ae4f484a39e0281efe2f",
+  "Annotation/Week 1 results/Mengshan/Week1_5_MSZ.xlsx": "42130b62e78176fe2aefe010ca7a10ec58883304feec03b29d6c2f2ace152daa",
+  "Annotation/Week 1 results/Tien-Yu/Annotation_TY.xlsx": "73257b7b4d498de503d34e75572a26aba22c3ca9c36f464e41a2d2de29b34ae8",
+  "Annotation/Week 2 results/Grace/Copy of Week 2 Annotations (Articles 1-5)--Grace Timm.xlsx": "a5c038a4fdddb7c10c587a07dcf8650eb8ad8485970f052155e5adc9664d29a1",
+  "Annotation/Week 2 results/Jiale/Annotation_TY_revised.xlsx": "5f2431533eaa1509580305fd668edb485d248e9789a9bdcf42262bcbc39fffda",
+  "Annotation/Week 2 results/Mengshan/Week2_15_20_MSZ.xlsx": "751ca1583a6e6896393b555193a2987bdb2e9a1a57bef398017dc3ec64333062",
+  "Annotation/Week 2 results/Tien-Yu/Annotation_Week2_Jiale_review.xlsx": "eb042264b98f1706e684785086c78ddf406b0511eefcc353b8f5f2a6fb8f8147"
+ },
+ "first_look": {
+  "seed": 20261219,
+  "drawn_from": [
+   "W2-01",
+   "W2-04",
+   "W2-06",
+   "W2-07",
+   "W2-08",
+   "W2-09",
+   "W2-10",
+   "W2-11",
+   "W2-12",
+   "W2-13",
+   "W2-14",
+   "W2-15",
+   "W2-17",
+   "W2-18",
+   "W2-20"
+  ],
+  "papers": [
+   "W2-09",
+   "W2-12",
+   "W2-13",
+   "W2-15",
+   "W2-20"
+  ],
+  "draw_order": [
+   "W2-13",
+   "W2-09",
+   "W2-20",
+   "W2-15",
+   "W2-12"
+  ]
+ },
+ "unblinded": [
+  {
+   "set": "test_first5",
+   "at_utc": "2026-12-20T05:54:53Z",
+   "claims_and_studies_unchanged_after_label": true,
+   "plan_sha256_at_unblinding": "b1954c7c5a4a6e28555f5c6a041ce873ed61d748ebaec815a9b09bf53d4c7d86"
+  },
+  {
+   "set": "test (all 20 papers)",
+   "at_utc": "2026-12-20T06:04:17Z",
+   "plan_sha256_at_unblinding": "b1954c7c5a4a6e28555f5c6a041ce873ed61d748ebaec815a9b09bf53d4c7d86",
+   "note": "human-review size not decided before this (user 2026-12-19: decide later); review is a seeded random sample"
+  }
+ ],
+ "earlier_pipeline_claims": {
+  "store": "/Users/zhaomengshan/living-evidence-work/dev-run-20261208/store",
+  "curated_claims": {
+   "files": 1415,
+   "sha256": "25ea4476a11a86b398927e3d392bc99c2f0dbd91276d18496860bd61fe19d15b"
+  },
+  "curation_run": "claim-curation-20261027T013212"
+ },
+ "label_step": {
+  "labelled": 3565,
+  "failed": 0,
+  "agreement": {
+   "agreed": 1504,
+   "judged": 2056,
+   "single": 5
+  },
+  "spent_usd": 4.4733,
+  "estimate_labels": {
+   "files": 3565,
+   "sha256": "789db21f6e21a13583796c5e3d65c3ffa451ffe3e224db2f24c2466221c39542"
+  }
+ }
+}

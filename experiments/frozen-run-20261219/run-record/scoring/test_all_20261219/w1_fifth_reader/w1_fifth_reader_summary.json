@@ -1,0 +1,215 @@
+{
+ "set": "test",
+ "claims": "verified",
+ "papers": [
+  "W1-01",
+  "W1-02",
+  "W1-03",
+  "W1-04",
+  "W1-05"
+ ],
+ "pooled": {
+  "pipeline|S1-D1": {
+   "found": 250,
+   "n": 388,
+   "recall": 0.6443298969072165
+  },
+  "pipeline|S1-D2": {
+   "found": 250,
+   "n": 332,
+   "recall": 0.7530120481927711
+  },
+  "pipeline|S2-D1": {
+   "found": 110,
+   "n": 184,
+   "recall": 0.5978260869565217
+  },
+  "pipeline|S2-D2": {
+   "found": 110,
+   "n": 151,
+   "recall": 0.7284768211920529
+  },
+  "reader|S1-D1": {
+   "found": 747,
+   "n": 1164,
+   "recall": 0.6417525773195877
+  },
+  "reader|S1-D2": {
+   "found": 675,
+   "n": 996,
+   "recall": 0.677710843373494
+  },
+  "reader|S2-D1": {
+   "found": 434,
+   "n": 552,
+   "recall": 0.7862318840579711
+  },
+  "reader|S2-D2": {
+   "found": 388,
+   "n": 453,
+   "recall": 0.8565121412803532
+  }
+ },
+ "by_reference_reader": {
+  "Grace|pipeline|S1-D1": {
+   "found": 42,
+   "n": 49,
+   "recall": 0.8571428571428571
+  },
+  "Grace|pipeline|S1-D2": {
+   "found": 42,
+   "n": 43,
+   "recall": 0.9767441860465116
+  },
+  "Grace|pipeline|S2-D1": {
+   "found": 23,
+   "n": 30,
+   "recall": 0.7666666666666667
+  },
+  "Grace|pipeline|S2-D2": {
+   "found": 23,
+   "n": 24,
+   "recall": 0.9583333333333334
+  },
+  "Grace|reader|S1-D1": {
+   "found": 126,
+   "n": 147,
+   "recall": 0.8571428571428571
+  },
+  "Grace|reader|S1-D2": {
+   "found": 120,
+   "n": 129,
+   "recall": 0.9302325581395349
+  },
+  "Grace|reader|S2-D1": {
+   "found": 75,
+   "n": 90,
+   "recall": 0.8333333333333334
+  },
+  "Grace|reader|S2-D2": {
+   "found": 69,
+   "n": 72,
+   "recall": 0.9583333333333334
+  },
+  "Jiale|pipeline|S1-D1": {
+   "found": 90,
+   "n": 134,
+   "recall": 0.6716417910447762
+  },
+  "Jiale|pipeline|S1-D2": {
+   "found": 90,
+   "n": 124,
+   "recall": 0.7258064516129032
+  },
+  "Jiale|pipeline|S2-D1": {
+   "found": 31,
+   "n": 51,
+   "recall": 0.6078431372549019
+  },
+  "Jiale|pipeline|S2-D2": {
+   "found": 31,
+   "n": 45,
+   "recall": 0.6888888888888889
+  },
+  "Jiale|reader|S1-D1": {
+   "found": 224,
+   "n": 402,
+   "recall": 0.5572139303482587
+  },
+  "Jiale|reader|S1-D2": {
+   "found": 204,
+   "n": 372,
+   "recall": 0.5483870967741935
+  },
+  "Jiale|reader|S2-D1": {
+   "found": 125,
+   "n": 153,
+   "recall": 0.8169934640522876
+  },
+  "Jiale|reader|S2-D2": {
+   "found": 113,
+   "n": 135,
+   "recall": 0.837037037037037
+  },
+  "Mengshan|pipeline|S1-D1": {
+   "found": 66,
+   "n": 108,
+   "recall": 0.6111111111111112
+  },
+  "Mengshan|pipeline|S1-D2": {
+   "found": 66,
+   "n": 80,
+   "recall": 0.825
+  },
+  "Mengshan|pipeline|S2-D1": {
+   "found": 27,
+   "n": 53,
+   "recall": 0.5094339622641509
+  },
+  "Mengshan|pipeline|S2-D2": {
+   "found": 27,
+   "n": 41,
+   "recall": 0.6585365853658537
+  },
+  "Mengshan|reader|S1-D1": {
+   "found": 203,
+   "n": 324,
+   "recall": 0.6265432098765432
+  },
+  "Mengshan|reader|S1-D2": {
+   "found": 177,
+   "n": 240,
+   "recall": 0.7375
+  },
+  "Mengshan|reader|S2-D1": {
+   "found": 111,
+   "n": 159,
+   "recall": 0.6981132075471698
+  },
+  "Mengshan|reader|S2-D2": {
+   "found": 101,
+   "n": 123,
+   "recall": 0.8211382113821138
+  },
+  "Tien-Yu|pipeline|S1-D1": {
+   "found": 52,
+   "n": 97,
+   "recall": 0.5360824742268041
+  },
+  "Tien-Yu|pipeline|S1-D2": {
+   "found": 52,
+   "n": 85,
+   "recall": 0.611764705882353
+  },
+  "Tien-Yu|pipeline|S2-D1": {
+   "found": 29,
+   "n": 50,
+   "recall": 0.58
+  },
+  "Tien-Yu|pipeline|S2-D2": {
+   "found": 29,
+   "n": 41,
+   "recall": 0.7073170731707317
+  },
+  "Tien-Yu|reader|S1-D1": {
+   "found": 194,
+   "n": 291,
+   "recall": 0.6666666666666666
+  },
+  "Tien-Yu|reader|S1-D2": {
+   "found": 174,
+   "n": 255,
+   "recall": 0.6823529411764706
+  },
+  "Tien-Yu|reader|S2-D1": {
+   "found": 123,
+   "n": 150,
+   "recall": 0.82
+  },
+  "Tien-Yu|reader|S2-D2": {
+   "found": 105,
+   "n": 123,
+   "recall": 0.8536585365853658
+  }
+ }
+}

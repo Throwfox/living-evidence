@@ -1,0 +1,191 @@
+{
+  "node_type": "study",
+  "study_id": "s_c6b51e2411",
+  "study_class": "observational",
+  "study_design": "cohort",
+  "design_code": "C15208",
+  "pub_types": [
+    "Journal Article"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "40048168",
+    "doi": "10.1001/jamanetworkopen.2025.0802",
+    "pmcid": "11886721"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "40048168",
+      "date": "2025"
+    }
+  ],
+  "trials": [],
+  "title": "Hematologic Cancers Among Patients With Type 2 Diabetes Prescribed GLP-1 Receptor Agonists.",
+  "year": 2025,
+  "version": 3,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 2,
+    "successful_chunks": 2,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_309b0efaf8b3",
+      "ch_ba4c47704965"
+    ],
+    "document_sha256": "35e0a8a75989b017b1b917d5f7337c12b8f3741b1d7af0c8167edb705ab7b64f",
+    "extraction_signature": "3f301af945a02d7783a815f5177f44bbd548269ed6aef154378f5f22a3b638a6",
+    "source_text_sha256": "35e0a8a75989b017b1b917d5f7337c12b8f3741b1d7af0c8167edb705ab7b64f",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:40048168",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.82,
+    "reason": "TIEBREAK(0.82): Title directly indicates a real-world study examining hematologic cancer outcomes among type 2 diabetes patients prescribed GLP-1 receptor agonists, satisfying population, intervention, and outcome criteria. No abstract available to confirm design details, but the framing strongly suggests an observational/epidemiological study. [A=False B=True]",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": "cohort",
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": true,
+  "review_reasons": [
+    "low confidence (0.82)",
+    "reviewer disagreement (tiebreak)"
+  ],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "",
+  "claims": [
+    "c_37271d41b2",
+    "c_50ac5df1c8",
+    "c_f1f570b45a",
+    "c_5e36df93c3",
+    "c_fb7a09d1c2",
+    "c_434e9a67d1",
+    "c_d2a6cf7a2a",
+    "c_30e9a52a88",
+    "c_56625a082d",
+    "c_b7b17b7134",
+    "c_21301a03f8",
+    "c_44a279aa0b",
+    "c_f24d6bedea",
+    "c_1f2230f976",
+    "c_8e2c5a5502",
+    "c_b38d4003f9",
+    "c_e430aa130c",
+    "c_7baba24b4f",
+    "c_3f774ef929",
+    "c_e521d62a79",
+    "c_3e1bc39008",
+    "c_f8fc3f3f9b",
+    "c_f5347f23c9",
+    "c_04df3b27cd",
+    "c_9027c964c6",
+    "c_a5ec0dd6c8",
+    "c_e5a5709d03",
+    "c_1570256916",
+    "c_045ea83a09"
+  ],
+  "synthesis": null,
+  "transparency": null,
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_309b0efaf8b3",
+        "ordinal": 1,
+        "start_char": 0,
+        "end_char": 10935,
+        "core_start_char": 0,
+        "core_end_char": 10935,
+        "section": "# Hematologic Cancers Among Patients With Type 2 Diabetes Prescribed GLP-1 Receptor Agonists",
+        "block_start": 0,
+        "block_end": 13,
+        "document_sha256": "35e0a8a75989b017b1b917d5f7337c12b8f3741b1d7af0c8167edb705ab7b64f",
+        "characters": 10935,
+        "sha256": "9bb0e4f2164edc5dc1b214cab2fab539e2aa616a6286173612201d080819d275"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "caveat_omitted",
+    "headline_claims": [
+      {
+        "text": "Hematologic Cancers Among Patients With Type 2 Diabetes Prescribed GLP-1 Receptor Agonists",
+        "effect": "association/incidence",
+        "direction": "decreased",
+        "population": "Patients with type 2 diabetes prescribed GLP-1 receptor agonists",
+        "outcome": "Hematologic cancers",
+        "mapped_claim_ids": [
+          "c_f245770a3c",
+          "c_e259883156",
+          "c_f65c43485e",
+          "c_079de8ad96",
+          "c_147589a218",
+          "c_24c51ddfb7",
+          "c_26e18523cc",
+          "c_2972c646b3",
+          "c_33eb32f9f4",
+          "c_343b6bf58b",
+          "c_379f737369",
+          "c_3a2ece670f",
+          "c_4c424d2b1d",
+          "c_55f3b62131",
+          "c_580825a552",
+          "c_68ffe638bd",
+          "c_7057234319",
+          "c_7c9bfc8bea",
+          "c_7e307c3eac",
+          "c_82abada145",
+          "c_a47019bf31",
+          "c_aee2d86595",
+          "c_b2be80c54d",
+          "c_ba163f7355",
+          "c_bd6fe51aef",
+          "c_c40ac2d367",
+          "c_ca31623639",
+          "c_e2c0ec97d3"
+        ],
+        "verdict": "caveat_omitted",
+        "rationale": "The title accurately identifies the study topic (hematologic cancers in T2D patients on GLP-1RAs), and the full-text claims support an association between GLP-1RA use and reduced hematologic cancer incidence compared to insulin (e.g., c_f245770a3c HR=0.46, c_f65c43485e RR=0.46). However, the title omits the critical caveat that results are comparator-dependent: when GLP-1RAs are compared to metformin, the overall hematologic cancer risk is non-significant (c_e259883156 HR=1.14, CI 0.91–1.43), and most individual cancer subtypes are also non-significant vs. metformin. The headline does not convey a direction of effect, but as a study title it implies a meaningful association without flagging this important null finding in the metformin comparison arm."
+      }
+    ],
+    "source": "title+abstract",
+    "fetched": "full-text",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": null
+  }
+}

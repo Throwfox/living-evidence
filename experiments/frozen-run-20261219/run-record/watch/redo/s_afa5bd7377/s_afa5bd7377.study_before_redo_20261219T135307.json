@@ -1,0 +1,311 @@
+{
+  "node_type": "study",
+  "study_id": "s_afa5bd7377",
+  "study_class": "observational",
+  "study_design": "cohort",
+  "design_code": "C15208",
+  "pub_types": [
+    "Comparative Study",
+    "Journal Article"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "41969188",
+    "doi": "10.1111/dom.70757",
+    "pmcid": "13243962"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "41969188",
+      "date": "2026"
+    }
+  ],
+  "trials": [],
+  "title": "Differential Impact of Metabolic Bariatric Surgery Versus Semaglutide on Adverse Hepatic and Extrahepatic Outcomes in Individuals With Metabolic Dysfunction-Associated Steatotic Liver Disease and Type 2 Diabetes.",
+  "year": 2026,
+  "version": 3,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 4,
+    "successful_chunks": 4,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_26da16e4f93e",
+      "ch_e301d2787660",
+      "ch_76ebf7e51049",
+      "ch_6a1d05029a71"
+    ],
+    "document_sha256": "e6fea771e6ceba921f353a23381270b2e7c0f145dbcb042c0006a9244a54160e",
+    "extraction_signature": "3be75e17a367e4d1afbd3528fd3706479dbf4f7027453692fe679144bf4aca3d",
+    "source_text_sha256": "e6fea771e6ceba921f353a23381270b2e7c0f145dbcb042c0006a9244a54160e",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:41969188",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.85,
+    "reason": "TIEBREAK(0.85): This is a real-world observational study using the TriNetX database comparing semaglutide (a GLP-1 RA) versus metabolic bariatric surgery in adults with type 2 diabetes and MASLD. It reports effect estimates (HRs) for obesity-associated cancer (OAC) as one of the secondary outcomes, satisfying the inclusion criteria for a non-interventional RWD study with a GLP-1 RA exposure and a cancer-related outcome in a T2D population. The comparator is bariatric surgery rather than another drug, but the protocol allows non-use or active comparators broadly. [A=False B=True]",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": "cohort",
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": true,
+  "review_reasons": [
+    "extraction metadata conflict: transparency.data_sharing: 'TriNetX platform (de-identified data supplied by participating healthcare organizations)' != 'Due to lack of individual-level data in TriNetX, we cannot stratify patients according to the severity of their MASLD.'",
+    "extraction metadata conflict: transparency.data_sharing: 'TriNetX platform (de-identified data supplied by participating healthcare organizations)' != 'TriNetX platform (de-identified data)'",
+    "low confidence (0.85)",
+    "reviewer disagreement (tiebreak)"
+  ],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "We compared the impact of metabolic bariatric surgery (MBS) versus semaglutide on clinical outcomes in individuals with metabolic dysfunction-associated steatotic liver disease (MASLD) and type 2 diabetes (T2D). Patients with MASLD and T2D who had MBS or semaglutide in 2018-2023 were identified (TriNetX database). The primary outcome was a composite of major adverse liver outcomes (MALO): decompensation events or liver transplant. Secondary outcomes included a composite of major adverse cardiovascular events (MACE), first diagnosis of cirrhosis, heart failure, or obesity-associated cancer (OAC), and all-cause mortality (ACM). Subgroup analyses were performed for Roux-en-Y gastric bypass (RYGB) and sleeve gastrectomy (SG). MBS, compared with semaglutide, was associated with a higher hazard rate (HR) of MALO (HR 1.63; 95% CI 1.12-2.37); this was driven by RYGB (2.01; 1.26-3.20) but not by SG (0.97; 0.52-1.78). However, after excluding patients with pre-existing cirrhosis, MBS was associated with a reduced HR of new cirrhosis (0.46; 0.29-0.73). For extrahepatic events, MBS was associated with a reduced HR of MACE (0.51; 0.38-0.67), heart failure (0.41; 0.27-0.62), and OAC (0.56; 0.34-0.92). There was no difference in ACM between MBS and semaglutide, but in subgroup analysis, RYGB was associated with increased ACM compared to semaglutide (1.64; 1.01-2.67). In patients with MASLD and T2D, MBS, and specifically RYGB, as compared to semaglutide, may drive a relatively increased risk of MALO despite protection against MACE, the first diagnosis of cirrhosis, heart failure, and OAC. Liver evaluation in individuals with T2D referred for MBS may help optimize their treatment.",
+  "claims": [
+    "c_de3b60ddc7",
+    "c_191bbfb921",
+    "c_3c16beeb5a",
+    "c_1eeecb2cba",
+    "c_379c43181b",
+    "c_34e91c56ee",
+    "c_766db8241a",
+    "c_e196c243ab",
+    "c_eb57b29420",
+    "c_33026bc573",
+    "c_e564984a40",
+    "c_68f7c1a75f",
+    "c_a3e6f37b02",
+    "c_c6f5028b31",
+    "c_9883509b1b",
+    "c_0a69e19380",
+    "c_ef5f8547d6",
+    "c_3b97b3f07e",
+    "c_93731140c9",
+    "c_3ff4856c50",
+    "c_24baec7b4b",
+    "c_72b19c30ae",
+    "c_64a3e89973",
+    "c_0e856f08db",
+    "c_2b825e480b",
+    "c_5e646294f9",
+    "c_fb73b3d720",
+    "c_b99d4ae756",
+    "c_2ba4b241d6",
+    "c_5f97380b46",
+    "c_b526f64c07"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": "The authors have nothing to report.",
+    "conflicts": "The authors declare no conflicts of interest.",
+    "code_availability": null,
+    "protocol_url": null,
+    "data_sharing": null
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_e301d2787660",
+        "ordinal": 2,
+        "start_char": 11070,
+        "end_char": 23070,
+        "core_start_char": 11463,
+        "core_end_char": 23070,
+        "section": "## Study Cohorts",
+        "block_start": 39,
+        "block_end": 64,
+        "document_sha256": "e6fea771e6ceba921f353a23381270b2e7c0f145dbcb042c0006a9244a54160e",
+        "characters": 12000,
+        "sha256": "bda730fc7255cb897c09ddf7a409dc1751e4c52ba860e033ae58ea425b0b3be2"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_76ebf7e51049",
+        "ordinal": 3,
+        "start_char": 22653,
+        "end_char": 33865,
+        "core_start_char": 23072,
+        "core_end_char": 33865,
+        "section": "## Impact of MBS vs. Semaglutide on Hepatic Outcomes",
+        "block_start": 65,
+        "block_end": 96,
+        "document_sha256": "e6fea771e6ceba921f353a23381270b2e7c0f145dbcb042c0006a9244a54160e",
+        "characters": 11212,
+        "sha256": "21d131fae9d75248374671f2527305b7fe64a4857b35ab0757bd411dda0a066b"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "unsupported",
+    "headline_claims": [
+      {
+        "text": "MBS compared with semaglutide was associated with a higher hazard rate of MALO (HR 1.63; 95% CI 1.12-2.37)",
+        "effect": "HR=1.63",
+        "direction": "increased",
+        "population": "Adults with MASLD and T2D",
+        "outcome": "Major adverse liver outcomes (MALO)",
+        "mapped_claim_ids": [
+          "c_daae09e60a"
+        ],
+        "verdict": "supported",
+        "rationale": "c_daae09e60a directly reports HR=1.63 CI [1.12, 2.37] for MBS vs semaglutide on MALO, matching the headline exactly."
+      },
+      {
+        "text": "The increased MALO risk was driven by RYGB (HR 2.01; 95% CI 1.26-3.20) but not by SG (HR 0.97; 95% CI 0.52-1.78)",
+        "effect": "HR=2.01 for RYGB; HR=0.97 for SG",
+        "direction": "increased for RYGB; no difference for SG",
+        "population": "Adults with MASLD and T2D undergoing RYGB or SG",
+        "outcome": "Major adverse liver outcomes (MALO)",
+        "mapped_claim_ids": [
+          "c_5059e393ae",
+          "c_87ab6f900a"
+        ],
+        "verdict": "supported",
+        "rationale": "c_5059e393ae reports RYGB HR=2.01 CI [1.26, 3.20] and c_87ab6f900a reports SG HR=0.97 CI [0.52, 1.78], both matching the headline figures."
+      },
+      {
+        "text": "After excluding patients with pre-existing cirrhosis, MBS was associated with a reduced HR of new cirrhosis (HR 0.46; 95% CI 0.29-0.73)",
+        "effect": "HR=0.46",
+        "direction": "reduced",
+        "population": "Adults with non-cirrhotic MASLD and T2D",
+        "outcome": "First diagnosis of cirrhosis",
+        "mapped_claim_ids": [
+          "c_c0a0f9436e"
+        ],
+        "verdict": "supported",
+        "rationale": "c_c0a0f9436e directly reports HR=0.46 CI [0.29, 0.73] for MBS vs semaglutide on first diagnosis of cirrhosis in non-cirrhotic patients, matching the headline."
+      },
+      {
+        "text": "MBS was associated with a reduced HR of MACE (HR 0.51; 95% CI 0.38-0.67)",
+        "effect": "HR=0.51",
+        "direction": "reduced",
+        "population": "Adults with MASLD and T2D",
+        "outcome": "Major adverse cardiovascular events (MACE)",
+        "mapped_claim_ids": [
+          "c_b4ef71b12d",
+          "c_ad7c59e154"
+        ],
+        "verdict": "supported",
+        "rationale": "c_b4ef71b12d and c_ad7c59e154 both report HR=0.51 CI [0.38, 0.67] for MBS vs semaglutide on MACE, matching the headline exactly."
+      },
+      {
+        "text": "MBS was associated with a reduced HR of heart failure (HR 0.41; 95% CI 0.27-0.62)",
+        "effect": "HR=0.41",
+        "direction": "reduced",
+        "population": "Adults with MASLD and T2D",
+        "outcome": "Heart failure - first diagnosis",
+        "mapped_claim_ids": [
+          "c_05ab6a3708",
+          "c_12e2693acd"
+        ],
+        "verdict": "supported",
+        "rationale": "c_05ab6a3708 and c_12e2693acd both report HR=0.41 CI [0.27, 0.62] for MBS vs semaglutide on heart failure, matching the headline exactly."
+      },
+      {
+        "text": "MBS was associated with a reduced HR of obesity-associated cancer (HR 0.56; 95% CI 0.34-0.92)",
+        "effect": "HR=0.56",
+        "direction": "reduced",
+        "population": "Adults with MASLD and T2D",
+        "outcome": "Obesity-associated cancer (OAC) - first diagnosis",
+        "mapped_claim_ids": [
+          "c_a7883a1698",
+          "c_8a2067cacd",
+          "c_6a63f25729"
+        ],
+        "verdict": "supported",
+        "rationale": "c_a7883a1698, c_8a2067cacd, and c_6a63f25729 all report HR=0.56 CI [0.34, 0.92] for MBS vs semaglutide on OAC, matching the headline exactly."
+      },
+      {
+        "text": "There was no difference in all-cause mortality (ACM) between MBS and semaglutide",
+        "effect": "no difference",
+        "direction": "null",
+        "population": "Adults with MASLD and T2D",
+        "outcome": "All-cause mortality",
+        "mapped_claim_ids": [
+          "c_992fe1f07a",
+          "c_fecdc61e5b"
+        ],
+        "verdict": "supported",
+        "rationale": "c_992fe1f07a reports no difference in ACM between MBS and semaglutide, and c_fecdc61e5b reports HR=1.03 CI [0.70, 1.50] with no significant difference, consistent with the headline claim."
+      },
+      {
+        "text": "In subgroup analysis, RYGB was associated with increased ACM compared to semaglutide (HR 1.64; 95% CI 1.01-2.67)",
+        "effect": "HR=1.64",
+        "direction": "increased",
+        "population": "Adults with MASLD and T2D undergoing RYGB",
+        "outcome": "All-cause mortality (ACM)",
+        "mapped_claim_ids": [
+          "c_049c168759"
+        ],
+        "verdict": "supported",
+        "rationale": "c_049c168759 directly reports HR=1.64 CI [1.01, 2.67] for RYGB vs semaglutide on ACM, matching the headline exactly."
+      },
+      {
+        "text": "MBS and specifically RYGB may drive a relatively increased risk of MALO despite protection against MACE, first diagnosis of cirrhosis, heart failure, and OAC",
+        "effect": "mixed",
+        "direction": "increased MALO; reduced MACE/cirrhosis/HF/OAC",
+        "population": "Patients with MASLD and T2D",
+        "outcome": "Multiple outcomes",
+        "mapped_claim_ids": [
+          "c_daae09e60a",
+          "c_5059e393ae",
+          "c_b4ef71b12d",
+          "c_c0a0f9436e",
+          "c_05ab6a3708",
+          "c_a7883a1698"
+        ],
+        "verdict": "supported",
+        "rationale": "The composite conclusion is supported by multiple full-text claims: increased MALO with MBS/RYGB (c_daae09e60a, c_5059e393ae) and reduced MACE (c_b4ef71b12d), cirrhosis (c_c0a0f9436e), heart failure (c_05ab6a3708), and OAC (c_a7883a1698). The use of 'may' appropriately hedges the observational nature."
+      },
+      {
+        "text": "Liver evaluation in individuals with T2D referred for MBS may help optimize their treatment",
+        "effect": null,
+        "direction": null,
+        "population": "Individuals with T2D referred for MBS",
+        "outcome": "Treatment optimization",
+        "mapped_claim_ids": [],
+        "verdict": "unsupported",
+        "rationale": "No full-text claim directly supports the recommendation that liver evaluation in T2D patients referred for MBS helps optimize treatment. This is an interpretive clinical recommendation not mapped to any provided claim."
+      }
+    ],
+    "source": "title+abstract",
+    "fetched": "full-text",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": null
+  }
+}

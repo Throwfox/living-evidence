@@ -1,0 +1,162 @@
+{
+  "node_type": "study",
+  "study_id": "s_06d1df6990",
+  "study_class": "observational",
+  "study_design": "cohort",
+  "design_code": "C15208",
+  "pub_types": [
+    "Journal Article",
+    "Research Support, Non-U.S. Gov't"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "32282437",
+    "doi": "10.1097/EDE.0000000000001196"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "32282437",
+      "date": "2020"
+    }
+  ],
+  "trials": [],
+  "title": "Weight-lowering Effects of Glucagon-like Peptide-1 Receptor Agonists and Detection of Breast Cancer Among Obese Women with Diabetes.",
+  "year": 2020,
+  "version": 2,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 4,
+    "successful_chunks": 4,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_d13b397df936",
+      "ch_d57ad34a40d6",
+      "ch_04827b7617fa",
+      "ch_773a61788acd"
+    ],
+    "document_sha256": "a718da2cf1735b849ea2f16ea11f05600f7571ef0457691f2920bb53539f134f",
+    "extraction_signature": "c16dfed391aadaa553f9dac43fffb8f05e90fcee77d0b00936a3d98299658eb1",
+    "source_text_sha256": "a718da2cf1735b849ea2f16ea11f05600f7571ef0457691f2920bb53539f134f",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:32282437",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.975,
+    "reason": "A(0.95): This is a real-world observational cohort study using electronic health records (UK Clinical Practice Research Datalink) that evaluates GLP-1 RA use versus active comparators (other antidiabetic drugs) in adults with type 2 diabetes and obesity. It reports effect estimates (HRs with 95% CIs) for a cancer outcome (breast cancer incidence). The study uses propensity score matching and time-dependent Cox models, meeting the non-interventional design requirement. Population is appropriately defined by GLP-1 RA eligibility (type 2 diabetes + obesity). All inclusion criteria are satisfied and no exclusion criteria apply. | B(1.0): This is a real-world evidence study using the UK Clinical Practice Research Datalink (CPRD) to evaluate the association between GLP-1 receptor agonist use and breast cancer incidence among obese women with type 2 diabetes, utilizing a propensity score-matched new-user cohort design.",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": "cohort",
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": true,
+  "review_reasons": [
+    "extraction metadata conflict: transparency.conflicts: 'N.B. served as a consultant for Amgen, Novartis, and Roche. L.A. served as a consultant for Janssen and Pfizer. The other authors have no conflicts to report.' != 'The authors report no conflicts of interest.'",
+    "extraction metadata conflict: transparency.funding: 'Foundation Scheme Grant from the Canadian Institutes of Health Research (FDN-14328)' != 'This study was supported by a grant from the Canadian Institutes of Health Research'"
+  ],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "It has been proposed that the weight loss associated with glucagon-like peptide-1 receptor agonists (GLP-1 RAs) may improve detection of breast cancer in patients undergoing this treatment. We aimed to determine whether the weight-lowering effects of GLP-1 RAs are associated with an increased detection of breast cancer among obese women with type 2 diabetes. Using the UK Clinical Practice Research Datalink, we conducted a propensity score-matched cohort study among female obese patients with type 2 diabetes newly treated with antidiabetic drugs between 1 January 2007 and 31 January 2018. New users of GLP-1 RAs (n = 5,510) were matched to new users of second- to third-line noninsulin antidiabetic drugs (n = 5,510). We used time-dependent Cox proportional hazards models to estimate hazard ratios (HRs) and 95% confidence intervals (CIs) of breast cancer associated with different GLP-1 RA maximal weight loss categories (<5%, 5%-10%, >10%). Breast cancer incidence gradually increased with GLP-1 RA maximal weight loss categories, with the highest HR observed for patients achieving at least 10% weight loss (HR = 1.8, 95% CI = 1.1, 2.8). In secondary analyses, the HR for >10% weight loss was highest in the 2-3 years since treatment initiation (HR = 2.9, 95% CI = 1.2, 6.9). In this population-based study, the detection of breast cancer gradually increased with GLP-1 RA weight loss categories, particularly among those achieving >10% weight loss. These results are consistent with the hypothesis that substantial weight loss with GLP-1 RAs may improve detection of breast cancer among obese patients with type 2 diabetes.",
+  "claims": [
+    "c_fd9ac99f08",
+    "c_22eb3ebf68",
+    "c_7f4aef54e3",
+    "c_22fd4a18fc",
+    "c_b6b4f8a98e",
+    "c_6f4a67c265",
+    "c_ce8a526d97",
+    "c_22cc8e2619",
+    "c_3f2c41c04c",
+    "c_3bda6135ad",
+    "c_07fbf1ad37",
+    "c_5a850fe817",
+    "c_3de2372517",
+    "c_4ad9e40598",
+    "c_d975231a48"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": "Foundation Scheme Grant from the Canadian Institutes of Health Research (FDN-14328)",
+    "conflicts": "N.B. served as a consultant for Amgen, Novartis, and Roche. L.A. served as a consultant for Janssen and Pfizer. The other authors have no conflicts to report.",
+    "code_availability": "No additional data are available because it is not permitted according to agreements with data custodians",
+    "protocol_url": null,
+    "data_sharing": "No additional data are available because it is not permitted according to agreements with data custodians"
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_d13b397df936",
+        "ordinal": 1,
+        "start_char": 0,
+        "end_char": 11606,
+        "core_start_char": 0,
+        "core_end_char": 11606,
+        "section": null,
+        "block_start": 0,
+        "block_end": 43,
+        "document_sha256": "a718da2cf1735b849ea2f16ea11f05600f7571ef0457691f2920bb53539f134f",
+        "characters": 11606,
+        "sha256": "6f8e94d977616c2302f2846399d088c2b846a474663a537298d8f83a8e074f4c"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_d57ad34a40d6",
+        "ordinal": 2,
+        "start_char": 11080,
+        "end_char": 22963,
+        "core_start_char": 11608,
+        "core_end_char": 22963,
+        "section": "## Potential Confounders",
+        "block_start": 44,
+        "block_end": 72,
+        "document_sha256": "a718da2cf1735b849ea2f16ea11f05600f7571ef0457691f2920bb53539f134f",
+        "characters": 11883,
+        "sha256": "60447d8d9958fdb46d15ddaab67189cd9a320ad7806f131fb9e20d2001ee5a77"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "unjudged",
+    "headline_claims": [],
+    "source": "title+abstract",
+    "fetched": "none",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": "no full-text claims to compare"
+  }
+}

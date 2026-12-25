@@ -5,6 +5,7 @@ Scripts and summary results from two investigations on the 2026-10-27 GLP-1 / ca
 | Folder | What it is | Read first |
 | --- | --- | --- |
 | `extraction-qa/` | CI check, pipeline vs gold standard, prompt pilot, three-paper full-pipeline A/B (old vs new code) | `README.md`, then `results/full_pipeline_20261127/implementation_review_zh.md` |
+| `frozen-run-20261219/` | The 94-paper frozen extraction run used in the manuscript (code `a6cc730`): how to load its checkpoint bundle, run supervisor and scoring scripts, the script that recomputes the manuscript's numbers, run records | `frozen-run-20261219/README.md` |
 | `normalizer-pilot/` | Normalization against standard vocabularies (OMOP/Athena: SNOMED, RxNorm, RxNorm Extension, ATC), plus a local layer for composite outcomes | `results/W1_progress_20261122.md` |
 
 ## Status of the numbers

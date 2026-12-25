@@ -1,0 +1,209 @@
+{
+  "node_type": "study",
+  "study_id": "s_28abb01d00",
+  "study_class": "observational",
+  "study_design": "cohort",
+  "design_code": "C15208",
+  "pub_types": [
+    "Journal Article"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "41595103",
+    "doi": "10.3390/cancers18020179",
+    "pmcid": "12839127"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "41595103",
+      "date": "2026"
+    }
+  ],
+  "trials": [],
+  "title": "Glucagon-like Peptide-1 Receptor Agonist Use and Pancreatic Cancer Risk in Patients with Chronic Pancreatitis.",
+  "year": 2026,
+  "version": 3,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 4,
+    "successful_chunks": 4,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_3247488d8bf7",
+      "ch_d43198106a47",
+      "ch_8d1a65382292",
+      "ch_721e6554b529"
+    ],
+    "document_sha256": "22f118443bf94c1fad199593b151f8c370a5e5e0c2b5699c188006bb91c4b46b",
+    "extraction_signature": "d8a66506185b38de768535035c70d3dea1a701092688520fd93d3ab020b2f8f1",
+    "source_text_sha256": "22f118443bf94c1fad199593b151f8c370a5e5e0c2b5699c188006bb91c4b46b",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:41595103",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.72,
+    "reason": "TIEBREAK(0.72): Title strongly suggests a real-world observational study evaluating GLP-1 RA use and pancreatic cancer risk, which fits the PICOS criteria. However, the population (chronic pancreatitis) may not be defined by T2D or obesity/overweight eligibility per se, which could trigger exclusion criterion 3. Without an abstract, confidence is moderate. Many such studies include T2D patients with chronic pancreatitis, and GLP-1 RA eligibility is typically T2D-based, so it likely qualifies. [A=False B=True]",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": "cohort",
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": true,
+  "review_reasons": [
+    "low confidence (0.72)",
+    "reviewer disagreement (tiebreak)"
+  ],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "",
+  "claims": [
+    "c_bf5b263f33",
+    "c_b04d5a017c",
+    "c_372ac328e4",
+    "c_078710979d",
+    "c_e8a8fc2ab4",
+    "c_1b142877fa",
+    "c_9af729b496",
+    "c_63b64df792",
+    "c_f21458377f",
+    "c_0a8f8e2358",
+    "c_6a27a4a51c",
+    "c_77bd38789b",
+    "c_60d032cdb8",
+    "c_6a7d8a63a8",
+    "c_abffa4d870",
+    "c_ab2cb9acd3",
+    "c_066076d8d1",
+    "c_4b401aae7a",
+    "c_3fe16d9e04",
+    "c_39111fc4fe",
+    "c_767d7ce5ee",
+    "c_a17092e35c",
+    "c_e18454be7b",
+    "c_c8b0d0f589",
+    "c_7b9c4ac58a",
+    "c_67170bf3f8",
+    "c_8e536a4750"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": null,
+    "conflicts": null,
+    "code_availability": null,
+    "protocol_url": null,
+    "data_sharing": "TriNetX Research Network, Cambridge, MA, USA (https://www.trinetx.com)"
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_3247488d8bf7",
+        "ordinal": 1,
+        "start_char": 0,
+        "end_char": 11735,
+        "core_start_char": 0,
+        "core_end_char": 11735,
+        "section": "# Glucagon-like Peptide-1 Receptor Agonist Use and Pancreatic Cancer Risk in Patients with Chronic Pancreatitis",
+        "block_start": 0,
+        "block_end": 21,
+        "document_sha256": "22f118443bf94c1fad199593b151f8c370a5e5e0c2b5699c188006bb91c4b46b",
+        "characters": 11735,
+        "sha256": "640c44cd16c17cbb034df6afc8c07e838d84201a422b27858743803cdae6b943"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_d43198106a47",
+        "ordinal": 2,
+        "start_char": 11552,
+        "end_char": 23552,
+        "core_start_char": 11737,
+        "core_end_char": 23552,
+        "section": "## 3.2. Follow-Up Time",
+        "block_start": 22,
+        "block_end": 43,
+        "document_sha256": "22f118443bf94c1fad199593b151f8c370a5e5e0c2b5699c188006bb91c4b46b",
+        "characters": 12000,
+        "sha256": "848f1505badd2c02ce19e3543de9558c9f8237aa398caea1a4732ce1b6b63b1f"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_8d1a65382292",
+        "ordinal": 3,
+        "start_char": 23154,
+        "end_char": 33157,
+        "core_start_char": 23554,
+        "core_end_char": 33157,
+        "section": "## 5. Conclusions",
+        "block_start": 44,
+        "block_end": 50,
+        "document_sha256": "22f118443bf94c1fad199593b151f8c370a5e5e0c2b5699c188006bb91c4b46b",
+        "characters": 10003,
+        "sha256": "6660e70768e02ac4d4b3a6e1e6514d7f019eeef2914e83fca29633df06c1772a"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "supported",
+    "headline_claims": [
+      {
+        "text": "GLP-1 receptor agonist use is associated with reduced pancreatic cancer risk in patients with chronic pancreatitis",
+        "effect": "reduced risk",
+        "direction": "reduced",
+        "population": "patients with chronic pancreatitis",
+        "outcome": "pancreatic cancer risk",
+        "mapped_claim_ids": [
+          "c_14f6e598b4",
+          "c_38f06ca6eb",
+          "c_5a36ae985a",
+          "c_368785d361",
+          "c_29f1dea017",
+          "c_92bf3457e7"
+        ],
+        "verdict": "supported",
+        "rationale": "Multiple full-text claims consistently show that GLP-1 RA use is associated with reduced pancreatic cancer incidence/odds in patients with chronic pancreatitis (both overall and in the T2DM subgroup), with HRs of 0.49 and 0.53 and ORs of 0.36 and 0.44, all with confidence intervals excluding 1. The headline's directional claim of reduced risk is supported across analyses."
+      }
+    ],
+    "source": "title+abstract",
+    "fetched": "full-text",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": null
+  }
+}

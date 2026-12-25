@@ -1,0 +1,43 @@
+{
+ "dry_run": true,
+ "studies": 109,
+ "would_extract": [
+  {
+   "study_id": "s_86deaa1d53",
+   "pmid": "42373761",
+   "title": "Clinical benefits of tirzepatide in patients with steatotic liver disease and cardiometabolic dysfun",
+   "reason": "extracted with an earlier version or recipe",
+   "chunks": 5,
+   "chunks_cached": 0
+  }
+ ],
+ "up_to_date": 93,
+ "kept_outdated": 0,
+ "no_local_fulltext": 15,
+ "cannot_chunk": [],
+ "judge_mode": "decisions",
+ "study_context": true,
+ "chunks_to_send": 5,
+ "planned_calls": {
+  "extractor_a": 5,
+  "extractor_b": 5,
+  "reconciliation_judge": 5,
+  "study_context": 1,
+  "verification_estimated": 104
+ },
+ "estimated_cost_usd": {
+  "expected": 1.5,
+  "high": 2.25
+ },
+ "estimate_basis": "averages recorded on this project's October 2026 extraction runs (193 chunks, 1,672 verified claims); high = expected x 1.5 to allow for retries; decisions-only judge: output assumed about 1,500 tokens per chunk (not yet measured); study context card: one call per study; extractors x1.8 as in the November 2026 pilot",
+ "models": {
+  "extractor_a": "anthropic/claude-haiku-4.5",
+  "extractor_b": "google/gemini-3-flash-preview",
+  "judge": "anthropic/claude-sonnet-4.6",
+  "study_context": "anthropic/claude-haiku-4.5",
+  "verifier_a": "anthropic/claude-haiku-4.5",
+  "verifier_b": "google/gemini-3-flash-preview",
+  "verify_judge": "anthropic/claude-sonnet-4.6"
+ },
+ "summary": "1 study would be extracted (5 chunks, about 120 model calls), estimated $1.50 and up to $2.25. 15 studies have no full text on disk. A real run looks for it online and extracts any it finds; that is not in this estimate."
+}

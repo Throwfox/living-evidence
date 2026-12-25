@@ -1,0 +1,349 @@
+{
+  "node_type": "study",
+  "study_id": "s_acb3500518",
+  "study_class": "observational",
+  "study_design": "cohort",
+  "design_code": "C15208",
+  "pub_types": [
+    "Journal Article",
+    "Research Support, Non-U.S. Gov't"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "38683947",
+    "doi": "10.1136/bmj-2023-078225",
+    "pmcid": "11004669"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "38683947",
+      "date": "2024"
+    }
+  ],
+  "trials": [],
+  "title": "Glucagon-like peptide 1 receptor agonist use and risk of thyroid cancer: Scandinavian cohort study.",
+  "year": 2024,
+  "version": 3,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 4,
+    "successful_chunks": 4,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_bbf55d4def54",
+      "ch_936c84e9ca5a",
+      "ch_e0d77b185357",
+      "ch_92f073fa4fd7"
+    ],
+    "document_sha256": "f6419316e5e02d4f86703e86ec4bc5b75aeca37e8c9c21134577a313c0527f6f",
+    "extraction_signature": "d36cebc9473c67e6f659ebe053cc3906e009c825f5cd6d4864de84e64261cea9",
+    "source_text_sha256": "f6419316e5e02d4f86703e86ec4bc5b75aeca37e8c9c21134577a313c0527f6f",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:38683947",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.975,
+    "reason": "A(0.95): This is a real-world cohort study using Scandinavian nationwide cancer registers and administrative data to evaluate GLP-1 receptor agonist use and cancer risk (thyroid cancer) in adults with type 2 diabetes. It employs an active-comparator new-user design with propensity score weighting, reports hazard ratios with confidence intervals, and is explicitly non-interventional. It meets all inclusion criteria and is not excluded by any exclusion criterion. | B(1.0): This is a large-scale Scandinavian cohort study using real-world data (nationwide registries) to evaluate the association between GLP-1 receptor agonist use and thyroid cancer risk using an active-comparator new-user design, which perfectly aligns with all inclusion criteria.",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": "cohort",
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": true,
+  "review_reasons": [
+    "extraction metadata conflict: transparency.conflicts: 'Authors declare no competing interests.' != 'The authors declare no competing interests.'",
+    "extraction metadata conflict: transparency.data_sharing: 'Data are not available for sharing due to privacy regulations in the respective countries.' != 'The study is based on anonymised nationwide register data'",
+    "extraction metadata conflict: transparency.funding: 'Supported by the Swedish Research Council and the Swedish Cancer Society.' != 'Supported by the Swedish Research Council, the Swedish Cancer Society, and the Novo Nordisk Foundation.'"
+  ],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "To investigate whether use of glucagon-like peptide 1 (GLP1) receptor agonists is associated with increased risk of thyroid cancer. Scandinavian cohort study. Denmark, Norway, and Sweden, 2007-21. Patients who started GLP1 receptor agonist treatment were compared with patients who started dipeptidyl peptidase 4 (DPP4) inhibitor treatment, and in an additional analysis, patients who started sodium-glucose cotransporter 2 (SGLT2) inhibitor treatment. Thyroid cancer identified from nationwide cancer registers. An active-comparator new user study design was used to minimise risks of confounding and time related biases from using real world studies of drug effects. Cox regression was used to estimate hazard ratios, controlling for potential confounders with propensity score weighting. The mean follow-up time was 3.9 years (standard deviation 3.5 years) in the GLP1 receptor agonist group and 5.4 years (standard deviation 3.5 years) in the DPP4 inhibitor group. 76 of 145 410 patients (incidence rate 1.33 events per 10 000 person years) treated with GLP1 receptor agonists and 184 of 291 667 patients (incidence rate 1.46 events per 10 000 person years) treated with DPP4 inhibitors developed thyroid cancer. GLP1 receptor agonist use was not associated with increased risk of thyroid cancer (hazard ratio 0.93, 95% confidence interval 0.66 to 1.31; rate difference -0.13, 95% confidence interval -0.61 to 0.36 events per 10 000 person years). The hazard ratio for medullary thyroid cancer was 1.19 (0.37 to 3.86). In the additional analysis comparing the GLP1 receptor agonist group with the SGLT2 inhibitor group, the hazard ratio for thyroid cancer was 1.16 (0.65 to 2.05). In this large cohort study using nationwide data from three countries, GLP1 receptor agonist use was not associated with a substantially increased risk of thyroid cancer over a mean follow-up of 3.9 years. In the main analysis comparing GLP1 receptor agonists with DPP4 inhibitors, the upper limit of the confidence interval was consistent with no more than a 31% increase in relative risk.",
+  "claims": [
+    "c_a23af966f2",
+    "c_bf3707679e",
+    "c_135743e351",
+    "c_5a86b93fdf",
+    "c_4822d7b793",
+    "c_4e07ae83bc",
+    "c_3cb24091cf",
+    "c_d714316318",
+    "c_0e8bdd95d8",
+    "c_c1f2d470bb",
+    "c_6760bf5742",
+    "c_8a6660b44a",
+    "c_3794c2d8f4",
+    "c_6e43420f87",
+    "c_63df3e46af",
+    "c_267f5b3200",
+    "c_3e4aa187ed",
+    "c_a4db0f7e8a",
+    "c_ab978cf042",
+    "c_a4ce22eb7e",
+    "c_6a314728bc",
+    "c_95519e2a36",
+    "c_7525e93656",
+    "c_d5e355094c",
+    "c_9f1f8c6665",
+    "c_49f695e523",
+    "c_12cdfaab3b",
+    "c_8eaff6f10a",
+    "c_86b0a21a7c",
+    "c_9615646452",
+    "c_4457500488",
+    "c_2466b724c7",
+    "c_58dfd3481f",
+    "c_ceeb153162",
+    "c_df6f2a747e",
+    "c_e31cbca761",
+    "c_30ab2b0d0b",
+    "c_09fc34e7ea",
+    "c_8a8dd99c1c",
+    "c_26342c3142",
+    "c_52284ffbd9",
+    "c_9b6b7f4184",
+    "c_bca9e4b4e2"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": "Swedish Research Council, Swedish Cancer Society, and the Novo Nordisk Foundation",
+    "conflicts": "None declared",
+    "code_availability": null,
+    "protocol_url": null,
+    "data_sharing": null
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_bbf55d4def54",
+        "ordinal": 1,
+        "start_char": 0,
+        "end_char": 10725,
+        "core_start_char": 0,
+        "core_end_char": 10725,
+        "section": "# Glucagon-like peptide 1 receptor agonist use and risk of thyroid cancer: Scandinavian cohort study",
+        "block_start": 0,
+        "block_end": 20,
+        "document_sha256": "f6419316e5e02d4f86703e86ec4bc5b75aeca37e8c9c21134577a313c0527f6f",
+        "characters": 10725,
+        "sha256": "a5d71f4356bba909f6f5f7856c44eeeb3182b8ead0cccb02fd8a4511a86706f1"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_936c84e9ca5a",
+        "ordinal": 2,
+        "start_char": 10078,
+        "end_char": 22078,
+        "core_start_char": 10727,
+        "core_end_char": 22078,
+        "section": "## Statistical analysis",
+        "block_start": 21,
+        "block_end": 37,
+        "document_sha256": "f6419316e5e02d4f86703e86ec4bc5b75aeca37e8c9c21134577a313c0527f6f",
+        "characters": 12000,
+        "sha256": "addb70db7556d6ff2aa737e270894cfbdbd5d884897232c7968d1d56720a3537"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_e0d77b185357",
+        "ordinal": 3,
+        "start_char": 21030,
+        "end_char": 32842,
+        "core_start_char": 22080,
+        "core_end_char": 32842,
+        "section": "## Comparison with other studies",
+        "block_start": 38,
+        "block_end": 54,
+        "document_sha256": "f6419316e5e02d4f86703e86ec4bc5b75aeca37e8c9c21134577a313c0527f6f",
+        "characters": 11812,
+        "sha256": "3ddedd4418f423e1b055720ba28a1d893c27fd227762802af1e9a4a81e570363"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_92f073fa4fd7",
+        "ordinal": 4,
+        "start_char": 31708,
+        "end_char": 41872,
+        "core_start_char": 32844,
+        "core_end_char": 41872,
+        "section": "## What this study adds",
+        "block_start": 55,
+        "block_end": 60,
+        "document_sha256": "f6419316e5e02d4f86703e86ec4bc5b75aeca37e8c9c21134577a313c0527f6f",
+        "characters": 10164,
+        "sha256": "c95acc90c91759dffabf2020fa2e84e8ac3822d38e12d7b44891834a8e450067"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "caveat_omitted",
+    "headline_claims": [
+      {
+        "text": "GLP-1 receptor agonist use was not associated with increased risk of thyroid cancer",
+        "effect": "no increased risk",
+        "direction": "null/no association",
+        "population": "Adults with type 2 diabetes in Scandinavia",
+        "outcome": "Thyroid cancer",
+        "mapped_claim_ids": [
+          "c_60fc1bb8be",
+          "c_91b6cff902",
+          "c_93945e51aa",
+          "c_cb3964b6d8",
+          "c_30808a7c15"
+        ],
+        "verdict": "supported",
+        "rationale": "The main analysis HR of 0.93 (95% CI 0.66–1.31) is directly reported in multiple full-text claims (e.g., c_60fc1bb8be, c_91b6cff902, c_93945e51aa), all indicating no increased risk."
+      },
+      {
+        "text": "Hazard ratio 0.93 (95% CI 0.66 to 1.31) for GLP-1 RA vs DPP4 inhibitors",
+        "effect": "HR=0.93",
+        "direction": "no increased risk",
+        "population": "New users of GLP-1 RA or DPP4 inhibitors in Denmark, Norway, Sweden",
+        "outcome": "Thyroid cancer",
+        "mapped_claim_ids": [
+          "c_60fc1bb8be",
+          "c_91b6cff902",
+          "c_93945e51aa",
+          "c_cb3964b6d8"
+        ],
+        "verdict": "supported",
+        "rationale": "The exact HR and CI are confirmed by multiple full-text claims."
+      },
+      {
+        "text": "Rate difference -0.13 (95% CI -0.61 to 0.36) events per 10 000 person years",
+        "effect": "rate difference=-0.13",
+        "direction": "lower rate in GLP-1 RA group (not statistically significant)",
+        "population": "New users of GLP-1 RA or DPP4 inhibitors",
+        "outcome": "Thyroid cancer incidence rate difference",
+        "mapped_claim_ids": [
+          "c_a983fca823"
+        ],
+        "verdict": "supported",
+        "rationale": "c_a983fca823 directly reports the rate difference of -0.13 (95% CI -0.61, 0.36)."
+      },
+      {
+        "text": "Hazard ratio for medullary thyroid cancer was 1.19 (0.37 to 3.86)",
+        "effect": "HR=1.19",
+        "direction": "no statistically significant association",
+        "population": "New users of GLP-1 RA or DPP4 inhibitors",
+        "outcome": "Medullary thyroid cancer",
+        "mapped_claim_ids": [
+          "c_6260377d3f",
+          "c_931d13dfde"
+        ],
+        "verdict": "supported",
+        "rationale": "Both c_6260377d3f and c_931d13dfde confirm HR=1.19 (95% CI 0.37–3.86) for medullary thyroid cancer."
+      },
+      {
+        "text": "In additional analysis comparing GLP-1 RA with SGLT2 inhibitors, hazard ratio for thyroid cancer was 1.16 (0.65 to 2.05)",
+        "effect": "HR=1.16",
+        "direction": "no statistically significant association",
+        "population": "New users of GLP-1 RA or SGLT2 inhibitors",
+        "outcome": "Thyroid cancer",
+        "mapped_claim_ids": [
+          "c_0316487fb4",
+          "c_276bb11f58",
+          "c_cdd6bd644f"
+        ],
+        "verdict": "supported",
+        "rationale": "Multiple full-text claims confirm HR=1.16 (95% CI 0.65–2.05) for the GLP-1 RA vs SGLT2 inhibitor comparison."
+      },
+      {
+        "text": "GLP-1 RA use was not associated with a substantially increased risk of thyroid cancer over a mean follow-up of 3.9 years",
+        "effect": "no substantial increase",
+        "direction": "null/no association",
+        "population": "Adults with type 2 diabetes in Scandinavia",
+        "outcome": "Thyroid cancer",
+        "mapped_claim_ids": [
+          "c_60fc1bb8be",
+          "c_30808a7c15",
+          "c_93945e51aa"
+        ],
+        "verdict": "caveat_omitted",
+        "rationale": "The claim is supported by the main analysis, but the headline omits that the upper CI limit of 1.31 (31% increase) cannot be excluded, and that as-treated analyses with 90-day gap showed nominally higher point estimates (e.g., HR=1.37, HR=2.19 in first year), which represent material caveats about the precision and robustness of the conclusion."
+      },
+      {
+        "text": "The upper limit of the confidence interval was consistent with no more than a 31% increase in relative risk",
+        "effect": "upper CI bound = 1.31",
+        "direction": "upper bound on possible risk increase",
+        "population": "New users of GLP-1 RA or DPP4 inhibitors",
+        "outcome": "Thyroid cancer",
+        "mapped_claim_ids": [
+          "c_60fc1bb8be",
+          "c_91b6cff902",
+          "c_93945e51aa"
+        ],
+        "verdict": "supported",
+        "rationale": "The upper CI of 1.31 is directly reported in the full-text claims, and the abstract correctly characterizes this as consistent with no more than a 31% relative risk increase."
+      },
+      {
+        "text": "76 of 145 410 GLP-1 RA patients developed thyroid cancer (incidence rate 1.33 per 10 000 person years)",
+        "effect": "incidence rate=1.33",
+        "direction": "descriptive",
+        "population": "GLP-1 RA new users",
+        "outcome": "Thyroid cancer incidence",
+        "mapped_claim_ids": [
+          "c_15206b4609"
+        ],
+        "verdict": "supported",
+        "rationale": "c_15206b4609 confirms the incidence rate of 1.33 per 10 000 person years in the GLP-1 RA group."
+      },
+      {
+        "text": "184 of 291 667 DPP4 inhibitor patients developed thyroid cancer (incidence rate 1.46 per 10 000 person years)",
+        "effect": "incidence rate=1.46",
+        "direction": "descriptive",
+        "population": "DPP4 inhibitor new users",
+        "outcome": "Thyroid cancer incidence",
+        "mapped_claim_ids": [
+          "c_72a16acf6d"
+        ],
+        "verdict": "supported",
+        "rationale": "c_72a16acf6d confirms the incidence rate of 1.46 per 10 000 person years in the DPP4 inhibitor group."
+      }
+    ],
+    "source": "title+abstract",
+    "fetched": "full-text",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": null
+  }
+}

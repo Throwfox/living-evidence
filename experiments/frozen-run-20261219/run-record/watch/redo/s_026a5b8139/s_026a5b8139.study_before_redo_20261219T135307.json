@@ -1,0 +1,162 @@
+{
+  "node_type": "study",
+  "study_id": "s_026a5b8139",
+  "study_class": "observational",
+  "study_design": "cohort",
+  "design_code": "C15208",
+  "pub_types": [
+    "Journal Article",
+    "Research Support, N.I.H., Extramural",
+    "Research Support, Non-U.S. Gov't"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "38060218",
+    "doi": "10.1001/jamaoncol.2023.5573",
+    "pmcid": "10704339"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "38060218",
+      "date": "2024"
+    }
+  ],
+  "trials": [],
+  "title": "GLP-1 Receptor Agonists and Colorectal Cancer Risk in Drug-Naive Patients With Type 2 Diabetes, With and Without Overweight/Obesity.",
+  "year": 2024,
+  "version": 3,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 1,
+    "successful_chunks": 1,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_a8bcc68deaec"
+    ],
+    "document_sha256": "fbaa67ce461e54e11119d4f8e58eac9b6e5678ea3aaf3044c63e66823c67da84",
+    "extraction_signature": "1bf26d65ab1c62963f4cf5da7c40fbc2d35b3d593febf47021a3ea175e617e02",
+    "source_text_sha256": "fbaa67ce461e54e11119d4f8e58eac9b6e5678ea3aaf3044c63e66823c67da84",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:38060218",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.85,
+    "reason": "TIEBREAK(0.85): Title strongly suggests a real-world observational study evaluating GLP-1 RA use and colorectal cancer risk in drug-naive type 2 diabetes patients (with/without overweight/obesity), matching the PICOS criteria. No abstract available to confirm design details, but the framing is consistent with an active-comparator new-user cohort study in an eligible population. [A=False B=True]",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": "cohort",
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": true,
+  "review_reasons": [
+    "low confidence (0.85)",
+    "reviewer disagreement (tiebreak)"
+  ],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "",
+  "claims": [
+    "c_3bd3f623c8",
+    "c_31293790b6",
+    "c_54d2175cd0",
+    "c_aa4f738a05"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": null,
+    "conflicts": null,
+    "code_availability": "R, version 4.0.2",
+    "protocol_url": null,
+    "data_sharing": "TriNetX built-in analytic functions allow for patient-level analyses while only reporting population-level data."
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_a8bcc68deaec",
+        "ordinal": 1,
+        "start_char": 0,
+        "end_char": 7281,
+        "core_start_char": 0,
+        "core_end_char": 7281,
+        "section": "# GLP-1 Receptor Agonists and Colorectal Cancer Risk in Drug-Naive Patients With Type 2 Diabetes, With and Without Overweight/Obesity",
+        "block_start": 0,
+        "block_end": 13,
+        "document_sha256": "fbaa67ce461e54e11119d4f8e58eac9b6e5678ea3aaf3044c63e66823c67da84",
+        "characters": 7281,
+        "sha256": "fbaa67ce461e54e11119d4f8e58eac9b6e5678ea3aaf3044c63e66823c67da84"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "caveat_omitted",
+    "headline_claims": [
+      {
+        "text": "GLP-1 Receptor Agonists are associated with reduced colorectal cancer risk in drug-naive patients with type 2 diabetes",
+        "effect": "reduced risk",
+        "direction": "decreased",
+        "population": "drug-naive patients with type 2 diabetes",
+        "outcome": "colorectal cancer",
+        "mapped_claim_ids": [
+          "c_4135d4ddd6",
+          "c_ac8a3d1448"
+        ],
+        "verdict": "supported",
+        "rationale": "Both c_4135d4ddd6 (vs insulin, HR=0.56) and c_ac8a3d1448 (vs metformin, HR=0.75) support a decreased risk of colorectal cancer in drug-naive T2D patients treated with GLP-1 RAs."
+      },
+      {
+        "text": "The association holds in patients with and without overweight/obesity",
+        "effect": "reduced risk",
+        "direction": "decreased",
+        "population": "drug-naive patients with type 2 diabetes with and without overweight/obesity",
+        "outcome": "colorectal cancer",
+        "mapped_claim_ids": [
+          "c_8af6c9389d",
+          "c_e300ecc466",
+          "c_4135d4ddd6",
+          "c_ac8a3d1448"
+        ],
+        "verdict": "caveat_omitted",
+        "rationale": "The full-text claims only provide subgroup data for the overweight/obesity group (c_8af6c9389d, c_e300ecc466), and the overall population claims (c_4135d4ddd6, c_ac8a3d1448) cover all drug-naive T2D patients. However, no explicit full-text claim is provided for the non-overweight/non-obese subgroup specifically, meaning the 'without overweight/obesity' portion of the headline is not directly supported by any of the listed claims. The headline implies both subgroups were examined and showed reduced risk, but the evidence for the non-obese subgroup is absent from the provided claims."
+      }
+    ],
+    "source": "title+abstract",
+    "fetched": "full-text",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": null
+  }
+}

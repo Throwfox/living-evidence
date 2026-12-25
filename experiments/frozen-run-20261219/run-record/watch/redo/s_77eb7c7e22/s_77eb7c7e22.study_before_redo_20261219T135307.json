@@ -1,0 +1,245 @@
+{
+  "node_type": "study",
+  "study_id": "s_77eb7c7e22",
+  "study_class": "observational",
+  "study_design": null,
+  "design_code": "C16084",
+  "pub_types": [
+    "Journal Article"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "40268291",
+    "doi": "10.3350/cmh.2024.1096",
+    "pmcid": "12260620"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "40268291",
+      "date": "2025"
+    }
+  ],
+  "trials": [],
+  "title": "Glucagon-like peptide 1 receptor agonist and reduced liver and non-liver complications in adults with type 2 diabetes and metabolic dysfunction-associated steatotic liver disease: a target trial emulation study.",
+  "year": 2025,
+  "version": 3,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 4,
+    "successful_chunks": 4,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_062dd449a000",
+      "ch_5d268b9fd022",
+      "ch_ed9e7dabdbc7",
+      "ch_86e2625089d6"
+    ],
+    "document_sha256": "5b3dd8d16854c81e2f41d554f821b6f760320c2bfd21eb9048e46b5ebc9be73f",
+    "extraction_signature": "0d5c57c381aada18f728da7d0e3897764bafceea7eede90cb44cab052c52af5b",
+    "source_text_sha256": "5b3dd8d16854c81e2f41d554f821b6f760320c2bfd21eb9048e46b5ebc9be73f",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:40268291",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.975,
+    "reason": "A(0.95): This is a target trial emulation study using real-world data (Merative Marketscan administrative claims database) evaluating GLP-1RA versus DPP-4i in adults with type 2 diabetes. It reports cancer outcomes (HCC and non-liver cancer) with effect estimates (HRs with 95% CIs). Meets all inclusion criteria: (1) real-world data with cancer outcomes, (2) T2D population eligible for GLP-1RA, (3) observational target trial emulation design, (4) reports HRs for cancer outcomes. No exclusion criteria apply. | B(1.0): This is a target trial emulation study using real-world data (Marketscan database) comparing GLP-1 receptor agonists to DPP-4 inhibitors in adults with type 2 diabetes. It specifically reports effect estimates (HRs) for cancer outcomes, including hepatocellular carcinoma and non-liver cancer.",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": null,
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": false,
+  "review_reasons": [],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "Information about the association of glucagon-like peptide-1 receptor (GLP-1RA) with liver and non-liver complications is insufficient in patients with type 2 diabetes (T2D) and metabolic dysfunction-associated steatotic liver disease (MASLD). We conducted a target trial emulation study to evaluate whether GLP-1RA decreases the risk of liver and non-liver outcomes. Patients with T2D and MASLD initiating GLP-1RA or dipeptidyl peptidase-4 inhibitor (DPP-4i) were included from 2013 to 2022 in Merative™ Marketscan® Research Databases. Primary outcomes included incidences of (1) hepatocellular carcinoma (HCC) and cirrhosis, and (2) cardiovascular disease (CVD), chronic kidney disease (CKD), and non-liver cancer. Inverse probability of treatment weighting was applied to balance baseline characteristics and Cox regression models were conducted to estimate hazard ratio (HR) and 95% confidence interval (CI). In the intention-to-treat design, GLP-1RA, compared with DPP-4i, had a significantly lower incidence (per 1,000 person-years) of HCC (0.8 vs. 1.7; HR 0.53, 95% CI 0.39-0.71), of cirrhosis (29.3 vs. 32.9; HR 0.91, 95% CI 0.86-0.96), of CVD (57.2 vs. 73.9; HR 0.90, 95% CI 0.86-0.95), of CKD (4.5 vs. 6.8; HR 0.73, 95% CI 0.64-0.84), and of non-liver cancer (16.9 vs. 22.9; HR 0.82, 95% CI 0.77-0.89). In the per-protocol design, significant inverse associations for these study outcomes still were observed, with HR 0.60-0.77. In this emulated target trial of nationwide patients with T2D and MASLD, GLP-1RA use, when compared with DPP-4i, was associated with a significantly lower risk of liver and non-liver complications.",
+  "claims": [
+    "c_4f6326eb99",
+    "c_9320362369",
+    "c_2a0d81f978",
+    "c_ce994dbdcd",
+    "c_9d5a1cb3c2",
+    "c_d33b7d82c7",
+    "c_b1ff773ebd",
+    "c_e1ef7740f1",
+    "c_8a3ea45939",
+    "c_3b22923d68",
+    "c_6697169eb3",
+    "c_fc2fff6720",
+    "c_307fb01d60",
+    "c_4f37c4742a",
+    "c_b8496b8c9d",
+    "c_ed8876ff73",
+    "c_b8d2de32f8",
+    "c_6aefa35a48",
+    "c_adc7c36dc2",
+    "c_f9a4143a72",
+    "c_1ff4faaccc",
+    "c_a80519c861",
+    "c_35a0550411",
+    "c_dc3a1441a0"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": null,
+    "conflicts": null,
+    "code_availability": "R statistical software version 4.1.1",
+    "protocol_url": null,
+    "data_sharing": null
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_5d268b9fd022",
+        "ordinal": 2,
+        "start_char": 10250,
+        "end_char": 22250,
+        "core_start_char": 10916,
+        "core_end_char": 22250,
+        "section": "## Statistical analysis",
+        "block_start": 25,
+        "block_end": 41,
+        "document_sha256": "5b3dd8d16854c81e2f41d554f821b6f760320c2bfd21eb9048e46b5ebc9be73f",
+        "characters": 12000,
+        "sha256": "c2dcba295dac72fbe01aa14e0e7f08bf1c1691933abc699280e75f7744d01e6e"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_ed9e7dabdbc7",
+        "ordinal": 3,
+        "start_char": 21180,
+        "end_char": 28611,
+        "core_start_char": 22252,
+        "core_end_char": 28611,
+        "section": "## DISCUSSION",
+        "block_start": 42,
+        "block_end": 48,
+        "document_sha256": "5b3dd8d16854c81e2f41d554f821b6f760320c2bfd21eb9048e46b5ebc9be73f",
+        "characters": 7431,
+        "sha256": "e4879afbdcfed6fc0a561692eb497dd57574f8202a5718005cf393c97dee1935"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_86e2625089d6",
+        "ordinal": 4,
+        "start_char": 27744,
+        "end_char": 39744,
+        "core_start_char": 28613,
+        "core_end_char": 39744,
+        "section": "## DISCUSSION",
+        "block_start": 49,
+        "block_end": 54,
+        "document_sha256": "5b3dd8d16854c81e2f41d554f821b6f760320c2bfd21eb9048e46b5ebc9be73f",
+        "characters": 12000,
+        "sha256": "b8a082d8c1194ca0714a770a668d77eaece156c5764440f82b621134bc7a25ee"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "caveat_omitted",
+    "headline_claims": [
+      {
+        "text": "GLP-1RA is associated with reduced liver complications (HCC and cirrhosis) in adults with type 2 diabetes and MASLD",
+        "effect": "reduced risk",
+        "direction": "lower",
+        "population": "Adults with type 2 diabetes and MASLD",
+        "outcome": "HCC and cirrhosis incidence",
+        "mapped_claim_ids": [
+          "c_d81cf1997b",
+          "c_11e86e8b6f",
+          "c_d66d2a572c",
+          "c_b1f6d255d5"
+        ],
+        "verdict": "supported",
+        "rationale": "Full-text claims c_d81cf1997b (HCC: HR 0.53, 95% CI 0.39-0.71) and c_d66d2a572c (cirrhosis: HR 0.91, 95% CI 0.86-0.96) directly support the headline's assertion of reduced liver complications with GLP-1RA vs DPP-4i in this population."
+      },
+      {
+        "text": "GLP-1RA is associated with reduced non-liver complications (CVD, CKD, non-liver cancer) in adults with type 2 diabetes and MASLD",
+        "effect": "reduced risk",
+        "direction": "lower",
+        "population": "Adults with type 2 diabetes and MASLD",
+        "outcome": "CVD, CKD, and non-liver cancer incidence",
+        "mapped_claim_ids": [
+          "c_4a1cb58c26",
+          "c_122af470fb",
+          "c_9ec3e205bc",
+          "c_b600dbc5b9",
+          "c_0b50527c28"
+        ],
+        "verdict": "supported",
+        "rationale": "Full-text claims support reduced CVD (c_4a1cb58c26: HR 0.90, 95% CI 0.86-0.95), CKD (c_122af470fb: HR 0.73, 95% CI 0.64-0.84), and non-liver cancer (c_9ec3e205bc: HR 0.82, 95% CI 0.77-0.89) with GLP-1RA vs DPP-4i, consistent with the headline's assertion."
+      },
+      {
+        "text": "The study was a target trial emulation study",
+        "effect": null,
+        "direction": null,
+        "population": "Adults with type 2 diabetes and MASLD",
+        "outcome": null,
+        "mapped_claim_ids": [],
+        "verdict": "supported",
+        "rationale": "The abstract explicitly describes the study design as a target trial emulation study, consistent with the title."
+      },
+      {
+        "text": "GLP-1RA use was associated with a significantly lower risk of liver and non-liver complications compared with DPP-4i",
+        "effect": "significantly lower risk",
+        "direction": "lower",
+        "population": "Adults with type 2 diabetes and MASLD",
+        "outcome": "Liver and non-liver complications",
+        "mapped_claim_ids": [
+          "c_d81cf1997b",
+          "c_11e86e8b6f",
+          "c_d66d2a572c",
+          "c_4a1cb58c26",
+          "c_122af470fb",
+          "c_9ec3e205bc",
+          "c_b600dbc5b9"
+        ],
+        "verdict": "caveat_omitted",
+        "rationale": "The headline and conclusion are supported by the full-text claims showing statistically significant reductions across all outcomes. However, the headline omits material caveats: (1) this is an observational emulation study with potential residual confounding; (2) subgroup analyses show the benefit for non-liver cancer is mostly non-significant in patients without obesity (c_0dce832953); (3) the comparison is specifically against DPP-4i, not placebo or other active comparators, which limits generalizability."
+      }
+    ],
+    "source": "title+abstract",
+    "fetched": "full-text",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": null
+  }
+}

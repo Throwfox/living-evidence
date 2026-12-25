@@ -1,0 +1,265 @@
+{
+  "node_type": "study",
+  "study_id": "s_13fa5dbd26",
+  "study_class": "observational",
+  "study_design": "cohort",
+  "design_code": "C15208",
+  "pub_types": [
+    "Journal Article"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "41749007",
+    "doi": "10.1007/s11606-026-10300-1"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "41749007",
+      "date": "2026"
+    }
+  ],
+  "trials": [],
+  "title": "Cancer Incidence Among Users of Glucagon-Like Peptide-1 Receptor Agonists.",
+  "year": 2026,
+  "version": 3,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 7,
+    "successful_chunks": 7,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_497a2b02378c",
+      "ch_1df931d06185",
+      "ch_2f9be15dee7e",
+      "ch_852300ea90bc",
+      "ch_ffa5b8989307",
+      "ch_d9fbab4a0ea1",
+      "ch_c4faf20a8e26"
+    ],
+    "document_sha256": "8dc47bdad96c00345b12aa1a2d1efafd14e348e49e62ecf068663db40c337b02",
+    "extraction_signature": "aedb19d10f3b99dc8072286e90917cff2da1e66d9bf692744516dc616c433ed8",
+    "source_text_sha256": "8dc47bdad96c00345b12aa1a2d1efafd14e348e49e62ecf068663db40c337b02",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:41749007",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.975,
+    "reason": "A(0.95): This is a retrospective cohort study using real-world data (IBM-MarketScan administrative claims database) that evaluates GLP-1 receptor agonist use versus insulin in adults with type 2 diabetes and reports multiple cancer outcomes with effect estimates (hazard ratios). It meets all inclusion criteria: (1) uses real-world data to evaluate GLP-1 RA and reports cancer outcomes, (2) population is adults with type 2 diabetes (GLP-1 RA eligible), (3) observational/non-interventional design with active comparator (insulin), and (4) reports effect estimates (HRs with 95% CIs). It does not meet any exclusion criteria. | B(1.0): The study is a retrospective cohort study using real-world data (IBM-MarketScan) to compare GLP-1 receptor agonist users to insulin users among adults with type 2 diabetes, reporting hazard ratios for various cancer incidences.",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": "cohort",
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": true,
+  "review_reasons": [
+    "extraction metadata conflict: transparency.data_sharing: 'de-identified data' != 'Data can be accessed with permission from the IBM Marketscan Commercial Database.'"
+  ],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "Glucagon-like peptide-1 receptor agonists (GLP-1RAs) are novel antidiabetic agents that may influence cancer risk. While some studies suggest protective effects, others raise concerns about potential oncogenic associations. To investigate the risk of common cancers with GLP-1RA initiation. Retrospective cohort study. Patients diagnosed with type 2 diabetes between 2013-2021 were identified using IBM-MarketScan database and were categorized into exposure (i.e., GLP-1RA) and comparison (i.e., insulin) groups. Overlap Propensity Score Weighting (OPSW), followed by Cox proportional hazards models, was used to assess cancer risk. Among 106,088 patients, most were male (n = 44,059, 51.3%), and the mean age was 51 (SD: ± 9.8) years; 50.8% (n = 53,924) of patients had GLP-1RA initiation. Overall, 1.9% (n = 1,594) of the individuals developed cancer (thyroid: n = 110, 0.1%; lung: n = 127, 0.1%; breast: n = 369, 0.4%; esophagus: n = 20, 0.02%; gastric: n = 34, 0.03%; liver: n = 116, 0.1%; biliary: n = 20, 0.02%; pancreatic: n = 87, 0.1%; small intestine: n = 23, 0.02%; renal: n = 128, 0.1%; bladder: n = 66, 0.1%; colorectal: n = 175, 0.2%; prostate: n = 322, 0.4%; ovarian: n = 51, 0.1%; endometrial: n = 130, 0.2%; neuroendocrine: n = 60, 0.1%). Compared to insulin, GLP-1RA medications were associated with a significantly lower risk of liver cancer (HR: 0.47, 95% CI: 0.27-0.82) and pancreatic cancer (HR: 0.23, 95% CI: 0.11-0.51). Risk of all other cancers remained comparable between the two groups (all p > 0.05). GLP-1RA use was associated with a lower incidence of liver and pancreatic cancer, with no increased risk observed for other major cancers. As these medications become more widely used, further research is warranted to better define their long-term cancer-related safety profile.",
+  "claims": [
+    "c_07b548561a",
+    "c_28c4bd11e7",
+    "c_81584d8bec",
+    "c_7ac59581c3",
+    "c_d6a5a509b7",
+    "c_b515ec9a45",
+    "c_f925f6bd7d",
+    "c_97aba513b6",
+    "c_20ccae7ab2",
+    "c_0720de7040",
+    "c_de8beea43b",
+    "c_a28e86b337",
+    "c_e95080888e",
+    "c_845ef79e46",
+    "c_73033617f3",
+    "c_f67e72f6bb",
+    "c_9a4989d070",
+    "c_62160eaed2",
+    "c_dc329d3765",
+    "c_8f0eef62f8"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": "The authors received no funding or financial support.",
+    "conflicts": "Nothing to report. The authors declare no conflict of interest.",
+    "code_availability": "All statistical analyses were performed using SAS 9.4",
+    "protocol_url": null,
+    "data_sharing": "The data for this study were obtained from the IBM Marketscan database. There are restrictions to the availability of this data, which is used under license for this study. Data can be accessed with permission from the IBM Marketscan Commercial Database."
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_497a2b02378c",
+        "ordinal": 1,
+        "start_char": 0,
+        "end_char": 11719,
+        "core_start_char": 0,
+        "core_end_char": 11719,
+        "section": "## Cancer Incidence Among Users of Glucagon‑Like Peptide‑1 Receptor Agonists",
+        "block_start": 0,
+        "block_end": 38,
+        "document_sha256": "8dc47bdad96c00345b12aa1a2d1efafd14e348e49e62ecf068663db40c337b02",
+        "characters": 11719,
+        "sha256": "bdb2bcdaa02dc232f19bd5048d9681e7065a39bc014f0f7bbbd5c4e3280cd4c3"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_1df931d06185",
+        "ordinal": 2,
+        "start_char": 10523,
+        "end_char": 15422,
+        "core_start_char": 11721,
+        "core_end_char": 15422,
+        "section": "## Statistical analyses",
+        "block_start": 39,
+        "block_end": 46,
+        "document_sha256": "8dc47bdad96c00345b12aa1a2d1efafd14e348e49e62ecf068663db40c337b02",
+        "characters": 4899,
+        "sha256": "37141d067d68e05904f4a340a51bd56decd0beae24c7622a2581271884292d15"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_d9fbab4a0ea1",
+        "ordinal": 6,
+        "start_char": 29167,
+        "end_char": 41167,
+        "core_start_char": 29317,
+        "core_end_char": 41167,
+        "section": "## DISCUSSION",
+        "block_start": 74,
+        "block_end": 124,
+        "document_sha256": "8dc47bdad96c00345b12aa1a2d1efafd14e348e49e62ecf068663db40c337b02",
+        "characters": 12000,
+        "sha256": "22e251faf05e0c767a937d258dc1c56ea9fe705df66f180b2dd484709b15881a"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "unsupported",
+    "headline_claims": [
+      {
+        "text": "GLP-1RA use was associated with a lower incidence of liver cancer",
+        "effect": "HR=0.47",
+        "direction": "lower risk",
+        "population": "Adults with type 2 diabetes mellitus",
+        "outcome": "Liver cancer incidence",
+        "mapped_claim_ids": [
+          "c_54d100d4f7",
+          "c_8be78e9967",
+          "c_7223b66e45"
+        ],
+        "verdict": "supported",
+        "rationale": "Multiple full-text claims confirm HR=0.47 (95% CI: 0.27-0.82) for liver cancer, indicating significantly lower risk with GLP-1RA vs insulin, consistent with the headline assertion."
+      },
+      {
+        "text": "GLP-1RA use was associated with a lower incidence of pancreatic cancer",
+        "effect": "HR=0.23",
+        "direction": "lower risk",
+        "population": "Adults with type 2 diabetes mellitus",
+        "outcome": "Pancreatic cancer incidence",
+        "mapped_claim_ids": [
+          "c_b49cd22c33",
+          "c_0e7126a688",
+          "c_ec17818c8c"
+        ],
+        "verdict": "supported",
+        "rationale": "Multiple full-text claims confirm HR=0.23 (95% CI: 0.11-0.51) for pancreatic cancer, indicating significantly lower risk with GLP-1RA vs insulin, consistent with the headline assertion."
+      },
+      {
+        "text": "No increased risk observed for other major cancers",
+        "effect": "null",
+        "direction": "no difference",
+        "population": "Adults with type 2 diabetes mellitus",
+        "outcome": "Other common cancers (thyroid, lung, breast, esophageal, gastric, biliary, small intestine, renal, bladder, colorectal, prostate, ovarian, endometrial, neuroendocrine)",
+        "mapped_claim_ids": [
+          "c_3ac4cbdb9f",
+          "c_d5ef131c66",
+          "c_0d0b84ba4b",
+          "c_c7dca475a3",
+          "c_0e79c31ff9",
+          "c_5fa551f936",
+          "c_28d3ef8f0d",
+          "c_1b6d416e74",
+          "c_5a2cf7097f",
+          "c_7520fef71e",
+          "c_96b1729b16",
+          "c_9d59221602",
+          "c_72bd924edd",
+          "c_d871e792d8",
+          "c_65b40fc28f",
+          "c_36caa22d50",
+          "c_3dc26ac13c",
+          "c_3e156590d1",
+          "c_5c4efd3827",
+          "c_5d2c1ab662",
+          "c_6ef24e1985",
+          "c_727d81ace9",
+          "c_84d6371fab",
+          "c_8687485047",
+          "c_8ce4f71ced",
+          "c_907a2c55d0",
+          "c_957cd55918",
+          "c_b669630389",
+          "c_cc08e47da9",
+          "c_680ae2ec3e"
+        ],
+        "verdict": "supported",
+        "rationale": "Full-text claims for all other cancer types show comparable risk between GLP-1RA and insulin groups (all p>0.05), supporting the headline's assertion of no increased risk for other major cancers."
+      },
+      {
+        "text": "Further research is warranted to better define long-term cancer-related safety profile",
+        "effect": "null",
+        "direction": "null",
+        "population": "GLP-1RA users",
+        "outcome": "Long-term cancer safety",
+        "mapped_claim_ids": [],
+        "verdict": "unsupported",
+        "rationale": "This is a recommendation/call for future research rather than an empirical claim. No full-text claim ID directly supports or refutes this statement; it is a standard limitation/future directions statement not mapped to any provided claim."
+      }
+    ],
+    "source": "title+abstract",
+    "fetched": "full-text",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": null
+  }
+}

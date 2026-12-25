@@ -1,0 +1,31 @@
+{
+ "claims": "verified",
+ "role_source": "label",
+ "pooled": {
+  "gold_main": 232,
+  "found": 107,
+  "elsewhere": 98,
+  "pipe_main": 209,
+  "other": 11,
+  "correct": 107,
+  "pipe_roles": 0,
+  "repeat": 49,
+  "not in gold": 32,
+  "other role": 10,
+  "missed": 27
+ },
+ "analysis_type_reader_vs_pipeline": {
+  "main | main": 102,
+  "main | sensitivity": 16,
+  "main | subgroup": 7,
+  "main | unclear": 78,
+  "sensitivity | main": 2,
+  "sensitivity | sensitivity": 15,
+  "sensitivity | subgroup": 2,
+  "sensitivity | unclear": 2,
+  "subgroup | main": 4,
+  "subgroup | sensitivity": 1,
+  "subgroup | subgroup": 122,
+  "subgroup | unclear": 8
+ }
+}

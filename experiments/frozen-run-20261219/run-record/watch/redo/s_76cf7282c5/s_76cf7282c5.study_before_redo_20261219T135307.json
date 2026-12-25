@@ -1,0 +1,230 @@
+{
+  "node_type": "study",
+  "study_id": "s_76cf7282c5",
+  "study_class": "observational",
+  "study_design": "cohort",
+  "design_code": "C15208",
+  "pub_types": [
+    "Journal Article"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "40471238",
+    "doi": "10.1007/s00125-025-06453-z"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "40471238",
+      "date": "2025"
+    }
+  ],
+  "trials": [],
+  "title": "Glucagon-like peptide-1 receptor agonists and gastrointestinal cancer risk in individuals with type 2 diabetes.",
+  "year": 2025,
+  "version": 2,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 5,
+    "successful_chunks": 5,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_0ecbe7a32a90",
+      "ch_d04d709d9838",
+      "ch_468d9126f3cf",
+      "ch_d46de1a03351",
+      "ch_6b009dcf1f28"
+    ],
+    "document_sha256": "8d53f19eaa2d380f85af09bc1c47a02872a572227391e0d750ebba959b60291a",
+    "extraction_signature": "aebe367d0519c105c0f076c90a287b7bb3238e45c39c8396033d6ac0922f2156",
+    "source_text_sha256": "8d53f19eaa2d380f85af09bc1c47a02872a572227391e0d750ebba959b60291a",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:40471238",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.975,
+    "reason": "A(0.95): This is a real-world observational cohort study using TriNetX administrative data comparing GLP-1RA new users with other glucose-lowering medication users in a type 2 diabetes population. It reports adjusted hazard ratios for cancer outcomes (gastrointestinal cancers), meeting all inclusion criteria: (1) uses real-world data with cancer outcomes, (2) population is adults with type 2 diabetes eligible for GLP-1RA, (3) non-interventional design with propensity score matching, and (4) reports effect estimates (aHRs). No exclusion criteria apply. | B(1.0): This is a retrospective cohort study using real-world data (TriNetX) to evaluate the association between GLP-1 receptor agonists and gastrointestinal cancer risk in adults with type 2 diabetes, meeting all inclusion criteria.",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": "cohort",
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": false,
+  "review_reasons": [],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "Although benefits of glucagon-like peptide-1 receptor agonists (GLP-1RAs) have been demonstrated in treatment of type 2 diabetes and weight management, their potential role in cancer prevention remains inadequately explored. Using the TriNetX Research Network, we conducted a retrospective cohort study comparing new users of GLP-1RAs with users of other glucose-lowering medications. Propensity score matching was performed for demographic factors, socioeconomic factors, family history, lifestyle factors and cancer risk factors. The primary outcome was the incidence of obesity-related gastrointestinal cancers, and secondary outcomes were the incidence of individual cancer types. Using adjusted HRs (aHRs), GLP-1RA use was found to be associated with a significantly lower risk of overall gastrointestinal cancer compared with all other glucose-lowering medications (insulin: aHR 0.29; 95% CI 0.23, 0.37; metformin: aHR 0.84; 95% CI 0.71, 0.99; sulfonylureas: aHR 0.71; 95% CI 0.62, 0.80; thiazolidinediones: aHR 0.86; 95% CI 0.74, 0.99; dipeptidyl peptidase-4 inhibitors: aHR 0.80; 95% CI 0.70, 0.91; sodium-glucose cotransporter-2 inhibitors: aHR 0.80; 95% CI 0.68, 0.96). The protective effect was most pronounced compared with insulin therapy, with significant risk reductions across all individual cancers. GLP-1RA use is associated with a reduced risk of gastrointestinal cancers in individuals with type 2 diabetes. These findings suggest potential cancer-protective benefits of GLP-1RAs beyond their established roles in glycaemic management and weight reduction.",
+  "claims": [
+    "c_a85d5d07b8",
+    "c_c008e44245",
+    "c_9bd1302b7d",
+    "c_9f662fab3c",
+    "c_9be2676912",
+    "c_559f81c52a",
+    "c_861f7a878d",
+    "c_f5ead5367b",
+    "c_865fbf123d",
+    "c_27316b9bc4",
+    "c_aac241962f",
+    "c_ce01229ebd",
+    "c_081ea6b85e",
+    "c_1f97bd4e20",
+    "c_d0ce14302a",
+    "c_0d2f694005",
+    "c_ae4acefa4a",
+    "c_75d90e8915",
+    "c_45dbe833b4",
+    "c_facb503205",
+    "c_14f6c07703",
+    "c_64740b9623",
+    "c_004375e596",
+    "c_9453ef19a8",
+    "c_09d63ece52",
+    "c_094903ed3d",
+    "c_3f3c19f7e7",
+    "c_1f4885eceb",
+    "c_7c89a8d19b",
+    "c_d6c8777c33",
+    "c_6be6805a2c",
+    "c_2548cd25ef",
+    "c_45be41068e",
+    "c_0db9f18200",
+    "c_ce5ef321f9",
+    "c_3182f1dd95",
+    "c_a5c59b404a",
+    "c_a0859ff28c",
+    "c_c1fb7e2abf",
+    "c_e8799ae617",
+    "c_ebe7d80302",
+    "c_68968bc6e4",
+    "c_410a6b2d98",
+    "c_bdbb2cb3a9",
+    "c_2692fcf7f4",
+    "c_3b59a88866",
+    "c_0ae107d27e",
+    "c_4a16159c8a",
+    "c_71a9a580ec",
+    "c_bf9a99c321",
+    "c_af214c15e7",
+    "c_7ae1820572"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": "This research received no specific grant from any funding agency in the public, commercial or not-for-profit sectors.",
+    "conflicts": "The authors declare that there are no relationships or activities that might bias, or be perceived to bias, their work.",
+    "code_availability": null,
+    "protocol_url": null,
+    "data_sharing": "Due to data use agreements and privacy regulations, the individual-level data are not publicly available. However, aggregated data supporting the findings of this study can be accessed through the TriNetX platform by qualified researchers upon reasonable request and subject to approval by TriNetX."
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_0ecbe7a32a90",
+        "ordinal": 1,
+        "start_char": 0,
+        "end_char": 10590,
+        "core_start_char": 0,
+        "core_end_char": 10590,
+        "section": null,
+        "block_start": 0,
+        "block_end": 33,
+        "document_sha256": "8d53f19eaa2d380f85af09bc1c47a02872a572227391e0d750ebba959b60291a",
+        "characters": 10590,
+        "sha256": "62cbace015913f70b64ca7fc3b49bad4a213e99c02d2037699345dc5bbf33ff0"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_d04d709d9838",
+        "ordinal": 2,
+        "start_char": 10552,
+        "end_char": 21662,
+        "core_start_char": 10592,
+        "core_end_char": 21662,
+        "section": "## Study setting",
+        "block_start": 34,
+        "block_end": 62,
+        "document_sha256": "8d53f19eaa2d380f85af09bc1c47a02872a572227391e0d750ebba959b60291a",
+        "characters": 11110,
+        "sha256": "ae1f04c74d9ccb8b9b41e7eb4346703151d3618b3d419d58e90a45163a807de2"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_468d9126f3cf",
+        "ordinal": 3,
+        "start_char": 21056,
+        "end_char": 30352,
+        "core_start_char": 21664,
+        "core_end_char": 30352,
+        "section": "## Patient selection",
+        "block_start": 63,
+        "block_end": 89,
+        "document_sha256": "8d53f19eaa2d380f85af09bc1c47a02872a572227391e0d750ebba959b60291a",
+        "characters": 9296,
+        "sha256": "3ba3079cf05ea65f77a3beabd9fcda9d39891bfdde9af5079c6798634b7d63e8"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_d46de1a03351",
+        "ordinal": 4,
+        "start_char": 30303,
+        "end_char": 42303,
+        "core_start_char": 30354,
+        "core_end_char": 42303,
+        "section": "## Sensitivity analysis",
+        "block_start": 90,
+        "block_end": 115,
+        "document_sha256": "8d53f19eaa2d380f85af09bc1c47a02872a572227391e0d750ebba959b60291a",
+        "characters": 12000,
+        "sha256": "b781fa09e239f24ed9bfb34ec1b36702ca9cb1e1b54ac50deab97650ea54591e"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "unjudged",
+    "headline_claims": [],
+    "source": "title+abstract",
+    "fetched": "none",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": "no full-text claims to compare"
+  }
+}

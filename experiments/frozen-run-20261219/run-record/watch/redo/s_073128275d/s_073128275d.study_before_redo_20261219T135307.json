@@ -1,0 +1,212 @@
+{
+  "node_type": "study",
+  "study_id": "s_073128275d",
+  "study_class": "observational",
+  "study_design": "cohort",
+  "design_code": "C15208",
+  "pub_types": [
+    "Journal Article",
+    "Preprint"
+  ],
+  "study_system": null,
+  "venue_type": "preprint",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "41292627",
+    "doi": "10.1101/2025.11.10.25339913",
+    "pmcid": "12642739"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "preprint",
+      "id": "41292627",
+      "date": "2025"
+    }
+  ],
+  "trials": [],
+  "title": "Characterize Disease Progression Subphenotypes in Real World Populations with Overweight and Obesity using a Graph-based Neural Network Framework.",
+  "year": 2025,
+  "version": 3,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 5,
+    "successful_chunks": 5,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_0d87922e7ce9",
+      "ch_ab4f87096e1c",
+      "ch_a2b538121de5",
+      "ch_c581ee034afa",
+      "ch_817f8ccee442"
+    ],
+    "document_sha256": "47f9031d8d981cfad8f26cce83b427c113a7761ff3ae84d420efae31bd2c548a",
+    "extraction_signature": "53c5d11d560523d4ed7598f45ad93e979dea9dca11904fed3e13e7ac31abb7da",
+    "source_text_sha256": "47f9031d8d981cfad8f26cce83b427c113a7761ff3ae84d420efae31bd2c548a",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:41292627",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.875,
+    "reason": "A(0.85): This is a real-world evidence study using EHRs from a large population with overweight/obesity (n=237,103). It evaluates GLP-1RA treatment effects on obesity-related disease outcomes across identified subphenotypes using a retrospective cohort design. The study meets inclusion criteria: (1) uses real-world data (EHRs from OneFlorida+), (2) population is adults eligible for GLP-1RA (overweight/obesity), (3) observational/non-interventional design, and (4) evaluates GLP-1RA effects on outcomes. However, confidence is not higher because the abstract does not explicitly report specific cancer outcomes or effect estimates (HR, OR, RR) for cancer endpoints—it mentions 'major obesity-related disease outcomes' but does not specify whether cancer is included or provide quantitative estimates. The study appears relevant to the protocol's scope but lacks explicit confirmation of cancer-specific outcomes in the available abstract. | B(0.9): The study is a retrospective cohort study using real-world data (EHRs) from adults with obesity/overweight. It evaluates the heterogeneity of treatment effects of GLP-1 receptor agonists on major obesity-related disease outcomes, which typically include various cancers, meeting the inclusion criteria for population, intervention, and real-world data design.",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": "cohort",
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": true,
+  "review_reasons": [
+    "low confidence (0.875)",
+    "preprint (not peer-reviewed)"
+  ],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "Obesity is a chronic, heterogeneous condition, with risks, trajectories, and treatment responses that vary widely among individuals. However, research characterizing the heterogeneity of long-term obesity progression-and its impact on the development of obesity-associated outcomes and treatment responses-is scarce. We aimed to identify progression subphenotypes in a real-world population with overweight or obesity over a period of up to 10 years using electronic health records (EHRs) and evaluate the heterogeneity of treatment effects (HTE) of glucagon-like peptide-1 receptor agonists (GLP-1RAs) across these subphenotypes for major obesity-related disease outcomes. We conducted a retrospective cohort study of adults from OneFlorida+ who were eligible for anti-obesity medication, defined by the presence of a documented diagnosis of obesity (BMI ≥ 30 kg/m Among 237,103 adults with overweight or obesity, 58.1% were female, with a mean age of 51.8 years. The study population included 48.4% non-Hispanic White (NHW), 27.9% non-Hispanic Black (NHB), and 13.0% Hispanic individuals. Our GNN model identified three distinct progression subphenotypes: a progressive group (43.6%; \" Obesity progression subphenotypes derived from routine EHRs reveal markedly heterogeneity in trajectories, clinical risks, and treatment responses. Distinct BMI trajectory groups highlight the potential of data-driven, phenotype-guided care and expose meaningful variation in GLP-1RA treatment effects. These findings underscore the potential of longitudinal EHR analysis to advance precision obesity medicine and warrant prospective validation of HTE.",
+  "claims": [
+    "c_4d061c618e",
+    "c_c0e20fa89a",
+    "c_8f459888b2",
+    "c_dd09e2577e",
+    "c_e3607f89fe",
+    "c_eb11b6b7d8",
+    "c_fe70ae77a2",
+    "c_cb54e0a3d8",
+    "c_92e8654bd3",
+    "c_3ade60d967",
+    "c_70a7f390c3",
+    "c_7343a1dac3",
+    "c_9534dcf571",
+    "c_cab7bc5681",
+    "c_0307a7d165",
+    "c_c4d63852ec",
+    "c_36f43f72e2",
+    "c_45a4b64198",
+    "c_21c9bc538c",
+    "c_22b85f694a",
+    "c_5377296dd7",
+    "c_b1ff1ab501",
+    "c_1873477890",
+    "c_92ac70fdc4",
+    "c_875138794d",
+    "c_6068fee796",
+    "c_b86709224d",
+    "c_173856fb38",
+    "c_7cae8dbaf8",
+    "c_dac51327d4",
+    "c_539e5d97bf",
+    "c_4a85c2a3cf",
+    "c_0bf47140bb"
+  ],
+  "synthesis": null,
+  "transparency": null,
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_0d87922e7ce9",
+        "ordinal": 1,
+        "start_char": 0,
+        "end_char": 11964,
+        "core_start_char": 0,
+        "core_end_char": 11964,
+        "section": "# Characterize Disease Progression Subphenotypes in Real World Populations with Overweight and Obesity using a Graph-based Neural Network Framework",
+        "block_start": 0,
+        "block_end": 21,
+        "document_sha256": "47f9031d8d981cfad8f26cce83b427c113a7761ff3ae84d420efae31bd2c548a",
+        "characters": 11964,
+        "sha256": "5f1a4f423c487e9b16e44bea0b77a2e4b2be9335f58fae39aa72b8d875556377"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "unsupported",
+    "headline_claims": [
+      {
+        "text": "GNN model identified three distinct progression subphenotypes",
+        "effect": null,
+        "direction": null,
+        "population": "Adults with overweight or obesity from OneFlorida+",
+        "outcome": "BMI trajectory subphenotypes",
+        "mapped_claim_ids": [
+          "c_4ba6eeadb1",
+          "c_58f28a4a29",
+          "c_b459628192"
+        ],
+        "verdict": "supported",
+        "rationale": "The full-text claims reference three distinct subphenotypes (stable, moderate-increase, and progressive/substantial-increase BMI trajectory), consistent with the headline's assertion of three distinct progression subphenotypes identified by the GNN model."
+      },
+      {
+        "text": "Obesity progression subphenotypes reveal marked heterogeneity in trajectories, clinical risks, and treatment responses",
+        "effect": null,
+        "direction": null,
+        "population": "Adults with overweight or obesity",
+        "outcome": "Heterogeneity in trajectories, clinical risks, treatment responses",
+        "mapped_claim_ids": [
+          "c_4ba6eeadb1",
+          "c_58f28a4a29",
+          "c_b459628192"
+        ],
+        "verdict": "supported",
+        "rationale": "The full-text claims show different HRs and directions of effect for GLP-1RA across subphenotypes (e.g., protective for heart failure in stable and moderate-increase groups, increased CKD risk in progressive group), supporting heterogeneity in clinical risks and treatment responses across subphenotypes."
+      },
+      {
+        "text": "Distinct BMI trajectory groups highlight meaningful variation in GLP-1RA treatment effects",
+        "effect": "variable",
+        "direction": "mixed",
+        "population": "Adults with overweight or obesity across BMI trajectory subphenotypes",
+        "outcome": "GLP-1RA treatment effects (heart failure, CKD)",
+        "mapped_claim_ids": [
+          "c_4ba6eeadb1",
+          "c_58f28a4a29",
+          "c_b459628192"
+        ],
+        "verdict": "supported",
+        "rationale": "The full-text claims demonstrate variation in GLP-1RA effects: protective for heart failure in stable (HR=0.74) and moderate-increase (HR=0.75) subphenotypes, but increased CKD risk (HR=1.2) in the progressive subphenotype, supporting meaningful variation in treatment effects across BMI trajectory groups."
+      },
+      {
+        "text": "Findings underscore the potential of longitudinal EHR analysis to advance precision obesity medicine and warrant prospective validation of HTE",
+        "effect": null,
+        "direction": null,
+        "population": "Adults with overweight or obesity",
+        "outcome": "Precision medicine / prospective validation",
+        "mapped_claim_ids": [],
+        "verdict": "unsupported",
+        "rationale": "No full-text claim directly addresses the translational implication of advancing precision obesity medicine or the need for prospective validation. This is an interpretive/forward-looking statement not mapped to any provided claim."
+      }
+    ],
+    "source": "title+abstract",
+    "fetched": "mixed",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": null
+  }
+}

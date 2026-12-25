@@ -1,0 +1,208 @@
+{
+  "node_type": "study",
+  "study_id": "s_d75e6396ad",
+  "study_class": "observational",
+  "study_design": "cohort",
+  "design_code": "C15208",
+  "pub_types": [
+    "Comparative Study",
+    "Journal Article",
+    "Research Support, Non-U.S. Gov't"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "38856768",
+    "doi": "10.1007/s10120-024-01512-7",
+    "pmcid": "11335951"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "38856768",
+      "date": "2024"
+    }
+  ],
+  "trials": [],
+  "title": "Comparative effectiveness of sodium-glucose cotransporter-2 inhibitors for new-onset gastric cancer and gastric diseases in patients with type 2 diabetes mellitus: a population-based cohort study.",
+  "year": 2024,
+  "version": 3,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 4,
+    "successful_chunks": 4,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_4821e38c3431",
+      "ch_0a9e47cd0c60",
+      "ch_bcd0f11e5bee",
+      "ch_c608bccae9ca"
+    ],
+    "document_sha256": "331489db6e1ea5fc336a9d764065b4eea5cec33130f6feb456cfe837d026bdb0",
+    "extraction_signature": "68117d0ddddd85abd64e1b0fc0b467ab8c25f48391e04e28563e3bd29a493b7e",
+    "source_text_sha256": "331489db6e1ea5fc336a9d764065b4eea5cec33130f6feb456cfe837d026bdb0",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:38856768",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.85,
+    "reason": "TIEBREAK(0.85): This is a real-world population-based cohort study using prospectively collected data from Hong Kong on adults with type 2 diabetes. It includes GLP-1 receptor agonists (GLP1a) as one of three active comparators (alongside SGLT2I and DPP4I) and reports effect estimates (HRs) for gastric cancer outcomes. Although the primary focus is on SGLT2I, the three-arm analysis explicitly reports cancer risk estimates for GLP-1 RA use compared to SGLT2I, satisfying the inclusion criteria for a real-world study reporting an effect estimate for a GLP-1 RA on a cancer outcome in a T2DM population. [A=False B=True]",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": "cohort",
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": true,
+  "review_reasons": [
+    "extraction metadata conflict: transparency.code_availability: 'Stata software (Version 16.0)' != 'All statistical analyses were performed with RStudio (Version: 1.1.456) and Python (Version: 3.6).'",
+    "extraction metadata conflict: transparency.data_sharing: 'The online version contains supplementary material' != 'Supplementary Information'",
+    "low confidence (0.85)",
+    "reviewer disagreement (tiebreak)"
+  ],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "To compare the risks of gastric cancer and other gastric diseases in patients with type-2 diabetes mellitus (T2DM) exposed to sodium-glucose cotransporter 2 inhibitors (SGLT2I), dipeptidyl peptidase-4 inhibitors (DPP4I) or glucagon-like peptide-1 receptor agonists (GLP1a). This was a population-based cohort study of prospectively collected data on patients with T2DM prescribed SGLT2I, DPP4I or GLP1a between January 1st 2015 and December 31st 2020 from Hong Kong. The outcomes were new-onset gastric cancer, peptic ulcer (PU), acute gastritis, non-acute gastritis, and gastroesophageal reflux disease (GERD). Propensity score matching (1:1) using the nearest neighbour search was performed, and multivariable Cox regression was applied. A three-arm comparison between SGLT2I, DPP4I and GLP1a was conducted using propensity scores with inverse probability of treatment weighting. A total of 62,858 patients (median age: 62.2 years old [SD: 12.8]; 55.93% males; SGLT2I: n = 23,442; DPP4I: n = 39,416) were included. In the matched cohort, the incidence of gastric cancer was lower in SGLT2I (Incidence rate per 1000 person-year, IR: 0.32; 95% confidence interval, CI 0.23-0.43) than in DPP4I (IR per 1000 person-year: 1.22; CI 1.03-1.42) users. Multivariable Cox regression found that SGLT2I use was associated with lower risks of gastric cancer (HR 0.30; 95% CI 0.19-0.48), PU, acute gastritis, non-acute gastritis, and GERD (p < 0.05) compared to DPP4I use. In the three-arm analysis, GLP1a use was associated with higher risks of gastric cancer and GERD compared to SGLT2I use. The use of SGLT2I was associated with lower risks of new-onset gastric cancer, PU, acute gastritis, non-acute gastritis, and GERD after matching and adjustments compared to DPP4I use. SGLT2I use was associated with lower risks of GERD and gastric cancer compared to GLP1a use.",
+  "claims": [
+    "c_53cfc58b73",
+    "c_0e9e2564eb",
+    "c_a5b78b8ee3",
+    "c_a369d167f2",
+    "c_09041dc321",
+    "c_aba23d0d3a",
+    "c_1a876809f2",
+    "c_07c3221433",
+    "c_1c38e38bd3",
+    "c_b9052950e0",
+    "c_6906fd7eb9",
+    "c_145a42d9f9",
+    "c_b0a16dc8a9",
+    "c_a5d60b2904",
+    "c_afad1be92d",
+    "c_ce050fa63c",
+    "c_8e8b6231ad",
+    "c_eb27c23d46",
+    "c_ecaa3d9d0a",
+    "c_2934973500",
+    "c_d45a69392a"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": null,
+    "conflicts": null,
+    "code_availability": null,
+    "protocol_url": null,
+    "data_sharing": "The online version contains supplementary material"
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_4821e38c3431",
+        "ordinal": 1,
+        "start_char": 0,
+        "end_char": 11021,
+        "core_start_char": 0,
+        "core_end_char": 11021,
+        "section": "# Comparative effectiveness of sodium-glucose cotransporter-2 inhibitors for new-onset gastric cancer and gastric diseases in patients with type 2 diabetes mellitus: a population-based cohort study",
+        "block_start": 0,
+        "block_end": 22,
+        "document_sha256": "331489db6e1ea5fc336a9d764065b4eea5cec33130f6feb456cfe837d026bdb0",
+        "characters": 11021,
+        "sha256": "4a38a408ef2947382f08533b6b6cff91d67915bdadd510f4ce7bbea0a78b982b"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_bcd0f11e5bee",
+        "ordinal": 3,
+        "start_char": 21858,
+        "end_char": 29964,
+        "core_start_char": 22647,
+        "core_end_char": 29964,
+        "section": "## Comparison with previous studies—gastric diseases",
+        "block_start": 48,
+        "block_end": 62,
+        "document_sha256": "331489db6e1ea5fc336a9d764065b4eea5cec33130f6feb456cfe837d026bdb0",
+        "characters": 8106,
+        "sha256": "dfb8f06b7bcc72747df3a57784172dbd47338a99c61e39b786259f808d45a434"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "unsupported",
+    "headline_claims": [
+      {
+        "text": "SGLT2I use was associated with lower risks of new-onset gastric cancer, PU, acute gastritis, non-acute gastritis, and GERD compared to DPP4I use",
+        "effect": "HR 0.30 (95% CI 0.19-0.48) for gastric cancer; p<0.05 for others",
+        "direction": "lower risk with SGLT2I",
+        "population": "Patients with T2DM in Hong Kong",
+        "outcome": "Gastric cancer, PU, acute gastritis, non-acute gastritis, GERD",
+        "mapped_claim_ids": [],
+        "verdict": "unsupported",
+        "rationale": "The provided full-text claim IDs only cover GLP1a vs SGLT2I comparisons. None of the listed claims (c_5c3a9ee231, c_988ac8376b, c_b69593200b) address SGLT2I vs DPP4I comparisons. Therefore, this assertion cannot be mapped to any provided claim ID."
+      },
+      {
+        "text": "GLP1a use was associated with higher risks of gastric cancer compared to SGLT2I use",
+        "effect": "HR 2.47 (95% CI 1.27-4.81)",
+        "direction": "higher risk with GLP1a",
+        "population": "Patients with T2DM in Hong Kong",
+        "outcome": "New-onset gastric cancer",
+        "mapped_claim_ids": [
+          "c_988ac8376b",
+          "c_b69593200b"
+        ],
+        "verdict": "supported",
+        "rationale": "Claims c_988ac8376b and c_b69593200b both support that GLP1a use is associated with higher risk of new-onset gastric cancer compared to SGLT2I, with c_b69593200b providing the specific HR of 2.47 (95% CI 1.27-4.81). The headline assertion is directionally consistent and supported."
+      },
+      {
+        "text": "SGLT2I use was associated with lower risks of GERD compared to GLP1a use",
+        "effect": null,
+        "direction": "lower risk with SGLT2I (higher risk with GLP1a)",
+        "population": "Patients with T2DM in Hong Kong",
+        "outcome": "GERD",
+        "mapped_claim_ids": [
+          "c_5c3a9ee231"
+        ],
+        "verdict": "supported",
+        "rationale": "Claim c_5c3a9ee231 states that GLP1a use is associated with higher risk of GERD compared to SGLT2I, which is directionally equivalent to the headline's assertion that SGLT2I is associated with lower risk of GERD compared to GLP1a."
+      }
+    ],
+    "source": "title+abstract",
+    "fetched": "full-text",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": null
+  }
+}

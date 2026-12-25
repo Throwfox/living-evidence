@@ -1,0 +1,220 @@
+{
+  "node_type": "study",
+  "study_id": "s_75a3fe79a7",
+  "study_class": "observational",
+  "study_design": "cohort",
+  "design_code": "C15208",
+  "pub_types": [
+    "Journal Article"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "37664227",
+    "doi": "10.20524/aog.2023.0814",
+    "pmcid": "10433257"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "37664227",
+      "date": "2023"
+    }
+  ],
+  "trials": [],
+  "title": "Dual metformin and glucagon-like peptide-1 receptor agonist therapy reduces mortality and hepatic complications in cirrhotic patients with diabetes mellitus.",
+  "year": 2023,
+  "version": 3,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 6,
+    "successful_chunks": 6,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_592ee94e848d",
+      "ch_2268eb84feba",
+      "ch_378f42b90c98",
+      "ch_c2d4c6c6893a",
+      "ch_bf9d7a6a108d",
+      "ch_8293949cbfd1"
+    ],
+    "document_sha256": "f818a853032c88000e37c3ff941af2a296bfb462dbe07e2c6dd025aee298ac0b",
+    "extraction_signature": "24c52c56b50a106aa28c5a7f3330d192893c364ae49e1823c2863cc1def6d8dc",
+    "source_text_sha256": "f818a853032c88000e37c3ff941af2a296bfb462dbe07e2c6dd025aee298ac0b",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:37664227",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.88,
+    "reason": "TIEBREAK(0.88): This study uses real-world data (TriNetX electronic health records network) in an observational/non-interventional design (propensity score-matched retrospective cohort) to evaluate GLP-1 RA use vs. an active comparator (metformin alone) in adults with type 2 diabetes, reporting an effect estimate (HR) for hepatocellular carcinoma (a cancer outcome). It meets all four inclusion criteria: real-world data, T2DM population eligible for GLP-1 RA, observational design, and cancer effect estimate reported. [A=False B=True]",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": "cohort",
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": true,
+  "review_reasons": [
+    "extraction metadata conflict: transparency.data_sharing: 'TriNetX LLC does not provide protected health information or disclose data on participating HCOs' != 'TriNetX does not provide imaging or biopsy data; patient-level data not available due to privacy regulations'",
+    "low confidence (0.88)",
+    "reviewer disagreement (tiebreak)"
+  ],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "Type 2 diabetes (T2DM) can accelerate the progression of cirrhosis. The potential for oral diabetes medications to counteract the mortality and morbidity of chronic liver diseases is unclear. We compared the effectiveness of dual metformin and glucagon-like peptide-1 receptor agonists (GLP1-RA) vs. metformin treatment alone in reducing mortality and hepatic complications in cirrhotic patients with T2DM. We evaluated propensity score-matched cohorts of T2DM and cirrhosis patients treated with metformin or dual metformin and GLP1-RA therapy. Data were obtained from the TriNetX Research Network. Our outcomes were all-cause mortality, composite risk of hepatic decompensation, and hepatocellular carcinoma (HCC). Compared to patients on metformin alone, dual metformin and GLP1-RA therapy users had a lower risk for both death (hazard ratio [HR] 0.61, 95% confidence interval [CI] 0.42-0.89; P=0.011) and hepatic decompensation (HR 0.65, 95%CI 0.46-0.93; P=0.02) over 5 years. Patients on dual therapy had a lower risk for HCC (HR 0.44, 95%CI 0.26-0.74; P=0.001) compared to mono-metformin therapy patients. In our multicenter retrospective study, dual therapy was associated with better mortality and morbidity in cirrhosis patients with T2DM compared to those on metformin alone.",
+  "claims": [
+    "c_ba5b10bdb8",
+    "c_ef19b28978",
+    "c_f0f4b44b4d",
+    "c_2c711127a3",
+    "c_3761a62f82",
+    "c_810e17fad4",
+    "c_a3fbbe5396",
+    "c_31b619d2fd",
+    "c_5f9fad0e74",
+    "c_5c51a54f63",
+    "c_f0f8a6613f",
+    "c_652d19a756",
+    "c_d079fce041",
+    "c_b9d55bc6ea",
+    "c_47ef4eab40",
+    "c_cbf2adaf79",
+    "c_a5aceffbc2",
+    "c_bc11e0d013",
+    "c_c9a8133ecb",
+    "c_e94f079248",
+    "c_9b7e3cc086",
+    "c_239f49dcea",
+    "c_41b90a8ddb",
+    "c_abe6db5d5f",
+    "c_2b8595e495",
+    "c_2a694e949e",
+    "c_8f548d796c",
+    "c_1ced435a95",
+    "c_2207ced84a",
+    "c_ab0fc3431d",
+    "c_8883a2ea46",
+    "c_c7a75a906f",
+    "c_d76cef8cd1",
+    "c_f53efaa352",
+    "c_58b482b8d2",
+    "c_5d2909a7bd",
+    "c_a25865a97a",
+    "c_1a88912898",
+    "c_ed8f5f31a1",
+    "c_b36f83636f",
+    "c_3aaa82e08b",
+    "c_95c09b1a7a",
+    "c_415966fc72",
+    "c_d1e90961b1",
+    "c_590b22b440",
+    "c_711e634396"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": null,
+    "conflicts": null,
+    "code_availability": null,
+    "protocol_url": null,
+    "data_sharing": "TriNetX LLC complies with section §164.514(a) of the Health Insurance Portability and Accountability Act Privacy Rule and has received a waiver from the Institutional Review Board (IRB). Since our study only used de-identified patient data for analysis and was not involved in collecting identifiable patient data, it was exempted from IRB approval."
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_592ee94e848d",
+        "ordinal": 1,
+        "start_char": 0,
+        "end_char": 11719,
+        "core_start_char": 0,
+        "core_end_char": 11719,
+        "section": "# Dual metformin and glucagon-like peptide-1 receptor agonist therapy reduces mortality and hepatic complications in cirrhotic patients with diabetes mellitus",
+        "block_start": 0,
+        "block_end": 26,
+        "document_sha256": "f818a853032c88000e37c3ff941af2a296bfb462dbe07e2c6dd025aee298ac0b",
+        "characters": 11719,
+        "sha256": "3acc09721c566f31e2a209f484cfaa1148e47eed68f8f8be88cc9792ee981b85"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "caveat_omitted",
+    "headline_claims": [
+      {
+        "text": "Dual metformin and GLP-1 receptor agonist therapy reduces mortality in cirrhotic patients with diabetes mellitus",
+        "effect": "HR 0.61, 95% CI 0.42-0.89",
+        "direction": "protective",
+        "population": "cirrhotic patients with T2DM",
+        "outcome": "all-cause mortality",
+        "mapped_claim_ids": [
+          "c_c54f03ab63"
+        ],
+        "verdict": "caveat_omitted",
+        "rationale": "The HR 0.61 (95% CI 0.42-0.89) for all-cause mortality is directly supported by c_c54f03ab63. However, the headline omits the material caveat that the study population is specifically 'compensated cirrhosis' patients, not all cirrhotic patients. The title generalizes to 'cirrhotic patients' broadly, which overstates the population scope. Additionally, this is a retrospective observational study with propensity score matching, not a randomized trial, so causal language ('reduces') is an overclaim relative to the associational design, though this is a common framing issue. The primary caveat is the compensated cirrhosis restriction."
+      },
+      {
+        "text": "Dual metformin and GLP-1 receptor agonist therapy reduces hepatic complications in cirrhotic patients with diabetes mellitus",
+        "effect": "HR 0.65, 95% CI 0.46-0.93 for hepatic decompensation; HR 0.44, 95% CI 0.26-0.74 for HCC",
+        "direction": "protective",
+        "population": "cirrhotic patients with T2DM",
+        "outcome": "hepatic decompensation and HCC",
+        "mapped_claim_ids": [
+          "c_70dd2cea3a",
+          "c_fb35859ecc",
+          "c_93056980ca"
+        ],
+        "verdict": "caveat_omitted",
+        "rationale": "The hepatic decompensation result (HR 0.65, 95% CI 0.46-0.93) is supported by c_70dd2cea3a, and the HCC result (HR 0.44, 95% CI 0.26-0.74) is supported by c_fb35859ecc and c_93056980ca. However, the headline omits the caveat that the study population is specifically compensated cirrhosis patients, not all cirrhotic patients. The causal framing ('reduces') also overstates the observational design, though this is a common convention. The generalization from 'compensated cirrhosis' to 'cirrhotic patients' broadly is a material omission."
+      },
+      {
+        "text": "Dual therapy is compared to metformin treatment alone (not placebo or no treatment)",
+        "effect": null,
+        "direction": null,
+        "population": "cirrhotic patients with T2DM",
+        "outcome": "comparator specification",
+        "mapped_claim_ids": [
+          "c_c54f03ab63",
+          "c_70dd2cea3a",
+          "c_fb35859ecc"
+        ],
+        "verdict": "supported",
+        "rationale": "All full-text claims confirm the comparator is metformin monotherapy, consistent with the headline's framing of 'dual metformin and GLP-1 RA therapy vs. metformin treatment alone.'"
+      }
+    ],
+    "source": "title+abstract",
+    "fetched": "full-text",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": null
+  }
+}

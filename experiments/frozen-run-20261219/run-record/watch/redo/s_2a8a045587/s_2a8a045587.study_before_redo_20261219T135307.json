@@ -1,0 +1,196 @@
+{
+  "node_type": "study",
+  "study_id": "s_2a8a045587",
+  "study_class": "observational",
+  "study_design": "cohort",
+  "design_code": "C15208",
+  "pub_types": [
+    "Journal Article",
+    "Research Support, Non-U.S. Gov't"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "29283894",
+    "doi": "10.1097/EDE.0000000000000793"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "29283894",
+      "date": "2018"
+    }
+  ],
+  "trials": [],
+  "title": "Incretin-based Drugs and the Incidence of Colorectal Cancer in Patients with Type 2 Diabetes.",
+  "year": 2018,
+  "version": 2,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 4,
+    "successful_chunks": 4,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_c5f620b68f41",
+      "ch_266d9e83e732",
+      "ch_3e38c6f6ad67",
+      "ch_957cef360fc2"
+    ],
+    "document_sha256": "867cb4923ca23f868634f57e433c176706677bb9981351e6ed0b549202f2e091",
+    "extraction_signature": "cecac55d7096658603f9f9d15d241d08e02bfa73ac5bd920f847bdb947b0ac99",
+    "source_text_sha256": "867cb4923ca23f868634f57e433c176706677bb9981351e6ed0b549202f2e091",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:29283894",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.975,
+    "reason": "A(0.95): Study uses real-world data (UK Clinical Practice Research Datalink) to evaluate GLP-1 receptor agonists and reports cancer outcomes (colorectal cancer incidence) in a population of adults with type 2 diabetes. Observational design with time-dependent Cox models comparing GLP-1 analogues to sulfonylureas (active comparator). Reports effect estimates (hazard ratios with 95% CIs). Meets all inclusion criteria and is not excluded by any exclusion criterion. | B(1.0): The study is a large-scale observational cohort study using real-world data (UK Clinical Practice Research Datalink) to evaluate the association between GLP-1 receptor agonists and colorectal cancer incidence in adults with type 2 diabetes, providing hazard ratios as effect estimates.",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": "cohort",
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": true,
+  "review_reasons": [
+    "extraction metadata conflict: transparency.funding: 'Foundation Scheme Grant from the Canadian Institutes of Health Research' != 'Laurent Azoulay is the recipient of a Chercheur-Boursier career award from the Fonds de recherche du Québec – Santé and a William Dawson Scholar from McGill University.'"
+  ],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "Evidence on the safety of the incretin-based drugs (glucagon-like peptide-1 [GLP-1] analogues and dipeptidyl peptidase-4 [DPP-4] inhibitors) with respect to colorectal cancer is contradictory. The objective of this study was to determine whether use of incretin-based drugs is associated with risk of incident colorectal cancer in patients with type 2 diabetes. Using data from the UK Clinical Practice Research Datalink, we identified a cohort of 112,040 patients newly treated with antidiabetic drugs between 1 January 2007 and 31 March 2015. We modeled use of GLP-1 analogues and DPP-4 inhibitors as time-varying variables and compared them with use of sulfonylureas. We lagged exposures by 1 year for latency and to reduce reverse causality and detection bias. We used time-dependent Cox proportional hazards models to estimate hazard ratios with 95% confidence intervals of incident colorectal cancer associated with the use of GLP-1 analogues and DPP-4 inhibitors overall, by cumulative duration of use and by time since initiation. During 388,619 person-years of follow-up, there were 733 incident colorectal cancer events (incidence rate: 1.9 per 1,000 person-years). Use of GLP-1 analogues was not associated with colorectal cancer incidence (hazard ratio: 1.0; 95% confidence interval = 0.7, 1.6), nor was use of DPP-4 inhibitors (hazard ratio: 1.2; 95% confidence interval = 1.0, 1.5). There was no evidence of a duration-response relation for either drug. The results of this large population-based study indicate that use of incretin-based drugs is not associated with colorectal cancer incidence among patients with type 2 diabetes.",
+  "claims": [
+    "c_9ed2fc556c",
+    "c_2c6c9f2d7a",
+    "c_2884335939",
+    "c_6c6bd10c1b",
+    "c_9f55bc7d24",
+    "c_fd4eb0d729",
+    "c_118181a086",
+    "c_4319248fef",
+    "c_7b625219d0",
+    "c_150ea1be27",
+    "c_b62778d0be",
+    "c_832313d475",
+    "c_01430ff030",
+    "c_41c381f1f8",
+    "c_904bd1e40c",
+    "c_0f7e87ac6f"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": "Foundation Scheme Grant from the Canadian Institutes of Health Research",
+    "conflicts": "The authors report no conflicts of interest",
+    "code_availability": "No additional data are available because it is not permitted according to agreements with the data custodians",
+    "protocol_url": "protocol number 16_264Mn",
+    "data_sharing": "No additional data are available because it is not permitted according to agreements with the data custodians"
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_c5f620b68f41",
+        "ordinal": 1,
+        "start_char": 0,
+        "end_char": 11972,
+        "core_start_char": 0,
+        "core_end_char": 11972,
+        "section": null,
+        "block_start": 0,
+        "block_end": 37,
+        "document_sha256": "867cb4923ca23f868634f57e433c176706677bb9981351e6ed0b549202f2e091",
+        "characters": 11972,
+        "sha256": "51fac481e18ce797c9f07b857e33403d2399f27f3ff7c1c2169852293ec7e4eb"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_266d9e83e732",
+        "ordinal": 2,
+        "start_char": 11417,
+        "end_char": 21821,
+        "core_start_char": 11974,
+        "core_end_char": 21821,
+        "section": "## Exposure Definition",
+        "block_start": 38,
+        "block_end": 72,
+        "document_sha256": "867cb4923ca23f868634f57e433c176706677bb9981351e6ed0b549202f2e091",
+        "characters": 10404,
+        "sha256": "91f8e713ab5df9e6f19490298414532a5c8665ce025d41da892871702e9494ad"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_3e38c6f6ad67",
+        "ordinal": 3,
+        "start_char": 20985,
+        "end_char": 32985,
+        "core_start_char": 21823,
+        "core_end_char": 32985,
+        "section": "## DISCUSSION",
+        "block_start": 73,
+        "block_end": 97,
+        "document_sha256": "867cb4923ca23f868634f57e433c176706677bb9981351e6ed0b549202f2e091",
+        "characters": 12000,
+        "sha256": "5a4c00747fcb1500ae948af90e227618a3bcd4ec625834f306ef810947e6e96d"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_957cef360fc2",
+        "ordinal": 4,
+        "start_char": 32070,
+        "end_char": 42589,
+        "core_start_char": 32987,
+        "core_end_char": 42589,
+        "section": "## DISCUSSION",
+        "block_start": 98,
+        "block_end": 148,
+        "document_sha256": "867cb4923ca23f868634f57e433c176706677bb9981351e6ed0b549202f2e091",
+        "characters": 10519,
+        "sha256": "e45bd23403703d1c625513bde9ca3e5b4de84d70df5d03cd50b402c3d6d24c02"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "unjudged",
+    "headline_claims": [],
+    "source": "title+abstract",
+    "fetched": "none",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": "no full-text claims to compare"
+  }
+}

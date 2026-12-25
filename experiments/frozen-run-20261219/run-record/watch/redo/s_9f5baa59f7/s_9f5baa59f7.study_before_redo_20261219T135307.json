@@ -1,0 +1,176 @@
+{
+  "node_type": "study",
+  "study_id": "s_9f5baa59f7",
+  "study_class": "observational",
+  "study_design": "cohort",
+  "design_code": "C15208",
+  "pub_types": [
+    "Journal Article"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "41547436",
+    "doi": "10.1016/j.diabet.2026.101734"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "41547436",
+      "date": "2026"
+    }
+  ],
+  "trials": [],
+  "title": "Association between glucagon-like peptide-1 receptor agonists and colorectal cancer survival: A population-based cohort study.",
+  "year": 2026,
+  "version": 2,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 4,
+    "successful_chunks": 4,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_5cca4679b91d",
+      "ch_9e3a76633dab",
+      "ch_7d5917945eb2",
+      "ch_13ccf4d9f949"
+    ],
+    "document_sha256": "4e057540b7ceb04e02889a8ffb163654e35a32d18f5bc2d4e25b83c2dceea016",
+    "extraction_signature": "32db7b3ec40582b2d57320c39854f4b50e2e9401e3d26aed6fbc0bd582f163bd",
+    "source_text_sha256": "4e057540b7ceb04e02889a8ffb163654e35a32d18f5bc2d4e25b83c2dceea016",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:41547436",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.82,
+    "reason": "TIEBREAK(0.82): This is a real-world retrospective cohort study using TriNetX electronic health records that evaluates GLP-1 RA use versus other antidiabetic drugs in adults with type 2 diabetes and colorectal cancer, reporting effect estimates (HRs) for cancer-related outcomes (overall survival, metastasis-free survival). It meets inclusion criteria 1-4. The population is defined by type 2 diabetes eligibility for GLP-1 RA therapy, and the study uses real-world data with an active comparator design. The slight concern is that the cohort is assembled as cancer patients (colorectal cancer), which could trigger exclusion criterion 3; however, the population is explicitly defined by type 2 diabetes (GLP-1 RA eligibility), not assembled irrespective of diabetes status, so it does not violate that criterion. [A=False B=True]",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": "cohort",
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": true,
+  "review_reasons": [
+    "low confidence (0.82)",
+    "reviewer disagreement (tiebreak)"
+  ],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "To evaluate the association between glucagon-like peptide-1 receptor agonist (GLP1-RA) use and all-cause mortality in patients with type 2 diabetes treated for colorectal cancer, using a real-world health database. This retrospective cohort study was conducted using the TriNetX global health records network. Adult patients with type 2 diabetes diagnosed with colorectal cancer between 2010 and 2025 were included. Patients were divided into two cohorts based on GLP1-RA exposure versus other oral antidiabetic drugs. Propensity score matching was applied to balance covariates. Overall survival (primary outcome) and metastasis-free survival (secondary outcome) were analysed using Kaplan-Meier curves and Cox proportional hazards models. After propensity score matching, each cohort included 751 patients. Median follow-up period was 731 days in the GLP1-RA cohort and 779 days in the non-GLP1-RA cohort. GLP1-RA users had a significantly reduced all-cause mortality rate (11.5%) compared with non-users a (20.4%), with a hazard ratio of 0.58 (95%CI: 0.45-0.76; P < 0.001). Metastasis-free survival rate were 5.3% in the GLP1-RA cohort versus 8.9% in the matched non-user cohort, with a hazard ratio of 0.60 (95%CI: 0.40-0.87; P = 0.01). The incidence of major adverse cardiovascular events (MACE) did not differ significantly between cohorts, with a hazard ratio of 0.84 (95%CI: 0.66-1.06; P = 0.16). In this real-world cohort of diabetic patients treated for colorectal cancer, GLP1-RA therapy was associated with a significant improvement in overall survival. These findings support the continued use of GLP1-RA agents in this population and may provide reassurance to clinicians and patients regarding the safety and potential benefit of these agents following a colorectal cancer diagnosis.",
+  "claims": [
+    "c_8486e1b3ef",
+    "c_1c3f5e1cce",
+    "c_dcaf1a96fb",
+    "c_cee690e3fc",
+    "c_f54ca93348",
+    "c_b593393488",
+    "c_473a608cd8",
+    "c_ad00e51fe7",
+    "c_646670ea76",
+    "c_ac61c4f719",
+    "c_fabb0d8422",
+    "c_dae3406921",
+    "c_cede17b807"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": null,
+    "conflicts": "PHD: consultant or speaker fees of small amounts for AstraZeneca, Boehringer Ingelheim, Novo Nordisk, and Sanofi; outside of this work. LF: consultant or speaker fees of small amounts for AstraZeneca, Bayer, BMS/Pfizer, Boehringer Ingelheim, Boston Scientific, Medtronic, Novo Nordisk, and Zoll outside of this work. TL: consultant or speaker fees of small amounts for Servier, Pierre Fabre, Merck Serono, BMS, Astra Zeneca, AAA, Sanofi, IPSEN, Novartis, CHUGAI and research funding from Pierre Fabre and Leo Pharma outside of this work.",
+    "code_availability": null,
+    "protocol_url": null,
+    "data_sharing": null
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_5cca4679b91d",
+        "ordinal": 1,
+        "start_char": 0,
+        "end_char": 9906,
+        "core_start_char": 0,
+        "core_end_char": 9906,
+        "section": null,
+        "block_start": 0,
+        "block_end": 33,
+        "document_sha256": "4e057540b7ceb04e02889a8ffb163654e35a32d18f5bc2d4e25b83c2dceea016",
+        "characters": 9906,
+        "sha256": "17045cf912e7808456c22d6b3765eeb59cc4cea84747339089cd6ce283166b8c"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_9e3a76633dab",
+        "ordinal": 2,
+        "start_char": 9282,
+        "end_char": 21282,
+        "core_start_char": 9908,
+        "core_end_char": 21282,
+        "section": "## Statistical analysis",
+        "block_start": 34,
+        "block_end": 48,
+        "document_sha256": "4e057540b7ceb04e02889a8ffb163654e35a32d18f5bc2d4e25b83c2dceea016",
+        "characters": 12000,
+        "sha256": "c9dbb998d014fc77864e3cb301851386f48bcc61c0063f7a40035a109ef06f6e"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_7d5917945eb2",
+        "ordinal": 3,
+        "start_char": 21149,
+        "end_char": 33149,
+        "core_start_char": 21284,
+        "core_end_char": 33149,
+        "section": "## Statistical analysis",
+        "block_start": 49,
+        "block_end": 98,
+        "document_sha256": "4e057540b7ceb04e02889a8ffb163654e35a32d18f5bc2d4e25b83c2dceea016",
+        "characters": 12000,
+        "sha256": "c4690449346ea2116ae657fe363190b9a821416f4424a165b4559fcb7d3cb97b"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "unjudged",
+    "headline_claims": [],
+    "source": "title+abstract",
+    "fetched": "none",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": "no full-text claims to compare"
+  }
+}

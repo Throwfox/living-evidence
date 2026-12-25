@@ -1,0 +1,236 @@
+{
+  "node_type": "study",
+  "study_id": "s_d9e4588bda",
+  "study_class": "observational",
+  "study_design": "cohort",
+  "design_code": "C15208",
+  "pub_types": [
+    "Journal Article",
+    "Research Support, Non-U.S. Gov't"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "37735822",
+    "doi": "10.1111/dom.15292"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "37735822",
+      "date": "2024"
+    }
+  ],
+  "trials": [],
+  "title": "Risk of thyroid cancer associated with glucagon-like peptide-1 receptor agonists and dipeptidyl peptidase-4 inhibitors in patients with type 2 diabetes: A population-based cohort study.",
+  "year": 2024,
+  "version": 2,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 6,
+    "successful_chunks": 6,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_32aa070cc2ee",
+      "ch_de49734744c6",
+      "ch_54b8d5050ac7",
+      "ch_e00ddcb2dd95",
+      "ch_266d9af375aa",
+      "ch_d94197093db1"
+    ],
+    "document_sha256": "6ee26c8642ad013bbbe5ff4d43bfedb7d4c6a091a4e8dc4f1067b66c3901fc4c",
+    "extraction_signature": "72deee744180a4d0cbe45756590a84a47d450bba88cc876043c8506dea96cabb",
+    "source_text_sha256": "6ee26c8642ad013bbbe5ff4d43bfedb7d4c6a091a4e8dc4f1067b66c3901fc4c",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:37735822",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.975,
+    "reason": "A(0.95): This is a population-based cohort study using real-world data (Korean National Health Insurance Database claims) that evaluates GLP-1 receptor agonists in adults with type 2 diabetes and reports a cancer outcome (thyroid cancer incidence). It uses an active-comparator new-user cohort design with SGLT2 inhibitors as the comparator and reports hazard ratios as effect estimates. It meets all inclusion criteria and is not excluded by any exclusion criterion. | B(1.0): This is a population-based cohort study using real-world claims data to evaluate the risk of thyroid cancer in adults with type 2 diabetes using GLP-1 receptor agonists compared to SGLT2 inhibitors, meeting all inclusion criteria.",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": "cohort",
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": true,
+  "review_reasons": [
+    "extraction metadata conflict: transparency.funding: 'Ministry of Food and Drug Safety, Grant/Award Number: 21153MFDS607' != 'This research was supported by a grant (21153MFDS607) from the Ministry of Food and Drug Safety, South Korea, in 2021-2025'"
+  ],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "To determine the potential association between the use of either glucagon-like peptide-1 receptor agonists (GLP-1RAs) or dipeptidyl peptidase-4 (DPP-4) inhibitors, and the risk of thyroid cancer in individuals with type 2 diabetes. This population-based cohort study used claims data from the Korean National Health Insurance Database, 2014-2020. Two distinct cohorts were established to compare each incretin-based drug with sodium-glucose cotransporter-2 (SGLT2) inhibitors, chosen as active comparators because of their previous non-association with thyroid cancer, and their common usage as add-on therapy to metformin along with GLP-1RAs and DPP-4 inhibitors. The first cohort included 21 722 new users of GLP-1RAs and 326 993 new users of SGLT2 inhibitors, whereas the second cohort included 904 300 DPP-4 inhibitor new users and 112 017 SGLT2 inhibitor new users. The outcome was the time to incident thyroid cancer. Weighted Cox proportional models were used to estimate hazard ratios of thyroid cancer incidence associated with incretin-based drugs of interest. The use of GLP-1RAs was not associated with an increased risk of thyroid cancer (weighted hazard ratio 0.98, 95% confidence interval 0.62-1.53) compared with that of SGLT2 inhibitors. Using DPP-4 inhibitors was also not associated with an increased risk of thyroid cancer (0.95, 0.79-1.14) compared with that of SGLT2 inhibitors. No significant effect modifications were observed across subgroup analyses. Sensitivity analyses, including alternative outcome definition analysis of medullary thyroid cancer, were consistent with the primary analysis results. GLP-1RAs and DPP-4 inhibitors were not associated with an increased risk of thyroid cancer in individuals with type 2 diabetes.",
+  "claims": [
+    "c_3b44c654cb",
+    "c_ebaf1715a0",
+    "c_9476ab4c23",
+    "c_c80d6e0a33",
+    "c_b296111255",
+    "c_723cbd7a3e",
+    "c_ea492d6280",
+    "c_37871f306a",
+    "c_7bfb470aae",
+    "c_f17abb2dc9",
+    "c_f373d5defa",
+    "c_1eb65a4293",
+    "c_fa390c7881",
+    "c_db17f37ce8",
+    "c_682f5fae5d",
+    "c_cd406c8b81",
+    "c_db16424b2e",
+    "c_e7291c350c",
+    "c_1f1e6654b5",
+    "c_8fc3e09566",
+    "c_3c1c106ad4",
+    "c_47ad0a9635",
+    "c_0c1bf4d3aa",
+    "c_4e913376ed",
+    "c_a11c0fe45a",
+    "c_4751a43b71",
+    "c_94df441e83",
+    "c_c2ed57c85e",
+    "c_e7a7ef4e12",
+    "c_a8b55265ed",
+    "c_441efd2fc2",
+    "c_0bb64405de",
+    "c_d4e7e1f517",
+    "c_5d4b86f2df",
+    "c_254d8f40fa",
+    "c_9605b8f6f4",
+    "c_3cf194bc5c"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": "Ministry of Food and Drug Safety, Grant/Award Number: 21153MFDS607",
+    "conflicts": "JYS received grants from the Ministry of Food and Drug Safety, the Ministry of Health and Welfare, the National Research Foundation of Korea, and pharmaceutical companies, including Daiichi Sankyo, GSK, and Pfizer, outside the submitted work. YMC received grants from Daewoong Pharmaceuticals and Sanofi, and consultation fees from Hanmi and LG Chemical. The other authors have no conflicts of interest to declare",
+    "code_availability": null,
+    "protocol_url": null,
+    "data_sharing": "No additional data available"
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_32aa070cc2ee",
+        "ordinal": 1,
+        "start_char": 0,
+        "end_char": 11501,
+        "core_start_char": 0,
+        "core_end_char": 11501,
+        "section": null,
+        "block_start": 0,
+        "block_end": 46,
+        "document_sha256": "6ee26c8642ad013bbbe5ff4d43bfedb7d4c6a091a4e8dc4f1067b66c3901fc4c",
+        "characters": 11501,
+        "sha256": "74dc800f0fc5194b15cdcfb4a420c00b42ae2bed5f1c3f56d373e8622fea9250"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_de49734744c6",
+        "ordinal": 2,
+        "start_char": 10632,
+        "end_char": 20207,
+        "core_start_char": 11503,
+        "core_end_char": 20207,
+        "section": "## 2.3 | Exposure",
+        "block_start": 47,
+        "block_end": 62,
+        "document_sha256": "6ee26c8642ad013bbbe5ff4d43bfedb7d4c6a091a4e8dc4f1067b66c3901fc4c",
+        "characters": 9575,
+        "sha256": "ccbe0bb14af972f930677bf8bddd83a0ebdbdaea1961a2515b9b08ec8d82b19c"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_54b8d5050ac7",
+        "ordinal": 3,
+        "start_char": 20179,
+        "end_char": 32108,
+        "core_start_char": 20209,
+        "core_end_char": 32108,
+        "section": "## 2.6 | Statistical analysis",
+        "block_start": 63,
+        "block_end": 86,
+        "document_sha256": "6ee26c8642ad013bbbe5ff4d43bfedb7d4c6a091a4e8dc4f1067b66c3901fc4c",
+        "characters": 11929,
+        "sha256": "f4d582c042a861d117e924135be2f7d3e8982d341b5c74a5ea25d6b254d796b9"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_e00ddcb2dd95",
+        "ordinal": 4,
+        "start_char": 31985,
+        "end_char": 43985,
+        "core_start_char": 32110,
+        "core_end_char": 43985,
+        "section": "## 3.2 | Dipeptidyl peptidase-4 inhibitors versus sodium-glucose cotransporter-2 inhibitors",
+        "block_start": 87,
+        "block_end": 128,
+        "document_sha256": "6ee26c8642ad013bbbe5ff4d43bfedb7d4c6a091a4e8dc4f1067b66c3901fc4c",
+        "characters": 12000,
+        "sha256": "0f61b35de1245838a684a90bf048f2e79b2e538ce25d95505a252a193191e993"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_d94197093db1",
+        "ordinal": 6,
+        "start_char": 53122,
+        "end_char": 56868,
+        "core_start_char": 53124,
+        "core_end_char": 56868,
+        "section": "## Figures and tables read from images",
+        "block_start": 163,
+        "block_end": 163,
+        "document_sha256": "6ee26c8642ad013bbbe5ff4d43bfedb7d4c6a091a4e8dc4f1067b66c3901fc4c",
+        "characters": 3746,
+        "sha256": "a33116ded7402cf63d58e8df68e1b8235771349495796bef007341ce7d41f2a9"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "unjudged",
+    "headline_claims": [],
+    "source": "title+abstract",
+    "fetched": "none",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": "no full-text claims to compare"
+  }
+}

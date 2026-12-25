@@ -1,0 +1,184 @@
+{
+  "node_type": "study",
+  "study_id": "s_a6916485f9",
+  "study_class": "observational",
+  "study_design": "cohort",
+  "design_code": "C15208",
+  "pub_types": [
+    "Journal Article"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "42618523",
+    "doi": "10.1002/oby.70277"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "42618523",
+      "date": "2026"
+    }
+  ],
+  "trials": [],
+  "title": "Major Adverse Liver Outcomes With Tirzepatide and Injectable Semaglutide in Adults With Overweight or Obesity and Type 2 Diabetes.",
+  "year": 2026,
+  "version": 2,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 4,
+    "successful_chunks": 4,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_48a7b9d1972d",
+      "ch_8fa36eb9243d",
+      "ch_fdd1fc1f7196",
+      "ch_510cfa8ba8b6"
+    ],
+    "document_sha256": "177571ea55864d6a86ffa4084f8c58d921666c75b0052d4093d39bd9a9347050",
+    "extraction_signature": "9c8211266ff68a53b97fce294324d95f83482cc717b1d2b0b452b4e4326c7776",
+    "source_text_sha256": "177571ea55864d6a86ffa4084f8c58d921666c75b0052d4093d39bd9a9347050",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:42618523",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.82,
+    "reason": "TIEBREAK(0.82): This is a target trial emulation using real-world data (TriNetX) comparing tirzepatide vs. injectable semaglutide (both GLP-1 RAs) in adults with overweight/obesity and type 2 diabetes. The composite primary outcome (MALO) includes hepatocellular carcinoma, which is a cancer outcome. An effect estimate (HR) is reported for the cancer-inclusive composite endpoint. The study meets inclusion criteria 1-4 and is not excluded by any exclusion criterion. [A=False B=True]",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": "cohort",
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": true,
+  "review_reasons": [
+    "low confidence (0.82)",
+    "reviewer disagreement (tiebreak)"
+  ],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "This study aimed to compare the effectiveness of tirzepatide versus injectable semaglutide in preventing major adverse liver outcomes (MALO) among adults with overweight or obesity and type 2 diabetes. This retrospective target trial emulation utilized the TriNetX global network to analyze new users of tirzepatide and semaglutide. The primary outcome was time-to-first MALO (a composite of cirrhosis, decompensated events, and hepatocellular carcinoma). Propensity score matching balanced baseline covariates. Over a median follow-up of ~17 months, no significant difference in MALO risk was observed between tirzepatide and semaglutide initiators (estimated incidence rate [IR] 4.05 vs. 4.04 per 1000 person-years [PY]; hazard ratio [HR] 1.04, 95% CI 0.88-1.23). This comparable risk profile was maintained across sensitivity analyses, including people with MASLD (IR 9.97 vs. 10.03 per 1000 PY; HR 1.03, 95% CI: 0.75-1.42) and \"as treated\" analysis (HR 0.98, 95% CI: 0.80-1.21). Tirzepatide achieved greater BMI reduction (mean difference ~1.1 kg/m In this high-risk population with type 2 diabetes, tirzepatide and injectable semaglutide offered comparable effectiveness in mitigating liver disease progression and MALO in the short- to medium-term follow-up.",
+  "claims": [
+    "c_688bb22ca4",
+    "c_a3a29b729d",
+    "c_605d28c214",
+    "c_28e938f3f2",
+    "c_c76bfd524e",
+    "c_6f9a5b8b74",
+    "c_d3e473cb70",
+    "c_b9809c4969",
+    "c_4522bd012b",
+    "c_fc25027221",
+    "c_581e1bedab",
+    "c_eb290427f6",
+    "c_19d55874d3",
+    "c_0230fd03f1",
+    "c_0b532bada1",
+    "c_4bb3972ce5",
+    "c_a3b159008c",
+    "c_a522a32b08",
+    "c_0399f16847",
+    "c_c237f5e968",
+    "c_3d5c253771"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": null,
+    "conflicts": "The authors declare no conflicts of interest.",
+    "code_availability": null,
+    "protocol_url": null,
+    "data_sharing": "This study used deidentified electronic health records from the TriNetX global federated research network under a restricted license from TriNetX LLC. Due to third-party restrictions, individual-level data cannot be publicly shared. Researchers may request access through the TriNetX platform (https://live.trinetx.com), subject to a data use agreement, applicable licensing fees, and compliance with privacy regulations including patient deidentification."
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_48a7b9d1972d",
+        "ordinal": 1,
+        "start_char": 0,
+        "end_char": 10752,
+        "core_start_char": 0,
+        "core_end_char": 10752,
+        "section": null,
+        "block_start": 0,
+        "block_end": 39,
+        "document_sha256": "177571ea55864d6a86ffa4084f8c58d921666c75b0052d4093d39bd9a9347050",
+        "characters": 10752,
+        "sha256": "5173dc213dbb1aeb7129a90647134f1e91cda70a596d77725717234f576010c2"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_8fa36eb9243d",
+        "ordinal": 2,
+        "start_char": 10469,
+        "end_char": 21743,
+        "core_start_char": 10754,
+        "core_end_char": 21743,
+        "section": "## 2.3 | Statistical Analysis",
+        "block_start": 40,
+        "block_end": 63,
+        "document_sha256": "177571ea55864d6a86ffa4084f8c58d921666c75b0052d4093d39bd9a9347050",
+        "characters": 11274,
+        "sha256": "01bbb443416f680f0cc76bcb204f24436d80510aa58bf1bc4cbc7ee8f2167a99"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_510cfa8ba8b6",
+        "ordinal": 4,
+        "start_char": 31601,
+        "end_char": 43601,
+        "core_start_char": 32198,
+        "core_end_char": 43601,
+        "section": "## 4 | Discussion",
+        "block_start": 75,
+        "block_end": 113,
+        "document_sha256": "177571ea55864d6a86ffa4084f8c58d921666c75b0052d4093d39bd9a9347050",
+        "characters": 12000,
+        "sha256": "372bfa1d8a8f917f89aeb31b9e5aaeaae6a91d638c29591610f0b80d891be046"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "unjudged",
+    "headline_claims": [],
+    "source": "title+abstract",
+    "fetched": "none",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": "no full-text claims to compare"
+  }
+}

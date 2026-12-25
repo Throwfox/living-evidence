@@ -1,0 +1,201 @@
+{
+  "node_type": "study",
+  "study_id": "s_1558f8c845",
+  "study_class": "observational",
+  "study_design": "cohort",
+  "design_code": "C15208",
+  "pub_types": [
+    "Comparative Study",
+    "Journal Article"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "41665869",
+    "doi": "10.1093/ndt/gfag028"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "41665869",
+      "date": "2026"
+    }
+  ],
+  "trials": [],
+  "title": "Renal and urothelial cancer risks with SGLT2 inhibitors vs GLP-1 receptor agonists in type 2 diabetes: a target trial emulation.",
+  "year": 2026,
+  "version": 2,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 5,
+    "successful_chunks": 5,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_b7bdbbb91c30",
+      "ch_5046decae332",
+      "ch_6edaeb60e572",
+      "ch_7b5b7505eb6a",
+      "ch_7c469b53ee15"
+    ],
+    "document_sha256": "698a441413991a00fa08d573ddf9f54dffe77de901d5f8215e9ec9e439221064",
+    "extraction_signature": "9e672b57273deb30210efeefea497fccf9b011741d7faac254406b455276115a",
+    "source_text_sha256": "698a441413991a00fa08d573ddf9f54dffe77de901d5f8215e9ec9e439221064",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:41665869",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.97,
+    "reason": "TIEBREAK(0.97): This study uses a target trial emulation framework with real-world data (TriNetX database) comparing SGLT2i vs GLP-1 RA in adults with type 2 diabetes, reporting effect estimates (HRs) for renal cell carcinoma and urothelial cell carcinoma outcomes. It meets all inclusion criteria: real-world data, T2D population eligible for GLP-1 RA therapy, observational/target trial emulation design, active comparator (SGLT2i vs GLP-1 RA), and cancer outcome with effect estimates. [A=False B=True]",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": "cohort",
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": true,
+  "review_reasons": [
+    "extraction metadata conflict: transparency.data_sharing: 'Data from TriNetX research network are subject to third-party restrictions and accessible to accredited researchers through licensing agreement with TriNetX. Requests for access can be made via https://live.trinetx.com' != 'Data supporting the findings of this study were obtained from the TriNetX research network and are subject to third-party restrictions.'",
+    "extraction metadata conflict: transparency.funding: 'Grants from Kaohsiung Veterans General Hospital (KSVGH115-D01-3)' != 'Kaohsiung Veterans General Hospital (KSVGH115-D01-3)'",
+    "reviewer disagreement (tiebreak)"
+  ],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "The cardiovascular and renal benefits of sodium-glucose cotransporter-2 inhibitors (SGLT2i) and glucagon-like peptide-1 receptor agonists (GLP-1 RA) are well established among patients with type 2 diabetes (T2D). However, comparative evidence regarding cancer risk remains limited. We compared the risk of renal cell carcinoma (RCC) and urothelial cell carcinoma (UCC), two malignancies with rising incidence and poor prognosis, in patients with T2D initiating SGLT2i vs GLP-1 RA. A new-user comparative cohort study with a target trial emulation framework was conducted using the TriNetX database from 1 June 2014, to 31 May 2024. We included adults with T2D who initiated SGLT2i and those who initiated GLP-1 RA. Patients were matched 1:1 using propensity scores based on age, sex, race, socioeconomic status, lifestyle factors, medical utilization, comorbidities, medications and laboratory measurements. Outcomes were incident RCC and UCC, analyzed with Kaplan-Meier plots and Cox regression. There were 294 664 patients in each group after matching, with 278 760 female individuals (47.3%), a mean age of 59.3 years, 377 312 White individuals (64.0%), 117 542 African American or Black individuals (20.0%), and 29 750 Asian individuals (5.1%). Over a mean follow-up of 44.2 months, SGLT2i use was associated with a lower incidence of RCC [1.07 vs 1.26 per 1000 patient-years; hazard ratio (HR) 0.85; 95% confidence interval (CI) 0.79-0.92] and UCC (0.89 vs 1.05 per 1000 patient-years; HR 0.85; 95% CI 0.78-0.92) than GLP-1 RA use. Subgroup analyses stratified by demographics and comorbidities showed consistent results. Based on the established cardiorenal benefits of both agents, our findings provide comparative safety and cancer risk data warranting further investigation.",
+  "claims": [
+    "c_3371ad3e1c",
+    "c_6f1a4369ac",
+    "c_8f1ec769be",
+    "c_1f09613bbe",
+    "c_48fa2024a8",
+    "c_9e254cfa25",
+    "c_d207c8d6e9",
+    "c_6a4d3fa59f",
+    "c_fdfcd1c1ac",
+    "c_829a4156b9",
+    "c_be59aee986",
+    "c_f1cc95d3c1",
+    "c_ad1a237ab1",
+    "c_068b54906d",
+    "c_f9c85d4ec0",
+    "c_e58a6efa5c",
+    "c_486bc8aa6c",
+    "c_fc7e920164"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": "Grants from Kaohsiung Veterans General Hospital (KSVGH115-D01-3)",
+    "conflicts": "The authors declare no competing interests.",
+    "code_availability": null,
+    "protocol_url": null,
+    "data_sharing": "Data from TriNetX research network are subject to third-party restrictions and accessible to accredited researchers through licensing agreement with TriNetX. Requests for access can be made via https://live.trinetx.com"
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_b7bdbbb91c30",
+        "ordinal": 1,
+        "start_char": 0,
+        "end_char": 10729,
+        "core_start_char": 0,
+        "core_end_char": 10729,
+        "section": null,
+        "block_start": 0,
+        "block_end": 43,
+        "document_sha256": "698a441413991a00fa08d573ddf9f54dffe77de901d5f8215e9ec9e439221064",
+        "characters": 10729,
+        "sha256": "caa41d5036f70df253a9880f055d0b304a4f009058fde73a21b0dd04116fe28f"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_5046decae332",
+        "ordinal": 2,
+        "start_char": 10352,
+        "end_char": 22352,
+        "core_start_char": 10731,
+        "core_end_char": 22352,
+        "section": "## Study design, eligibility criteria and treatment strategies",
+        "block_start": 44,
+        "block_end": 64,
+        "document_sha256": "698a441413991a00fa08d573ddf9f54dffe77de901d5f8215e9ec9e439221064",
+        "characters": 12000,
+        "sha256": "94fdb7d99ed6a921662e22388b6394e4bea8c70177e54b6c0916e5e977ba538e"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_6edaeb60e572",
+        "ordinal": 3,
+        "start_char": 21403,
+        "end_char": 32955,
+        "core_start_char": 22354,
+        "core_end_char": 32955,
+        "section": "## Subgroup analyses and assessment of heterogeneity by individual agents",
+        "block_start": 65,
+        "block_end": 78,
+        "document_sha256": "698a441413991a00fa08d573ddf9f54dffe77de901d5f8215e9ec9e439221064",
+        "characters": 11552,
+        "sha256": "991d029473958147a282f020593b4e52a381acac9e1de21ee2cab6230d717051"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_7b5b7505eb6a",
+        "ordinal": 4,
+        "start_char": 32843,
+        "end_char": 44843,
+        "core_start_char": 32957,
+        "core_end_char": 44843,
+        "section": "## DISCUSSION",
+        "block_start": 79,
+        "block_end": 108,
+        "document_sha256": "698a441413991a00fa08d573ddf9f54dffe77de901d5f8215e9ec9e439221064",
+        "characters": 12000,
+        "sha256": "a8178dd3505f28d8aa0c4ebbd029bb0fd69f7faee0a6b7043b00d29a83dd117b"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "unjudged",
+    "headline_claims": [],
+    "source": "title+abstract",
+    "fetched": "none",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": "no full-text claims to compare"
+  }
+}

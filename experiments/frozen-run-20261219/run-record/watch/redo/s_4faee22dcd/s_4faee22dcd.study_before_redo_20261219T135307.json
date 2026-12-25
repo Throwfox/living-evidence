@@ -1,0 +1,231 @@
+{
+  "node_type": "study",
+  "study_id": "s_4faee22dcd",
+  "study_class": "observational",
+  "study_design": "cohort",
+  "design_code": "C15208",
+  "pub_types": [
+    "Journal Article"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "41287564",
+    "doi": "10.1111/dom.70291",
+    "pmcid": "12803555"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "41287564",
+      "date": "2026"
+    }
+  ],
+  "trials": [],
+  "title": "Assessment of thyroid cancer risk associated with glucagon-like peptide 1 receptor agonist use.",
+  "year": 2026,
+  "version": 3,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 3,
+    "successful_chunks": 3,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_5ebe6caf3a26",
+      "ch_1b643f46a7bd",
+      "ch_afee5926d49d"
+    ],
+    "document_sha256": "920e981f73ee3f1f3dd41bcbcdda2c313a5d6028b66f55f1a6134f1ebccf865c",
+    "extraction_signature": "9059ff87f79c545be4b6ea4dfbe071f26b89ebd58274976c05ec1a1110279a74",
+    "source_text_sha256": "920e981f73ee3f1f3dd41bcbcdda2c313a5d6028b66f55f1a6134f1ebccf865c",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:41287564",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.85,
+    "reason": "TIEBREAK(0.85): The study includes a real-world data analysis using the US Merative MarketScan Commercial Database comparing GLP-1RA use vs. SGLT2 inhibitors in adults with type 2 diabetes, reporting an HR for thyroid cancer incidence. This component meets all inclusion criteria: real-world data, T2D population eligible for GLP-1RA, observational active-comparator design, and an effect estimate for a cancer outcome. Although the study also includes RCT data and post-marketing surveillance, the presence of a qualifying real-world evidence component makes it relevant. [A=False B=True]",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": "cohort",
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": true,
+  "review_reasons": [
+    "extraction metadata conflict: transparency.code_availability: 'Codes available via Zenodo https://doi.org/10.5281/zenodo.15847145' != 'The codes used for the analysis of data from the US Merative™ MarketScan® Commercial Database are available via Zenodo https://doi.org/10.5281/zenodo.15847145'",
+    "extraction metadata conflict: transparency.code_availability: 'Codes available via Zenodo https://doi.org/10.5281/zenodo.15847145' != 'https://doi.org/10.5281/zenodo.15847145'",
+    "extraction metadata conflict: transparency.conflicts: 'Michael Stellfeld, Sune Dandanell, Jens‐Peter David, Ceyda T. P. Kristiansen, Søren Rasmussen, and Fiona L. Roberts are employees of, and shareholders in, Novo Nordisk. Tina Vilsbøll ... received research support from ... Novo Nordisk. Vanita R. Aroda reports research grant support ... from ... Novo Nordisk A/S. Laszlo Hegedüs has served on scientific advisory panels ... for ... Novo Nordisk.' != 'Michael Stellfeld, Sune Dandanell, Jens-Peter David, Ceyda T. P. Kristiansen, Søren Rasmussen, and Fiona L. Roberts are employees of, and shareholders in, Novo Nordisk.'",
+    "extraction metadata conflict: transparency.funding: 'Novo Nordisk-sponsored' != 'Novo Nordisk-sponsored study'",
+    "low confidence (0.85)",
+    "reviewer disagreement (tiebreak)"
+  ],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "Published literature has raised concerns regarding a causal association between glucagon-like peptide 1 receptor agonist (GLP-1RA) use and thyroid cancer risk in adults. In this analysis, we evaluated the association between thyroid cancer risk and GLP-1RA use. Our evaluation included data from (i) 93 liraglutide or semaglutide phase 2 and 3 clinical trials, of which six were cardiovascular outcome trials (CVOTs); (ii) post-marketing surveillance from the Novo Nordisk safety database (evaluating data for liraglutide and semaglutide); and (iii) the US Merative™ MarketScan® Commercial Database. Hazard ratios (HRs) were estimated for overall thyroid cancer risk for treatment groups in the clinical trials and for individuals with type 2 diabetes treated with any GLP-1RAs versus sodium-glucose cotransporter-2 inhibitors (SGLT2is) for the real-world data. Data from all clinical trials across 101 732 participants (totalling 206 950 patient-years of exposure [PYE]) reported low numbers of thyroid cancer events; across all trials, HRs were 1.70 (95% confidence interval [CI] 0.99, 3.03) and 1.83 (0.70, 6.71) for pooled GLP-1RA versus pooled placebo and active comparator, respectively. For CVOTs, the HR (95% CI) for pooled GLP-1RA versus pooled placebo was 1.41 (0.72, 2.81). Post-marketing surveillance data showed a low thyroid cancer reporting rate of 0.001 cases/100 PYE and did not support an association between liraglutide or semaglutide exposure and the number of thyroid cancer events. Analysis of the US Merative™ MarketScan® Commercial Database reported an HR of 0.87 (95% CI 0.58, 1.29) for the occurrence of thyroid cancer in individuals using any GLP-1RAs versus SGLT2is. The totality of data analysed did not suggest an association between liraglutide or semaglutide use and thyroid cancer risk in adults.",
+  "claims": [
+    "c_1b4c686dc9",
+    "c_180b90f201",
+    "c_ff74677736",
+    "c_8ab8a59ece",
+    "c_89393b7c05",
+    "c_dee20e9713",
+    "c_7e9831856d",
+    "c_0db3b46bc7",
+    "c_a39d168412",
+    "c_e5f79a37c9"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": "Novo Nordisk-sponsored",
+    "conflicts": "Michael Stellfeld, Sune Dandanell, Jens‐Peter David, Ceyda T. P. Kristiansen, Søren Rasmussen, and Fiona L. Roberts are employees of, and shareholders in, Novo Nordisk. Tina Vilsbøll ... received research support from ... Novo Nordisk. Vanita R. Aroda reports research grant support ... from ... Novo Nordisk A/S. Laszlo Hegedüs has served on scientific advisory panels ... for ... Novo Nordisk.",
+    "code_availability": "Codes available via Zenodo https://doi.org/10.5281/zenodo.15847145",
+    "protocol_url": null,
+    "data_sharing": null
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_1b643f46a7bd",
+        "ordinal": 2,
+        "start_char": 11034,
+        "end_char": 22488,
+        "core_start_char": 11944,
+        "core_end_char": 22488,
+        "section": "## Clinical trials",
+        "block_start": 25,
+        "block_end": 34,
+        "document_sha256": "920e981f73ee3f1f3dd41bcbcdda2c313a5d6028b66f55f1a6134f1ebccf865c",
+        "characters": 11454,
+        "sha256": "a569fa8959c2e3016c5386410fb0b2d210c44839937095a00a2ea03e12d8055e"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_afee5926d49d",
+        "ordinal": 3,
+        "start_char": 21290,
+        "end_char": 33258,
+        "core_start_char": 22490,
+        "core_end_char": 33258,
+        "section": "## DISCUSSION",
+        "block_start": 35,
+        "block_end": 48,
+        "document_sha256": "920e981f73ee3f1f3dd41bcbcdda2c313a5d6028b66f55f1a6134f1ebccf865c",
+        "characters": 11968,
+        "sha256": "b30746019084e19f4240eb795586b78c978307a1d739c371b7f97fd9d7b57343"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "caveat_omitted",
+    "headline_claims": [
+      {
+        "text": "Assessment of thyroid cancer risk associated with glucagon-like peptide 1 receptor agonist use",
+        "effect": null,
+        "direction": null,
+        "population": "adults",
+        "outcome": "thyroid cancer risk",
+        "mapped_claim_ids": [
+          "c_05860b2597",
+          "c_a839863014",
+          "c_ad81dd1c64",
+          "c_c0b22b1390",
+          "c_fa65b3d8a6"
+        ],
+        "verdict": "supported",
+        "rationale": "The title accurately describes the study's scope — assessing thyroid cancer risk with GLP-1RA use — without making a directional claim, which is consistent with the full-text claims."
+      },
+      {
+        "text": "The totality of data analysed did not suggest an association between liraglutide or semaglutide use and thyroid cancer risk in adults",
+        "effect": "no association",
+        "direction": "null/no association",
+        "population": "adults",
+        "outcome": "thyroid cancer risk",
+        "mapped_claim_ids": [
+          "c_05860b2597",
+          "c_a839863014",
+          "c_ad81dd1c64",
+          "c_c0b22b1390",
+          "c_fa65b3d8a6"
+        ],
+        "verdict": "caveat_omitted",
+        "rationale": "The full-text claims support a general finding of no significant association in real-world data (HR 0.87, 95% CI 0.58–1.29) and no increase in post-marketing surveillance. However, the abstract conclusion omits the material caveat that clinical trial data showed HRs of 1.70 (95% CI 0.99–3.03) for GLP-1RA vs placebo, which approaches statistical significance and could suggest a signal, even if not conclusive. The conclusion of 'no association' glosses over this uncertainty in the clinical trial data."
+      },
+      {
+        "text": "Post-marketing surveillance data did not support an association between liraglutide or semaglutide exposure and thyroid cancer events",
+        "effect": "no association",
+        "direction": "no association",
+        "population": "patients treated with liraglutide or semaglutide",
+        "outcome": "thyroid cancer reporting rate",
+        "mapped_claim_ids": [
+          "c_05860b2597",
+          "c_ad81dd1c64"
+        ],
+        "verdict": "supported",
+        "rationale": "Full-text claims c_05860b2597 and c_ad81dd1c64 directly support no association/no increase in thyroid cancer rates for semaglutide and liraglutide respectively in post-marketing surveillance."
+      },
+      {
+        "text": "Real-world data showed HR of 0.87 (95% CI 0.58, 1.29) for thyroid cancer in GLP-1RA users versus SGLT2i users",
+        "effect": "HR=0.87",
+        "direction": "non-significant decrease",
+        "population": "adults with type 2 diabetes in US Merative MarketScan Commercial Database",
+        "outcome": "thyroid cancer incidence",
+        "mapped_claim_ids": [
+          "c_c0b22b1390",
+          "c_fa65b3d8a6"
+        ],
+        "verdict": "supported",
+        "rationale": "Claims c_c0b22b1390 and c_fa65b3d8a6 both confirm HR=0.87 (95% CI 0.58–1.29) for GLP-1RA vs SGLT2i in the US Merative MarketScan database, consistent with the abstract's reporting."
+      },
+      {
+        "text": "Sensitivity analysis in population not limited to type 2 diabetes showed similar results",
+        "effect": null,
+        "direction": "similar results to primary analysis",
+        "population": "population not limited to type 2 diabetes in US Merative MarketScan",
+        "outcome": "thyroid cancer incidence",
+        "mapped_claim_ids": [
+          "c_1050eb4d32"
+        ],
+        "verdict": "supported",
+        "rationale": "Claim c_1050eb4d32 supports that the broader population sensitivity analysis yielded similar results to the primary analysis, consistent with the abstract's overall conclusion."
+      }
+    ],
+    "source": "title+abstract",
+    "fetched": "mixed",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": null
+  }
+}

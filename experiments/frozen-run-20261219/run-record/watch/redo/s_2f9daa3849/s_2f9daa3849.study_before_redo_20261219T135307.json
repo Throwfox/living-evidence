@@ -1,0 +1,248 @@
+{
+  "node_type": "study",
+  "study_id": "s_2f9daa3849",
+  "study_class": "observational",
+  "study_design": "cohort",
+  "design_code": "C15208",
+  "pub_types": [
+    "Journal Article"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "41969200",
+    "doi": "10.1111/dom.70763",
+    "pmcid": "13243961"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "41969200",
+      "date": "2026"
+    }
+  ],
+  "trials": [],
+  "title": "Association of Semaglutide Treatment With Liver Cirrhosis and Hepatocellular Carcinoma in Type 2 Diabetes: A Population-Based Cohort Study.",
+  "year": 2026,
+  "version": 3,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 6,
+    "successful_chunks": 6,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_97050cad7f1c",
+      "ch_89129318b4cc",
+      "ch_8b52dcbd7c95",
+      "ch_a7d1b8d5fdb5",
+      "ch_01ce4c84d652",
+      "ch_e43d82dd7a64"
+    ],
+    "document_sha256": "7f5980c9d4a1657841a285c6ce77ea5b6b837661a86520141159f31e00d13b97",
+    "extraction_signature": "babca48f811ae72e703501d09c01e998037ea73345a89b1caaa72a0882fea98e",
+    "source_text_sha256": "7f5980c9d4a1657841a285c6ce77ea5b6b837661a86520141159f31e00d13b97",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:41969200",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.975,
+    "reason": "A(0.95): This study meets all inclusion criteria: (1) uses real-world data (electronic health records) from a large integrated healthcare organization; (2) population is adults with type 2 diabetes mellitus, eligible for GLP-1 RA therapy; (3) observational/non-interventional design (retrospective population-based cohort study); (4) reports effect estimates (HRs with 95% CIs) for semaglutide on cancer outcomes (hepatocellular carcinoma and liver cirrhosis). The study is not excluded: not an RCT, GLP-1 RA is the exposure, population is appropriately defined by diabetes status, human study with primary real-world data analysis. Hepatocellular carcinoma is a cancer outcome within scope. | B(1.0): This is a retrospective population-based cohort study using real-world electronic health records to evaluate the association between a GLP-1 receptor agonist (semaglutide) and a cancer outcome (hepatocellular carcinoma) in adults with type 2 diabetes.",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": "cohort",
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": false,
+  "review_reasons": [],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "Metabolic dysfunction-associated steatotic liver disease is common among individuals with type 2 diabetes mellitus and substantially increases the risk of liver cirrhosis and hepatocellular carcinoma. Effective therapies that improve metabolic control while preventing advanced liver outcomes are limited. To evaluate the association between semaglutide treatment and the risk of liver cirrhosis and hepatocellular carcinoma in adults with type 2 diabetes mellitus. We performed a retrospective population-based cohort study using electronic health records from a large integrated healthcare organization. Adults with type 2 diabetes mellitus and no prior diagnosis of liver cirrhosis or hepatocellular carcinoma were included. Exposure was defined as treatment with semaglutide for at least four consecutive months compared with matched control patients. Cox proportional hazards models estimated adjusted hazard ratios with 95% confidence intervals, accounting for demographic factors, body mass index, smoking status, glycaemic control, other antidiabetic treatments and baseline liver fibrosis risk. Among 71 612 individuals, 35 806 received semaglutide and 35 806 were matched controls. Over a median follow-up of 4628 days for liver cirrhosis and 4090 days for HCC, 245 patients developed liver cirrhosis and 21 developed hepatocellular carcinomas. In the Cox model, there was no association between semaglutide treatment and the diagnosis of liver cirrhosis (HR 1.3, 95% CI 0.98-1.77) or hepatocellular carcinoma (HR 0.6, 95% CI 0.21-1.51). In this real-world study, semaglutide treatment was not associated with a reduced risk of liver cirrhosis or hepatocellular carcinoma among adults with type 2 diabetes mellitus.",
+  "claims": [
+    "c_061f7245d5",
+    "c_fbf9d97047",
+    "c_d1cd7d3039",
+    "c_84aef073d7",
+    "c_1cbf3eea2c",
+    "c_0963eb49ae",
+    "c_77511e8e0f",
+    "c_8dba56776a",
+    "c_84bc3492f1",
+    "c_f44d962a39",
+    "c_e703563188"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": "The authors have nothing to report.",
+    "conflicts": "The authors declare no conflicts of interest.",
+    "code_availability": null,
+    "protocol_url": null,
+    "data_sharing": null
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_97050cad7f1c",
+        "ordinal": 1,
+        "start_char": 0,
+        "end_char": 11466,
+        "core_start_char": 0,
+        "core_end_char": 11466,
+        "section": "# Association of Semaglutide Treatment With Liver Cirrhosis and Hepatocellular Carcinoma in Type 2 Diabetes: A Population‐Based Cohort Study",
+        "block_start": 0,
+        "block_end": 44,
+        "document_sha256": "7f5980c9d4a1657841a285c6ce77ea5b6b837661a86520141159f31e00d13b97",
+        "characters": 11466,
+        "sha256": "be1d5b972d649e6e770fe26b7e90672de7fbf72072963c6ecd9518434f2d79fb"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_89129318b4cc",
+        "ordinal": 2,
+        "start_char": 11161,
+        "end_char": 23161,
+        "core_start_char": 11468,
+        "core_end_char": 23161,
+        "section": "## Summary of Results",
+        "block_start": 45,
+        "block_end": 68,
+        "document_sha256": "7f5980c9d4a1657841a285c6ce77ea5b6b837661a86520141159f31e00d13b97",
+        "characters": 12000,
+        "sha256": "22c95a6afc88e147ee552b019788b0c313d3948a04d997c142f116c36398787c"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_8b52dcbd7c95",
+        "ordinal": 3,
+        "start_char": 22099,
+        "end_char": 26473,
+        "core_start_char": 23163,
+        "core_end_char": 26473,
+        "section": "## Conflicts of Interest",
+        "block_start": 69,
+        "block_end": 70,
+        "document_sha256": "7f5980c9d4a1657841a285c6ce77ea5b6b837661a86520141159f31e00d13b97",
+        "characters": 4374,
+        "sha256": "c1e64754470d14db666c923c15f04263b96400da8f3ce5034aba6c00379df84f"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_a7d1b8d5fdb5",
+        "ordinal": 4,
+        "start_char": 26473,
+        "end_char": 27788,
+        "core_start_char": 26475,
+        "core_end_char": 27788,
+        "section": "## Conflicts of Interest",
+        "block_start": 71,
+        "block_end": 71,
+        "document_sha256": "7f5980c9d4a1657841a285c6ce77ea5b6b837661a86520141159f31e00d13b97",
+        "characters": 1315,
+        "sha256": "a122b8f5a658712b0e66bcbed554074aecc52dbcf153688e20faa456cb73e689"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "caveat_omitted",
+    "headline_claims": [
+      {
+        "text": "Association of Semaglutide Treatment With Liver Cirrhosis and Hepatocellular Carcinoma in Type 2 Diabetes",
+        "effect": null,
+        "direction": null,
+        "population": "Type 2 diabetes",
+        "outcome": "Liver cirrhosis and hepatocellular carcinoma",
+        "mapped_claim_ids": [
+          "c_bb94c5447e",
+          "c_8e390c023f",
+          "c_004449a479",
+          "c_de7f52a9fe"
+        ],
+        "verdict": "supported",
+        "rationale": "The title accurately describes the study's focus on the association between semaglutide and liver cirrhosis/HCC in T2DM patients, which is supported by the full-text claims examining these outcomes."
+      },
+      {
+        "text": "Semaglutide treatment was not associated with a reduced risk of liver cirrhosis among adults with type 2 diabetes mellitus",
+        "effect": "HR 1.3",
+        "direction": "no association",
+        "population": "Adults with type 2 diabetes mellitus",
+        "outcome": "Liver cirrhosis",
+        "mapped_claim_ids": [
+          "c_bb94c5447e",
+          "c_082b93bb8e",
+          "c_004449a479"
+        ],
+        "verdict": "caveat_omitted",
+        "rationale": "The full-text supports no statistically significant association (HR 1.3, 95% CI 0.98-1.77), but the point estimate actually trends toward increased risk rather than reduced risk. The abstract conclusion frames this as 'not associated with a reduced risk,' which is technically accurate, but omits the material caveat that the point estimate trends toward harm (HR=1.3, CI nearly crossing 1.0), which is a meaningful finding that the neutral framing obscures."
+      },
+      {
+        "text": "Semaglutide treatment was not associated with a reduced risk of hepatocellular carcinoma among adults with type 2 diabetes mellitus",
+        "effect": "HR 0.6",
+        "direction": "no association",
+        "population": "Adults with type 2 diabetes mellitus",
+        "outcome": "Hepatocellular carcinoma",
+        "mapped_claim_ids": [
+          "c_8e390c023f",
+          "c_36e8ffacb9",
+          "c_de7f52a9fe"
+        ],
+        "verdict": "caveat_omitted",
+        "rationale": "The full-text supports no statistically significant association (HR 0.6, 95% CI 0.21-1.51). The conclusion that semaglutide was 'not associated with a reduced risk' is technically accurate given the wide CI crossing 1.0, but omits the material caveat that the point estimate suggests a 40% reduction and the study was likely underpowered for HCC (only 21 events), making the null result uninformative rather than truly null."
+      },
+      {
+        "text": "This is a real-world study",
+        "effect": null,
+        "direction": null,
+        "population": "Adults with type 2 diabetes mellitus",
+        "outcome": null,
+        "mapped_claim_ids": [
+          "c_bb94c5447e",
+          "c_8e390c023f"
+        ],
+        "verdict": "supported",
+        "rationale": "The full-text claims describe a population-based cohort study using electronic health records, consistent with a real-world study design."
+      }
+    ],
+    "source": "title+abstract",
+    "fetched": "full-text",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": null
+  }
+}

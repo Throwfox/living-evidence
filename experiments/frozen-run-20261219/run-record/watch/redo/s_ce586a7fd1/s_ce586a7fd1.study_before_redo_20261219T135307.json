@@ -1,0 +1,200 @@
+{
+  "node_type": "study",
+  "study_id": "s_ce586a7fd1",
+  "study_class": "observational",
+  "study_design": "cohort",
+  "design_code": "C15208",
+  "pub_types": [
+    "Journal Article",
+    "Observational Study",
+    "Research Support, Non-U.S. Gov't"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "30474347",
+    "doi": "10.1111/dom.13597"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "30474347",
+      "date": "2019"
+    }
+  ],
+  "trials": [],
+  "title": "Exenatide use and incidence of pancreatic and thyroid cancer: A retrospective cohort study.",
+  "year": 2019,
+  "version": 2,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 5,
+    "successful_chunks": 5,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_42e0c923081d",
+      "ch_2dfeb730ab73",
+      "ch_881706d200d8",
+      "ch_13a2b531ce5f",
+      "ch_61f29f9d00ce"
+    ],
+    "document_sha256": "0118c4f16f3931a0915b18bf174f5c5d087cf29b3e6f324a877d269e6234495c",
+    "extraction_signature": "816b359c59f8da477d28a6af6740862f2852bae0ac4a03a44da0219be43c3712",
+    "source_text_sha256": "0118c4f16f3931a0915b18bf174f5c5d087cf29b3e6f324a877d269e6234495c",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:30474347",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.975,
+    "reason": "A(0.95): This is a retrospective cohort study using administrative claims data (real-world data) comparing exenatide (a GLP-1 RA) versus other antidiabetic drugs in patients with type 2 diabetes. It reports effect estimates (HRs and RRs) for cancer outcomes (pancreatic and thyroid cancer). The study meets all inclusion criteria: (1) uses real-world data from administrative databases, (2) population is adults with type 2 diabetes eligible for GLP-1 RA therapy, (3) observational/non-interventional design with propensity-score matching and nested case-control analysis, and (4) reports hazard ratios and rate ratios for cancer outcomes. It does not meet any exclusion criteria. | B(1.0): This is a retrospective cohort study using real-world administrative claims data to evaluate the association between a GLP-1 receptor agonist (exenatide) and cancer outcomes (pancreatic and thyroid cancer) in a population with type 2 diabetes, providing effect estimates (HRs and RRs).",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": "cohort",
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": true,
+  "review_reasons": [
+    "extraction metadata conflict: transparency.funding: 'This study was sponsored through a contract with AstraZeneca' != 'FDA-required post-marketing study... sponsored through a contract with AstraZeneca.'"
+  ],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "A retrospective cohort study, supplemented with a nested case-control study, was performed using two administrative databases from commercial health plans in the United States to compare the incidence of pancreatic and thyroid cancer among users of exenatide versus other antidiabetic drugs (OADs). Patients with type 2 diabetes who initiated exenatide or OADs between 1 June 2005 and 30 June 2015 were included. Pancreatic and thyroid cancers were identified using chart-validated algorithms in the cohort study. Cases in the nested case-control study were chart-confirmed pancreatic or thyroid cancers, and controls were sampled using risk-set sampling. The time-fixed analyses comparing 33 629 exenatide initiators with 49 317 propensity-score-matched OAD initiators yielded hazard ratios of 0.76 (95% confidence interval [CI] 0.47-1.21) for pancreatic cancer and 1.46 (95% CI 0.98-2.19) for thyroid cancer. Results in the time-dependent analyses by cumulative duration or dose were similar. Nested case-control analyses yielded rate ratios of 0.61 (95%CI, 0.37-1.00) for pancreatic cancer and 0.89 (95% CI, 0.64-1.24) for thyroid cancer. This observational study suggested exenatide use was not associated with an increased risk of pancreatic or thyroid cancer.",
+  "claims": [
+    "c_3e4eacbf5c",
+    "c_3e805d72d8",
+    "c_02a7e5a99a",
+    "c_05bf0c75b6",
+    "c_e53f5370cb",
+    "c_f0668696d0",
+    "c_6664bf7c2b",
+    "c_6fa9c3f397",
+    "c_ed28290334",
+    "c_36261f8091",
+    "c_f93ee891ea",
+    "c_275dd0f4d9",
+    "c_12676fe187",
+    "c_3f23cfb39b",
+    "c_1f45376363",
+    "c_480a894eb6",
+    "c_3828a90826",
+    "c_923387cec7",
+    "c_5387280ea5",
+    "c_a6408d2d69",
+    "c_177a1335c5",
+    "c_30b7cb4181",
+    "c_67d7e7d259",
+    "c_16ae54b3f3",
+    "c_62618c67c3",
+    "c_735486a703",
+    "c_231974bced",
+    "c_029cfdf63f",
+    "c_4a344de964",
+    "c_294ebd2a6d",
+    "c_db2c438423",
+    "c_6d27bee59a",
+    "c_7b5c0d39e6",
+    "c_3c2e773b70",
+    "c_3b5503f3cc"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": "This study was sponsored through a contract with AstraZeneca",
+    "conflicts": "C.L., M.L.B., J.J.G., D.D.D., Y.D. and C.R.C. are employees of Optum. Q.Q. is an employee of AstraZeneca.",
+    "code_availability": null,
+    "protocol_url": null,
+    "data_sharing": null
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_42e0c923081d",
+        "ordinal": 1,
+        "start_char": 0,
+        "end_char": 11864,
+        "core_start_char": 0,
+        "core_end_char": 11864,
+        "section": null,
+        "block_start": 0,
+        "block_end": 49,
+        "document_sha256": "0118c4f16f3931a0915b18bf174f5c5d087cf29b3e6f324a877d269e6234495c",
+        "characters": 11864,
+        "sha256": "befccbee51be46ddd934c0e5b6d7154bcbf95a09ca2bf87d66eb823ea7326c88"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_2dfeb730ab73",
+        "ordinal": 2,
+        "start_char": 11237,
+        "end_char": 16512,
+        "core_start_char": 11866,
+        "core_end_char": 16512,
+        "section": "## 3.3 | Primary analyses",
+        "block_start": 50,
+        "block_end": 62,
+        "document_sha256": "0118c4f16f3931a0915b18bf174f5c5d087cf29b3e6f324a877d269e6234495c",
+        "characters": 5275,
+        "sha256": "e5f76aa2eee84d207be2ed48c9a195ce80fcb8c24af037cca66aa3634d39331a"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_61f29f9d00ce",
+        "ordinal": 5,
+        "start_char": 18630,
+        "end_char": 28344,
+        "core_start_char": 18632,
+        "core_end_char": 28344,
+        "section": "## 4 | DISCUSSION",
+        "block_start": 64,
+        "block_end": 103,
+        "document_sha256": "0118c4f16f3931a0915b18bf174f5c5d087cf29b3e6f324a877d269e6234495c",
+        "characters": 9714,
+        "sha256": "dfdd7aa9d6fcc103df2ed5aeb6d73a539707a2f2aa378a6ee98cbc2f6df9a387"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "unjudged",
+    "headline_claims": [],
+    "source": "title+abstract",
+    "fetched": "none",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": "no full-text claims to compare"
+  }
+}

@@ -1,0 +1,110 @@
+{
+ "pipeline_call_prompt_tokens": 6993,
+ "pipeline_call_drafts": 17,
+ "pipeline_call_ade": 0,
+ "repeats": [
+  {
+   "prompt_tokens": 6982,
+   "drafts": 23,
+   "ade": [
+    [
+     "Vomiting",
+     1.07
+    ],
+    [
+     "Vomiting",
+     1.1
+    ],
+    [
+     "Allergic reactions",
+     1.49
+    ],
+    [
+     "Allergic reactions",
+     1.3
+    ],
+    [
+     "Liver injury",
+     1.07
+    ],
+    [
+     "Hypoglycemia",
+     1.13
+    ],
+    [
+     "Allergic reactions",
+     1.19
+    ]
+   ]
+  },
+  {
+   "prompt_tokens": 6982,
+   "drafts": 23,
+   "ade": [
+    [
+     "Vomiting",
+     1.07
+    ],
+    [
+     "Vomiting",
+     1.1
+    ],
+    [
+     "Allergic reactions",
+     1.49
+    ],
+    [
+     "Allergic reactions",
+     1.3
+    ],
+    [
+     "Liver injury",
+     1.07
+    ],
+    [
+     "Hypoglycemia",
+     1.13
+    ],
+    [
+     "Allergic reactions",
+     1.19
+    ]
+   ]
+  },
+  {
+   "prompt_tokens": 6982,
+   "drafts": 23,
+   "ade": [
+    [
+     "Vomiting",
+     1.07
+    ],
+    [
+     "Vomiting",
+     1.1
+    ],
+    [
+     "Allergic reactions",
+     1.49
+    ],
+    [
+     "Allergic reactions",
+     1.3
+    ],
+    [
+     "Liver injury",
+     1.07
+    ],
+    [
+     "Hypoglycemia",
+     1.13
+    ],
+    [
+     "Allergic reactions",
+     1.19
+    ]
+   ]
+  }
+ ],
+ "cost_usd": 0.4268
+}

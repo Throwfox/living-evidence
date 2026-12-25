@@ -1,0 +1,184 @@
+{
+  "node_type": "study",
+  "study_id": "s_5ce9a323cf",
+  "study_class": "observational",
+  "study_design": "cohort",
+  "design_code": "C15208",
+  "pub_types": [
+    "Journal Article"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "39791391",
+    "doi": "10.1111/apt.18502"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "39791391",
+      "date": "2025"
+    }
+  ],
+  "trials": [],
+  "title": "Glucagon-Like Peptide-1 Receptor Agonists and Liver Outcomes in Patients With MASLD and Type 2 Diabetes.",
+  "year": 2025,
+  "version": 2,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 6,
+    "successful_chunks": 6,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_f188b6049f99",
+      "ch_b6655d3e2bdd",
+      "ch_977179378d57",
+      "ch_c7ff66ab6ce9",
+      "ch_0fc35410f5bd",
+      "ch_db2cea3f783e"
+    ],
+    "document_sha256": "f045a583739da974dd61150f1464554833ccfbc62bd266de544c89d24388ef1e",
+    "extraction_signature": "9ce906f415dfb3cd2fc380e2e6094aa1db8b9bca500ffa200ab6cea63d2fffb9",
+    "source_text_sha256": "f045a583739da974dd61150f1464554833ccfbc62bd266de544c89d24388ef1e",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:39791391",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.85,
+    "reason": "TIEBREAK(0.85): This is a real-world, propensity score-matched new-user active-comparator cohort study using the TriNetX database (electronic health records) comparing GLP-1 RAs vs. SGLT2 inhibitors in adults with type 2 diabetes. It reports an effect estimate (adjusted HR) for a cancer-related outcome (hepatocellular carcinoma) as part of the composite major adverse liver outcomes endpoint, satisfying all four inclusion criteria. [A=False B=True]",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": "cohort",
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": true,
+  "review_reasons": [
+    "low confidence (0.85)",
+    "reviewer disagreement (tiebreak)"
+  ],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "Glucagon-like peptide-1 receptor agonists (GLP-1 RAs) and sodium-glucose cotransporter-2 inhibitors (SGLT2is) have demonstrated long-term liver benefits in patients with metabolic dysfunction-associated steatotic liver disease (MASLD) and type 2 diabetes (T2D). However, no direct comparison between these therapies has been conducted. This study aimed to compare major adverse liver outcomes (MALOs) between GLP-1 RAs and SGLT2is in patients with MASLD and T2D. Using the TriNetX Research Network, a multinational and multi-institutional database, we identified adults with MASLD and T2D who received their first prescription for either a GLP-1 RA or an SGLT2i between January 2010 and June 2023. We conducted a propensity score-matched (PSM) cohort study comparing new users of GLP-1 RAs and SGLT2is. The primary outcome was the risk of MALOs, a composite endpoint consisting of decompensated cirrhosis events, hepatocellular carcinoma, and liver transplantation. Secondary outcomes included all-cause mortality and individual components of the primary outcome. This study included 15,176 pairs of patients treated with either a GLP-1 RA or a SGLT2i. The adjusted hazard ratio (HR) for MALO associated with GLP-1 RAs relative to SGLT2is was 0.84 (95% confidence interval [CI]: 0.73-0.97; incidence rate: 88.9 versus 105.3 events per 10,000 person-years), primarily driven by reduction in decompensated cirrhosis events (adjusted HR: 0.83, 95% CI: 0.71-0.96). GLP-1 RAs were associated with lower all-cause mortality (adjusted HR: 0.84, 95% CI: 0.75-0.94). GLP-1 RAs are associated with better long-term liver outcomes compared to SGLT2is in patients with MASLD and T2D.",
+  "claims": [
+    "c_d2fb75edc4",
+    "c_2a7f238d00",
+    "c_a542c1ecd7",
+    "c_c35535020c",
+    "c_45230e43c7",
+    "c_0fb0380cfa",
+    "c_edec23126e",
+    "c_53182f80de",
+    "c_7a20f3f11c",
+    "c_37b2ad2dea",
+    "c_d71c4e7d11",
+    "c_650394f3fa",
+    "c_03fbf8b9dd",
+    "c_42ef3c429f",
+    "c_d9d08f82ce",
+    "c_4294f43fd6",
+    "c_07b87eff4c",
+    "c_0d7e904e88",
+    "c_48c3c26412",
+    "c_61348fcf34",
+    "c_f37ea01475",
+    "c_88fe0c091a",
+    "c_2f9160ebe4",
+    "c_60917c2410",
+    "c_0ecb85679a",
+    "c_98c7d0ebe6",
+    "c_268d52209d",
+    "c_5a664f2fcd",
+    "c_20f72bad7d",
+    "c_85ebecedaf",
+    "c_f448bd2858",
+    "c_84b624a7f2",
+    "c_080f53df0a",
+    "c_ac42e80ae6",
+    "c_2bc8ffc091",
+    "c_2347c5d25c"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": "The authors received no specific funding for this work.",
+    "conflicts": null,
+    "code_availability": "All statistical analyses used web-based built-in functions within TriNetX Analytics platform",
+    "protocol_url": "Not available",
+    "data_sharing": "HIPAA-deidentified data available from TriNetX with third-party restrictions; data cannot be redistributed or made publicly available"
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_f188b6049f99",
+        "ordinal": 1,
+        "start_char": 0,
+        "end_char": 11805,
+        "core_start_char": 0,
+        "core_end_char": 11805,
+        "section": null,
+        "block_start": 0,
+        "block_end": 37,
+        "document_sha256": "f045a583739da974dd61150f1464554833ccfbc62bd266de544c89d24388ef1e",
+        "characters": 11805,
+        "sha256": "eb817c3d7cba6d850988798b05a847e562efa1a2ee556fada08fbed054b2ead9"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_c7ff66ab6ce9",
+        "ordinal": 4,
+        "start_char": 33786,
+        "end_char": 45786,
+        "core_start_char": 33900,
+        "core_end_char": 45786,
+        "section": "## 3.7 | Sensitivity Analysis",
+        "block_start": 91,
+        "block_end": 119,
+        "document_sha256": "f045a583739da974dd61150f1464554833ccfbc62bd266de544c89d24388ef1e",
+        "characters": 12000,
+        "sha256": "307a74167e5d860a40808e7cd715b2ad27522136c87fac19661e28bbfd79968a"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "unjudged",
+    "headline_claims": [],
+    "source": "title+abstract",
+    "fetched": "none",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": "no full-text claims to compare"
+  }
+}

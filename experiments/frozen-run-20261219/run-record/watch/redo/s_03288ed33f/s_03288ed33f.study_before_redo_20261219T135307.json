@@ -1,0 +1,189 @@
+{
+  "node_type": "study",
+  "study_id": "s_03288ed33f",
+  "study_class": "observational",
+  "study_design": null,
+  "design_code": "C16084",
+  "pub_types": [
+    "Journal Article"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "42607727",
+    "doi": "10.1016/j.diabres.2026.113503"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "42607727",
+      "date": "2026"
+    }
+  ],
+  "trials": [],
+  "title": "Association of GLP-1 receptor agonists, SGLT 2 inhibitors, DPP-4 inhibitors, and sulfonylureas with incident cancer in type 2 diabetes.",
+  "year": 2026,
+  "version": 3,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 5,
+    "successful_chunks": 5,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_61d4cc633284",
+      "ch_29b5f8748258",
+      "ch_f2e5f0e8c311",
+      "ch_440283844e76",
+      "ch_0b38560a1985"
+    ],
+    "document_sha256": "0ec594abf2a41ac6a02f8abeb7c66de4d330dcc5adc480e3a7f5b04398cf58bc",
+    "extraction_signature": "bd072146a815a820b15cbcb598535fcf9b2e078136e8684426ca1bbbdf8ead20",
+    "source_text_sha256": "0ec594abf2a41ac6a02f8abeb7c66de4d330dcc5adc480e3a7f5b04398cf58bc",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:42607727",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.975,
+    "reason": "A(0.95): This study meets all inclusion criteria: (1) uses real-world data (claims data from Optum Labs and Medicare); (2) population is adults with type 2 diabetes eligible for GLP-1 RA therapy; (3) employs target trial emulation with propensity score weighting, a non-interventional design; (4) reports effect estimates (HRs with 95% CIs) for GLP-1 RA on cancer outcomes. It is not excluded: not an RCT (target trial emulation is explicitly in-scope), GLP-1 RA is the primary exposure, population is appropriately defined by diabetes status, human study with primary real-world data analysis. The study directly addresses the research question regarding GLP-1 RA use and cancer risk in a real-world setting. | B(1.0): The study is a target trial emulation using real-world claims data (Optum and Medicare) comparing GLP-1 receptor agonists to other glucose-lowering drugs (SGLT2i, DPP4i, sulfonylureas) regarding incident cancer risk in adults with type 2 diabetes. It meets all PICOS criteria and inclusion requirements.",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": null,
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": false,
+  "review_reasons": [],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "Limited evidence exists regarding cancer risk associated with non-metformin glucose-lowering medication classes, particularly among obesity-related and obesity-nonrelated cancers. We compared cancer risk following initiation of glucagon-like peptide-1 receptor agonists (GLP-1RA), sodium-glucose cotransporter 2 inhibitors (SGLT2i), dipeptidyl peptidase-4 inhibitors (DPP4i), or sulfonylureas by emulating a target trial using claims data from Optum Labs Data Warehouse and traditional Medicare (100% sample) among adults with type 2 diabetes and moderate cardiovascular risk between January 2014 and December 2021. Random treatment assignment was emulated using propensity scores, which were incorporated as inverse probability of treatment weights into proportional hazard models. Primary outcome was any new cancer diagnosis; we secondarily examined cancer subgroups. After inverse probability of treatment weighting, 41,123 patients started GLP-1RA, 54,423 started SGLT2i, 73,803 started DPP4i, and 186,988 started sulfonylureas. GLP-1RA were associated with higher risk of new cancer diagnosis compared to DPP4i (HR 1.13, 95%CI 1.05-1.21). SGLT2i (HR 0.89, 95%CI 0.82-0.96) and sulfonylureas (HR 0.87, 95%CI 0.81-0.92) had lower risks of cancer compared to GLP-1RA. Results were driven by obesity-nonrelated cancers, with no difference between study drugs for obesity-related cancers. The increased risk of obesity-nonrelated cancers following GLP-1RA therapy warrants further investigation and caution among at-risk individuals.",
+  "claims": [
+    "c_02ae32b141",
+    "c_707f910be2",
+    "c_969de3e294",
+    "c_e0c89d2de8",
+    "c_956e3b5b12",
+    "c_895ea5c02a",
+    "c_8174e7b73d",
+    "c_b5a1af0054",
+    "c_b6e9cbc372",
+    "c_546d92af2c",
+    "c_3e26739797",
+    "c_87cfa57d2a",
+    "c_0ada0bff74",
+    "c_0dfc4537ec",
+    "c_d91319a951",
+    "c_608ae7d18b",
+    "c_24cde3851b",
+    "c_be6fc45a90",
+    "c_4e09199bf3",
+    "c_9106e64fde",
+    "c_60b898e6d0",
+    "c_859afcdf0b",
+    "c_d5f3b19636",
+    "c_26dde87188",
+    "c_34a0d8ec56",
+    "c_1ed304eada",
+    "c_fe15b95219",
+    "c_e4c35994a9"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": "Patient-Centered Outcomes Research Institute (PCORI) Award (DB2020C2-20306); National Institute On Aging (NIA) of the National Institutes of Health (NIH) under awards P30AG097158 and P30AG028747",
+    "conflicts": "Multiple authors report financial interests from pharmaceutical companies and research funding; see Declaration of competing interest section",
+    "code_availability": null,
+    "protocol_url": "NCT05214573",
+    "data_sharing": "Data available upon request from Optum Labs (connected@optum.com); data use requires payment and is subject to restrictions"
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_61d4cc633284",
+        "ordinal": 1,
+        "start_char": 0,
+        "end_char": 11830,
+        "core_start_char": 0,
+        "core_end_char": 11830,
+        "section": null,
+        "block_start": 0,
+        "block_end": 41,
+        "document_sha256": "0ec594abf2a41ac6a02f8abeb7c66de4d330dcc5adc480e3a7f5b04398cf58bc",
+        "characters": 11830,
+        "sha256": "e17030ac2582ed4d813adaacd75dffe472acec04f538c1470f34e72e28add660"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_29b5f8748258",
+        "ordinal": 2,
+        "start_char": 11756,
+        "end_char": 23756,
+        "core_start_char": 11832,
+        "core_end_char": 23756,
+        "section": "## 2.3. Study cohort",
+        "block_start": 42,
+        "block_end": 61,
+        "document_sha256": "0ec594abf2a41ac6a02f8abeb7c66de4d330dcc5adc480e3a7f5b04398cf58bc",
+        "characters": 12000,
+        "sha256": "e493c9ea0c9a1625725608ccd9c7d1abe805e29cd075b2f0ee23d63b7500ad1d"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_440283844e76",
+        "ordinal": 4,
+        "start_char": 35549,
+        "end_char": 47549,
+        "core_start_char": 35689,
+        "core_end_char": 47549,
+        "section": "## 4. Discussion",
+        "block_start": 94,
+        "block_end": 134,
+        "document_sha256": "0ec594abf2a41ac6a02f8abeb7c66de4d330dcc5adc480e3a7f5b04398cf58bc",
+        "characters": 12000,
+        "sha256": "6be337dcd61ec9fdc9bcfb2d28355a2048dddd4d17872c2ec1196c9e1f46e5d4"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "unjudged",
+    "headline_claims": [],
+    "source": "title+abstract",
+    "fetched": "none",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": "no full-text claims to compare"
+  }
+}

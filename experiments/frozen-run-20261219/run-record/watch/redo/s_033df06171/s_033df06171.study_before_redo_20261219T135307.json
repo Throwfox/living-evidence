@@ -1,0 +1,320 @@
+{
+  "node_type": "study",
+  "study_id": "s_033df06171",
+  "study_class": "observational",
+  "study_design": "cohort",
+  "design_code": "C15208",
+  "pub_types": [
+    "Journal Article"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "42389160",
+    "doi": "10.1177/20420188261460619",
+    "pmcid": "13319793"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "42389160",
+      "date": "2026"
+    }
+  ],
+  "trials": [],
+  "title": "Diabetes-type-specific thyroid safety of GLP-1 receptor agonists: evidence from a large real-world cohort.",
+  "year": 2026,
+  "version": 4,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 3,
+    "successful_chunks": 3,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_f27fd395fb92",
+      "ch_dcbd6372ff60",
+      "ch_eb23d3fdc688"
+    ],
+    "document_sha256": "9d0142720e8691fc53d3837f8d4c00b031b8485dccefee068d798a2c01195d60",
+    "extraction_signature": "99abfe351f8a151a6370536695d116eede4ac4ec2b8139a7fadf130de69c8cd8",
+    "source_text_sha256": "9d0142720e8691fc53d3837f8d4c00b031b8485dccefee068d798a2c01195d60",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:42389160",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.97,
+    "reason": "TIEBREAK(0.97): This study uses real-world EHR data (TriNetX) with a target trial emulation design, includes adults with type 2 diabetes (and prediabetes/T1D) initiating GLP-1RAs compared to active comparators (SGLT2i and usual care), and reports effect estimates for thyroid cancer as a cancer outcome. It meets all inclusion criteria and is not excluded by any exclusion criterion. [A=False B=True]",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": "cohort",
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": true,
+  "review_reasons": [
+    "reviewer disagreement (tiebreak)"
+  ],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "Glucagon-like peptide-1 receptor agonists (GLP-1RAs) are widely used across the glycemic spectrum, yet their thyroid safety profile remains debated. Prior studies have shown inconsistent findings, and evidence across prediabetes, type 1 diabetes (T1D), and type 2 diabetes (T2D) is lacking. To evaluate diabetes-type-specific associations between GLP-1RA therapy and thyroid outcomes, including thyroid dysfunction, autoimmune thyroiditis, nontoxic goiter, and thyroid cancer. A real-world, retrospective target-trial emulation using electronic health records (EHR) from a large multicenter network. We used the TriNetX US Collaborative Network to identify adults with prediabetes, T1D, or T2D initiating GLP-1RAs. Active comparators included usual care and sodium-glucose cotransporter two inhibitors (SGLT2i). Propensity score matching with extensive covariate adjustment was applied. Participants were followed for incident thyroid outcomes for up to 5 years. Sensitivity and subgroup analyses were conducted to assess robustness. Across glycemic states, GLP-1RA therapy demonstrated distinct thyroid safety patterns. In prediabetes and T1D, GLP-1RA use was associated with reduced risks of thyroid dysfunction and all-cause mortality, suggesting potential metabolic or immunomodulatory benefits. By contrast, among individuals with T2D, GLP-1RA exposure was linked to modest increases in autoimmune thyroiditis and nontoxic goiter, particularly among those with obesity or without hypertension. Importantly, no increased risk of thyroid cancer was observed in any glycemic state, providing reassuring evidence regarding long-term endocrine safety. In this large-scale target-trial emulation, GLP-1RAs showed favorable thyroid safety profiles in prediabetes and T1D, while modestly increasing selected nonmalignant thyroid outcomes in T2D. The absence of elevated thyroid cancer risk across glycemic states supports the overall endocrine safety of GLP-1RAs. These findings highlight the importance of individualized monitoring, particularly in metabolically high-risk T2D populations.",
+  "claims": [
+    "c_7981ed08d3",
+    "c_3656416cb8",
+    "c_cc90557e77",
+    "c_46ca3aa6ca",
+    "c_3ba0d3e961",
+    "c_f0f3ee27a6",
+    "c_01460ce946",
+    "c_5e23221185",
+    "c_3e2dfefb53",
+    "c_77c5804ecf",
+    "c_56638edbc9",
+    "c_6dcc7b306e",
+    "c_2d965b2587",
+    "c_15b0b72822",
+    "c_76b8b43ff0",
+    "c_96f1630790",
+    "c_518609b3ac",
+    "c_886500fcef",
+    "c_7144d99836",
+    "c_4192f39597",
+    "c_2a5a7a25ab",
+    "c_300a034c33",
+    "c_6a81f940a2"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": null,
+    "conflicts": null,
+    "code_availability": "Analyses were conducted on the TriNetX platform using Java 11.0.16 (Apache Commons Math 3.6.1), R 4.0.2 (Hmisc 1-1, Survival 3.2-3), and Python 3.7",
+    "protocol_url": null,
+    "data_sharing": null
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_f27fd395fb92",
+        "ordinal": 1,
+        "start_char": 0,
+        "end_char": 10734,
+        "core_start_char": 0,
+        "core_end_char": 10734,
+        "section": "# Diabetes-type-specific thyroid safety of GLP-1 receptor agonists: evidence from a large real-world cohort",
+        "block_start": 0,
+        "block_end": 26,
+        "document_sha256": "9d0142720e8691fc53d3837f8d4c00b031b8485dccefee068d798a2c01195d60",
+        "characters": 10734,
+        "sha256": "0475b8e68aaa6ae776ec6786c3f86523999af8e9f03daec85b2c38135c2d5c57"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_dcbd6372ff60",
+        "ordinal": 2,
+        "start_char": 10459,
+        "end_char": 22352,
+        "core_start_char": 10736,
+        "core_end_char": 22352,
+        "section": "## Statistical analysis",
+        "block_start": 27,
+        "block_end": 50,
+        "document_sha256": "9d0142720e8691fc53d3837f8d4c00b031b8485dccefee068d798a2c01195d60",
+        "characters": 11893,
+        "sha256": "3aaa930d213c5eb1b58ea759343e2c29af9fbb0444d5e1367a48091c017437e0"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_eb23d3fdc688",
+        "ordinal": 3,
+        "start_char": 21508,
+        "end_char": 30034,
+        "core_start_char": 22354,
+        "core_end_char": 30034,
+        "section": "## Discussion",
+        "block_start": 51,
+        "block_end": 63,
+        "document_sha256": "9d0142720e8691fc53d3837f8d4c00b031b8485dccefee068d798a2c01195d60",
+        "characters": 8526,
+        "sha256": "802f7dba0eff95987d2a0d08cc45157d504ef2cf6f9e1f8c49aada798ba1686c"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "unsupported",
+    "headline_claims": [
+      {
+        "text": "GLP-1RA use in prediabetes was associated with reduced risks of thyroid dysfunction",
+        "effect": "reduced risk",
+        "direction": "negative",
+        "population": "Adults with prediabetes",
+        "outcome": "Thyroid dysfunction",
+        "mapped_claim_ids": [
+          "c_55be6063d2"
+        ],
+        "verdict": "supported",
+        "rationale": "c_55be6063d2 directly supports reduced risk of thyroid dysfunction in adults with prediabetes initiating GLP-1RAs vs usual care."
+      },
+      {
+        "text": "GLP-1RA use in prediabetes was associated with reduced all-cause mortality",
+        "effect": "reduced risk",
+        "direction": "negative",
+        "population": "Adults with prediabetes",
+        "outcome": "All-cause mortality",
+        "mapped_claim_ids": [
+          "c_182d1889a7"
+        ],
+        "verdict": "supported",
+        "rationale": "c_182d1889a7 directly supports reduced all-cause mortality in adults with prediabetes initiating GLP-1RAs vs usual care."
+      },
+      {
+        "text": "GLP-1RA use in T1D was associated with reduced risks of thyroid dysfunction",
+        "effect": "reduced risk",
+        "direction": "negative",
+        "population": "Adults with type 1 diabetes",
+        "outcome": "Thyroid dysfunction",
+        "mapped_claim_ids": [
+          "c_f441156bbd"
+        ],
+        "verdict": "supported",
+        "rationale": "c_f441156bbd directly supports reduced risk of thyroid dysfunction in adults with T1D initiating GLP-1RAs vs usual care."
+      },
+      {
+        "text": "GLP-1RA use in T1D was associated with reduced all-cause mortality",
+        "effect": "reduced risk",
+        "direction": "negative",
+        "population": "Adults with type 1 diabetes",
+        "outcome": "All-cause mortality",
+        "mapped_claim_ids": [
+          "c_d42bffc1dc"
+        ],
+        "verdict": "supported",
+        "rationale": "c_d42bffc1dc directly supports reduced all-cause mortality in adults with T1D initiating GLP-1RAs vs usual care."
+      },
+      {
+        "text": "Among T2D, GLP-1RA exposure was linked to modest increases in autoimmune thyroiditis",
+        "effect": "modest increase",
+        "direction": "positive",
+        "population": "Adults with type 2 diabetes",
+        "outcome": "Autoimmune thyroiditis",
+        "mapped_claim_ids": [
+          "c_e78807e9b8"
+        ],
+        "verdict": "supported",
+        "rationale": "c_e78807e9b8 directly supports a modest increase in autoimmune thyroiditis in adults with T2D initiating GLP-1RAs vs usual care."
+      },
+      {
+        "text": "Among T2D, GLP-1RA exposure was linked to modest increases in nontoxic goiter",
+        "effect": "modest increase",
+        "direction": "positive",
+        "population": "Adults with type 2 diabetes",
+        "outcome": "Nontoxic goiter",
+        "mapped_claim_ids": [
+          "c_82213d5a2b"
+        ],
+        "verdict": "supported",
+        "rationale": "c_82213d5a2b directly supports a modest increase in nontoxic goiter in adults with T2D initiating GLP-1RAs vs usual care."
+      },
+      {
+        "text": "Increases in autoimmune thyroiditis and nontoxic goiter in T2D were particularly among those with obesity or without hypertension",
+        "effect": "subgroup effect",
+        "direction": "positive",
+        "population": "Adults with T2D with obesity or without hypertension",
+        "outcome": "Autoimmune thyroiditis and nontoxic goiter",
+        "mapped_claim_ids": [
+          "c_e78807e9b8",
+          "c_82213d5a2b"
+        ],
+        "verdict": "unsupported",
+        "rationale": "The full-text claims c_e78807e9b8 and c_82213d5a2b support modest increases in T2D overall but do not specify subgroup effects by obesity or hypertension status. No claim ID covers this subgroup assertion."
+      },
+      {
+        "text": "No increased risk of thyroid cancer was observed in any glycemic state",
+        "effect": "no increased risk",
+        "direction": "null",
+        "population": "Adults with prediabetes, T1D, and T2D",
+        "outcome": "Thyroid cancer",
+        "mapped_claim_ids": [
+          "c_12eefc666c",
+          "c_462ec7f835",
+          "c_daf18d7851",
+          "c_64822a6d47",
+          "c_64da286598",
+          "c_6a7d9cc1d6"
+        ],
+        "verdict": "supported",
+        "rationale": "Multiple claims (c_12eefc666c, c_462ec7f835, c_daf18d7851, c_64822a6d47, c_64da286598, c_6a7d9cc1d6) consistently show no increased risk of thyroid cancer across all three glycemic states."
+      },
+      {
+        "text": "GLP-1RAs showed favorable thyroid safety profiles in prediabetes and T1D",
+        "effect": "favorable/reduced risk",
+        "direction": "negative",
+        "population": "Adults with prediabetes and T1D",
+        "outcome": "Thyroid outcomes",
+        "mapped_claim_ids": [
+          "c_55be6063d2",
+          "c_f441156bbd",
+          "c_12eefc666c",
+          "c_462ec7f835"
+        ],
+        "verdict": "supported",
+        "rationale": "Claims c_55be6063d2 and c_f441156bbd support reduced thyroid dysfunction in prediabetes and T1D respectively, and c_12eefc666c and c_462ec7f835 support no increased thyroid cancer, collectively supporting a favorable thyroid safety profile."
+      },
+      {
+        "text": "The absence of elevated thyroid cancer risk across glycemic states supports the overall endocrine safety of GLP-1RAs",
+        "effect": "no increased risk",
+        "direction": "null",
+        "population": "Adults with prediabetes, T1D, and T2D",
+        "outcome": "Thyroid cancer / endocrine safety",
+        "mapped_claim_ids": [
+          "c_12eefc666c",
+          "c_462ec7f835",
+          "c_daf18d7851",
+          "c_64822a6d47",
+          "c_64da286598",
+          "c_6a7d9cc1d6"
+        ],
+        "verdict": "caveat_omitted",
+        "rationale": "While no increased thyroid cancer risk is supported across all glycemic states, the headline's framing of 'overall endocrine safety' omits the material caveat that modest increases in autoimmune thyroiditis and nontoxic goiter were observed in T2D, which qualifies the overall endocrine safety claim."
+      }
+    ],
+    "source": "title+abstract",
+    "fetched": "full-text",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": null
+  }
+}

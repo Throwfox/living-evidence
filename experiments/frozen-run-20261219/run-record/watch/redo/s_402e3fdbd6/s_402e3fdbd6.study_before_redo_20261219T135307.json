@@ -1,0 +1,258 @@
+{
+  "node_type": "study",
+  "study_id": "s_402e3fdbd6",
+  "study_class": "observational",
+  "study_design": "cohort",
+  "design_code": "C15208",
+  "pub_types": [
+    "Journal Article",
+    "Research Support, Non-U.S. Gov't"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "30518618",
+    "doi": "10.1136/bmj.k4880",
+    "pmcid": "6278586"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "30518618",
+      "date": "2018"
+    }
+  ],
+  "trials": [],
+  "title": "Incretin based drugs and risk of cholangiocarcinoma among patients with type 2 diabetes: population based cohort study.",
+  "year": 2018,
+  "version": 3,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 3,
+    "successful_chunks": 3,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_c1f16ed37914",
+      "ch_a15e16febf74",
+      "ch_ae48d7b0f3b1"
+    ],
+    "document_sha256": "22763b0cff52ce5d5f8fbc85d744a736494ac8ca61b488d246e0616a5caf389c",
+    "extraction_signature": "2c02bcbc44a570926b84ef05c2ddf1e493abc9d1d9c4835a09edb4a51e19af58",
+    "source_text_sha256": "22763b0cff52ce5d5f8fbc85d744a736494ac8ca61b488d246e0616a5caf389c",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:30518618",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.975,
+    "reason": "A(0.95): This is a population-based cohort study using real-world data (UK Clinical Practice Research Datalink) evaluating GLP-1 receptor agonists in adults with type 2 diabetes and reporting a cancer outcome (cholangiocarcinoma) with effect estimates (hazard ratios). It meets all inclusion criteria: (1) uses real-world data and reports cancer outcome, (2) population is type 2 diabetes patients eligible for GLP-1 RA, (3) observational/non-interventional design with active comparators, (4) reports HR with 95% CI. Not excluded by any criterion. | B(1.0): This is a population-based cohort study using real-world data (UK CPRD) to evaluate the association between GLP-1 receptor agonists and a cancer outcome (cholangiocarcinoma) in adults with type 2 diabetes, providing hazard ratios as effect estimates.",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": "cohort",
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": false,
+  "review_reasons": [],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "To determine whether use of dipeptidyl peptidase-4 (DPP-4) inhibitors and glucagon-like peptide-1 (GLP-1) receptor agonists are associated with an increased risk of cholangiocarcinoma in adults with type 2 diabetes. Population based cohort study. General practices contributing data to the UK Clinical Practice Research Datalink. 154 162 adults newly treated with antidiabetic drugs between 1 January 2007 and 31 March 2017, followed until 31 March 2018. Use of DPP-4 inhibitors and GLP-1 receptor agonists was modelled as a time varying variable and compared with use of other second or third line antidiabetic drugs. All exposures were lagged by one year to account for cancer latency and to minimise reverse causality. Cox proportional hazards models were used to estimate hazard ratios and 95% confidence intervals of incident cholangiocarcinoma associated with use of DPP-4 inhibitors and GLP-1 receptor agonists, separately. A post hoc pharmacovigilance analysis was conducted using the World Health Organization's global individual case safety report database, VigiBase, to estimate reporting odds ratios of cholangiocarcinoma. During 614 274 person years of follow-up, 105 incident cholangiocarcinoma events occurred (rate 17.1 per 100 000 person years). Use of DPP-4 inhibitors was associated with a 77% increased hazard of cholangiocarcinoma (hazard ratio 1.77, 95% confidence interval 1.04 to 3.01). Use of GLP-1 receptor agonists was associated with an increased hazard with a wide confidence interval (hazard ratio 1.97, 0.83 to 4.66). In the pharmacovigilance analysis, the use of DPP-4 inhibitors and GLP-1 receptor agonists were both associated with increased reporting odds ratios for cholangiocarcinoma, compared with use of sulfonylureas or thiazolidinediones (1.63, 1.00 to 2.66, 4.73, 2.95 to 7.58, respectively). Compared with use of other second or third line antidiabetic drugs, use of DPP-4 inhibitors, and possibly GLP-1 receptor agonists, might be associated with an increased risk of cholangiocarcinoma in adults with type 2 diabetes.",
+  "claims": [
+    "c_ef6c8f8115",
+    "c_57d95008c2",
+    "c_fee0b7b45a",
+    "c_dcc4437fe1",
+    "c_f97685aff4",
+    "c_5969a71e39",
+    "c_a8175c834a",
+    "c_d36f60b245",
+    "c_572375412b",
+    "c_a0a954a0ab",
+    "c_797d0d31e9",
+    "c_a64682292f",
+    "c_91c554d0fa",
+    "c_5631908f08",
+    "c_71f17fd23d",
+    "c_6060165d6c",
+    "c_63c21d7cef",
+    "c_5212084d75"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": "Canadian Institutes of Health Research",
+    "conflicts": "The authors declare no competing interests.",
+    "code_availability": null,
+    "protocol_url": null,
+    "data_sharing": null
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_c1f16ed37914",
+        "ordinal": 1,
+        "start_char": 0,
+        "end_char": 10662,
+        "core_start_char": 0,
+        "core_end_char": 10662,
+        "section": "# Incretin based drugs and risk of cholangiocarcinoma among patients with type 2 diabetes: population based cohort study",
+        "block_start": 0,
+        "block_end": 24,
+        "document_sha256": "22763b0cff52ce5d5f8fbc85d744a736494ac8ca61b488d246e0616a5caf389c",
+        "characters": 10662,
+        "sha256": "3244d439f4292040e26348245d40907a14e8e53a8beae3f806a9f6b2e08a4d75"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_a15e16febf74",
+        "ordinal": 2,
+        "start_char": 10638,
+        "end_char": 22638,
+        "core_start_char": 10664,
+        "core_end_char": 22638,
+        "section": "## Sensitivity analyses",
+        "block_start": 25,
+        "block_end": 43,
+        "document_sha256": "22763b0cff52ce5d5f8fbc85d744a736494ac8ca61b488d246e0616a5caf389c",
+        "characters": 12000,
+        "sha256": "62d315765e757f26d993fa69946b9724db69567d0f568630c2d4842a0b96b731"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_ae48d7b0f3b1",
+        "ordinal": 3,
+        "start_char": 21440,
+        "end_char": 31759,
+        "core_start_char": 22640,
+        "core_end_char": 31759,
+        "section": "## Strengths and limitations of this study",
+        "block_start": 44,
+        "block_end": 60,
+        "document_sha256": "22763b0cff52ce5d5f8fbc85d744a736494ac8ca61b488d246e0616a5caf389c",
+        "characters": 10319,
+        "sha256": "3febd451ca6ea4aa5bdb0090a47d8362610dfe64129727d92def31254bcccef9"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "unsupported",
+    "headline_claims": [
+      {
+        "text": "Incretin based drugs (DPP-4 inhibitors and GLP-1 receptor agonists) are associated with risk of cholangiocarcinoma",
+        "effect": "increased risk",
+        "direction": "increased",
+        "population": "patients with type 2 diabetes",
+        "outcome": "cholangiocarcinoma",
+        "mapped_claim_ids": [
+          "c_60ada14ca8",
+          "c_85318d01b4",
+          "c_704f40477b"
+        ],
+        "verdict": "caveat_omitted",
+        "rationale": "The headline frames both drug classes as associated with increased risk, but the GLP-1 RA finding has a wide confidence interval crossing 1 (HR 1.97, 95% CI 0.83–4.66), making it statistically non-significant. The abstract conclusion does use 'possibly' for GLP-1 RAs, but the title does not distinguish between the two drug classes or signal the uncertainty for GLP-1 RAs."
+      },
+      {
+        "text": "Use of DPP-4 inhibitors was associated with a 77% increased hazard of cholangiocarcinoma (HR 1.77, 95% CI 1.04 to 3.01)",
+        "effect": "77% increased hazard",
+        "direction": "increased",
+        "population": "adults with type 2 diabetes",
+        "outcome": "cholangiocarcinoma incidence",
+        "mapped_claim_ids": [
+          "c_60ada14ca8"
+        ],
+        "verdict": "supported",
+        "rationale": "Full-text claim c_60ada14ca8 directly supports this with HR=1.77, CI [1.04, 3.01], direction increased, in adults with type 2 diabetes."
+      },
+      {
+        "text": "Use of GLP-1 receptor agonists was associated with an increased hazard with a wide confidence interval (HR 1.97, 95% CI 0.83 to 4.66)",
+        "effect": "increased hazard (non-significant)",
+        "direction": "increased",
+        "population": "adults with type 2 diabetes",
+        "outcome": "cholangiocarcinoma incidence",
+        "mapped_claim_ids": [
+          "c_85318d01b4",
+          "c_41d87cefc2",
+          "c_e4b521a089"
+        ],
+        "verdict": "supported",
+        "rationale": "Multiple full-text claims (c_85318d01b4, c_41d87cefc2, c_e4b521a089) confirm HR=1.97, CI [0.83, 4.66] with increased direction, and the abstract itself notes the wide CI, accurately reflecting uncertainty."
+      },
+      {
+        "text": "In the pharmacovigilance analysis, DPP-4 inhibitors were associated with increased reporting odds ratios for cholangiocarcinoma (OR 1.63, 95% CI 1.00 to 2.66) compared with sulfonylureas or thiazolidinediones",
+        "effect": "increased reporting odds ratio",
+        "direction": "increased",
+        "population": "global individual case safety reports in VigiBase",
+        "outcome": "cholangiocarcinoma reporting",
+        "mapped_claim_ids": [],
+        "verdict": "unsupported",
+        "rationale": "No full-text claim in the provided list reports the DPP-4 inhibitor VigiBase OR of 1.63 (1.00–2.66). The provided claims only cover GLP-1 RA and long-acting insulin VigiBase results."
+      },
+      {
+        "text": "In the pharmacovigilance analysis, GLP-1 receptor agonists were associated with increased reporting odds ratios for cholangiocarcinoma (OR 4.73, 95% CI 2.95 to 7.58) compared with sulfonylureas or thiazolidinediones",
+        "effect": "increased reporting odds ratio",
+        "direction": "increased",
+        "population": "global individual case safety reports in VigiBase",
+        "outcome": "cholangiocarcinoma reporting",
+        "mapped_claim_ids": [
+          "c_704f40477b",
+          "c_77711620ab",
+          "c_d34ab7c59b"
+        ],
+        "verdict": "supported",
+        "rationale": "Claims c_704f40477b, c_77711620ab, and c_d34ab7c59b all confirm OR=4.73, CI [2.95, 7.58], increased direction, for GLP-1 RAs vs sulfonylureas/thiazolidinediones in VigiBase."
+      },
+      {
+        "text": "Use of DPP-4 inhibitors, and possibly GLP-1 receptor agonists, might be associated with an increased risk of cholangiocarcinoma in adults with type 2 diabetes",
+        "effect": "possible increased risk",
+        "direction": "increased",
+        "population": "adults with type 2 diabetes",
+        "outcome": "cholangiocarcinoma",
+        "mapped_claim_ids": [
+          "c_60ada14ca8",
+          "c_85318d01b4",
+          "c_704f40477b"
+        ],
+        "verdict": "supported",
+        "rationale": "The conclusion appropriately hedges with 'possibly' for GLP-1 RAs and 'might be' overall, consistent with the statistically significant DPP-4 finding (c_60ada14ca8) and the non-significant but directionally consistent GLP-1 RA finding (c_85318d01b4) plus pharmacovigilance signal (c_704f40477b)."
+      }
+    ],
+    "source": "title+abstract",
+    "fetched": "abstract",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": null
+  }
+}

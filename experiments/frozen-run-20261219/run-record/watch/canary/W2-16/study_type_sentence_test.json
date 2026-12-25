@@ -1,0 +1,561 @@
+{
+ "original_sentence": "Extract the study's own primary and secondary outcome estimates.",
+ "reworded_sentence": "Extract every effect estimate the study itself reports, for all of its outcomes: primary, secondary and safety (adverse event) outcomes alike.",
+ "results": [
+  {
+   "variant": "as in the run",
+   "model": "anthropic/claude-haiku-4.5",
+   "prompt_tokens": 6993,
+   "drafts": 17,
+   "with_numbers": 16,
+   "ade": [],
+   "outcomes": [
+    [
+     "Hypothyroidism",
+     "No GLP-1RA use (non-users with no SGLT2 inhibitor exposure)",
+     0.82
+    ],
+    [
+     "Hyperthyroidism",
+     "No GLP-1RA use (non-users with no SGLT2 inhibitor exposure)",
+     0.85
+    ],
+    [
+     "Other disorders of thyroid",
+     "No GLP-1RA use (non-users with no SGLT2 inhibitor exposure)",
+     0.77
+    ],
+    [
+     "Hypothyroidism",
+     "No GLP-1RA use (non-users with no SGLT2 inhibitor exposure)",
+     0.77
+    ],
+    [
+     "Hyperthyroidism",
+     "No GLP-1RA use (non-users with no SGLT2 inhibitor exposure)",
+     0.61
+    ],
+    [
+     "Autoimmune thyroiditis",
+     "No GLP-1RA use (non-users with no SGLT2 inhibitor exposure)",
+     0.41
+    ],
+    [
+     "Other disorders of thyroid",
+     "No GLP-1RA use (non-users with no SGLT2 inhibitor exposure)",
+     0.69
+    ],
+    [
+     "Autoimmune thyroiditis",
+     "No GLP-1RA use (non-users with no SGLT2 inhibitor exposure)",
+     1.23
+    ],
+    [
+     "Nontoxic goiter",
+     "No GLP-1RA use (non-users with no SGLT2 inhibitor exposure)",
+     1.14
+    ],
+    [
+     "Thyroid cancer",
+     "No GLP-1RA use (non-users with no SGLT2 inhibitor exposure)",
+     null
+    ],
+    [
+     "All-cause mortality",
+     "No GLP-1RA use (non-users with no SGLT2 inhibitor exposure)",
+     0.47
+    ],
+    [
+     "All-cause mortality",
+     "No GLP-1RA use (non-users with no SGLT2 inhibitor exposure)",
+     0.52
+    ],
+    [
+     "All-cause mortality",
+     "No GLP-1RA use (non-users with no SGLT2 inhibitor exposure)",
+     0.68
+    ],
+    [
+     "Hypothyroidism",
+     "SGLT2 inhibitor initiation",
+     0.78
+    ],
+    [
+     "Nontoxic goiter",
+     "SGLT2 inhibitor initiation",
+     1.26
+    ],
+    [
+     "Autoimmune thyroiditis",
+     "SGLT2 inhibitor initiation",
+     1.16
+    ],
+    [
+     "Nontoxic goiter",
+     "SGLT2 inhibitor initiation",
+     1.06
+    ]
+   ]
+  },
+  {
+   "variant": "as in the run",
+   "model": "google/gemini-3-flash-preview",
+   "prompt_tokens": 6463,
+   "drafts": 19,
+   "with_numbers": 16,
+   "ade": [],
+   "outcomes": [
+    [
+     "Thyroid cancer",
+     "Non-users of GLP-1RAs and SGLT2 inhibitors",
+     null
+    ],
+    [
+     "Thyroid cancer",
+     "Non-users of GLP-1RAs and SGLT2 inhibitors",
+     null
+    ],
+    [
+     "Thyroid cancer",
+     "Non-users of GLP-1RAs and SGLT2 inhibitors",
+     null
+    ],
+    [
+     "Hypothyroidism",
+     "Non-users of GLP-1RAs and SGLT2 inhibitors",
+     0.82
+    ],
+    [
+     "Hyperthyroidism",
+     "Non-users of GLP-1RAs and SGLT2 inhibitors",
+     0.85
+    ],
+    [
+     "Other thyroid disorders",
+     "Non-users of GLP-1RAs and SGLT2 inhibitors",
+     0.77
+    ],
+    [
+     "Hypothyroidism",
+     "Non-users of GLP-1RAs and SGLT2 inhibitors",
+     0.77
+    ],
+    [
+     "Hyperthyroidism",
+     "Non-users of GLP-1RAs and SGLT2 inhibitors",
+     0.61
+    ],
+    [
+     "Autoimmune thyroiditis",
+     "Non-users of GLP-1RAs and SGLT2 inhibitors",
+     0.41
+    ],
+    [
+     "Other disorders of thyroid",
+     "Non-users of GLP-1RAs and SGLT2 inhibitors",
+     0.69
+    ],
+    [
+     "Autoimmune thyroiditis",
+     "Non-users of GLP-1RAs and SGLT2 inhibitors",
+     1.23
+    ],
+    [
+     "Nontoxic goiter",
+     "Non-users of GLP-1RAs and SGLT2 inhibitors",
+     1.14
+    ],
+    [
+     "Hypothyroidism",
+     "SGLT2 inhibitor users",
+     0.78
+    ],
+    [
+     "Nontoxic goiter",
+     "SGLT2 inhibitor users",
+     1.26
+    ],
+    [
+     "Autoimmune thyroiditis",
+     "SGLT2 inhibitor users",
+     1.16
+    ],
+    [
+     "Nontoxic goiter",
+     "SGLT2 inhibitor users",
+     1.06
+    ],
+    [
+     "All-cause mortality",
+     "Non-users of GLP-1RAs and SGLT2 inhibitors",
+     0.47
+    ],
+    [
+     "All-cause mortality",
+     "Non-users of GLP-1RAs and SGLT2 inhibitors",
+     0.52
+    ],
+    [
+     "All-cause mortality",
+     "Non-users of GLP-1RAs and SGLT2 inhibitors",
+     0.68
+    ]
+   ]
+  },
+  {
+   "variant": "sentence removed",
+   "model": "google/gemini-3-flash-preview",
+   "prompt_tokens": 6451,
+   "drafts": 19,
+   "with_numbers": 16,
+   "ade": [],
+   "outcomes": [
+    [
+     "Thyroid cancer",
+     "Non-users of GLP-1 receptor agonists and SGLT2 inhibitors",
+     null
+    ],
+    [
+     "Thyroid cancer",
+     "Non-users of GLP-1 receptor agonists and SGLT2 inhibitors",
+     null
+    ],
+    [
+     "Thyroid cancer",
+     "Non-users of GLP-1 receptor agonists and SGLT2 inhibitors",
+     null
+    ],
+    [
+     "Hypothyroidism",
+     "Non-users of GLP-1 receptor agonists and SGLT2 inhibitors",
+     0.82
+    ],
+    [
+     "Hyperthyroidism",
+     "Non-users of GLP-1 receptor agonists and SGLT2 inhibitors",
+     0.85
+    ],
+    [
+     "Other thyroid disorders",
+     "Non-users of GLP-1 receptor agonists and SGLT2 inhibitors",
+     0.77
+    ],
+    [
+     "Hypothyroidism",
+     "Non-users of GLP-1 receptor agonists and SGLT2 inhibitors",
+     0.77
+    ],
+    [
+     "Hyperthyroidism",
+     "Non-users of GLP-1 receptor agonists and SGLT2 inhibitors",
+     0.61
+    ],
+    [
+     "Autoimmune thyroiditis",
+     "Non-users of GLP-1 receptor agonists and SGLT2 inhibitors",
+     0.41
+    ],
+    [
+     "Other disorders of thyroid",
+     "Non-users of GLP-1 receptor agonists and SGLT2 inhibitors",
+     0.69
+    ],
+    [
+     "Autoimmune thyroiditis",
+     "Non-users of GLP-1 receptor agonists and SGLT2 inhibitors",
+     1.23
+    ],
+    [
+     "Nontoxic goiter",
+     "Non-users of GLP-1 receptor agonists and SGLT2 inhibitors",
+     1.14
+    ],
+    [
+     "Hypothyroidism",
+     "SGLT2 inhibitors",
+     0.78
+    ],
+    [
+     "Nontoxic goiter",
+     "SGLT2 inhibitors",
+     1.26
+    ],
+    [
+     "Autoimmune thyroiditis",
+     "SGLT2 inhibitors",
+     1.16
+    ],
+    [
+     "Nontoxic goiter",
+     "SGLT2 inhibitors",
+     1.06
+    ],
+    [
+     "All-cause mortality",
+     "Non-users of GLP-1 receptor agonists and SGLT2 inhibitors",
+     0.47
+    ],
+    [
+     "All-cause mortality",
+     "Non-users of GLP-1 receptor agonists and SGLT2 inhibitors",
+     0.52
+    ],
+    [
+     "All-cause mortality",
+     "Non-users of GLP-1 receptor agonists and SGLT2 inhibitors",
+     0.68
+    ]
+   ]
+  },
+  {
+   "variant": "sentence reworded",
+   "model": "anthropic/claude-haiku-4.5",
+   "prompt_tokens": 7009,
+   "drafts": 23,
+   "with_numbers": 23,
+   "ade": [
+    [
+     "Vomiting",
+     1.07
+    ],
+    [
+     "Vomiting",
+     1.1
+    ],
+    [
+     "Allergic reactions",
+     1.49
+    ],
+    [
+     "Allergic reactions",
+     1.3
+    ],
+    [
+     "Liver injury",
+     1.07
+    ],
+    [
+     "Hypoglycemia",
+     1.13
+    ],
+    [
+     "Allergic reaction",
+     1.19
+    ]
+   ],
+   "outcomes": [
+    [
+     "Hypothyroidism",
+     "No GLP-1RA use (non-users with no SGLT2 inhibitor exposure)",
+     0.82
+    ],
+    [
+     "Hyperthyroidism",
+     "No GLP-1RA use (non-users with no SGLT2 inhibitor exposure)",
+     0.85
+    ],
+    [
+     "Other disorders of thyroid",
+     "No GLP-1RA use (non-users with no SGLT2 inhibitor exposure)",
+     0.77
+    ],
+    [
+     "Hypothyroidism",
+     "No GLP-1RA use (non-users with no SGLT2 inhibitor exposure)",
+     0.77
+    ],
+    [
+     "Hyperthyroidism",
+     "No GLP-1RA use (non-users with no SGLT2 inhibitor exposure)",
+     0.61
+    ],
+    [
+     "Autoimmune thyroiditis",
+     "No GLP-1RA use (non-users with no SGLT2 inhibitor exposure)",
+     0.41
+    ],
+    [
+     "Other disorders of thyroid",
+     "No GLP-1RA use (non-users with no SGLT2 inhibitor exposure)",
+     0.69
+    ],
+    [
+     "Autoimmune thyroiditis",
+     "No GLP-1RA use (non-users with no SGLT2 inhibitor exposure)",
+     1.23
+    ],
+    [
+     "Nontoxic goiter",
+     "No GLP-1RA use (non-users with no SGLT2 inhibitor exposure)",
+     1.14
+    ],
+    [
+     "Hypothyroidism",
+     "SGLT2 inhibitor initiation",
+     0.78
+    ],
+    [
+     "Nontoxic goiter",
+     "SGLT2 inhibitor initiation",
+     1.26
+    ],
+    [
+     "Autoimmune thyroiditis",
+     "SGLT2 inhibitor initiation",
+     1.16
+    ],
+    [
+     "Nontoxic goiter",
+     "SGLT2 inhibitor initiation",
+     1.06
+    ],
+    [
+     "All-cause mortality",
+     "No GLP-1RA use (non-users with no SGLT2 inhibitor exposure)",
+     0.47
+    ],
+    [
+     "All-cause mortality",
+     "No GLP-1RA use (non-users with no SGLT2 inhibitor exposure)",
+     0.52
+    ],
+    [
+     "All-cause mortality",
+     "No GLP-1RA use (non-users with no SGLT2 inhibitor exposure)",
+     0.68
+    ],
+    [
+     "Vomiting",
+     "No GLP-1RA use (non-users with no SGLT2 inhibitor exposure)",
+     1.07
+    ],
+    [
+     "Vomiting",
+     "No GLP-1RA use (non-users with no SGLT2 inhibitor exposure)",
+     1.1
+    ],
+    [
+     "Allergic reactions",
+     "No GLP-1RA use (non-users with no SGLT2 inhibitor exposure)",
+     1.49
+    ],
+    [
+     "Allergic reactions",
+     "No GLP-1RA use (non-users with no SGLT2 inhibitor exposure)",
+     1.3
+    ],
+    [
+     "Liver injury",
+     "No GLP-1RA use (non-users with no SGLT2 inhibitor exposure)",
+     1.07
+    ],
+    [
+     "Hypoglycemia",
+     "SGLT2 inhibitor initiation",
+     1.13
+    ],
+    [
+     "Allergic reaction",
+     "SGLT2 inhibitor initiation",
+     1.19
+    ]
+   ]
+  },
+  {
+   "variant": "sentence reworded",
+   "model": "google/gemini-3-flash-preview",
+   "prompt_tokens": 6479,
+   "drafts": 17,
+   "with_numbers": 16,
+   "ade": [],
+   "outcomes": [
+    [
+     "Thyroid cancer",
+     "Non-users of GLP-1RAs",
+     null
+    ],
+    [
+     "Hypothyroidism",
+     "Non-users of GLP-1RAs",
+     0.82
+    ],
+    [
+     "Hyperthyroidism",
+     "Non-users of GLP-1RAs",
+     0.85
+    ],
+    [
+     "Other thyroid disorders",
+     "Non-users of GLP-1RAs",
+     0.77
+    ],
+    [
+     "Hypothyroidism",
+     "Non-users of GLP-1RAs",
+     0.77
+    ],
+    [
+     "Hyperthyroidism",
+     "Non-users of GLP-1RAs",
+     0.61
+    ],
+    [
+     "Autoimmune thyroiditis",
+     "Non-users of GLP-1RAs",
+     0.41
+    ],
+    [
+     "Other disorders of thyroid",
+     "Non-users of GLP-1RAs",
+     0.69
+    ],
+    [
+     "Autoimmune thyroiditis",
+     "Non-users of GLP-1RAs",
+     1.23
+    ],
+    [
+     "Nontoxic goiter",
+     "Non-users of GLP-1RAs",
+     1.14
+    ],
+    [
+     "Hypothyroidism",
+     "SGLT2 inhibitor users",
+     0.78
+    ],
+    [
+     "Nontoxic goiter",
+     "SGLT2 inhibitor users",
+     1.26
+    ],
+    [
+     "Autoimmune thyroiditis",
+     "SGLT2 inhibitor users",
+     1.16
+    ],
+    [
+     "Nontoxic goiter",
+     "SGLT2 inhibitor users",
+     1.06
+    ],
+    [
+     "All-cause mortality",
+     "Non-users of GLP-1RAs",
+     0.47
+    ],
+    [
+     "All-cause mortality",
+     "Non-users of GLP-1RAs",
+     0.52
+    ],
+    [
+     "All-cause mortality",
+     "Non-users of GLP-1RAs",
+     0.68
+    ]
+   ]
+  }
+ ],
+ "cost_usd": 0.2988
+}

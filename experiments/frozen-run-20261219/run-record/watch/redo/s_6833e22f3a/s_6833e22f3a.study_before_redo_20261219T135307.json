@@ -1,0 +1,360 @@
+{
+  "node_type": "study",
+  "study_id": "s_6833e22f3a",
+  "study_class": "observational",
+  "study_design": "cohort",
+  "design_code": "C15208",
+  "pub_types": [
+    "Journal Article",
+    "Research Support, N.I.H., Extramural"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "38692395",
+    "doi": "10.1053/j.gastro.2024.04.029",
+    "pmcid": "12294230"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "38692395",
+      "date": "2024"
+    }
+  ],
+  "trials": [],
+  "title": "Association of GLP-1 Receptor Agonists and Hepatocellular Carcinoma Incidence and Hepatic Decompensation in Patients With Type 2 Diabetes.",
+  "year": 2024,
+  "version": 3,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 6,
+    "successful_chunks": 6,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_6347072b7ad6",
+      "ch_dc55c3041c96",
+      "ch_05d3d13e8ef9",
+      "ch_64f29a533166",
+      "ch_b16385475231",
+      "ch_4fe0c783d244"
+    ],
+    "document_sha256": "ae51bf41a0179637f2487a092980cee09d0dd8a0308ae791157aa1e77e27fe85",
+    "extraction_signature": "635da175c16a75ddc154b296de582c1ca84a193cbcc13b2d3efdbb3b135562a6",
+    "source_text_sha256": "ae51bf41a0179637f2487a092980cee09d0dd8a0308ae791157aa1e77e27fe85",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:38692395",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.975,
+    "reason": "A(0.95): This is a real-world observational cohort study using retrospective data from 1.89M patients with type 2 diabetes comparing GLP-1 RA use to other anti-diabetes medications. It reports cancer outcomes (hepatocellular carcinoma incidence) with effect estimates (hazard ratios with 95% CIs). The study population is defined by T2DM eligibility for GLP-1 RA therapy, uses an active-comparator design, and is non-interventional. It meets all inclusion criteria and is not excluded by any exclusion criterion. | B(1.0): This is a retrospective cohort study using real-world data (1.89 million patients with T2DM) comparing GLP-1 receptor agonists to other anti-diabetes medications (active comparators) for the outcome of incident hepatocellular carcinoma (cancer risk).",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": "cohort",
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": false,
+  "review_reasons": [],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "Hepatocellular carcinoma (HCC) is a leading cause of cancer death. HCC is preventable with about 70% of HCC attributable to modifiable risk factors. Glucagon-like peptide-1 receptor agonists (GLP-1RAs), Food and Drug Administration-approved medications for treating type 2 diabetes mellitus (T2DM), have pleiotropic effects on counteracting risk factors for HCC. Here we evaluate the association of GLP-1RAs with incident HCC risk in a real-world population. This retrospective cohort included 1,890,020 patients with a diagnosis of T2DM who were prescribed GLP-1RAs or other non-GLP-1RA anti-diabetes medications and had no prior diagnosis of HCC. Incident (first-time) diagnosis of HCC and hepatic decompensating events during a 5-year follow-up was compared between cohorts of patients prescribed GLP-1 RAs vs other anti-diabetes medications. Time-to-first-event analysis was performed using Kaplan-Meier survival analysis with hazard ratio and 95% confidence interval calculated. GLP-1RAs were associated with a lower risk of incident HCC with hazard ratio of 0.20 [0.14-0.31], 0.39 [0.21-0.69], 0.63 [0.26-1.50] compared with insulin, sulfonylureas, and metformin, respectively. GLP-1RAs were associated with a significantly lower risk of hepatic decompensation compared with 6 other anti-diabetes medications. Reduced risks were observed in patients without and with different stages of fatty liver diseases, with more profound effects in patients without liver diseases. Similar findings were observed in patients with and without obesity and alcohol or tobacco use disorders. GLP-1RA combination therapies were associated with decreased risk for HCC and hepatic decompensations compared with monotherapies. GLP-1RAs were associated with a reduced risk of incident HCC and hepatic decompensation compared with other anti-diabetes medications in patients with T2DM. These findings provide supporting evidence for future studies to investigate the underlying mechanisms and their clinical use.",
+  "claims": [
+    "c_04532c71c6",
+    "c_43b808eb78",
+    "c_63e988caf5",
+    "c_ea5ccde6f6",
+    "c_40fbd178bb",
+    "c_5a564c0226",
+    "c_6b02835d47",
+    "c_f842ad340a",
+    "c_88eba9e93d",
+    "c_967d3eb5b7",
+    "c_e4288aed17",
+    "c_ddbaba668a",
+    "c_0c622e4c52",
+    "c_5753fbe680",
+    "c_a8dc281dec",
+    "c_be0e1399a7",
+    "c_5ed0e9a449",
+    "c_5c5ba5e397",
+    "c_d200062c71",
+    "c_e30019ac63",
+    "c_b1498ced3f",
+    "c_aee32d676c",
+    "c_eab344b8d5",
+    "c_9bfdc48a19",
+    "c_cf1c42abc8",
+    "c_431427efd9",
+    "c_e3e3427e82",
+    "c_2a37c4b94e",
+    "c_5451523758",
+    "c_7e0261cae0",
+    "c_ecec157377",
+    "c_8495de884e",
+    "c_b8386f7a06",
+    "c_0a1260d3a0",
+    "c_29028e4da4",
+    "c_43a9cd2b05",
+    "c_7b78119b6c",
+    "c_9a01f8a698",
+    "c_89a73acec7",
+    "c_ad70b43086",
+    "c_ae1c61b801",
+    "c_ec7e17c4d0",
+    "c_1f819edc4b",
+    "c_82e8ffd8ea",
+    "c_bbe636f375",
+    "c_7a9baa8ea7",
+    "c_3419410214",
+    "c_a2bc8b1f20",
+    "c_10b8074763",
+    "c_41988faff0",
+    "c_792545d60c",
+    "c_e0f2260313",
+    "c_5e9b496c3d",
+    "c_10b3abc6be",
+    "c_c087e80682",
+    "c_8225b20ba9",
+    "c_9eaeb90987"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": null,
+    "conflicts": null,
+    "code_availability": "TriNetX Analytics Platform",
+    "protocol_url": null,
+    "data_sharing": "TriNetX built-in analytic functions allow patient-level analyses, while only reporting population-level data."
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_6347072b7ad6",
+        "ordinal": 1,
+        "start_char": 0,
+        "end_char": 11995,
+        "core_start_char": 0,
+        "core_end_char": 11995,
+        "section": "# Association of GLP-1 Receptor Agonists and Hepatocellular Carcinoma Incidence and Hepatic Decompensation in Patients With Type 2 Diabetes",
+        "block_start": 0,
+        "block_end": 21,
+        "document_sha256": "ae51bf41a0179637f2487a092980cee09d0dd8a0308ae791157aa1e77e27fe85",
+        "characters": 11995,
+        "sha256": "c9f471fc591029800499cdadf0ea2e345f1ef6de94f54d148d361d5dfa7a6311"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_dc55c3041c96",
+        "ordinal": 2,
+        "start_char": 11210,
+        "end_char": 23210,
+        "core_start_char": 11997,
+        "core_end_char": 23210,
+        "section": "## Risks of HCC Incidence and Hepatic Decompensating Events in Patients With T2DM: GLP-1 RAs vs Non-GLP-1RA Anti-diabetes Medications",
+        "block_start": 22,
+        "block_end": 43,
+        "document_sha256": "ae51bf41a0179637f2487a092980cee09d0dd8a0308ae791157aa1e77e27fe85",
+        "characters": 12000,
+        "sha256": "b916536f79a0dafcc78000d2b11a60b758967e33e942fbd2d7663f171f58e364"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_64f29a533166",
+        "ordinal": 4,
+        "start_char": 33686,
+        "end_char": 43543,
+        "core_start_char": 34720,
+        "core_end_char": 43543,
+        "section": "## Supplementary Material",
+        "block_start": 56,
+        "block_end": 62,
+        "document_sha256": "ae51bf41a0179637f2487a092980cee09d0dd8a0308ae791157aa1e77e27fe85",
+        "characters": 9857,
+        "sha256": "3891b4e724a8cb8f72feab37226f5f03204bcd057289836dc9ea45d42a688c2f"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "caveat_omitted",
+    "headline_claims": [
+      {
+        "text": "GLP-1RAs were associated with a lower risk of incident HCC with hazard ratio of 0.20 [0.14-0.31] compared with insulin",
+        "effect": "HR=0.20 [0.14-0.31]",
+        "direction": "lower risk with GLP-1RA",
+        "population": "Patients with type 2 diabetes",
+        "outcome": "Incident hepatocellular carcinoma",
+        "mapped_claim_ids": [
+          "c_86890493e0",
+          "c_f8f9764d2c"
+        ],
+        "verdict": "supported",
+        "rationale": "Full-text claims c_86890493e0 and c_f8f9764d2c both report HR=0.20 CI [0.14, 0.31] for GLP-1RA vs insulin for incident HCC, matching the headline exactly."
+      },
+      {
+        "text": "GLP-1RAs were associated with a lower risk of incident HCC with hazard ratio of 0.39 [0.21-0.69] compared with sulfonylureas",
+        "effect": "HR=0.39 [0.21-0.69]",
+        "direction": "lower risk with GLP-1RA",
+        "population": "Patients with type 2 diabetes",
+        "outcome": "Incident hepatocellular carcinoma",
+        "mapped_claim_ids": [
+          "c_a79fa0f0e1",
+          "c_96c4cb3fe9"
+        ],
+        "verdict": "caveat_omitted",
+        "rationale": "Claims c_a79fa0f0e1 and c_96c4cb3fe9 support HR=0.39 [0.21-0.69] vs sulfonylureas, but c_96c4cb3fe9 specifies this is in patients not prescribed insulin after GLP-1RA or other anti-diabetes medications — a subgroup caveat omitted in the headline."
+      },
+      {
+        "text": "GLP-1RAs were associated with a lower risk of incident HCC with hazard ratio of 0.63 [0.26-1.50] compared with metformin",
+        "effect": "HR=0.63 [0.26-1.50]",
+        "direction": "lower risk with GLP-1RA (not statistically significant)",
+        "population": "Patients with type 2 diabetes",
+        "outcome": "Incident hepatocellular carcinoma",
+        "mapped_claim_ids": [
+          "c_e2143e6d0b"
+        ],
+        "verdict": "caveat_omitted",
+        "rationale": "Claim c_e2143e6d0b supports HR=0.63 CI [0.26, 1.50] vs metformin, but the confidence interval crosses 1.0 (not statistically significant). The headline presents this alongside statistically significant comparisons without noting the non-significance."
+      },
+      {
+        "text": "GLP-1RAs were associated with a significantly lower risk of hepatic decompensation compared with 6 other anti-diabetes medications",
+        "effect": null,
+        "direction": "lower risk with GLP-1RA",
+        "population": "Patients with type 2 diabetes",
+        "outcome": "Hepatic decompensation",
+        "mapped_claim_ids": [
+          "c_4888cdc153",
+          "c_66d7e18c3f",
+          "c_6f54fbf242"
+        ],
+        "verdict": "supported",
+        "rationale": "Claims c_4888cdc153, c_66d7e18c3f, and c_6f54fbf242 all support significantly lower risk of hepatic decompensation with GLP-1RA compared with non-GLP-1RA anti-diabetes medications (all 6 classes)."
+      },
+      {
+        "text": "Reduced risks were observed in patients without and with different stages of fatty liver diseases, with more profound effects in patients without liver diseases",
+        "effect": null,
+        "direction": "lower risk with GLP-1RA, more profound in patients without liver disease",
+        "population": "Patients with type 2 diabetes with and without fatty liver disease",
+        "outcome": "Incident HCC and hepatic decompensation",
+        "mapped_claim_ids": [
+          "c_df83a15579",
+          "c_44c21b47c3",
+          "c_1c6345a849",
+          "c_6136dfd231",
+          "c_70bf333a80",
+          "c_54f06eaee5",
+          "c_870819703d",
+          "c_f6da0d22db"
+        ],
+        "verdict": "supported",
+        "rationale": "Multiple claims support lower risk in patients with and without fatty liver disease. c_df83a15579 specifically notes more profound effects in patients without liver disease. c_70bf333a80 (HR=0.18 vs insulin without liver disease) vs c_1c6345a849 (HR=0.34 vs insulin with MASLD/MASH) supports the more profound effect in those without liver disease. However, c_a069384bc1 notes no significant difference vs non-insulin medications in patients with MASLD/MASH, which is a caveat partially omitted."
+      },
+      {
+        "text": "Similar findings were observed in patients with and without obesity",
+        "effect": null,
+        "direction": "lower risk with GLP-1RA",
+        "population": "Patients with type 2 diabetes with and without obesity",
+        "outcome": "Incident HCC and hepatic decompensation",
+        "mapped_claim_ids": [
+          "c_8f1d033f29",
+          "c_04b2706c58",
+          "c_22c2d38174",
+          "c_9d86def1df",
+          "c_cb2d786619",
+          "c_ff6b3c0842"
+        ],
+        "verdict": "supported",
+        "rationale": "Claims c_8f1d033f29 and c_04b2706c58 support lower HCC risk in patients with and without obesity respectively. c_9d86def1df and c_cb2d786619 support lower HCC and hepatic decompensation risk in obese patients, and c_ff6b3c0842 supports lower hepatic decompensation risk in non-obese patients."
+      },
+      {
+        "text": "Similar findings were observed in patients with and without alcohol or tobacco use disorders",
+        "effect": null,
+        "direction": "lower risk with GLP-1RA",
+        "population": "Patients with type 2 diabetes with and without alcohol or tobacco use disorders",
+        "outcome": "Incident HCC and hepatic decompensation",
+        "mapped_claim_ids": [
+          "c_baeda8ff43",
+          "c_3f97166487",
+          "c_87448b375e",
+          "c_809699b539",
+          "c_5ebbceea1c",
+          "c_c8df2c43da"
+        ],
+        "verdict": "supported",
+        "rationale": "Claims c_baeda8ff43 and c_3f97166487 support lower HCC risk in patients with and without alcohol/tobacco use disorders. c_87448b375e and c_809699b539 support lower hepatic decompensation risk in those without such disorders. c_5ebbceea1c and c_c8df2c43da further support lower HCC risk in patients without alcohol/tobacco use disorders."
+      },
+      {
+        "text": "GLP-1RA combination therapies were associated with decreased risk for HCC and hepatic decompensations compared with monotherapies",
+        "effect": null,
+        "direction": "lower risk with GLP-1RA combination",
+        "population": "Patients with type 2 diabetes",
+        "outcome": "Incident HCC and hepatic decompensation",
+        "mapped_claim_ids": [
+          "c_14a12c1308",
+          "c_6d806d7aba",
+          "c_5efceeadc6",
+          "c_f128c68d10",
+          "c_670b847e43",
+          "c_8f2a05e209"
+        ],
+        "verdict": "caveat_omitted",
+        "rationale": "Multiple claims support lower risk with GLP-1RA combination vs non-GLP-1RA monotherapies. However, c_96fd23a3df and c_d90718e5ce indicate that GLP-1RA + insulin combination is associated with increased risk compared with GLP-1RA monotherapy, which is a material caveat omitted from the headline."
+      },
+      {
+        "text": "GLP-1RAs were associated with a reduced risk of incident HCC and hepatic decompensation compared with other anti-diabetes medications in patients with T2DM",
+        "effect": null,
+        "direction": "lower risk with GLP-1RA",
+        "population": "Patients with type 2 diabetes",
+        "outcome": "Incident HCC and hepatic decompensation",
+        "mapped_claim_ids": [
+          "c_8ef975a567",
+          "c_4888cdc153",
+          "c_66d7e18c3f",
+          "c_6f54fbf242",
+          "c_86890493e0"
+        ],
+        "verdict": "supported",
+        "rationale": "Claims c_8ef975a567 supports decreased HCC risk vs all 6 non-GLP-1RA medication classes, and c_4888cdc153, c_66d7e18c3f, c_6f54fbf242 support significantly lower hepatic decompensation risk vs all 6 classes. The overall conclusion is supported."
+      }
+    ],
+    "source": "title+abstract",
+    "fetched": "full-text",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": null
+  }
+}

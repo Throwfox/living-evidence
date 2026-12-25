@@ -1,0 +1,327 @@
+{
+  "node_type": "study",
+  "study_id": "s_f04ea04491",
+  "study_class": "observational",
+  "study_design": "cohort",
+  "design_code": "C15208",
+  "pub_types": [
+    "Journal Article"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "34140791",
+    "doi": "10.2147/DMSO.S305496",
+    "pmcid": "8203194"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "34140791",
+      "date": "2021"
+    }
+  ],
+  "trials": [],
+  "title": "Risk of Thyroid Cancer Associated with Use of Liraglutide and Other Antidiabetic Drugs in a US Commercially Insured Population.",
+  "year": 2021,
+  "version": 3,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 4,
+    "successful_chunks": 4,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_c49d801a0978",
+      "ch_f4ad65c734be",
+      "ch_33c103512678",
+      "ch_d223c9c0c990"
+    ],
+    "document_sha256": "b58ea9024f522de2e9edb7a4b529b37e6590ca860768ee8603f813b1b3a23931",
+    "extraction_signature": "6455eec8dce9baa6bc5efc681ff7f928c7bcb81cb091aea8a5096c199f2fda93",
+    "source_text_sha256": "b58ea9024f522de2e9edb7a4b529b37e6590ca860768ee8603f813b1b3a23931",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:34140791",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.975,
+    "reason": "A(0.95): This study uses real-world data (US health plan claims, 2010-2014) to evaluate GLP-1 RA (liraglutide) and reports cancer outcomes (thyroid cancer) in a population of adults with type 2 diabetes. It employs an observational new-user active-comparator cohort design with propensity score matching and reports effect estimates (relative risks with 95% CIs). It meets all inclusion criteria and is not excluded by any exclusion criterion. | B(1.0): This is a real-world evidence study using administrative claims data to evaluate the association between GLP-1 receptor agonist use (liraglutide) and thyroid cancer risk in a population of antidiabetic drug users, meeting all inclusion criteria for population, intervention, outcome, and study design.",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": "cohort",
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": true,
+  "review_reasons": [
+    "extraction metadata conflict: transparency.data_sharing: 'The ORD is a proprietary research database' != 'Approval of study protocol and waiver of patient authorization from New England Institutional Review Board; all analyses conducted using appropriately de-identified data'",
+    "extraction metadata conflict: transparency.funding: 'Food and Drug Administration (FDA) required a five-year epidemiological study' != \"5-year prospective cohort study designed to fulfill the FDA's post-marketing requirement\""
+  ],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "Quantify association between the glucagon-like peptide-1 receptor agonist liraglutide and risk of thyroid cancer (TC) compared to other antidiabetics. Initiators of liraglutide, exenatide, metformin, pioglitazone or groups of dipeptidyl peptidase-4 inhibitors or sulfonylureas were identified in a US health plan (2010-2014) and followed for a median of 17 months. Thyroid cancer cases during follow-up were identified via a validated algorithm. Incidence rates of TC among liraglutide and comparators were assessed using relative risks estimated within propensity score-matched cohorts using intention to treat (ITT) and time on drug analyses. Latency effects and potential surveillance bias were evaluated. Relative risks from ITT analyses ranged from 1.00 (95% confidence interval (CI) 0.56-1.79) versus metformin to 1.70 (95% CI 1.03-2.81) versus all comparators excluding exenatide. Effect estimates from latency analyses were slightly attenuated. Time on drug analyses suggested no increased risk for either longer duration or higher cumulative dose of liraglutide. Medical record review found 85% were papillary or a follicular variant of papillary or both; 46% were microcarcinomas (≤10 millimeters), which were more prevalent in the liraglutide cohort (67% versus 43% in all comparators). Relative risks were elevated for several comparisons, which should be interpreted cautiously because of potential residual confounding and surveillance bias. Liraglutide cases had smaller thyroid nodules and shorter time-to-diagnosis, suggesting increased surveillance for TC among liraglutide initiators, especially shortly after the drug´s approval. After adjusting the primary analyses (ITT) for latency, no significant elevated risk of TC was observed among liraglutide initiators.",
+  "claims": [
+    "c_246a819b63",
+    "c_bd08349736",
+    "c_43138557d8",
+    "c_a8b1f70c5b",
+    "c_afd166e464",
+    "c_43510c19df",
+    "c_8addb1b9d9",
+    "c_f264d303be",
+    "c_22b9fda50f",
+    "c_b142588f77",
+    "c_fe7da45efa",
+    "c_2a28d732fe",
+    "c_4ef16811bf",
+    "c_90d1b34065",
+    "c_6a442f6b1a",
+    "c_a0eb2ab9e5",
+    "c_dd7081122b",
+    "c_b8d97039ae",
+    "c_76e5a51e44",
+    "c_455bb786b7",
+    "c_0f12a46ec2",
+    "c_55400a44b7",
+    "c_95e16b0896",
+    "c_83d488836d",
+    "c_c9d4723fa2",
+    "c_c93438d80a",
+    "c_dec7b3405d",
+    "c_3ceb103161",
+    "c_6202caee6f",
+    "c_a05065087f",
+    "c_b2151327ab",
+    "c_fc7fa79e56",
+    "c_208adaf631",
+    "c_1b77863c54",
+    "c_198b8c94ed",
+    "c_039240d67e",
+    "c_78d9100e9a",
+    "c_ba0017c66e",
+    "c_cbffd44fe2",
+    "c_9e9786213f",
+    "c_bb7ad83166",
+    "c_2c790de0b9",
+    "c_7cb66ce142",
+    "c_f085e91f97",
+    "c_8eb9e44732",
+    "c_866d38560c",
+    "c_d7b61fdf60",
+    "c_d71e96183f",
+    "c_3179b74131",
+    "c_78e6fa8576",
+    "c_316eeb6650",
+    "c_558ac1f00f",
+    "c_57ac11c26a",
+    "c_169e6406f9"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": null,
+    "conflicts": null,
+    "code_availability": null,
+    "protocol_url": null,
+    "data_sharing": "Approval of study protocol and waiver of patient authorization obtained from New England Institutional Review Board and affiliated Privacy Board; all analyses conducted using appropriately de-identified data"
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_c49d801a0978",
+        "ordinal": 1,
+        "start_char": 0,
+        "end_char": 11871,
+        "core_start_char": 0,
+        "core_end_char": 11871,
+        "section": "# Risk of Thyroid Cancer Associated with Use of Liraglutide and Other Antidiabetic Drugs in a US Commercially Insured Population",
+        "block_start": 0,
+        "block_end": 26,
+        "document_sha256": "b58ea9024f522de2e9edb7a4b529b37e6590ca860768ee8603f813b1b3a23931",
+        "characters": 11871,
+        "sha256": "0225ed7c07a2c130798f1f38b30cfda14f793e5e2228e60e6d00730c1dee0d2c"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_f4ad65c734be",
+        "ordinal": 2,
+        "start_char": 10925,
+        "end_char": 22811,
+        "core_start_char": 11873,
+        "core_end_char": 22811,
+        "section": "## Analysis",
+        "block_start": 27,
+        "block_end": 47,
+        "document_sha256": "b58ea9024f522de2e9edb7a4b529b37e6590ca860768ee8603f813b1b3a23931",
+        "characters": 11886,
+        "sha256": "fdd74f94216a9b3e1c17a461a491ab8850a16405ee39953601ee0b49010d7192"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_33c103512678",
+        "ordinal": 3,
+        "start_char": 22116,
+        "end_char": 27710,
+        "core_start_char": 22813,
+        "core_end_char": 27710,
+        "section": "## Discussion",
+        "block_start": 48,
+        "block_end": 56,
+        "document_sha256": "b58ea9024f522de2e9edb7a4b529b37e6590ca860768ee8603f813b1b3a23931",
+        "characters": 5594,
+        "sha256": "366564cceb98c47556953050b6d3e67ab99e846317a512f8a8433a80f4f96622"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "caveat_omitted",
+    "headline_claims": [
+      {
+        "text": "Initiators of liraglutide, exenatide, metformin, pioglitazone or groups of dipeptidyl peptidase-4 inhibitors or sulfonylureas were identified in a US health plan (2010-2014) and followed for a median of 17 months",
+        "effect": null,
+        "direction": null,
+        "population": "US commercially insured population",
+        "outcome": "study design/follow-up",
+        "mapped_claim_ids": [
+          "c_ae34556b4b",
+          "c_f226a5f229",
+          "c_ea8a72ef0c",
+          "c_06e6566c6c",
+          "c_3aec86cb95"
+        ],
+        "verdict": "supported",
+        "rationale": "The full-text claims consistently describe a US commercially insured population with liraglutide and comparator antidiabetic drug initiators, consistent with the described study design."
+      },
+      {
+        "text": "Relative risks from ITT analyses ranged from 1.00 (95% CI 0.56-1.79) versus metformin to 1.70 (95% CI 1.03-2.81) versus all comparators excluding exenatide",
+        "effect": "RR 1.00 to 1.70",
+        "direction": "null to increased",
+        "population": "US commercially insured population initiating antidiabetic drugs",
+        "outcome": "thyroid cancer incidence",
+        "mapped_claim_ids": [
+          "c_f2e3c077e7",
+          "c_b556757733",
+          "c_fcc660e16e"
+        ],
+        "verdict": "supported",
+        "rationale": "c_f2e3c077e7 reports RR=1.0 (95% CI 0.56-1.79) for liraglutide vs metformin, and c_b556757733/c_fcc660e16e report RR=1.7 (95% CI 1.03-2.81) for liraglutide vs all comparators excluding exenatide, directly matching the abstract's stated range."
+      },
+      {
+        "text": "Time on drug analyses suggested no increased risk for either longer duration or higher cumulative dose of liraglutide",
+        "effect": null,
+        "direction": "no increased risk",
+        "population": "Adults with T2DM initiating antidiabetic drugs in US commercially insured population",
+        "outcome": "thyroid cancer incidence",
+        "mapped_claim_ids": [
+          "c_42473009ed"
+        ],
+        "verdict": "caveat_omitted",
+        "rationale": "c_42473009ed supports no increased risk in time on drug analysis, but c_1bdbc315bd and c_28ab9bbb7d show elevated (though non-significant) RRs for cumulative exposure 6-18 months (RR=1.85) and >18 months (RR=2.1), which are omitted from the abstract's characterization of the time-on-drug results."
+      },
+      {
+        "text": "85% were papillary or a follicular variant of papillary or both",
+        "effect": "85%",
+        "direction": null,
+        "population": "Chart-adjudicated thyroid cancer cases",
+        "outcome": "thyroid cancer histology",
+        "mapped_claim_ids": [
+          "c_c4c0d9a0eb"
+        ],
+        "verdict": "supported",
+        "rationale": "c_c4c0d9a0eb describes histology distribution of chart-adjudicated confirmed thyroid cancer cases, consistent with the 85% papillary/follicular variant figure stated in the abstract."
+      },
+      {
+        "text": "46% were microcarcinomas (≤10 millimeters), which were more prevalent in the liraglutide cohort (67% versus 43% in all comparators)",
+        "effect": "67% vs 43%",
+        "direction": "higher prevalence in liraglutide",
+        "population": "Confirmed thyroid cancer cases with medical record review",
+        "outcome": "thyroid cancer microcarcinoma prevalence",
+        "mapped_claim_ids": [
+          "c_c41b3dcd26",
+          "c_058ebc756e"
+        ],
+        "verdict": "supported",
+        "rationale": "c_c41b3dcd26 confirms higher prevalence of microcarcinomas in liraglutide vs all comparators, and c_058ebc756e reports 67% proportion in liraglutide cohort, consistent with the abstract's figures."
+      },
+      {
+        "text": "Relative risks were elevated for several comparisons, which should be interpreted cautiously because of potential residual confounding and surveillance bias",
+        "effect": "elevated RR",
+        "direction": "increased",
+        "population": "US commercially insured population initiating antidiabetic drugs",
+        "outcome": "thyroid cancer incidence",
+        "mapped_claim_ids": [
+          "c_b556757733",
+          "c_fcc660e16e",
+          "c_d9ceca9ecb"
+        ],
+        "verdict": "supported",
+        "rationale": "c_b556757733/c_fcc660e16e show elevated RR for liraglutide vs all comparators excluding exenatide, and c_d9ceca9ecb addresses surveillance bias considerations, supporting the cautious interpretation stated in the abstract."
+      },
+      {
+        "text": "Liraglutide cases had smaller thyroid nodules and shorter time-to-diagnosis, suggesting increased surveillance for TC among liraglutide initiators",
+        "effect": null,
+        "direction": "higher prevalence in liraglutide",
+        "population": "Confirmed thyroid cancer cases",
+        "outcome": "thyroid cancer microcarcinoma prevalence / surveillance",
+        "mapped_claim_ids": [
+          "c_c41b3dcd26",
+          "c_058ebc756e",
+          "c_d9ceca9ecb"
+        ],
+        "verdict": "supported",
+        "rationale": "c_c41b3dcd26 and c_058ebc756e support higher microcarcinoma prevalence (smaller tumors) in liraglutide cohort, and c_d9ceca9ecb addresses surveillance patterns, collectively supporting the surveillance bias interpretation."
+      },
+      {
+        "text": "After adjusting the primary analyses (ITT) for latency, no significant elevated risk of TC was observed among liraglutide initiators",
+        "effect": null,
+        "direction": "no increase in risk",
+        "population": "Adults with T2DM initiating antidiabetic drugs in US commercially insured population",
+        "outcome": "thyroid cancer incidence",
+        "mapped_claim_ids": [
+          "c_8265334719",
+          "c_110c9df6d1"
+        ],
+        "verdict": "supported",
+        "rationale": "c_8265334719 reports neutral direction for latency analyses, and c_110c9df6d1 reports no increase in risk for liraglutide vs all comparators, supporting the conclusion of no significant elevated risk after latency adjustment."
+      }
+    ],
+    "source": "title+abstract",
+    "fetched": "full-text",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": null
+  }
+}

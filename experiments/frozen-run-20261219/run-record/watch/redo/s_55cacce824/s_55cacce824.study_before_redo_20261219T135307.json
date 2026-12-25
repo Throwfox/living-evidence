@@ -1,0 +1,212 @@
+{
+  "node_type": "study",
+  "study_id": "s_55cacce824",
+  "study_class": "observational",
+  "study_design": "cohort",
+  "design_code": "C15208",
+  "pub_types": [
+    "Journal Article",
+    "Research Support, N.I.H., Extramural"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "38538967",
+    "doi": "10.1111/apt.17925"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "38538967",
+      "date": "2024"
+    }
+  ],
+  "trials": [],
+  "title": "Impacts of glucagon-like peptide-1 receptor agonists on the risk of adverse liver outcomes in patients with metabolic dysfunction-associated steatotic liver disease cirrhosis and type 2 diabetes.",
+  "year": 2024,
+  "version": 2,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 6,
+    "successful_chunks": 6,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_2f2570a8a269",
+      "ch_a527afe4968d",
+      "ch_9323987af274",
+      "ch_d5f53fdcc500",
+      "ch_948e9e28f610",
+      "ch_564ce9b309e5"
+    ],
+    "document_sha256": "395a48048344a4034828544a8c9d9aca5d7d90ace35bd456a1ab150e4ea60c12",
+    "extraction_signature": "02869807bf909d33322785537d0c6603795a14fc6d4d816b436b5c6c0eb52d22",
+    "source_text_sha256": "395a48048344a4034828544a8c9d9aca5d7d90ace35bd456a1ab150e4ea60c12",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:38538967",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.9,
+    "reason": "TIEBREAK(0.9): This is a real-world retrospective cohort study using MarketScan administrative claims data examining GLP-1 RA use in adults with type 2 diabetes (eligible population). It reports an effect estimate (HR 0.37, 95% CI 0.20-0.63) for GLP-1 RA use on hepatocellular carcinoma (HCC), a cancer outcome, using propensity score-weighted Cox models. All inclusion criteria are met: real-world data, eligible population (T2D), observational design, and cancer-related effect estimate reported. [A=False B=True]",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": "cohort",
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": true,
+  "review_reasons": [
+    "extraction metadata conflict: transparency.conflicts: 'Dr. Paskett is the MPI on grants to the university from Pfizer, Merck Foundation, Genentech, and Guardant Health, and is an advisor to Merck and Glaxo-Smith Kline, all unrelated to the current work. Dr. Elsaid receives research funding from Genentech and AstraZeneca, all unrelated to the current work.' != 'Dr. Paskett is the MPI on grants to the university from Pfizer, Merck Foundation, Genentech, and Guardant Health, and is an advisor to Merck and Glaxo- Smith Kline, all unrelated to the current work. Dr. Elsaid receives research funding from Genentech and AstraZeneca, all unrelated to the current work.'",
+    "extraction metadata conflict: transparency.funding: 'National Center for Advancing Translational Sciences, Grant/Award Number: UL1TR002733; National Cancer Institute, Grant/Award Number: P30CA016058' != 'Award Number UL1TR002733 from the National Center for Advancing Translational Sciences and the Ohio State University CCTS Research Voucher, and Award Number P30CA016058 from the National Cancer Institute'",
+    "extraction metadata conflict: transparency.funding: 'National Center for Advancing Translational Sciences, Grant/Award Number: UL1TR002733; National Cancer Institute, Grant/Award Number: P30CA016058' != 'Award Number UL1TR002733 from the National Center for Advancing Translational Sciences and the Ohio State University CCTS Research Voucher, and by Award Number P30CA016058 from the National Cancer Institute.'",
+    "reviewer disagreement (tiebreak)"
+  ],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "We examined the effects of glucagon-like peptide-1 receptor agonists (GLP-1RAs) initiation on long-term Adverse Liver Outcomes (ALO) in patients with Metabolic Dysfunction-Associated Steatotic Liver Disease (MASLD) cirrhosis and type 2 diabetes using real-world data from the MarketScan database. We conducted a retrospective cohort study of patients with MASLD cirrhosis and type 2 diabetes between 2012 and 2020. Cox proportional hazard models examine the association between GLP-1RAs initiation, modelled as time-dependent, and the risk of ALO, a composite endpoint defined by the first occurrence of hepatic decompensation(s), portal hypertension, hepatocellular carcinoma (HCC) or liver transplantation (LT). We used Overlap Propensity Score Weighting (OPSW) to account for confounding. The study included 459 GLP-1RAs and 4837 non-GLP-1RAs patients. The non-GLP-1RAs patients presented with 1411 (29%) ALO over 7431.7 person years, while GLP-1RAs patients had 32 (7%) ALO over 586.6 person years - risk rate difference 13.5 (95% CI: 11.4-15.7) per 100 person-years. The OPSW-adjusted risk of ALO was reduced by 36% (hazard ratio [HR]: 0.64; 95% CI: 0.54-0.76) in patients with vs. without GLP-1RAs initiation. GLP-1RAs initiation was associated with significant reductions in the adjusted risk of hepatic decompensation (HR: 0.74; 95% CI: 0.61-0.88), portal hypertension (HR: 0.73; 95% CI: 0.60-0.88), HCC (HR: 0.37; 95% CI: 0.20-0.63) and LT (HR: 0.24; 95% CI: 0.12-0.43). The use of GLP-1RAs was associated with significant risk reductions in long-term adverse liver outcomes, including hepatic decompensation, portal hypertension, HCC and LT, in MASLD cirrhosis patients with type 2 diabetes.",
+  "claims": [
+    "c_13a7dcc592",
+    "c_3ec6107e5c",
+    "c_7949504bce",
+    "c_177b126075",
+    "c_ce31fc7af7",
+    "c_c1441226d7",
+    "c_e10fe3d7c6",
+    "c_b53d85847b",
+    "c_d92551ffbb",
+    "c_10ee6d9bb9",
+    "c_2bb6c48f24",
+    "c_dd79a252e8",
+    "c_0b2a6d6c27",
+    "c_ab1af81822",
+    "c_fa874026eb",
+    "c_dd7dd44626",
+    "c_bd829f4b3a",
+    "c_1307993ebc",
+    "c_9e22f6bc00",
+    "c_a266f4d9b1",
+    "c_b49877725d",
+    "c_73ef8680ae",
+    "c_7d369b2e1d",
+    "c_45401534b8",
+    "c_8cbaae25ce",
+    "c_f0ba43f885",
+    "c_324e818b53"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": "National Center for Advancing Translational Sciences, Grant/Award Number: UL1TR002733; National Cancer Institute, Grant/Award Number: P30CA016058",
+    "conflicts": "Dr. Paskett is the MPI on grants to the university from Pfizer, Merck Foundation, Genentech, and Guardant Health, and is an advisor to Merck and Glaxo-Smith Kline, all unrelated to the current work. Dr. Elsaid receives research funding from Genentech and AstraZeneca, all unrelated to the current work.",
+    "code_availability": null,
+    "protocol_url": null,
+    "data_sharing": "Study exempted by the Ohio State University Institutional Review Board because the MarketScan® database meets the criteria for a limited-use dataset"
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_2f2570a8a269",
+        "ordinal": 1,
+        "start_char": 0,
+        "end_char": 11146,
+        "core_start_char": 0,
+        "core_end_char": 11146,
+        "section": null,
+        "block_start": 0,
+        "block_end": 47,
+        "document_sha256": "395a48048344a4034828544a8c9d9aca5d7d90ace35bd456a1ab150e4ea60c12",
+        "characters": 11146,
+        "sha256": "4b00ed4df1f2c020ca6b934264b522c0d7833bff3706ad92079f3fb40bd7a191"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_a527afe4968d",
+        "ordinal": 2,
+        "start_char": 10643,
+        "end_char": 22643,
+        "core_start_char": 11148,
+        "core_end_char": 22643,
+        "section": "## 2.4 | Primary and secondary outcomes",
+        "block_start": 48,
+        "block_end": 65,
+        "document_sha256": "395a48048344a4034828544a8c9d9aca5d7d90ace35bd456a1ab150e4ea60c12",
+        "characters": 12000,
+        "sha256": "12ace2f8c6fa84b4be1f1d12c78249a9df4e7d70d2ee41665be4685192851eeb"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_948e9e28f610",
+        "ordinal": 5,
+        "start_char": 45205,
+        "end_char": 57205,
+        "core_start_char": 45360,
+        "core_end_char": 57205,
+        "section": "## 4 | DISCUSSION",
+        "block_start": 104,
+        "block_end": 138,
+        "document_sha256": "395a48048344a4034828544a8c9d9aca5d7d90ace35bd456a1ab150e4ea60c12",
+        "characters": 12000,
+        "sha256": "89a66bdeedb77a7209048047647bb5669736d4bd890cdcaf46d3550124b1a353"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_564ce9b309e5",
+        "ordinal": 6,
+        "start_char": 56046,
+        "end_char": 67621,
+        "core_start_char": 57207,
+        "core_end_char": 67621,
+        "section": "## REFERENCES",
+        "block_start": 139,
+        "block_end": 188,
+        "document_sha256": "395a48048344a4034828544a8c9d9aca5d7d90ace35bd456a1ab150e4ea60c12",
+        "characters": 11575,
+        "sha256": "c0083b93eade479682f038ae6c29166527c673db6ee8bd181c1be758a774d4a4"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "unjudged",
+    "headline_claims": [],
+    "source": "title+abstract",
+    "fetched": "none",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": "no full-text claims to compare"
+  }
+}

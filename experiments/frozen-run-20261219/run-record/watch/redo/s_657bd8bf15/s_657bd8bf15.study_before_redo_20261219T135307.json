@@ -1,0 +1,191 @@
+{
+  "node_type": "study",
+  "study_id": "s_657bd8bf15",
+  "study_class": "observational",
+  "study_design": "cohort",
+  "design_code": "C15208",
+  "pub_types": [
+    "Journal Article",
+    "Research Support, Non-U.S. Gov't"
+  ],
+  "study_system": null,
+  "venue_type": "peer-reviewed-journal",
+  "peer_review_status": null,
+  "report_completeness": null,
+  "identifiers": {
+    "pmid": "35394977",
+    "doi": "10.1097/EDE.0000000000001486"
+  },
+  "sources": [
+    {
+      "source": "pubmed",
+      "venue_type": "peer-reviewed-journal",
+      "id": "35394977",
+      "date": "2022"
+    }
+  ],
+  "trials": [],
+  "title": "Incretin-Based Drugs and the Incidence of Prostate Cancer Among Patients With Type 2 Diabetes.",
+  "year": 2022,
+  "version": 2,
+  "superseded_by": null,
+  "extracted_schema_version": 4,
+  "extraction_coverage": {
+    "coverage_status": "complete",
+    "total_chunks": 5,
+    "successful_chunks": 5,
+    "failed_chunks": [],
+    "successful_chunk_ids": [
+      "ch_80a8e7387858",
+      "ch_f7ec6c761b4c",
+      "ch_0afe366fa5ad",
+      "ch_887567502238",
+      "ch_3ebdc6949912"
+    ],
+    "document_sha256": "66a82173c77d67e1b9618efb841d521461e0525a6883500b2366903af4e9cab3",
+    "extraction_signature": "0f8d163c0f9c5be2fe866054ef7a372fcc4d2b6fbf10345a657fc9a004454113",
+    "source_text_sha256": "66a82173c77d67e1b9618efb841d521461e0525a6883500b2366903af4e9cab3",
+    "protocol_version": 1
+  },
+  "lifecycle_status": "gated",
+  "verification": {
+    "status": "verified",
+    "checked_id": "pmid:35394977",
+    "checked_at": null,
+    "note": null,
+    "backend": null,
+    "model": null,
+    "attempts": null,
+    "failure_type": null,
+    "cause": null,
+    "prompt_version": null,
+    "input_reference": null,
+    "call_trace": []
+  },
+  "relevance": {
+    "relevant": true,
+    "confidence": 0.975,
+    "reason": "A(0.95): This study meets all inclusion criteria: (1) uses real-world data from UK Clinical Practice Research Datalink (electronic health records); (2) population is adults with type 2 diabetes eligible for GLP-1 RA therapy; (3) employs observational new-user active-comparator cohort design; (4) reports effect estimates (HRs with 95% CIs) for GLP-1 receptor agonists on prostate cancer outcome. It is not excluded by any criterion: not an RCT, GLP-1 RA is the primary exposure, population is appropriately defined by diabetes status, human study with primary real-world data analysis. The study directly addresses the research question regarding GLP-1 RA use and cancer outcomes in real-world data. | B(1.0): This is a real-world evidence study using the UK Clinical Practice Research Datalink (EHR data) to evaluate the association between GLP-1 receptor agonists and prostate cancer risk in a population with type 2 diabetes, using a new-user active-comparator cohort design.",
+    "judged_against": "Real-world evidence studies that use real-world data (electronic health records, administrative claims, or disease registries) to estimate the association or causal effect of GLP-1 receptor agonist use on cancer risk, incidence, or outcomes among adults eligible for GLP-1 RA therapy (type 2 diabetes or obesity/overweight). Emphasis on non-interventional designs, especially target trial emulation and active-comparator new-user cohort studies. Randomized controlled trials and preclinical studies are out of scope.",
+    "study_class": "observational",
+    "study_design": "cohort",
+    "screened_at": null,
+    "screening_method": null,
+    "backend": null,
+    "model": null,
+    "prompt_version": null,
+    "decision_trace": []
+  },
+  "screening_input": null,
+  "screening_input_sha256": null,
+  "screening_run_id": null,
+  "needs_review": true,
+  "review_reasons": [
+    "extraction metadata conflict: transparency.code_availability: 'SAS codes for the creation of the cohorts, propensity score construction, and statistical procedures related to the generation of the results are provided as a PDF file' != 'SAS, version 9.4 and R, version 3.5.1'",
+    "extraction metadata conflict: transparency.conflicts: 'L.A. received consulting fees from Janssen and Pfizer for work unrelated to this study. The other authors have no conflicts to report.' != 'Dr. Azoulay has received personal fees from Pfizer and Roche, and is a consultant for several pharmaceutical companies.'",
+    "extraction metadata conflict: transparency.funding: 'Foundation Scheme grant from the Canadian Institutes of Health Research (FDN-143328)' != 'Canadian Institutes of Health Research'"
+  ],
+  "provenance": {
+    "fetched": "full-text",
+    "retrieved_at": null,
+    "retrieval_query": null,
+    "retrieval_sources": []
+  },
+  "body": "There is some evidence that glucagon-like peptide 1 (GLP-1) receptor agonists and dipeptidyl peptidase-4 (DPP-4) inhibitors have chemopreventive effects on prostate cancer cells but real-world evidence for this possible effect is lacking. Thus, the objective of this study was to estimate whether use of GLP-1 receptor agonists and DPP-4 inhibitors, separately, is associated with a decreased risk of prostate cancer among patients with type 2 diabetes. We assembled two new-user, active-comparator cohorts using the UK Clinical Practice Research Datalink (2007 to 2019). The first cohort included 5,063 initiators of GLP-1 receptor agonists and 112,955 of sulfonylureas. The second cohort included 53,529 initiators of DPP-4 inhibitors and 114,417 of sulfonylureas. We fit Cox proportional hazards models to estimate adjusted hazard ratios (HRs) and 95% confidence intervals (CIs) for prostate cancer. We weighted the models using propensity score fine stratification, which considered over 50 potential confounders. GLP-1 receptor agonists were associated with a decreased risk of prostate cancer when compared with sulfonylureas (incidence rates = 156.4 vs. 232.0 per 100,000 person-years, respectively; HR = 0.65; 95% CI = 0.43, 0.99). DPP-4 inhibitors were also associated with a decreased risk of prostate cancer when compared with sulfonylureas (incidence rates = 316.2 vs. 350.5 events per 100,000 person-years, respectively; HR = 0.90; 95% CI = 0.81, 1.00). The results of this study are consistent with the hypothesis that the use of GLP-1 receptor agonists and DPP-4 inhibitors, separately, may decrease the risk of prostate cancer when compared with the use of sulfonylureas.",
+  "claims": [
+    "c_72e72a97b7",
+    "c_24ad041af1",
+    "c_2b8c368c97",
+    "c_13ea6cd695",
+    "c_8ab53567e5",
+    "c_0e193a4bc5",
+    "c_bc75b9dae1",
+    "c_a9a2601dd4"
+  ],
+  "synthesis": null,
+  "transparency": {
+    "funding": "Foundation Scheme grant from the Canadian Institutes of Health Research (FDN-143328)",
+    "conflicts": "L.A. received consulting fees from Janssen and Pfizer for work unrelated to this study. The other authors have no conflicts to report.",
+    "code_availability": "SAS codes for the creation of the cohorts, propensity score construction, and statistical procedures related to the generation of the results are provided as a PDF file",
+    "protocol_url": "Protocol 21_000526 approved by CPRD's Research Data Governance process",
+    "data_sharing": "Because electronic health records are classified as 'sensitive data' by the UK Data Protection Act, information governance restrictions prevent data sharing via public deposition. Data are available with approval through the individual constituent entities controlling access to the data. Specifically, the primary care data can be requested via application to the Clinical Practice Research Datalink"
+  },
+  "metadata_source_references": [
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_80a8e7387858",
+        "ordinal": 1,
+        "start_char": 0,
+        "end_char": 11492,
+        "core_start_char": 0,
+        "core_end_char": 11492,
+        "section": null,
+        "block_start": 0,
+        "block_end": 34,
+        "document_sha256": "66a82173c77d67e1b9618efb841d521461e0525a6883500b2366903af4e9cab3",
+        "characters": 11492,
+        "sha256": "2fbe8c13983567541fba041cd1cfdf3dfef64dba21ac83d8ad4654c6256e979d"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_f7ec6c761b4c",
+        "ordinal": 2,
+        "start_char": 11454,
+        "end_char": 23454,
+        "core_start_char": 11494,
+        "core_end_char": 23454,
+        "section": "## Potential Confounders",
+        "block_start": 35,
+        "block_end": 63,
+        "document_sha256": "66a82173c77d67e1b9618efb841d521461e0525a6883500b2366903af4e9cab3",
+        "characters": 12000,
+        "sha256": "c78bbf40857a5ee9f93ff94d21eb98c0e276ec777ff60f3a08449153f05150e5"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_0afe366fa5ad",
+        "ordinal": 3,
+        "start_char": 22980,
+        "end_char": 33334,
+        "core_start_char": 23456,
+        "core_end_char": 33334,
+        "section": "## GLP-1 Receptor Agonists Versus Sulfonylureas",
+        "block_start": 64,
+        "block_end": 92,
+        "document_sha256": "66a82173c77d67e1b9618efb841d521461e0525a6883500b2366903af4e9cab3",
+        "characters": 10354,
+        "sha256": "f5f73f245c370207618d12257293976d770b634a83e48303c6f4ffac4b968571"
+      }
+    },
+    {
+      "field": "transparency",
+      "source_chunk": {
+        "chunk_id": "ch_887567502238",
+        "ordinal": 4,
+        "start_char": 33206,
+        "end_char": 45206,
+        "core_start_char": 33337,
+        "core_end_char": 45206,
+        "section": "## DISCUSSION",
+        "block_start": 93,
+        "block_end": 124,
+        "document_sha256": "66a82173c77d67e1b9618efb841d521461e0525a6883500b2366903af4e9cab3",
+        "characters": 12000,
+        "sha256": "093e80674458ee9a46ff173da23386bbacf427835004801275d53ce2a18d2a27"
+      }
+    }
+  ],
+  "headline_fidelity": {
+    "verdict": "unjudged",
+    "headline_claims": [],
+    "source": "title+abstract",
+    "fetched": "none",
+    "judged_at": "2026-10-27T05:18:17.829673+00:00",
+    "note": "no full-text claims to compare"
+  }
+}
