@@ -16,6 +16,10 @@ dependencies = [
     "python-frontmatter>=1.1",
     "PyYAML>=6.0",
     "pymupdf",
+    # PDF text with headings and table rows (tools/ingest/pdf_structure.py). Without
+    # these two the pipeline still runs and reads PDFs as plain text.
+    "pymupdf4llm",
+    "pymupdf-layout",
 ]
 
 [project.optional-dependencies]

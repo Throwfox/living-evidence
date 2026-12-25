@@ -31,6 +31,19 @@ VERIFY_JUDGE_RATE = 0.117
 HIGH_FACTOR = 1.5
 _MIN_SCALE = 0.3   # even a very short chunk carries the full instructions
 
+# Extraction with a study context card (2026-12-15). Not yet measured on a full
+# run: the extractor factor is the November 2026 pilot's (three papers, $0.76 ->
+# $1.35 with the card and label rules); the decisions-only judge's output is an
+# assumption to replace with the 5-paper pilot's measurement.
+CONTEXT_EXTRACTOR_FACTOR = 1.8
+_DECISION_JUDGE_COMPLETION = 1_500
+_CONTEXT_CALL = (450, 700)        # card call: instructions, then output tokens
+_CHARS_PER_TOKEN = 4
+DECISION_BASIS = ("decisions-only judge: output assumed about 1,500 tokens per chunk "
+                  "(not yet measured)")
+CONTEXT_BASIS = ("study context card: one call per study; extractors x1.8 as in the "
+                 "November 2026 pilot")
+
 BASIS = ("averages recorded on this project's October 2026 extraction runs "
          "(193 chunks, 1,672 verified claims); high = expected x 1.5 to allow for retries")
 
@@ -41,7 +54,10 @@ def _scale(chunk_chars: Sequence[int]) -> float:
 
 def estimate_extraction(chunk_chars: Sequence[int], models: Mapping[str, str],
                         prices: PriceTable, *, verify: bool = True,
-                        verify_chunk_chars: Sequence[int] | None = None) -> dict[str, Any]:
+                        verify_chunk_chars: Sequence[int] | None = None,
+                        context_chars: Sequence[int] = (),
+                        judge_mode: str = "rewrite",
+                        study_context: bool = False) -> dict[str, Any]:
     """Planned calls and estimated cost for extracting the given chunks.
 
     `chunk_chars` holds the size of every chunk that would be sent to the
@@ -49,7 +65,9 @@ def estimate_extraction(chunk_chars: Sequence[int], models: Mapping[str, str],
     would be verified; it defaults to the same chunks, and is larger when some
     chunks are already cached, because verification is not cached. `models`
     maps extractor_a, extractor_b, judge, verifier_a, verifier_b and
-    verify_judge to model ids.
+    verify_judge to model ids, and study_context when cards are written.
+    `context_chars` holds the source size of each study context card to write;
+    `judge_mode` "decisions" uses the smaller decisions-only judge output.
     """
     n = len(chunk_chars)
     scale = _scale(chunk_chars)
@@ -69,7 +87,15 @@ def estimate_extraction(chunk_chars: Sequence[int], models: Mapping[str, str],
             total += cost
 
     for role, tokens in _PER_CHUNK.items():
+        if role == "judge" and judge_mode == "decisions":
+            tokens = (tokens[0], _DECISION_JUDGE_COMPLETION)
+        elif role != "judge" and study_context:
+            tokens = (tokens[0] * CONTEXT_EXTRACTOR_FACTOR,
+                      tokens[1] * CONTEXT_EXTRACTOR_FACTOR)
         add(role, scale, tokens)
+    for chars in context_chars:
+        add("study_context", 1, (_CONTEXT_CALL[0] + chars / _CHARS_PER_TOKEN,
+                                 _CONTEXT_CALL[1]))
     verification_calls = 0.0
     if verify and verify_scale:
         claims = CLAIMS_PER_CHUNK * verify_scale
@@ -81,12 +107,15 @@ def estimate_extraction(chunk_chars: Sequence[int], models: Mapping[str, str],
     return {
         "calls": {
             "extractor_a": n, "extractor_b": n, "reconciliation_judge": n,
+            **({"study_context": len(context_chars)} if study_context else {}),
             "verification_estimated": round(verification_calls),
         },
         "expected_usd": round(total, 2),
         "high_usd": round(total * HIGH_FACTOR, 2),
         "unpriced_models": sorted(unpriced),
-        "basis": BASIS,
+        "basis": "; ".join([BASIS,
+                            *([DECISION_BASIS] if judge_mode == "decisions" else []),
+                            *([CONTEXT_BASIS] if study_context else [])]),
     }
 
 

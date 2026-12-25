@@ -21,7 +21,7 @@ from living_evidence.tools.extract.chunks import ChunkPlanError, plan_chunks
 from living_evidence.tools.extract.extractor import ExtractorUnreachable
 from living_evidence.tools.pipeline.extract_run import (
     KEPT_OUTDATED, extraction_decision, fulltext_extraction_pending, local_fulltext,
-    protocol_context, protocol_forces, recipe_is_current, source_text_changed,
+    claims_signature, protocol_context, protocol_forces, recipe_is_current, source_text_changed,
 )
 from living_evidence.tools.schema.mdio import read_node
 
@@ -42,7 +42,8 @@ def _chunk_work(extractor, checkpoint_root: Path, study, text: str,
 
 def plan_extract(store_dir: str | Path, extractor, scope: str | None = None, *,
                  force_extract: bool = False,
-                 reextract_outdated: bool = False) -> dict[str, Any]:
+                 reextract_outdated: bool = False,
+                 numeric_claims_only: bool = False) -> dict[str, Any]:
     """List the studies a run would extract, with the chunks it would send."""
     store = Path(store_dir)
     protocol = protocol_context(store, scope)
@@ -54,6 +55,7 @@ def plan_extract(store_dir: str | Path, extractor, scope: str | None = None, *,
     cannot_chunk: list[dict[str, Any]] = []
     chunk_chars: list[int] = []        # chunks that would be sent to the extraction models
     chunk_chars_all: list[int] = []    # every chunk of a listed study: its claims get verified
+    context_chars: list[int] = []      # study context cards that would be written
     up_to_date = kept_outdated = no_local_fulltext = studies = 0
 
     for study_path in sorted((store / "studies").glob("s_*.json")):
@@ -64,8 +66,9 @@ def plan_extract(store_dir: str | Path, extractor, scope: str | None = None, *,
         if text is None:
             no_local_fulltext += 1
             continue
-        signature = (signature_fn(scope, study.title, study.study_type)
-                     if callable(signature_fn) else None)
+        signature = claims_signature(
+            signature_fn(scope, study.title, study.study_type) if callable(signature_fn) else None,
+            numeric_claims_only=numeric_claims_only)
         previous = study.extraction_coverage or {}
         text_hash = hashlib.sha256(text.encode("utf-8")).hexdigest()
         should_extract, reason = extraction_decision(
@@ -92,6 +95,10 @@ def plan_extract(store_dir: str | Path, extractor, scope: str | None = None, *,
             cannot_chunk.append({**entry, "error": str(exc)})
             continue
         to_call = [int(c["chars"]) for c in work if not c["cached"]]
+        describe_card = getattr(extractor, "context_work", None)
+        card = describe_card(text, study.title) if callable(describe_card) else None
+        if card and not card["cached"] and work:
+            context_chars.append(int(card["chars"]))
         chunk_chars.extend(to_call)
         chunk_chars_all.extend(int(c["chars"]) for c in work)
         would_extract.append({**entry, "chunks": len(work),
@@ -107,6 +114,9 @@ def plan_extract(store_dir: str | Path, extractor, scope: str | None = None, *,
         "cannot_chunk": cannot_chunk,
         "chunk_chars": chunk_chars,
         "chunk_chars_all": chunk_chars_all,
+        "context_chars": context_chars,
+        "judge_mode": getattr(extractor, "judge_mode", "rewrite"),
+        "study_context": bool(getattr(extractor, "study_context", False)),
     }
 
 
@@ -121,9 +131,12 @@ def with_estimate(plan: Mapping[str, Any], models: Mapping[str, str], prices: Pr
     # not cached, so it is paid for every chunk of every listed study.
     estimate = estimate_extraction(
         plan["chunk_chars"], models, prices, verify=verify,
-        verify_chunk_chars=plan.get("chunk_chars_all", plan["chunk_chars"]))
+        verify_chunk_chars=plan.get("chunk_chars_all", plan["chunk_chars"]),
+        context_chars=plan.get("context_chars", ()),
+        judge_mode=plan.get("judge_mode", "rewrite"),
+        study_context=bool(plan.get("study_context", False)))
     report = {key: value for key, value in plan.items()
-              if key not in ("chunk_chars", "chunk_chars_all")}
+              if key not in ("chunk_chars", "chunk_chars_all", "context_chars")}
     report["chunks_to_send"] = len(plan["chunk_chars"])
     report["planned_calls"] = estimate["calls"]
     report["estimated_cost_usd"] = {"expected": estimate["expected_usd"],

@@ -366,6 +366,8 @@ def _extraction_models(cfg: dict) -> tuple[dict[str, str], bool]:
     models = {"extractor_a": ex.get("extractor_a_model", _EXTRACT_DEFAULTS["extractor_a_model"]),
               "extractor_b": ex.get("extractor_b_model", _EXTRACT_DEFAULTS["extractor_b_model"]),
               "judge": ex.get("judge_model", _EXTRACT_DEFAULTS["judge_model"])}
+    if ex.get("study_context", True) is not False:
+        models["study_context"] = ex.get("study_context_model", models["extractor_a"])
     models.update({"verifier_a": vf.get("verifier_a_model", models["extractor_a"]),
                    "verifier_b": vf.get("verifier_b_model", models["extractor_b"]),
                    "verify_judge": vf.get("judge_model", models["judge"])})
@@ -381,7 +383,10 @@ def _extractor(cfg: dict, api_key: str, models: dict[str, str]):
         judge_model=models["judge"], max_chunk_chars=int(chunking.get("max_chars", 12000)),
         overlap_chars=int(chunking.get("overlap_chars", 1200)),
         max_chunks=int(chunking.get("max_chunks", 64)),
-        max_attempts=int(ex.get("max_attempts", 2)))
+        max_attempts=int(ex.get("max_attempts", 2)),
+        study_context="study_context" in models,
+        context_model=models.get("study_context"),
+        judge_mode=ex.get("judge_mode", "decisions"))
 
 
 def extract_step(store, cfg: dict, *, dry_run: bool = False, force_extract: bool = False,
@@ -401,7 +406,8 @@ def extract_step(store, cfg: dict, *, dry_run: bool = False, force_extract: bool
     state = _state_of(store)
     scope = state.protocol.scope_string if state and state.protocol else None
     if dry_run:
-        plan = plan_extract(store, extractor, scope=scope)
+        plan = plan_extract(store, extractor, scope=scope,
+                            numeric_claims_only=cfg.get("extract", {}).get("numeric_claims_only") is True)
         return with_estimate(plan, models, price_table(cfg), verify=verify_enabled)
     verifier = None
     if verify_enabled:
@@ -414,7 +420,8 @@ def extract_step(store, cfg: dict, *, dry_run: bool = False, force_extract: bool
                          openalex_fetch=doi_oa._default_fetch,
                          pmc_cloud_fetch=pmc_cloud._default_fetch,
                          unpaywall_email=cfg.get("unpaywall_email"),
-                         force_extract=force_extract, on_progress=on_progress)
+                         force_extract=force_extract, on_progress=on_progress,
+                         numeric_claims_only=cfg.get("extract", {}).get("numeric_claims_only") is True)
     state = load_state(store)
     record_extract(state, result, now=_now())
     save_state(state, store)

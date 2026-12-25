@@ -20,19 +20,23 @@ from uuid import uuid4
 
 import hashlib
 import json
+import re
 from collections import Counter
 
+from living_evidence.tools.extract.figure_text import transcription_text
 from living_evidence.tools.extract.claims import (
-    build_claims, build_synthesis, build_transparency)
+    build_claims, build_synthesis, build_transparency, printed_value_has,
+    source_disagreement)
 from living_evidence.tools.claim_policy import (
     default_verification_cause, disposition_counts, verification_cause_valid,
 )
 from living_evidence.tools.claims.hierarchy import build_hierarchy_nodes, hierarchy_integrity
 from living_evidence.tools.audit import start_run, text_reference, write_artifact
-from living_evidence.tools.extract.chunks import mark_chunk_checkpoints_failed
+from living_evidence.tools.extract.chunks import interval_printed, mark_chunk_checkpoints_failed
 from living_evidence.tools.extract.extractor import ClaimExtractor, ExtractorUnreachable
 from living_evidence.tools.extract.verifier import ClaimVerifier, VerifierUnreachable
 from living_evidence.tools.ingest.pdf import IngestError, pdf_bytes_to_text
+from living_evidence.tools.ingest.pdf_structure import STRUCTURE_VERSION, pdf_structured_text
 from living_evidence.tools.progress import _noop
 from living_evidence.tools.review.identity import study_content_key
 from living_evidence.tools.review.overlay import Overlay, apply_to_claim
@@ -97,6 +101,72 @@ def source_text_changed(previous_coverage: dict | None, source_text_sha256: str 
     return recorded is not None and recorded != source_text_sha256
 
 
+def claims_signature(extraction_signature: str | None, *, numeric_claims_only: bool) -> str | None:
+    """The extractor's recipe signature with the run's claim filter folded in.
+
+    Unchanged when no filter is on, so a store extracted before the option
+    existed stays current. With the filter, claims stored without it (or the
+    other way round) count as made with another recipe.
+    """
+    if extraction_signature is None or not numeric_claims_only:
+        return extraction_signature
+    return hashlib.sha256(f"{extraction_signature}|claims:numeric-only-v3".encode()).hexdigest()
+
+
+def draft_has_number(draft: Any) -> bool:
+    """True when a draft's finding carries a numeric value (an estimate, a rate,
+    a count). A result given in words only has none."""
+    finding = draft.get("finding") if isinstance(draft, dict) else None
+    value = finding.get("value") if isinstance(finding, dict) else None
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def draft_number_is_unnamed(draft: Any) -> bool:
+    """True when a draft has a number but neither a measure ("effect") nor an
+    interval: nothing says what the number is. In the 2026-12 stores (about 2,700
+    numeric claims) every such claim was a descriptive figure, e.g. one cancer's
+    share of the whole cohort ("renal: n = 128, 0.1%"), never a comparison."""
+    if not draft_has_number(draft):
+        return False
+    finding = draft["finding"]
+    effect = finding.get("effect")
+    ci = finding.get("ci")
+    has_ci = isinstance(ci, (list, tuple)) and any(
+        isinstance(x, (int, float)) and not isinstance(x, bool) for x in ci)
+    return not (isinstance(effect, str) and effect.strip()) and not has_ci
+
+
+# A measure that belongs to one group: its share, count or rate of an outcome.
+_ONE_GROUP_MEASURE = re.compile(
+    r"\b(cumulative incidence|incidence|crude incidence|prevalence|proportion|percentage|"
+    r"event counts?|events|counts?|absolute risk|IR|survival rate|mortality rate)\b", re.I)
+# Words that make it a comparison of groups after all (a rate ratio, a risk difference).
+_COMPARISON_MEASURE = re.compile(
+    r"ratio|difference|reduction|relative|number needed|\b(a|s)?HR\b|\bOR\b|\bRR\b|\bRD\b|"
+    r"\bIRR\b|\bNN[TH]\b|\bversus\b|\bvs\b", re.I)
+_NO_COMPARATOR = {"", "none", "n/a", "na", "not applicable", "(unspecified)", "unspecified", "no comparator"}
+
+
+def draft_is_one_group_value(draft: Any) -> bool:
+    """True when a draft of a study that compares groups (it names a comparator)
+    has a number whose measure belongs to one group, such as "Cumulative
+    incidence" or "event count", not an effect estimate comparing the groups. The
+    team's codebook keeps such numbers as cells of a claim, not as claims; the
+    extractor and the judge are told the same, this catches what they let through.
+    A measure name with ratio or difference in it is a comparison and is kept, and
+    so is a measure the pattern does not know."""
+    if not draft_has_number(draft):
+        return False
+    comparator = draft.get("comparator")
+    label = comparator.get("label") if isinstance(comparator, dict) else None
+    if not isinstance(label, str) or label.strip().lower() in _NO_COMPARATOR:
+        return False
+    effect = draft["finding"].get("effect")
+    if not isinstance(effect, str):
+        return False
+    return bool(_ONE_GROUP_MEASURE.search(effect)) and not _COMPARISON_MEASURE.search(effect)
+
+
 def recipe_is_current(previous_coverage: dict | None, extraction_signature: str | None) -> bool:
     """True when the study was extracted with the recipe now configured. A study
     with no recorded recipe (an older store) is not known to be current."""
@@ -122,11 +192,67 @@ class FulltextResolution:
 
 def _read_fulltext(path: Path) -> str:
     raw = path.read_bytes()
-    if path.suffix.lower() == ".xml":
-        return pmc.jats_to_text(raw)
-    if path.suffix.lower() == ".pdf":
-        return pdf_bytes_to_text(raw)
-    return raw.decode("utf-8", "replace")
+    suffix = path.suffix.lower()
+    if suffix == ".xml":
+        text = pmc.jats_to_text(raw)
+    elif suffix == ".pdf":
+        # Headings and table rows where they can be rebuilt (see pdf_structure),
+        # the PDF's plain page text otherwise.
+        text = _structured_pdf_text(_fulltext_root(path), raw)
+        if text is None:
+            text = pdf_bytes_to_text(raw)
+    else:
+        text = raw.decode("utf-8", "replace")
+        # The text made from a PDF a user uploaded: the PDF is kept beside it,
+        # and its tables are rebuilt from there like any other PDF's.
+        uploaded = _uploaded_pdf_of(path)
+        if uploaded is not None:
+            try:
+                text = _structured_pdf_text(_fulltext_root(path), uploaded.read_bytes()) or text
+            except OSError:
+                pass
+    # What the figure-reading step copied from this file's figure and table
+    # images follows the paper's own text, so every later step can read it.
+    figures = transcription_text(path, raw)
+    return f"{text}\n\n{figures}" if figures else text
+
+
+def _fulltext_root(path: Path) -> Path:
+    """fulltext/ for a file under fulltext/versions/<study id>/ or directly in fulltext/."""
+    return path.parent.parent.parent if path.parent.parent.name == "versions" else path.parent
+
+
+def _uploaded_pdf_of(path: Path) -> Path | None:
+    if path.parent.parent.name != "versions":
+        return None
+    return uploaded_pdf_path(path.parent.parent.parent, path.parent.name, path)
+
+
+def _structured_pdf_text(fulltext_dir: Path, pdf_raw: bytes) -> str | None:
+    """A PDF's text with headings and table rows, or None when it cannot be
+    made. The result is kept in fulltext/structured/ under the PDF's hash and
+    the converter version, so a run reads the same text every time and the file
+    is the record of what the extractor was given."""
+    digest = hashlib.sha256(pdf_raw).hexdigest()
+    target = fulltext_dir / "structured" / f"{digest}.{STRUCTURE_VERSION}.txt"
+    try:
+        return target.read_text(encoding="utf-8")
+    except OSError:
+        pass
+    made = pdf_structured_text(pdf_raw)
+    if made is None:
+        return None
+    text, details = made
+    try:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        temporary = target.with_name(f".{target.name}.{uuid4().hex}.tmp")
+        temporary.write_text(text, encoding="utf-8")
+        temporary.replace(target)
+        target.with_suffix(".json").write_text(
+            json.dumps(details, indent=1, ensure_ascii=False), encoding="utf-8")
+    except OSError:
+        pass                        # a read-only store still gets the text
+    return text
 
 
 def _load_fulltext_index(fulltext_dir: Path) -> dict:
@@ -283,6 +409,48 @@ def local_fulltext(fulltext_dir: Path, study_id: str, *, study=None) -> str | No
                 continue
         return text
     return None
+
+
+def local_fulltext_path(fulltext_dir: Path, study_id: str, *, study=None) -> Path | None:
+    """The file `local_fulltext` reads for this Study, or None."""
+    if _fulltext_index_error(fulltext_dir):
+        return None
+    indexed = _indexed_path(fulltext_dir, study_id)
+    for path in _candidate_paths(fulltext_dir, study_id):
+        if path == indexed and _index_hash_check(fulltext_dir, study_id, path):
+            continue
+        try:
+            text = _read_fulltext(path)
+        except (OSError, IngestError):
+            continue
+        if study is not None:
+            automated = path.suffix.lower() in {".xml", ".pdf"} or path == indexed
+            if not check_identity(
+                    study, _metadata_for(path, text),
+                    automated=automated)["extraction_allowed"]:
+                continue
+        return path
+    return None
+
+
+def uploaded_pdf_path(fulltext_dir: Path, study_id: str, path: Path) -> Path | None:
+    """The PDF a user uploaded for this Study, when `path` is the text that was
+    made from it; None for any other full text.
+
+    Filing an uploaded PDF stores its text as the active version and keeps the
+    PDF under ingest/processed/, with both hashes in the index. The figure-reading
+    step needs the PDF itself: the pictures are not in the text.
+    """
+    indexed = _indexed_path(fulltext_dir, study_id)
+    if indexed is None or indexed != path.resolve():
+        return None
+    relative = _indexed_entry(fulltext_dir, study_id).get("source_path")
+    if not isinstance(relative, str) or not relative.lower().endswith(".pdf"):
+        return None
+    if _index_hash_check(fulltext_dir, study_id, indexed):  # text or PDF changed since filing
+        return None
+    source = (fulltext_dir / relative).resolve()
+    return source if source.is_file() else None
 
 
 def fulltext_source_expected(fulltext_dir: Path, study_id: str) -> bool:
@@ -442,7 +610,29 @@ def _quarantine_prior_claims(study, study_path: Path, claims_dir: Path,
 
 
 def _metadata_for(path: Path, text: str) -> dict:
-    return jats_metadata(path.read_bytes()) if path.suffix.lower() == ".xml" else text_metadata(text)
+    if path.suffix.lower() == ".xml":
+        return jats_metadata(path.read_bytes())
+    return text_metadata(_identity_text(path, text))
+
+
+def _identity_text(path: Path, text: str) -> str:
+    """The text a PDF's or a text file's identity is read from: the PDF's plain
+    page text, or the stored file itself. Not the text with rebuilt tables: the
+    identity header is "the first two pages", and only the plain text marks pages."""
+    try:
+        if path.suffix.lower() == ".pdf":
+            return pdf_bytes_to_text(path.read_bytes())
+        return path.read_bytes().decode("utf-8", "replace")
+    except (OSError, IngestError):
+        return text
+
+
+def _stored_text(path: Path, fallback: str) -> str:
+    """The text of a full text just saved, read the way every later run reads it."""
+    try:
+        return _read_fulltext(path)
+    except (OSError, IngestError):
+        return fallback
 
 
 def _final_disposition(attempts: list[dict[str, Any]]) -> str:
@@ -822,7 +1012,7 @@ def resolve_fulltext(study, fulltext_dir: Path, fetch, api_key, sleep=None, *,
                         })
                     else:
                         return FulltextResolution(
-                            text, "pmc_cloud", pmcid=pmcid, source_path=path,
+                            _stored_text(path, text), "pmc_cloud", pmcid=pmcid, source_path=path,
                             disposition="pmc_cloud_verified", attempts=attempts,
                             newly_acquired=True, requires_reextract=True)
 
@@ -935,7 +1125,7 @@ def resolve_fulltext(study, fulltext_dir: Path, fetch, api_key, sleep=None, *,
                         })
                     else:
                         return FulltextResolution(
-                            text, "doi_oa", source_path=path,
+                            _stored_text(path, text), "doi_oa", source_path=path,
                             disposition="doi_oa_verified",
                             attempts=attempts, newly_acquired=True,
                             requires_reextract=True)
@@ -1071,13 +1261,62 @@ def resolve_fulltext(study, fulltext_dir: Path, fetch, api_key, sleep=None, *,
                         })
                     else:
                         return FulltextResolution(
-                            text, "openalex_oa", source_path=path,
+                            _stored_text(path, text), "openalex_oa", source_path=path,
                             disposition="openalex_oa_verified",
                             attempts=attempts, newly_acquired=True,
                             requires_reextract=True)
 
     return FulltextResolution(None, None, disposition=_final_disposition(attempts),
                               attempts=attempts)
+
+
+def _noted_disagreement(claim, reported):
+    """The claim's finding with the paper's two printed numbers added, when the
+    verifier reported them, they involve this claim's own estimate, and the
+    extractor had not already noted them. None otherwise. A verifier reads a
+    window of the paper and may report a disagreement about a neighbouring
+    result; that one is dropped. Only the note is added: the claim's own number
+    and its ids stay as they are."""
+    finding = claim.finding
+    if finding is None or finding.value is None or finding.source_disagreement is not None:
+        return None
+    mark = source_disagreement(reported, noted_by="verifier")
+    if mark is None or not any(
+            printed_value_has(side, finding.value)
+            for side in (mark.text_value, mark.other_value) if side):
+        return None
+    return finding.model_copy(update={"source_disagreement": mark})
+
+
+PRINTED_INTERVAL_RULE = "printed-interval-v1"
+
+
+def _hold_unprinted_interval(claim, source_text, verdict: dict) -> dict:
+    """A verified claim whose confidence interval the paper does not print is not
+    passed: it becomes unsupported (numbers not found in the source). Any other
+    verdict, and a claim without an interval, is returned as it is.
+
+    The verifiers read the claim beside a passage and accept a number that fits
+    the sentence. Whether the interval is printed anywhere in the text the
+    extractor read is a plain search, so it is done here, after them, for every
+    verifier. Their reason is kept in the note."""
+    if verdict.get("status") != "verified":
+        return verdict
+    if interval_printed(getattr(claim, "finding", None), source_text) is not False:
+        return verdict
+    low, high = claim.finding.ci
+    meta = dict(verdict.get("_meta") or {})
+    meta["call_trace"] = [*(meta.get("call_trace") or []), {
+        "attempt": 0, "role": "printed_interval", "outcome": "unsupported",
+        "error": None, "raw_response": None, "latency_ms": 0,
+        "rule": PRINTED_INTERVAL_RULE,
+    }]
+    said = (verdict.get("reason") or "").strip()
+    reason = (f"the claim's confidence interval ({low:g} to {high:g}) is not printed in "
+              "the paper text or figure readings, so the claim is not passed"
+              + (f"; the verifiers had accepted it: {said}" if said else ""))
+    return {**verdict, "status": "unsupported", "cause": "source_not_found",
+            "reason": reason, "source_value": None, "_meta": meta}
 
 
 def _verify_claim(claim, source_text, verifier, input_reference: dict | None = None):
@@ -1104,6 +1343,7 @@ def _verify_claim(claim, source_text, verifier, input_reference: dict | None = N
             "needs_review": True,
             "review_reasons": sorted(set(reasons)),
         }), False, True
+    v = _hold_unprinted_interval(claim, source_text, v)
     status = v.get("status")
     sv = v.get("source_value")
     note = (v.get("reason") or "") + (f" | source: {sv}" if sv else "")
@@ -1144,6 +1384,9 @@ def _verify_claim(claim, source_text, verifier, input_reference: dict | None = N
         input_reference=input_reference,
         call_trace=meta.get("call_trace") or [],
     )}
+    noted = _noted_disagreement(claim, v.get("disagreement"))
+    if noted is not None:
+        upd["finding"] = noted
     mismatched = status in ("mismatch", "unsupported")
     if mismatched or invalid_cause:
         reasons = list(claim.review_reasons) + [
@@ -1406,8 +1649,16 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
                 pmc_cloud_fetch=None,
                 unpaywall_email: str | None = None,
                 on_progress: Callable = _noop,
-                reextract_outdated: bool = False) -> dict:
+                reextract_outdated: bool = False,
+                numeric_claims_only: bool = False) -> dict:
     """Extract claims for every accepted study that has full text available.
+
+    With `numeric_claims_only`, a draft whose finding has no numeric value (a
+    result stated in words only) is dropped before claims are built: it is not
+    verified and not stored. So is a draft whose number has neither a measure nor
+    an interval (`draft_number_is_unnamed`), and, in a study that compares groups,
+    one group's own value (`draft_is_one_group_value`). The numbers dropped are in
+    the result.
 
     Which studies are extracted is decided by `extraction_decision`. Studies
     extracted with an earlier version or recipe are kept unless
@@ -1430,6 +1681,9 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
     review_overlay = Overlay.load(reviews_path(store, store.name))
 
     extracted = partially_extracted = claims_written = flagged_claims = 0
+    claims_without_number_dropped = 0
+    claims_with_unnamed_number_dropped = 0
+    claims_with_one_group_value_dropped = 0
     unreachable = verify_mismatches = 0
     verifier_technical_failures = claim_id_collision_claims = 0
     verification_attempted = verification_evaluable = 0
@@ -1508,6 +1762,8 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
             extraction_signature = signature_fn(scope, study.title, study.study_type)
             if not isinstance(extraction_signature, str) or not extraction_signature:
                 raise ValueError("extractor extraction_signature must return a non-empty string")
+            extraction_signature = claims_signature(
+                extraction_signature, numeric_claims_only=numeric_claims_only)
         previous_coverage = study.extraction_coverage or {}
         should_extract, reason = extraction_decision(
             study, has_fulltext=True,
@@ -1609,8 +1865,17 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
         extractor_backends = sorted({x.get("backend") for x in trace if x.get("backend")})
         extractor_prompt_versions = sorted(
             {x.get("prompt_version") for x in trace if x.get("prompt_version")})
+        claim_drafts = drafts
+        if numeric_claims_only:
+            claim_drafts = [draft for draft in drafts if draft_has_number(draft)]
+            claims_without_number_dropped += len(drafts) - len(claim_drafts)
+            named = [draft for draft in claim_drafts if not draft_number_is_unnamed(draft)]
+            claims_with_unnamed_number_dropped += len(claim_drafts) - len(named)
+            compared = [draft for draft in named if not draft_is_one_group_value(draft)]
+            claims_with_one_group_value_dropped += len(named) - len(compared)
+            claim_drafts = compared
         try:
-            claims = build_claims(study.study_id, drafts, fetched="full-text",
+            claims = build_claims(study.study_id, claim_drafts, fetched="full-text",
                                   study_key=study_content_key(study.identifiers),
                                   study_type=study.study_type, pub_types=study.pub_types,
                                   collision_audit=collision_audit, scope=scope,
@@ -1804,6 +2069,10 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
     result = {"studies_extracted": extracted,
             "studies_partially_extracted": partially_extracted,
             "claims": claims_written,
+            "numeric_claims_only": bool(numeric_claims_only),
+            "claims_without_number_dropped": claims_without_number_dropped,
+            "claims_with_unnamed_number_dropped": claims_with_unnamed_number_dropped,
+            "claims_with_one_group_value_dropped": claims_with_one_group_value_dropped,
             "flagged_claims": flagged_claims, "verify_mismatches": verify_mismatches,
             "verifier_technical_failures": verifier_technical_failures,
             "verification_attempted": verification_attempted,

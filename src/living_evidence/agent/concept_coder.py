@@ -8,12 +8,15 @@ the topic taken from the project instead of written into the prompt:
 2. retrieve: candidate concepts for each core term come from the vocabulary
    index (never from a model);
 3. pick: two models choose among the candidates; if they differ, a third
-   decides. An identifier that was not among the candidates is never accepted.
+   decides. It is shown the two answers without the reviewers' names, in an
+   order fixed by the label, each with the reviewer's short reason. An
+   identifier that was not among the candidates is never accepted.
 
 Labels are coded once each, not once per finding, and every answer is cached.
 """
 from __future__ import annotations
 
+import hashlib
 from collections import Counter
 from dataclasses import dataclass, field
 from typing import Any
@@ -22,6 +25,7 @@ from living_evidence.agent.json_chat import JsonChat
 
 SPLIT_VERSION = "split-v3"
 PICK_VERSION = "pick-v3"
+JUDGE_VERSION = "judge-v4"      # its own version: a change to the judge leaves saved picks valid
 CONCEPT_TYPES = ("condition", "drug", "drug_class", "procedure", "non_use", "placebo",
                  "usual_care", "composite", "unspecified")
 
@@ -62,7 +66,15 @@ Rules:
 Return ONLY one JSON object: {"concept_ids": [<id>, ...], "none_fits": false, "confidence": <0-1>, "reason": "<at most 12 words>"}"""
 
 JUDGE_SYSTEM = PICK_SYSTEM + """
-Two reviewers disagreed. Their choices are shown. Decide the correct answer yourself using the same rules; you may agree with either reviewer or choose differently from the candidates."""
+Two reviewers disagreed. Their answers are shown as ANSWER A and ANSWER B, in random order, each with the reviewer's own short reason. Decide the correct answer yourself from the label and the candidates, using the same rules; you may take either answer or choose differently from the candidates.
+
+What the code is for: findings from different studies are grouped by these codes, so a code must name the concept the label states: the condition that defines the cohort, the drug or drug class, the outcome event. Qualifiers (age, sex, time window, dose, how a group was selected) are left out on purpose; a candidate is not wrong for lacking them.
+
+How to decide:
+- Test each answer against the label on its own merits. An answer is not better for being shorter, longer or listed first.
+- Every concept in the answer you give must be named by the label. Reject a concept that is narrower than the label states. For a population or an outcome, also reject a concept the label says is excluded; for a non-use arm the rule above still holds, the drug that was not used is the concept.
+- "None of the candidates" is right only when no candidate names the label's concept or a broader concept that contains it. When one answer is "none" and the other offers a candidate, test that candidate against the label before you agree with "none".
+- When two candidates name the same concept, prefer the disorder, finding, procedure or drug concept to an observable entity or a situation."""
 
 
 @dataclass(frozen=True)
@@ -172,6 +184,34 @@ class ConceptCoder:
             return None
         return ids if all(i in allowed for i in ids) else None
 
+    @staticmethod
+    def _reason(reply) -> str:
+        """The short reason a reviewer gave with its choice."""
+        reason = reply.json.get("reason") if reply.ok and isinstance(reply.json, dict) else None
+        return " ".join(reason.split())[:160] if isinstance(reason, str) else ""
+
+    @staticmethod
+    def _judge_user(user: str, facet: str, label: str,
+                    answers: list[tuple[list[int] | None, str]],
+                    candidates: list[dict[str, Any]]) -> str:
+        """The pick question followed by the two answers. The answers carry no reviewer
+        name, and which one comes first depends on the label alone: the same label
+        always gives the same question (so the answer can be cached), but the first
+        place is not always the same reviewer's."""
+        names = {c["concept_id"]: c["name"] for c in candidates}
+        if hashlib.sha256(f"{facet}\n{label}".encode("utf-8")).digest()[0] % 2:
+            answers = answers[::-1]
+        lines = [user]
+        for tag, (ids, reason) in zip("AB", answers):
+            if ids is None:
+                chosen = "no usable answer"
+            elif not ids:
+                chosen = "none of the candidates"
+            else:
+                chosen = "; ".join(f"id={i} {names.get(i, '')}".rstrip() for i in ids)
+            lines.append(f"ANSWER {tag}: {chosen}" + (f" | reason: {reason}" if reason else ""))
+        return "\n".join(lines)
+
     def code(self, facet: str, label: str) -> LabelCode:
         split = self._split(facet, label)
         if split is None:
@@ -201,16 +241,16 @@ class ConceptCoder:
 
         allowed = {c["concept_id"] for c in candidates}
         user = self._render(facet, label, terms, kind, negated, candidates)
-        first = self._chosen(self._chat.ask(self.model_a, PICK_SYSTEM, user, PICK_VERSION,
-                                            max_tokens=1200), allowed)
-        second = self._chosen(self._chat.ask(self.model_b, PICK_SYSTEM, user, PICK_VERSION,
-                                             max_tokens=1200), allowed)
+        reply_a = self._chat.ask(self.model_a, PICK_SYSTEM, user, PICK_VERSION, max_tokens=1200)
+        reply_b = self._chat.ask(self.model_b, PICK_SYSTEM, user, PICK_VERSION, max_tokens=1200)
+        first, second = self._chosen(reply_a, allowed), self._chosen(reply_b, allowed)
         if first is not None and first == second:
             return LabelCode(concept_ids=first, status="coded" if first else "none_fits",
                              agreement="agreed", **base)
-        judge_user = f"{user}\nReviewer 1 chose: {first}\nReviewer 2 chose: {second}"
+        judge_user = self._judge_user(user, facet, label, [(first, self._reason(reply_a)),
+                                                           (second, self._reason(reply_b))], candidates)
         verdict = self._chosen(self._chat.ask(self.judge_model, JUDGE_SYSTEM, judge_user,
-                                              PICK_VERSION, max_tokens=1500), allowed)
+                                              JUDGE_VERSION, max_tokens=1500), allowed)
         if verdict is None:
             return LabelCode(status="failed", **base)
         return LabelCode(concept_ids=verdict, status="coded" if verdict else "none_fits",

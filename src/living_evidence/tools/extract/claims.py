@@ -12,6 +12,8 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import re
+from decimal import Decimal
 from typing import Any
 
 from living_evidence.tools.claim_policy import (
@@ -22,7 +24,7 @@ from living_evidence.tools.review.identity import claim_content_key
 from living_evidence.tools.schema.models import (
     AbsoluteEffect, Arm, Claim, CountSet, DataAsset, Estimand, EstimateAttributes, EvidenceSpan,
     Facet, Finding, GradeAssessment, GradeDomain, Provenance, RCTMethods,
-    RWEMethods, Synthesis, Transparency,
+    RWEMethods, SourceDisagreement, Synthesis, Transparency,
 )
 
 # Facets below this confidence are surfaced for human review.
@@ -64,7 +66,56 @@ def _finding(d: Any) -> Finding | None:
     val = d.get("value")
     return Finding(effect=d.get("effect"),
                    value=float(val) if isinstance(val, (int, float)) else None,
-                   ci=ci, direction=d.get("direction"), quote=d.get("quote"))
+                   ci=ci, direction=d.get("direction"), quote=d.get("quote"),
+                   source_disagreement=source_disagreement(
+                       d.get("source_disagreement"), noted_by="extractor"))
+
+
+def _text_or_none(value: Any) -> str | None:
+    if isinstance(value, bool) or value is None:
+        return None
+    if isinstance(value, (int, float)):
+        value = str(value)
+    return (value.strip() or None) if isinstance(value, str) else None
+
+
+def source_disagreement(d: Any, *, noted_by: str) -> SourceDisagreement | None:
+    """A model's note that the prose and a table or figure print different
+    numbers for one result. Kept only when it names the other numbers, and when
+    the two are not the same numbers printed with more or fewer decimals."""
+    if not isinstance(d, dict):
+        return None
+    other = _text_or_none(d.get("other_value"))
+    text = _text_or_none(d.get("text_value"))
+    if other is None or (text is not None and same_printed_numbers(text, other)):
+        return None
+    return SourceDisagreement(
+        text_value=text, other_value=other,
+        other_source=_text_or_none(d.get("other_source")),
+        other_quote=_text_or_none(d.get("other_quote")), noted_by=noted_by)
+
+
+_PRINTED_NUMBER = re.compile(r"\d+(?:\.\d+)?")
+
+
+def same_printed_numbers(first: str, second: str) -> bool:
+    """True when two printed values carry the same numbers, allowing one to be
+    rounded to fewer decimals: "0.67 (0.59-0.75)" and "0.665 (0.593, 0.745)"."""
+    a = _PRINTED_NUMBER.findall(first.replace("95%", " "))
+    b = _PRINTED_NUMBER.findall(second.replace("95%", " "))
+    if not a or len(a) != len(b):
+        return False
+    for x, y in zip(a, b):
+        decimals = min(len(x.partition(".")[2]), len(y.partition(".")[2]))
+        if abs(Decimal(x) - Decimal(y)) > Decimal(5).scaleb(-decimals - 1):
+            return False
+    return True
+
+
+def printed_value_has(printed: str, value: float) -> bool:
+    """True when one of the numbers in a printed value is this number."""
+    return any(float(n) == float(value)
+               for n in _PRINTED_NUMBER.findall(printed.replace("95%", " ")))
 
 
 def _estimand(d: Any) -> Estimand | None:

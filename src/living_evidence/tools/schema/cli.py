@@ -289,6 +289,16 @@ def _main(argv: list[str] | None, session) -> int:
     p_code.add_argument("--max-cost", type=float, default=None, metavar="USD",
                         help=_MAX_COST_HELP)
 
+    p_figures = sub.add_parser(
+        "read-figures",
+        help="copy the numbers printed in figures and image-only tables into text for extract")
+    p_figures.add_argument("--store", required=True)
+    p_figures.add_argument("--config", default="config.json")
+    p_figures.add_argument("--dry-run", action="store_true",
+                           help="count the images and estimate the cost; no network, no model")
+    p_figures.add_argument("--max-cost", type=float, default=None, metavar="USD",
+                           help=_MAX_COST_HELP)
+
     p_budget = sub.add_parser("budget", help="show or set the project's cap on model spend")
     p_budget.add_argument("--store", required=True)
     p_budget.add_argument("--set", type=float, default=None, metavar="USD", dest="set_usd",
@@ -1002,6 +1012,8 @@ def _main(argv: list[str] | None, session) -> int:
             "extractor_b": ex.get("extractor_b_model", "google/gemini-3-flash-preview"),
             "judge": ex.get("judge_model", "anthropic/claude-sonnet-4.6"),
         }
+        if ex.get("study_context", True) is not False:
+            models["study_context"] = ex.get("study_context_model", models["extractor_a"])
         # Verification is folded into extract (dual verifier + judge); per-key
         # fallback to the extract trio. Skipped only if explicitly disabled.
         models.update({
@@ -1019,6 +1031,9 @@ def _main(argv: list[str] | None, session) -> int:
             overlap_chars=int(chunking.get("overlap_chars", 1200)),
             max_chunks=int(chunking.get("max_chunks", 64)),
             max_attempts=int(ex.get("max_attempts", 2)),
+            study_context="study_context" in models,
+            context_model=models.get("study_context"),
+            judge_mode=ex.get("judge_mode", "decisions"),
         )
 
         if args.dry_run:
@@ -1026,7 +1041,8 @@ def _main(argv: list[str] | None, session) -> int:
             from living_evidence.tools.cost.prices import price_table
             from living_evidence.tools.pipeline.extract_plan import plan_extract, with_estimate
             plan = plan_extract(args.store, extractor, scope=scope,
-                                reextract_outdated=args.reextract_outdated)
+                                reextract_outdated=args.reextract_outdated,
+                                numeric_claims_only=ex.get("numeric_claims_only") is True)
             print(json.dumps(with_estimate(plan, models, price_table(cfg),
                                            verify=verify_enabled)))
             return 0
@@ -1048,7 +1064,8 @@ def _main(argv: list[str] | None, session) -> int:
                              pmc_cloud_fetch=pmc_cloud._default_fetch,
                              unpaywall_email=cfg.get("unpaywall_email"),
                              on_progress=on_progress,
-                             reextract_outdated=args.reextract_outdated)
+                             reextract_outdated=args.reextract_outdated,
+                             numeric_claims_only=ex.get("numeric_claims_only") is True)
         finalize_progress(args.store, "extract")
 
         if state is not None:
@@ -1095,6 +1112,19 @@ def _main(argv: list[str] | None, session) -> int:
         except (ValueError, StepError) as exc:
             print(json.dumps({"error": str(exc)}))
             return 1
+        return 0
+
+    if args.command == "read-figures":
+        from living_evidence.tools.config import load_config
+        from living_evidence.tools.pipeline.figure_run import figures_step
+        try:
+            result = figures_step(args.store, load_config(args.config), dry_run=args.dry_run)
+        except (ValueError, StepError) as exc:
+            print(json.dumps({"error": str(exc)}))
+            return 1
+        if session.meter is not None and not args.dry_run:
+            result = {**result, "spent_usd": round(session.meter.spent_usd, 4)}
+        print(json.dumps(result))
         return 0
 
     if args.command == "code":
