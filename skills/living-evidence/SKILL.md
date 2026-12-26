@@ -89,13 +89,13 @@ Mirror the `tte-paper-search` protocol gate (show the query + a PICO block, let 
 
 3. **Other parts — retrieval + screening knobs (not PICO).**
    - **Design focus** — `--focus rwd` (default) vs `--focus all` (re-admits RCTs/synthesis, fetches CT.gov).
-   - **Batch size** — `--retmax`.
+   - **How many records** — every record PubMed has for the search. Run `--dry-run` first and show the user the count and cost; `--retmax N` screens at most N and reports how many it left out.
    - **Date window** — none on the first `find`; `refresh` adds a per-source watermark (`mindate`).
    - **Sources** — PubMed (+ ClinicalTrials.gov when focus = all).
    - **Screening criteria** — the protocol `inclusion`/`exclusion` rules (applied by the judge, fail-open), distinct from the retrieval string above.
 
 ```bash
-LE find "<query>" --store "$STORE" --config "$CFG" --retmax 25 --focus rwd
+LE find "<query>" --store "$STORE" --config "$CFG" --focus rwd --dry-run   # count + cost; confirm, then run without --dry-run
 # "<query>" is the literal PubMed esearch term (part 1 above), NOT the PICOS scope.
 ```
 

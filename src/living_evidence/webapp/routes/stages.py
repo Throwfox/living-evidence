@@ -1158,42 +1158,30 @@ def _run_extract(request: Request, store: Path):
     state = load_state(store)
     scope = state.protocol.scope_string if state.protocol else None
 
-    from living_evidence.agent.dual_extractor import DualExtractorReconciler
-    ex = cfg.get("extract", {})
-    chunking = ex.get("chunking", {})
-    extractor = DualExtractorReconciler(
-        api_key=or_key, a_model=ex.get("extractor_a_model", "anthropic/claude-haiku-4.5"),
-        b_model=ex.get("extractor_b_model", "google/gemini-3-flash-preview"),
-        judge_model=ex.get("judge_model", "anthropic/claude-sonnet-4.6"),
-        max_chunk_chars=int(chunking.get("max_chars", 12000)),
-        overlap_chars=int(chunking.get("overlap_chars", 1200)),
-        max_chunks=int(chunking.get("max_chunks", 64)),
-        study_context=ex.get("study_context", True) is not False,
-        context_model=ex.get("study_context_model"),
-        judge_mode=ex.get("judge_mode", "decisions"))
-
     from living_evidence.agent.dual_verifier import DualVerifier
-    vf = cfg.get("verify", {})
-    verifier = None if vf.get("enabled") is False else DualVerifier(
-        api_key=or_key,
-        verifier_a_model=vf.get("verifier_a_model", ex.get("extractor_a_model", "anthropic/claude-haiku-4.5")),
-        verifier_b_model=vf.get("verifier_b_model", ex.get("extractor_b_model", "google/gemini-3-flash-preview")),
-        judge_model=vf.get("judge_model", ex.get("judge_model", "anthropic/claude-sonnet-4.6")))
+    from living_evidence.tools.schema.steps import build_extractor, extraction_models
+    ex = cfg.get("extract", {})
+    models, verify_enabled = extraction_models(cfg)
+    extractor = build_extractor(cfg, or_key, models)
+    verifier = None if not verify_enabled else DualVerifier(
+        api_key=or_key, verifier_a_model=models["verifier_a"],
+        verifier_b_model=models["verifier_b"], judge_model=models["verify_judge"])
 
     with project_budget(store, cfg, "extract", state=state):
         result = run_extract(str(store), extractor, scope=scope, fetch=pubmed._default_fetch,
                              api_key=api_key, verifier=verifier,
                              openalex_fetch=doi_oa._default_fetch,
                              pmc_cloud_fetch=pmc_cloud._default_fetch,
-                             unpaywall_email=cfg.get("unpaywall_email"))
+                             unpaywall_email=cfg.get("unpaywall_email"),
+                             numeric_claims_only=ex.get("numeric_claims_only") is True)
     record_extract(state, result, now=_now())
     save_state(state, store)
     checkpoint_after(state, store, "extract",
-                     config={"extractor_a_model": ex.get("extractor_a_model", "anthropic/claude-haiku-4.5"),
-                             "extractor_b_model": ex.get("extractor_b_model", "google/gemini-3-flash-preview"),
-                             "judge_model": ex.get("judge_model", "anthropic/claude-sonnet-4.6"),
-                             "chunking": chunking,
-                             "verify_enabled": vf.get("enabled") is not False},
+                     config={"extractor_a_model": models["extractor_a"],
+                             "extractor_b_model": models["extractor_b"],
+                             "judge_model": models["judge"],
+                             "chunking": ex.get("chunking", {}),
+                             "verify_enabled": verify_enabled},
                      counts=result, now=_now())
     return state, result
 

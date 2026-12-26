@@ -341,6 +341,9 @@ def search_pubmed(query: str, retmax: int = 50,
             "records": {pmid: {"attempts": 0, "final_disposition": "pending"}
                         for pmid in idlist},
         })
+        count = es.get("esearchresult", {}).get("count")
+        if count is not None:            # every record the search has, not only those asked for
+            audit["records_found"] = int(count)
     if not idlist:
         if audit is not None:
             audit["retrieved_ids"] = []

@@ -197,6 +197,8 @@ def test_extract_page_get_and_post(app_client, monkeypatch):
     import living_evidence.tools.pipeline.extract_run as er
     fake = {"studies_extracted": 1, "claims": 2, "flagged_claims": 0, "needs_fulltext": []}
     monkeypatch.setattr(er, "run_extract", lambda *a, **k: fake)
+    import living_evidence.tools.fidelity.run as fr          # it runs by itself after extract
+    monkeypatch.setattr(fr, "run_fidelity", lambda *a, **k: {"studies": 1, "unjudged": 1})
 
     r = client.get("/store/demo/extract")
     assert r.status_code == 200

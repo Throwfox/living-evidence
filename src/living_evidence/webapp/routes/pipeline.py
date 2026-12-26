@@ -121,7 +121,10 @@ def step_page(request: Request, slug: str, key: str, notice: str | None = None,
         fulltext = stage_pages._fulltext_inventory(store)
     statuses = pipeline.step_statuses(store, state)      # worked out once for the page
     templates = request.app.state.templates
+    from living_evidence.tools.effective_settings import effective_settings
     return templates.TemplateResponse(request, "pipeline/step.html", {
+        "settings": (effective_settings(pipeline.settings_key(key), cfg, store=store)
+                     if step.paid else []),
         "fulltext": fulltext, "has_dashboard": (store / "dashboard.html").is_file(),
         "dashboard_outdated": key == "dashboard" and _synthesis_lacks_sources(store),
         "watermark": watermark, "search": search, "query_typed": bool(query),

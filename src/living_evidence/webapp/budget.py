@@ -40,6 +40,8 @@ def project_budget(store: Path, cfg: Mapping[str, Any] | None, stage: str,
                     f"The project budget of ${ledger.budget_usd:.2f} is used up "
                     f"(${spent:.2f} spent), so {stage} was not started. Raise it with: "
                     f"living-evidence budget --store {store} --set <USD>"))
+    from living_evidence.tools.effective_settings import announce
+    announce(stage, dict(cfg or {}), store=store)
     meter = CostMeter(cap_usd=cap, prices=price_table(cfg))
     try:
         with metering_in_context(meter):

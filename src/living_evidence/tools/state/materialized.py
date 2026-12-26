@@ -85,6 +85,88 @@ def effective_phase(state: ProjectState, store_dir: str | Path, phase: str,
     return recorded
 
 
+def _any(store: Path, pattern: str) -> bool:
+    return next(store.glob(pattern), None) is not None
+
+
+def _claims_hold_codes(claim_paths) -> bool:
+    """Whether any finding carries a code of the older `normalize` command."""
+    for path in claim_paths:
+        claim = _load_json(path)
+        if any(isinstance(claim.get(name), dict) and claim[name].get("code")
+               for name in ("population", "intervention", "comparator", "outcome")):
+            return True
+    return False
+
+
+def stored_phases(state: ProjectState,
+                  store_dir: str | Path) -> tuple[dict[str, PhaseState], list[str]]:
+    """The ledger's phases as this store's files bear them out, and the names of
+    those the ledger lists results for that the store does not hold (an import of
+    an earlier stage keeps the ledger of a later run). Changes nothing.
+
+    `normalize` and `aggregate` are each written by an older command and by its
+    replacement (`code`, `synthesize`), which leave different files: counts are
+    reported only when the files of the command that recorded them are here.
+    """
+    store = Path(store_dir)
+    phases = dict(state.phases)
+    missing: list[str] = []
+
+    def result_of(name: str, recorded: PhaseState) -> PhaseState | None:
+        """What the store holds for this phase; None when it holds nothing."""
+        if name in ("fidelity", "mismatch"):
+            return recorded if (store / name / "map.json").is_file() else None
+        if name == "normalize":
+            coded = _any(store, "standard_codes/c_*.json")
+            if "distinct_labels" in recorded.counts:          # recorded by `code`
+                if coded:
+                    return recorded
+            elif ((store / "normalization-completion.json").is_file()
+                    or _claims_hold_codes(active_claim_paths(store))):
+                return recorded
+            if coded:
+                return PhaseState(status=PhaseStatus.done, counts={
+                    "claims": sum(1 for _ in store.glob("standard_codes/c_*.json"))})
+            return None
+        synthesis = store / "synthesis" / "synthesis.json"    # aggregate
+        if "multi_study_questions" in recorded.counts:        # recorded by `synthesize`
+            if synthesis.is_file():
+                return recorded
+        elif _any(store, "canonical_question/*.json"):
+            return recorded
+        if synthesis.is_file():
+            counts = _load_json(synthesis).get("counts") or {}
+            return PhaseState(status=PhaseStatus.done, counts={
+                key: counts[key] for key in ("questions", "multi_study_questions",
+                                             "findings", "in_questions") if key in counts})
+        return None
+
+    for name in ("fidelity", "normalize", "aggregate", "mismatch"):
+        recorded = phases.get(name)
+        # A phase that never ran has nothing to check. (A protocol change resets
+        # the status but keeps the counts; those are checked too.)
+        if recorded is None or not (recorded.last_run or recorded.counts
+                                    or recorded.status == PhaseStatus.done):
+            continue
+        held = result_of(name, recorded)
+        if held is None:
+            missing.append(name)
+        phases[name] = held or PhaseState()
+
+    # The other way round: findings in the store come from studies that were found
+    # and accepted, though an import can carry a ledger that says otherwise.
+    if not state.protocol_changed_at and active_claim_paths(store):
+        studies = _count_json(store / "studies")
+        held_counts = {"find": {"studies": studies}, "gate": {"accepted": studies}}
+        for name in ("find", "digest", "gate", "judge"):
+            recorded = phases.get(name) or PhaseState()
+            if studies and recorded.status == PhaseStatus.pending:
+                phases[name] = PhaseState(status=PhaseStatus.done,
+                                          counts=held_counts.get(name, {}))
+    return phases, missing
+
+
 def _normalization_counts(facts: dict[str, object]) -> dict[str, object]:
     claims_coded = 0
     fields_coded = 0

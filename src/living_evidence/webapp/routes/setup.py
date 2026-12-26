@@ -8,7 +8,7 @@ from pathlib import Path
 from fastapi import APIRouter, Request
 from fastapi.responses import RedirectResponse
 
-from living_evidence.tools.config import strip_placeholders
+from living_evidence.tools.config import config_warnings, strip_placeholders
 from living_evidence.webapp.jobs import JobBusy
 
 router = APIRouter()
@@ -23,6 +23,14 @@ def _config(request: Request) -> dict:
         except ValueError:
             return {}
     return {}
+
+
+def _check_settings(config_path: Path) -> dict:
+    warnings = config_warnings(config_path)
+    if not warnings:
+        return {"name": "Settings file", "ok": True, "text": "Every setting in it is one the app reads."}
+    return {"name": "Settings file", "ok": False, "text": "; ".join(warnings) + ".",
+            "fix": f"Correct or remove these in {config_path.name}."}
 
 
 def _check_key(cfg: dict) -> dict:
@@ -92,7 +100,7 @@ def setup_page(request: Request):
                  "text": ("Building the vocabulary index…" if not job.done
                           else (f"The index could not be built: {job.error}" if job.error
                                 else "The vocabulary index was built."))}
-    checks = [_check_key(cfg), _check_gate(cfg, config_path), _check_index(cfg, config_path),
+    checks = [_check_key(cfg), _check_settings(config_path), _check_gate(cfg, config_path), _check_index(cfg, config_path),
               _check_profile(cfg)]
     return request.app.state.templates.TemplateResponse(request, "setup.html", {
         "checks": checks, "build": build, "config_path": str(config_path),

@@ -41,6 +41,8 @@ def test_refresh_counts_only_new_records_and_asks_before_screening(project, monk
 def test_refresh_runs_an_incremental_search_and_advances_the_watermark(project, monkeypatch):
     from living_evidence.tools.schema import steps
     client, store = project
+    import living_evidence.tools.sources.pubmed as pubmed
+    monkeypatch.setattr(pubmed, "count_pubmed", lambda query, **kw: 3)
     seen = {}
 
     def find_step(store_dir, cfg, cfg_path, **kw):

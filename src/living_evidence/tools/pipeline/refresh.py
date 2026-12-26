@@ -31,8 +31,9 @@ def run_refresh(store_dir, *, now: str,
       a result dict. A stage that raises is recorded `{"error": ...}`; if it is
       `hard` (e.g. extract) the chain stops, else the tail continues.
     - The effective mindate = None if `full`, else `since` override, else the
-      stored watermark for `source`. After a successful find the watermark is
-      advanced to today's date (from `now`) and persisted before the tail runs.
+      stored watermark for `source`. After a find that screened every record it
+      found, the watermark is advanced to today's date (from `now`) and persisted
+      before the tail runs.
     """
     store = Path(store_dir)
     has_state = state_path(store).exists()
@@ -54,7 +55,9 @@ def run_refresh(store_dir, *, now: str,
     # RELOAD first: find_fn may have recorded the find phase to disk, and the
     # top-of-function `state` predates that write — mutating+saving it here would
     # wipe the find phase. Reload picks up find_fn's write, then layer on the wm.
-    if has_state:
+    # A pull that left records unscreened (--retmax) does not move the date: the
+    # next refresh would start after them and never screen them.
+    if has_state and not results["find"].get("unscreened"):
         state = load_state(store)
         record_watermark(state, source, now[:10], now=now)
         save_state(state, store)

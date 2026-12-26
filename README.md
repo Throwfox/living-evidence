@@ -17,7 +17,7 @@ What it does, in order (the full pipeline is built — the skill walks you throu
 5. **Phase 4 — Synthesize.** `code` (SNOMED CT, RxNorm and ATC codes for every finding, from an Athena vocabulary index) → `label` (each estimate's analysis type, adjustment and direction) → `synthesize` (questions, and one estimate per study and question) → `dashboard`. See [Synthesis](#synthesis) below. The older `normalize`, `canonicalize` and `mismatch` commands still exist but are no longer on this path.
 6. **Phase 5 — Refresh.** `refresh` searches for papers added since the last run, screens and extracts the new ones, then runs `fidelity`, `code`, `label`, `synthesize` and `dashboard`. Studies, labels and codes already paid for are kept and reused; only new or changed findings reach a model.
 
-At any point, `status` reports the phase table, counts, decisions, and the single recommended next action; `decide` logs material choices to the ledger (audit trail).
+At any point, `status` reports the phase table (only results this project holds), counts, decisions, and the single recommended next action; `decide` logs material choices to the ledger (audit trail).
 
 > A project is one **slug** = one **store** = one `state.json`. The slug and store location are chosen *before* any search.
 
@@ -42,7 +42,7 @@ git clone --branch v1.0-beta https://github.com/Throwfox/living-evidence.git
 cd living-evidence
 ./scripts/install.sh          # builds .venv and the citation gate's own venv, creates config.json
 source .venv/bin/activate
-pytest                        # about 1,830 tests, offline, under a minute
+pytest                        # about 2,070 tests, offline, under a minute
 ```
 
 In a clone you already have: `git fetch --tags && git checkout v1.0-beta`, then run
@@ -59,25 +59,57 @@ in `config.json` (gitignored; never commit it) as `"openrouter_api_key"`. An NCB
 [The Athena vocabulary download](#the-athena-vocabulary-download) below. Opening a dashboard
 someone else built does not need them.
 
-`config.json` keys you will normally set:
+The example config already holds the settings the pipeline uses; normally only the keys need
+filling in:
 
 ```json
 {
-  "ncbi_api_key": "…",
   "openrouter_api_key": "…",
-  "standard_vocab": {"athena_dir": "athena", "index_path": ".cache/athena-index.sqlite"},
+  "ncbi_api_key": "…",
+  "unpaywall_email": "you@example.org",
+  "models": {"classify": "anthropic/claude-sonnet-4.6"},
+  "design_screen": {"focus": "rwd"},
   "relevance_judge": {
     "reviewer_a_model": "anthropic/claude-haiku-4.5",
     "reviewer_b_model": "google/gemini-3-flash-preview",
     "tiebreaker_model": "anthropic/claude-sonnet-4.6",
     "tiebreaker_enabled": true
+  },
+  "extract": {
+    "extractor_a_model": "anthropic/claude-haiku-4.5",
+    "extractor_b_model": "google/gemini-3-flash-preview",
+    "judge_model": "anthropic/claude-sonnet-4.6",
+    "numeric_claims_only": true
+  },
+  "standard_vocab": {"athena_dir": "athena", "index_path": ".cache/athena-index.sqlite"},
+  "synthesis": {
+    "profile": "diabetes-drugs-cancer",
+    "code": {"model_a": "openai/gpt-6-luna", "model_b": "anthropic/claude-haiku-5.5", "judge_model": "openai/gpt-6.1-terra"},
+    "label": {"model_a": "openai/gpt-6-luna", "model_b": "anthropic/claude-haiku-5.5", "judge_model": "openai/gpt-6.1-terra"}
   }
 }
 ```
 
+| Setting | What it decides |
+|---|---|
+| `models.classify` | The question-refinement model (`intent-refine` and the Protocol page). It does not screen or extract. |
+| `design_screen.focus` | `rwd` (default) keeps observational real-world studies and searches PubMed only; `all` also keeps trials and reviews and searches ClinicalTrials.gov. |
+| `relevance_judge` | The two screening models and their tiebreaker. Without `openrouter_api_key`, `find` runs with screening off and nothing is screened out. |
+| `extract` | The two models that read each paper and the judge that reconciles them; the same three verify the findings unless a `verify` block names others. |
+| `extract.numeric_claims_only` | `true` leaves out findings reported in words only. The built-in default, when the setting is absent, is `false`. |
+| `standard_vocab` | Where the Athena files and their index are. |
+| `synthesis` | The models for `code` and `label`, and the default grouping profile. |
+
+- **Every paid command prints the settings it will use** before it starts, defaults included, on
+  stderr. The web app shows them beside the estimate.
+- **A setting nothing reads is reported**, by every command that takes `--config` and on the web
+  app's Setup page, so a misspelt name is not silently ignored. Names that start with `_` are
+  comments.
 - A value left as `REPLACE_ME` counts as not set; it is never sent to a service.
-- `standard_vocab` says where the Athena files and their index are; the values above are the defaults, so you can leave the block out if you use them.
-- `relevance_judge` configures the dual-reviewer judge. If `openrouter_api_key` is absent, `find` runs with judging disabled (nothing is screened out). If the block is omitted, the CLI falls back per-key to the model trio above.
+- Changing the extraction settings does not re-extract anything (see [Cost controls](#cost-controls)).
+- Settings for the older `normalize` and `crosswalk` commands (`llm_backend`, `normalize`,
+  `bioportal_api_key`, `openai_api_key`, `anthropic_api_key`) go in a `"legacy"` block. The main
+  path does not use them.
 
 ## Citation gate (required, on by default)
 
@@ -143,7 +175,8 @@ To keep the files elsewhere, set `standard_vocab.athena_dir` and `standard_vocab
 Model calls cost money, so three things guard them. The web app shows the same dry-run estimate before every paid step and runs it only after you confirm; its runs stop at the project budget and record their spend. `--max-cost` is command-line only.
 
 - **Nothing is extracted again just because the software or the model settings changed.** `extract` pays for a study only when it is new, its last extraction was incomplete, or its full text is new or changed. Studies extracted with an earlier version or recipe are kept as they are; `--reextract-outdated` redoes them.
-- **Dry run.** `living-evidence extract --store stores/<slug> --dry-run` lists the studies that would be extracted, the model calls that would be made and the estimated cost. It calls no model, uses no network and writes nothing. `code` and `label` have the same option.
+- **Dry run.** `living-evidence extract --store stores/<slug> --dry-run` lists the studies that would be extracted, the model calls that would be made and the estimated cost. It calls no model, uses no network and writes nothing. `code` and `label` have the same option, and `find --dry-run` counts the records in PubMed (free) and prices screening them.
+- **Find screens every record.** `find` and `refresh` screen every record PubMed has for the search, so check the dry run of a new search first. `--retmax N` screens at most N and says how many it left out; a `refresh` limited that way keeps its search date, so the rest are not lost. PubMed returns at most 10,000 records for one search; a larger one is refused.
 - **Caps.** `--max-cost USD` on `find`, `extract`, `fidelity`, `code`, `label`, `normalize` and `refresh` stops a run once its model calls have cost that much. `living-evidence budget --store stores/<slug> --set 50` caps the whole project, and `status` shows what has been spent. A run that reaches a cap exits with code 3. `extract` keeps the studies and chunks it finished and continues from there when run again; the other stages start again from the beginning, so raise the cap before re-running them.
 
 Spend is what OpenRouter reports for each call (the `claude-cli` backend for `normalize` has no per-call cost and is not counted). Estimates use averages recorded on this project's October 2026 extraction runs, so treat them as approximate.
@@ -184,7 +217,8 @@ LE init "$STORE" --query "GLP-1 RA and fracture risk"
 LE intent --store "$STORE" --from protocol.json          # research question, PICOS, inclusion/exclusion, scope
 LE budget --store "$STORE" --set 50                      # stop everything at $50 of model calls
 
-LE find --query-file query.txt --store "$STORE" --config config.json --retmax 100
+LE find --query-file query.txt --store "$STORE" --config config.json --dry-run   # records found, cost
+LE find --query-file query.txt --store "$STORE" --config config.json
 LE acquire-fulltext --store "$STORE" --config config.json  # free: fetch open full text first ...
 LE extract --store "$STORE" --config config.json --dry-run # ... so the dry run can price the extraction
 LE extract  --store "$STORE" --config config.json
@@ -225,7 +259,7 @@ mkdir -p "$STORE"
 # Phase 0–1: intent + find/screen
 LE init "$STORE" --query "glp-1 cancer"
 LE intent --store "$STORE" --from /tmp/le-protocol.json     # protocol JSON w/ scope_string
-LE find "glp-1 cancer" --store "$STORE" --config config.json --retmax 25
+LE find "glp-1 cancer" --store "$STORE" --config config.json --dry-run   # then without --dry-run
 #   -> {"accepted": N, "queued": M, "rejected": R, "total": T, "trials": X}
 
 # Phase 2–3: extract + review
@@ -259,7 +293,7 @@ New-Item -ItemType Directory -Force -Path $STORE | Out-Null
 # Phase 0–1: intent + find/screen
 LE init $STORE --query "glp-1 cancer"
 LE intent --store $STORE --from "$env:TEMP\le-protocol.json"   # protocol JSON w/ scope_string
-LE find "glp-1 cancer" --store $STORE --config config.json --retmax 25
+LE find "glp-1 cancer" --store $STORE --config config.json --dry-run   # then without --dry-run
 
 # Phase 2–3: extract + review
 LE extract --store $STORE --config config.json
@@ -338,7 +372,7 @@ network add `--no-cookie-secure`. The app is built for one person, not as a shar
 ## Status
 
 **v1.0-beta** (December 2026): the pipeline runs end to end on a local install, from search to a
-synthesis dashboard. About 1,830 tests, all offline.
+synthesis dashboard. About 2,070 tests, all offline.
 
 - **Find and screen:** PubMed search, dual-reviewer relevance judge, fail-closed citation gate.
 - **Extract:** full text from PubMed Central, open-access DOI or a PDF in `fulltext/`; two

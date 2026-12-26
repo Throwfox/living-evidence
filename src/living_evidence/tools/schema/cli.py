@@ -16,7 +16,7 @@ from pathlib import Path
 
 from living_evidence.tools.schema.mdio import read_node
 from living_evidence.tools.schema.validator import validate_file
-from living_evidence.tools.config import strip_placeholders
+from living_evidence.tools.config import config_warnings, load_config, strip_placeholders
 
 
 def _now() -> str:
@@ -123,6 +123,8 @@ def checkpoint_after(state, store_dir, phase: str, config: dict, counts: dict, n
 
 _MAX_COST_HELP = ("stop once model calls in this run have cost this many US dollars "
                   "(the project budget, if one is set, applies as well)")
+_RETMAX_HELP = ("screen at most this many records, and say how many that leaves out "
+                "(default: every record PubMed has for the search)")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -150,7 +152,8 @@ def main(argv: list[str] | None = None) -> int:
 
 
 from living_evidence.tools.schema.steps import (  # noqa: E402  (shared with the web app)
-    StepError, code_step, label_step, synthesize_step,
+    StepError, build_extractor, code_step, extraction_models, fidelity_model, label_step,
+    note_unscreened, records_to_screen, refine_model, screening_models, synthesize_step,
 )
 
 
@@ -198,7 +201,10 @@ def _main(argv: list[str] | None, session) -> int:
     p_find.add_argument("--pubmed-batch-size", type=int, default=100,
                         help="bounded EFetch batch size for --pmid-file (default: 100)")
     p_find.add_argument("--store", default="store")
-    p_find.add_argument("--retmax", type=int, default=25)
+    p_find.add_argument("--retmax", type=int, default=None, help=_RETMAX_HELP)
+    p_find.add_argument("--dry-run", action="store_true",
+                        help="count the records PubMed has and estimate the cost of screening "
+                             "them; calls no model and writes nothing")
     p_find.add_argument("--config", default="config.json")
     p_find.add_argument("--scope", default=None,
                         help="topic/scope string the relevance judge screens against")
@@ -382,7 +388,7 @@ def _main(argv: list[str] | None, session) -> int:
     p_refresh.add_argument("--store", required=True)
     p_refresh.add_argument("--config", default="config.json")
     p_refresh.add_argument("--quiet", action="store_true", help="suppress stderr progress (heartbeat still written)")
-    p_refresh.add_argument("--retmax", type=int, default=25)
+    p_refresh.add_argument("--retmax", type=int, default=None, help=_RETMAX_HELP)
     p_refresh.add_argument("--since", default=None, help="override mindate (YYYY-MM-DD)")
     p_refresh.add_argument("--full", action="store_true", help="ignore watermark; full pull")
     p_refresh.add_argument("--force-extract", action="store_true", help="re-extract every study")
@@ -534,6 +540,15 @@ def _main(argv: list[str] | None, session) -> int:
     if refusal is not None:
         print(json.dumps(refusal))
         return 1
+    if hasattr(args, "config"):
+        for warning in config_warnings(args.config):
+            print(f"warning: {args.config}: {warning}", file=sys.stderr)
+        from living_evidence.tools.effective_settings import announce
+        try:
+            announce(args.command, load_config(args.config), store=getattr(args, "store", None),
+                     focus=getattr(args, "focus", None), profile=getattr(args, "profile", None))
+        except (ValueError, OSError):
+            pass                     # the command itself reports a config it cannot read
 
     if args.command == "budget":
         from living_evidence.tools.cost.session import total_spent
@@ -697,9 +712,7 @@ def _main(argv: list[str] | None, session) -> int:
         or_key = cfg.get("openrouter_api_key")
         if or_key:
             from living_evidence.agent.openrouter_intent import OpenRouterIntentRefiner
-            mc = cfg.get("models", {})
-            model = mc.get("intent") or mc.get("classify") or "anthropic/claude-sonnet-4.6"
-            agent = OpenRouterIntentRefiner(or_key, model)
+            agent = OpenRouterIntentRefiner(or_key, refine_model(cfg))
         result = refine_picos(picos, research_question, agent=agent)
         print(json.dumps(result))
         return 0
@@ -716,9 +729,13 @@ def _main(argv: list[str] | None, session) -> int:
             print(json.dumps({"error": f"corrupt state.json in {args.store}: {exc}"}))
             return 1
         nxt = next_action(state, store_dir=args.store)
+        # Report what the store holds, not everything its ledger remembers.
+        from living_evidence.tools.state.materialized import stored_phases
+        state.phases, without_results = stored_phases(state, args.store)
         if args.format == "json":
             doc = state.model_dump(mode="json")
             doc["next_action"] = nxt
+            doc["phases_without_results"] = without_results
             print(json.dumps(doc))
             return 0
         lines = [f"store: {state.store_path}", f"query: {state.query or '-'}"]
@@ -753,6 +770,9 @@ def _main(argv: list[str] | None, session) -> int:
         for name, ph in state.phases.items():
             counts = ", ".join(f"{k}={v}" for k, v in ph.counts.items())
             lines.append(f"  {name}: {ph.status.value}" + (f" ({counts})" if counts else ""))
+        if without_results:
+            lines.append(f"note: the ledger also lists {', '.join(without_results)} from an "
+                         "earlier run; this store holds no such results, so they are not shown")
         if state.decisions:
             lines.append(f"decisions: {len(state.decisions)} (latest: {state.decisions[-1].note})")
         rv = state.phases.get("review")
@@ -779,7 +799,6 @@ def _main(argv: list[str] | None, session) -> int:
         return 0
 
     if args.command == "find":
-        from living_evidence.tools.config import load_config
         from living_evidence.tools.sources import pubmed, clinicaltrials
         from living_evidence.tools.digest.gate import (
             GateUnreachable, SubprocessGate, preflight_gate, resolve_gate)
@@ -805,6 +824,23 @@ def _main(argv: list[str] | None, session) -> int:
         if not query:
             print(json.dumps({"error": "find requires query or --query-file"}))
             return 1
+        if args.retmax is not None and args.retmax < 1:
+            print(json.dumps({"error": "--retmax must be 1 or more"}))
+            return 1
+        if args.dry_run:
+            from living_evidence.tools.schema.steps import find_estimate
+            if args.pmid_file:
+                print(json.dumps({"error": "--dry-run prices a search; it does not take --pmid-file"}))
+                return 1
+            try:
+                if args.retmax is None:      # refuse here what the run itself would refuse
+                    records_to_screen(args.store, cfg, query=query)
+                estimate = find_estimate(args.store, cfg, query=query, retmax=args.retmax)
+            except StepError as exc:
+                print(json.dumps({"error": str(exc)}))
+                return 1
+            print(json.dumps({"dry_run": True, **estimate}))
+            return 0
 
         api_key = cfg.get("ncbi_api_key")
         # The gate is mandatory and fail-closed. Check that it can start before
@@ -897,10 +933,16 @@ def _main(argv: list[str] | None, session) -> int:
             # This mode is deliberately PMID-cohort-only. Never expand it with a
             # live ClinicalTrials.gov search, even under the broader focus.
             trials = []
+            retmax = len(cohort)
         else:
-            records = pubmed.search_pubmed(query, retmax=args.retmax, api_key=api_key,
+            try:
+                retmax = args.retmax or max(1, records_to_screen(args.store, cfg, query=query))
+            except StepError as exc:
+                print(json.dumps({"error": str(exc)}))
+                return 1
+            records = pubmed.search_pubmed(query, retmax=retmax, api_key=api_key,
                                            audit=retrieval_audit)
-            trials = (clinicaltrials.search_clinicaltrials(query, page_size=args.retmax)
+            trials = (clinicaltrials.search_clinicaltrials(query, page_size=retmax)
                       if fetch_trials else [])
         gate = SubprocessGate(gate_setup.cmd, env=gate_setup.env)
 
@@ -908,13 +950,13 @@ def _main(argv: list[str] | None, session) -> int:
         or_key = cfg.get("openrouter_api_key")
         if or_key:
             from living_evidence.agent.dual_reviewer_judge import DualReviewerRelevanceJudge
-            rj = cfg.get("relevance_judge", {})
+            screening = screening_models(cfg)
             judge = DualReviewerRelevanceJudge(
                 api_key=or_key,
-                reviewer_a_model=rj.get("reviewer_a_model", "anthropic/claude-haiku-4.5"),
-                reviewer_b_model=rj.get("reviewer_b_model", "google/gemini-3-flash-preview"),
-                tiebreaker_model=rj.get("tiebreaker_model", "anthropic/claude-sonnet-4.6"),
-                tiebreaker_enabled=rj.get("tiebreaker_enabled", True),
+                reviewer_a_model=screening["reviewer_a"],
+                reviewer_b_model=screening["reviewer_b"],
+                tiebreaker_model=screening["tiebreaker"],
+                tiebreaker_enabled=(cfg.get("relevance_judge") or {}).get("tiebreaker_enabled", True),
             )
 
         # Manual-review flagging threshold (accepted-but-uncertain); configurable.
@@ -933,12 +975,13 @@ def _main(argv: list[str] | None, session) -> int:
             print(json.dumps({"error": (
                 f"citation gate cannot verify: {exc}. Nothing was screened.")}))
             return 1
+        result = note_unscreened(result, retrieval_audit, retmax)
 
         if state is not None:
             record_run(state, result, now=_now())
             save_state(state, args.store)
             checkpoint_after(state, args.store, "find",
-                             config={"retmax": args.retmax, "focus": focus,
+                             config={"retmax": retmax, "focus": focus,
                                      "retrieval_mode": ("fixed_pmids" if args.pmid_file
                                                         else "query"),
                                      "pmid_file_sha256": retrieval_audit.get("cohort_file_sha256"),
@@ -975,7 +1018,6 @@ def _main(argv: list[str] | None, session) -> int:
         return 1 if result.get("fulltext_errors") else 0
 
     if args.command == "extract":
-        from living_evidence.tools.config import load_config
         from living_evidence.tools.pipeline.extract_run import run_extract
         from living_evidence.tools.state.io import state_path, load_state, save_state
         from living_evidence.tools.state.ledger import record_extract
@@ -1003,38 +1045,12 @@ def _main(argv: list[str] | None, session) -> int:
             if state.protocol is not None:
                 scope = state.protocol.scope_string
 
-        from living_evidence.agent.dual_extractor import DualExtractorReconciler
         ex = cfg.get("extract", {})
-        vf = cfg.get("verify", {})
         chunking = ex.get("chunking", {})
-        models = {
-            "extractor_a": ex.get("extractor_a_model", "anthropic/claude-haiku-4.5"),
-            "extractor_b": ex.get("extractor_b_model", "google/gemini-3-flash-preview"),
-            "judge": ex.get("judge_model", "anthropic/claude-sonnet-4.6"),
-        }
-        if ex.get("study_context", True) is not False:
-            models["study_context"] = ex.get("study_context_model", models["extractor_a"])
         # Verification is folded into extract (dual verifier + judge); per-key
         # fallback to the extract trio. Skipped only if explicitly disabled.
-        models.update({
-            "verifier_a": vf.get("verifier_a_model", models["extractor_a"]),
-            "verifier_b": vf.get("verifier_b_model", models["extractor_b"]),
-            "verify_judge": vf.get("judge_model", models["judge"]),
-        })
-        verify_enabled = vf.get("enabled") is not False
-        extractor = DualExtractorReconciler(
-            api_key=or_key or "dry-run",
-            a_model=models["extractor_a"],
-            b_model=models["extractor_b"],
-            judge_model=models["judge"],
-            max_chunk_chars=int(chunking.get("max_chars", 12000)),
-            overlap_chars=int(chunking.get("overlap_chars", 1200)),
-            max_chunks=int(chunking.get("max_chunks", 64)),
-            max_attempts=int(ex.get("max_attempts", 2)),
-            study_context="study_context" in models,
-            context_model=models.get("study_context"),
-            judge_mode=ex.get("judge_mode", "decisions"),
-        )
+        models, verify_enabled = extraction_models(cfg)
+        extractor = build_extractor(cfg, or_key or "dry-run", models)
 
         if args.dry_run:
             # Works from what is on disk only: no model, no network, no writes.
@@ -1085,7 +1101,6 @@ def _main(argv: list[str] | None, session) -> int:
         return 0
 
     if args.command == "vocab-index":
-        from living_evidence.tools.config import load_config
         from living_evidence.tools.synthesis.athena import (
             VocabularyMissing, build_index, open_index, vocabulary_paths)
         try:
@@ -1105,7 +1120,6 @@ def _main(argv: list[str] | None, session) -> int:
         return 0
 
     if args.command == "synthesize":
-        from living_evidence.tools.config import load_config
         try:
             print(json.dumps(synthesize_step(args.store, load_config(args.config), args.config,
                                               profile_name=args.profile)))
@@ -1115,7 +1129,6 @@ def _main(argv: list[str] | None, session) -> int:
         return 0
 
     if args.command == "read-figures":
-        from living_evidence.tools.config import load_config
         from living_evidence.tools.pipeline.figure_run import figures_step
         try:
             result = figures_step(args.store, load_config(args.config), dry_run=args.dry_run)
@@ -1128,7 +1141,6 @@ def _main(argv: list[str] | None, session) -> int:
         return 0
 
     if args.command == "code":
-        from living_evidence.tools.config import load_config
         try:
             result = code_step(args.store, load_config(args.config), args.config,
                                 profile_name=args.profile, workers=args.workers,
@@ -1142,7 +1154,6 @@ def _main(argv: list[str] | None, session) -> int:
         return 0
 
     if args.command == "label":
-        from living_evidence.tools.config import load_config
         try:
             result = label_step(args.store, load_config(args.config), workers=args.workers,
                                  dry_run=args.dry_run)
@@ -1221,19 +1232,10 @@ def _main(argv: list[str] | None, session) -> int:
         verifier = None
         if key:
             from living_evidence.agent.dual_verifier import DualVerifier
-            ex = cfg.get("extract", {})
-            vf = cfg.get("verify", {})
-            verifier = DualVerifier(
-                api_key=key,
-                verifier_a_model=vf.get(
-                    "verifier_a_model",
-                    ex.get("extractor_a_model", "anthropic/claude-haiku-4.5")),
-                verifier_b_model=vf.get(
-                    "verifier_b_model",
-                    ex.get("extractor_b_model", "google/gemini-3-flash-preview")),
-                judge_model=vf.get(
-                    "judge_model", ex.get("judge_model", "anthropic/claude-sonnet-4.6")),
-            )
+            models, _ = extraction_models(cfg)
+            verifier = DualVerifier(api_key=key, verifier_a_model=models["verifier_a"],
+                                    verifier_b_model=models["verifier_b"],
+                                    judge_model=models["verify_judge"])
         result = run_claim_remediation(
             args.store, verifier=verifier,
             finalize_unresolved=args.finalize_unresolved,
@@ -1369,12 +1371,11 @@ def _main(argv: list[str] | None, session) -> int:
                 return 1
         or_key = cfg.get("openrouter_api_key")
         judge_state = "on"
-        fidelity_model = None
+        judge_model = None
         if or_key:
             from living_evidence.agent.openrouter_fidelity import OpenRouterFidelityJudge
-            fc = cfg.get("fidelity_judge", {})
-            fidelity_model = fc.get("model") or "anthropic/claude-sonnet-4.6"
-            judge = OpenRouterFidelityJudge(or_key, fidelity_model)
+            judge_model = fidelity_model(cfg)
+            judge = OpenRouterFidelityJudge(or_key, judge_model)
         else:
             judge = FakeFidelityJudge()      # all-unjudged; warn the judge is off
             judge_state = "off"
@@ -1388,7 +1389,7 @@ def _main(argv: list[str] | None, session) -> int:
             save_state(state, args.store)
             checkpoint_after(state, args.store, "fidelity",
                              config={"judge": judge_state,
-                                     "model": fidelity_model},
+                                     "model": judge_model},
                              counts=result, now=_now())
         result["judge"] = judge_state
         print(json.dumps(result))
@@ -1405,7 +1406,6 @@ def _main(argv: list[str] | None, session) -> int:
         from living_evidence.tools.fidelity.run import run_fidelity
         from living_evidence.tools.fidelity.judge import FakeFidelityJudge
         from living_evidence.tools.dashboard.build import build_dashboard
-        from living_evidence.tools.config import load_config
         from living_evidence.tools.digest.gate import (
             GateUnreachable, preflight_gate, resolve_gate)
         from living_evidence.tools.sources.design import resolve_excluded_tiers
@@ -1442,7 +1442,8 @@ def _main(argv: list[str] | None, session) -> int:
         from living_evidence.tools.schema.steps import extract_step, fidelity_step, find_step
 
         def find_fn(mindate):
-            return find_step(args.store, cfg, cfg_path, retmax=args.retmax, mindate=mindate,
+            retmax = args.retmax or max(1, records_to_screen(args.store, cfg, mindate=mindate))
+            return find_step(args.store, cfg, cfg_path, retmax=retmax, mindate=mindate,
                              on_progress=on_progress)
 
         def _extract():

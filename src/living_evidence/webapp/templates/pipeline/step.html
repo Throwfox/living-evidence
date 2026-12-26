@@ -76,6 +76,11 @@ the protocol's scope; no search run is on record here, so write a PubMed search 
         <button type="submit" class="secondary">Fetch open full text first (free)</button></form>
       Then this estimate covers everything that will be extracted.</div>
     {% endif %}
+    {% if settings %}
+    <details class="small"><summary>Settings this run will use</summary>
+      <table>{% for name, value in settings %}<tr><td>{{ name }}</td><td><code>{{ value }}</code></td></tr>{% endfor %}</table>
+    </details>
+    {% endif %}
     <form method="post" action="/store/{{ slug }}/step/{{ step.key }}/run">
       <input type="hidden" name="confirm" value="yes">
       {% if step.key == "find" %}<input type="hidden" name="query" value="{{ query }}">

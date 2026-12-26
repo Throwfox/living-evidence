@@ -9,6 +9,7 @@ vocabulary index, no model key, a profile that cannot be read) are raised as
 from __future__ import annotations
 
 import json
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -24,6 +25,16 @@ class StepError(Exception):
 DEFAULT_PROFILE = "diabetes-drugs-cancer"
 
 
+def _profile_name(state, cfg: dict, explicit: str | None) -> str:
+    return (explicit or (state.synthesis_profile if state else None)
+            or (cfg.get("synthesis") or {}).get("profile") or DEFAULT_PROFILE)
+
+
+def profile_name(store, cfg: dict, explicit: str | None = None) -> str:
+    """Which grouping profile a run would use (see profile_for)."""
+    return _profile_name(_state_of(store) if store is not None else None, cfg, explicit)
+
+
 def profile_for(store, cfg: dict, explicit: str | None, *, remember: bool):
     """The project's grouping profile: the one named now, else the one this
     project used before, else config `synthesis.profile`, else the shipped
@@ -33,8 +44,7 @@ def profile_for(store, cfg: dict, explicit: str | None, *, remember: bool):
     state = load_state(store) if state_path(store).exists() else None
     if explicit and Path(explicit).suffix:
         explicit = str(Path(explicit).resolve())     # a path keeps working from any folder
-    name = (explicit or (state.synthesis_profile if state else None)
-            or (cfg.get("synthesis") or {}).get("profile") or DEFAULT_PROFILE)
+    name = _profile_name(state, cfg, explicit)
     try:
         profile = load_profile(name)
     except (OSError, ValueError) as exc:
@@ -188,6 +198,7 @@ _EXTRACT_DEFAULTS = {"extractor_a_model": "anthropic/claude-haiku-4.5",
                      "extractor_b_model": "google/gemini-3-flash-preview",
                      "judge_model": "anthropic/claude-sonnet-4.6"}
 FIDELITY_DEFAULT_MODEL = "anthropic/claude-sonnet-4.6"
+REFINE_DEFAULT_MODEL = "anthropic/claude-sonnet-4.6"
 
 
 def _state_of(store):
@@ -261,16 +272,32 @@ def records_to_screen(store, cfg: dict, *, query: str | None = None,
     return count
 
 
+def note_unscreened(result: dict, audit: dict, retmax: int) -> dict:
+    """Add to a find result how many records PubMed has for the search and how
+    many `retmax` left out, and say so on stderr when there are any."""
+    found = audit.get("records_found")
+    if found is None:
+        return result
+    left = max(0, found - retmax)
+    if left:
+        print(f"warning: {left} of {found} records were not screened (--retmax {retmax}). "
+              "Run again without --retmax to screen them all.", file=sys.stderr)
+    return {**result, "records_found": found, "unscreened": left}
+
+
 def find_estimate(store, cfg: dict, *, query: str | None = None,
-                  mindate: str | None = None) -> dict:
-    """The free PubMed count for the search and the cost of screening it, at most."""
+                  mindate: str | None = None, retmax: int | None = None) -> dict:
+    """The free PubMed count for the search and the cost of screening it, at most.
+    `retmax`, if given, is the most records a run would screen."""
     from living_evidence.tools.cost.estimate import estimate_screening
     from living_evidence.tools.cost.prices import price_table
     from living_evidence.tools.sources import pubmed
     chosen = _search_query(store, query)
-    records = pubmed.count_pubmed(chosen, api_key=cfg.get("ncbi_api_key"), mindate=mindate)
+    found = pubmed.count_pubmed(chosen, api_key=cfg.get("ncbi_api_key"), mindate=mindate)
+    records = found if retmax is None else min(found, retmax)
     return {**estimate_screening(records, screening_models(cfg), price_table(cfg)),
-            "query": chosen, "mindate": mindate}
+            "query": chosen, "mindate": mindate,
+            "records_found": found, "unscreened": found - records}
 
 
 def find_step(store, cfg: dict, cfg_path, *, query: str | None = None, retmax: int = 100,
@@ -330,6 +357,7 @@ def find_step(store, cfg: dict, cfg_path, *, query: str | None = None, retmax: i
         store_dir=str(store), judge=judge, query=chosen, scope=scope, excluded_tiers=excluded,
         review_min_confidence=rf.get("min_confidence", find_digest.DEFAULT_REVIEW_MIN_CONFIDENCE),
         retrieval_audit=audit, on_progress=on_progress)
+    result = note_unscreened(result, audit, retmax)
     state = load_state(store)
     state.query = chosen
     record_run(state, result, now=_now())
@@ -361,7 +389,7 @@ def fulltext_step(store, cfg: dict, *, on_progress=None) -> dict:
     return result
 
 
-def _extraction_models(cfg: dict) -> tuple[dict[str, str], bool]:
+def extraction_models(cfg: dict) -> tuple[dict[str, str], bool]:
     ex, vf = cfg.get("extract", {}), cfg.get("verify", {})
     models = {"extractor_a": ex.get("extractor_a_model", _EXTRACT_DEFAULTS["extractor_a_model"]),
               "extractor_b": ex.get("extractor_b_model", _EXTRACT_DEFAULTS["extractor_b_model"]),
@@ -374,7 +402,7 @@ def _extraction_models(cfg: dict) -> tuple[dict[str, str], bool]:
     return models, vf.get("enabled") is not False
 
 
-def _extractor(cfg: dict, api_key: str, models: dict[str, str]):
+def build_extractor(cfg: dict, api_key: str, models: dict[str, str]):
     from living_evidence.agent.dual_extractor import DualExtractorReconciler
     ex = cfg.get("extract", {})
     chunking = ex.get("chunking", {})
@@ -401,8 +429,8 @@ def extract_step(store, cfg: dict, *, dry_run: bool = False, force_extract: bool
     from living_evidence.tools.state.io import load_state, save_state
     from living_evidence.tools.state.ledger import record_extract
     or_key = cfg.get("openrouter_api_key") if dry_run else _require_key(cfg, "extraction")
-    models, verify_enabled = _extraction_models(cfg)
-    extractor = _extractor(cfg, or_key or "dry-run", models)
+    models, verify_enabled = extraction_models(cfg)
+    extractor = build_extractor(cfg, or_key or "dry-run", models)
     state = _state_of(store)
     scope = state.protocol.scope_string if state and state.protocol else None
     if dry_run:
@@ -433,6 +461,16 @@ def extract_step(store, cfg: dict, *, dry_run: bool = False, force_extract: bool
     return result
 
 
+def fidelity_model(cfg: dict) -> str:
+    return (cfg.get("fidelity_judge") or {}).get("model") or FIDELITY_DEFAULT_MODEL
+
+
+def refine_model(cfg: dict) -> str:
+    """The model that helps refine the research question."""
+    models = cfg.get("models") or {}
+    return models.get("intent") or models.get("classify") or REFINE_DEFAULT_MODEL
+
+
 def fidelity_estimate(store, cfg: dict) -> dict:
     """One call per study that has findings."""
     from living_evidence.tools.claims.curation import active_claim_paths
@@ -444,7 +482,7 @@ def fidelity_estimate(store, cfg: dict) -> dict:
             studies.add(json.loads(path.read_text(encoding="utf-8")).get("study_id"))
         except (OSError, ValueError):
             continue
-    model = (cfg.get("fidelity_judge") or {}).get("model") or FIDELITY_DEFAULT_MODEL
+    model = fidelity_model(cfg)
     return estimate_fidelity(len(studies - {None}), model, price_table(cfg))
 
 
@@ -456,7 +494,7 @@ def fidelity_step(store, cfg: dict, *, on_progress=None) -> dict:
     from living_evidence.tools.state.io import load_state, save_state
     from living_evidence.tools.state.ledger import record_fidelity
     or_key = _require_key(cfg, "the fidelity check")
-    model = (cfg.get("fidelity_judge") or {}).get("model") or FIDELITY_DEFAULT_MODEL
+    model = fidelity_model(cfg)
     result = run_fidelity(store, OpenRouterFidelityJudge(or_key, model), now=_now(),
                           on_progress=on_progress)
     state = load_state(store)

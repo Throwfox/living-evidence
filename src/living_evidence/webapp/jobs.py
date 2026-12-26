@@ -136,6 +136,10 @@ class JobRegistry:
             meter = CostMeter(cap_usd=cap, prices=price_table(cfg))
             job = Job(slug=slug, stage=stage, started=time.time(), meter=meter)
             self._jobs[slug] = job
+        if paid:                     # in the terminal the app was started from
+            from living_evidence.tools.effective_settings import announce
+            from living_evidence.webapp.pipeline import settings_key
+            announce(settings_key(stage), dict(cfg or {}), store=store)
         emit = make_emitter(store, quiet=True)
         # Overwrite any stale heartbeat from an earlier run straight away.
         emit({"phase": stage, "i": 0, "n": None, "detail": "starting"})

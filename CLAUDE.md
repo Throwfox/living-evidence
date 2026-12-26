@@ -11,7 +11,7 @@ A living evidence-synthesis system for GLP-1 RA literature. The thesis (README):
 ```bash
 pip install -e ".[dev]"                 # requires Python >=3.11
 cp config.example.json config.json      # fill in API keys (gitignored)
-pytest                                   # ~1,730 tests, fully offline (no network)
+pytest                                   # ~2,070 tests, fully offline (no network)
 
 pytest tests/test_extractor.py                       # one file
 pytest tests/test_cli.py::test_find_writes_store     # one test
@@ -58,7 +58,7 @@ Tests **never touch the network**. Adapters take an **injected fetcher**; the LL
 
 ## Config
 
-`config.json` (gitignored; see `config.example.json`) holds `ncbi_api_key`, `openrouter_api_key`, `bioportal_api_key`, the `relevance_judge` model trio (reviewer A / reviewer B / tiebreaker), `extract`/`verify` models, `standard_vocab` (where the Athena download and its index live; default `athena/` and `.cache/athena-index.sqlite`, both gitignored) and `synthesis` (models for `code` and `label`, default profile). The citation gate starts from the bundled launcher by default. With no `openrouter_api_key`, `find` runs with judging disabled rather than failing.
+`config.json` (gitignored; see `config.example.json`) holds the keys (`openrouter_api_key`, `ncbi_api_key`), the `relevance_judge` trio, the `extract` models and `numeric_claims_only` (`verify` defaults to the same models), `design_screen.focus`, `models.classify` (question refinement only), `standard_vocab` (where the Athena download and its index live; default `athena/` and `.cache/athena-index.sqlite`, both gitignored) and `synthesis` (models for `code` and `label`, default profile). Settings only the older `normalize`/`crosswalk` commands read go in a `legacy` block. Every setting the code reads must be listed in `KNOWN_SETTINGS` ([config.py](src/living_evidence/tools/config.py)); anything else in the file is reported as unread. Paid runs print their settings first ([effective_settings.py](src/living_evidence/tools/effective_settings.py)). The citation gate starts from the bundled launcher by default. With no `openrouter_api_key`, `find` runs with judging disabled rather than failing.
 
 ## Where to read more
 

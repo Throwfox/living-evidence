@@ -54,6 +54,11 @@ RESTART_NOTE = "Running it again starts over and pays again for the calls alread
 KEEP_NOTE = "Finished work is kept; running it again continues without paying again for it."
 
 
+def settings_key(key: str) -> str:
+    """Whose settings a step runs with: Refresh here only searches and screens."""
+    return "find" if key == "refresh" else key
+
+
 # ---- estimates ---------------------------------------------------------------------
 
 def _remaining_budget(store: Path) -> float | None:
@@ -287,11 +292,6 @@ def synthesis_current(store: Path) -> bool | None:
     return _synthesis_staleness(Path(store), synthesis) is None
 
 
-def _done(state, phase: str) -> bool:
-    entry = state.phases.get(phase) if state else None
-    return bool(entry and entry.status == PhaseStatus.done)
-
-
 def _when(value: Any):
     from datetime import datetime
     try:
@@ -369,7 +369,9 @@ def step_statuses(store: Path, state) -> dict[str, str]:
     earlier step comes first). A step is to run while it has work waiting, so
     new papers from a refresh or a PDF upload show up in the steps they need."""
     store = Path(store)
-    found = _done(state, "find")
+    # An imported project can hold findings whose ledger never recorded the search.
+    from living_evidence.tools.state.materialized import effective_phase
+    found = bool(state) and effective_phase(state, store, "find").status == PhaseStatus.done
     extract = state.phases.get("extract") if state else None
     # A new project's extract phase starts "blocked" with no run; one that ran
     # with full-text errors is "blocked" with a run date, and did its work.
