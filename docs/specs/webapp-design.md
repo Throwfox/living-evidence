@@ -44,7 +44,7 @@ The sidebar groups smaller pipeline phases into tasks that are easier to underst
 | Extract evidence | `/store/{slug}/extract` | Structured Claim nodes from available full text; supports manual full-text upload |
 | Review claims (optional) | `/store/{slug}/review` | Generated review page and import of human review decisions |
 | Synthesize evidence | `/normalize`, `/canonicalize`, `/mismatch` | Normalized vocabulary, canonical questions, distance map and clusters |
-| Check fidelity | `/store/{slug}/fidelity` | Headline-versus-evidence assessment |
+| Abstract check | `/store/{slug}/fidelity` | Each study's abstract against its extracted findings |
 | Explore evidence | `/store/{slug}/dashboard` | Generated, self-contained evidence dashboard |
 | History & recovery | `/store/{slug}/checkpoints` | Checkpoint listing, restore, and optional downstream replay |
 
@@ -77,10 +77,10 @@ The Claim projection endpoint accepts `granularity=contrast_specific` or `granul
 | Normalize | `tools.pipeline.normalize_run.run_normalize`; normalizer construction via the shared CLI helper | Uses the configured LLM backend (`openrouter`, `openai`, `anthropic`, or `claude-cli` for normalization) and can be configured BioPortal-first. Required API key depends on the selected backend. A completion gate can block Canonicalize until normalization is complete, unless the pipeline's explicit incomplete override is used. |
 | Canonicalize | `tools.canonical.rollup.build_canonical_questions` | Creates PICO-grained CanonicalQuestion navigation while retaining compatibility boundaries for quantitative estimates. Supports role and hierarchy options and an explicit incomplete-normalization override with reason. |
 | Mismatch | `tools.mismatch.compute.build_distance_map`, `tools.mismatch.cluster.build_clusters`; optional `picos_filter` | Writes pair distances and same-question clusters to `mismatch/map.json`; the threshold controls cluster strictness. The separate filter mode writes `mismatch/filter.json`. |
-| Fidelity | `tools.fidelity.run.run_fidelity` | Uses the configured OpenRouter fidelity judge when a key is available. Without a key, the current Webapp supplies `FakeFidelityJudge`; this is not a live LLM assessment. |
+| Abstract check | `tools.fidelity.run.run_fidelity` | Uses the configured OpenRouter abstract-check model (`fidelity_judge`) when a key is available. Without a key, the current Webapp supplies `FakeFidelityJudge`; this is not a live LLM assessment. |
 | Dashboard | `tools.dashboard.build.build_dashboard` | Builds a self-contained `dashboard.html` artifact from current project data. |
 
-Configuration is read from the configured JSON file by the route helpers. Relevant settings include API keys, `citation_verify_cmd`, source focus/design settings, the relevance-judge model trio, extraction/verifier models and chunking, normalization backend and resilience, and fidelity-judge model. `config.example.json` documents the available keys and defaults.
+Configuration is read from the configured JSON file by the route helpers. Relevant settings include API keys, `citation_verify_cmd`, source focus/design settings, the relevance-judge model trio, extraction/verifier models and chunking, and the abstract-check model; settings for the older normalization go in a `legacy` block. `config.example.json` documents the available keys and defaults.
 
 ## 6. State, data, and generated artifacts
 

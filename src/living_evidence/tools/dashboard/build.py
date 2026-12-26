@@ -10,6 +10,7 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 
+from living_evidence.tools.logo import svg_data_uri
 from living_evidence.tools.schema.mdio import read_node
 from living_evidence.tools.claims.curation import active_claim_paths
 
@@ -262,7 +263,11 @@ def build_dashboard(store_dir, out_path=None) -> dict:
     # valid JSON and not seen by the HTML parser as a tag. Same guard as
     # tools/review/generate.py.
     blob = json.dumps(payload, ensure_ascii=False).replace("</", "<\\/")
-    html = template.replace("__DATA__", blob)
+    # The page is one file, so the logo goes inside it. The data goes in last: text
+    # from the store must never be taken for one of these markers.
+    html = (template.replace("__LOGO_WORDMARK__", svg_data_uri("logo-wordmark.svg"))
+            .replace("__FAVICON__", svg_data_uri("favicon.svg"))
+            .replace("__DATA__", blob))
     out = Path(out_path) if out_path else (store / "dashboard.html")
     out.write_text(html, encoding="utf-8")
     from living_evidence.tools.state.io import load_state, save_state, state_path

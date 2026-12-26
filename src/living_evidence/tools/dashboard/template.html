@@ -2,6 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Living Evidence — Evidence Dashboard</title>
+<link rel="icon" type="image/svg+xml" href="__FAVICON__">
 <style>
 :root{--bg:#F7F7F4;--card:#FFFFFF;--card-alt:#F1F3EF;--line:#E1E5DF;--line-soft:#ECEFEB;
 --ink:#202522;--mut:#69736D;--mut-dim:#87918A;--accent:#147D70;--accent-soft:rgba(20,125,112,.08);
@@ -65,7 +66,8 @@ main{padding:14px 12px}.hl{grid-template-columns:1fr}.row{align-items:flex-start
 </style>
 <body>
 <header>
-  <div><h1>Evidence Dashboard</h1><span class="sub">Living Evidence results</span></div>
+  <img src="__LOGO_WORDMARK__" alt="Living Evidence Synthesis" width="207" height="42">
+  <h1>Evidence Dashboard</h1>
   <span class="sub" id="hsub"></span>
 </header>
 <div id="incomplete-banner" class="incomplete-banner" hidden></div>
@@ -616,8 +618,8 @@ function tabSynthesis(root){
 }
 
 // The distance tab is hidden in this release. A store with a synthesis shows
-// the synthesis view; an older store keeps its comparison and question tabs.
-const TABS = S ? [["Overview",tabOverview],["Synthesis",tabSynthesis]]
+// the questions view; an older store keeps its comparison and question tabs.
+const TABS = S ? [["Overview",tabOverview],["Questions",tabSynthesis]]
   : [["Overview",tabOverview],["Evidence comparisons",tabClusters],["Canonical Questions",tabQuestions]];
 const nav=document.getElementById("nav"),main=document.getElementById("main");
 document.getElementById("hsub").textContent = S
@@ -627,8 +629,9 @@ document.getElementById("hsub").textContent = S
 if(S && D.synthesis_stale){
   const b=document.getElementById("incomplete-banner");
   b.hidden=false;
-  b.textContent="The synthesis is older than the "+D.synthesis_stale.join(", ")+
-    " it is built from. Run synthesize again to bring it up to date.";
+  const WORDS={codes:"standard terms",labels:"estimate classes"};
+  b.textContent="The question groups are older than the "+D.synthesis_stale.map(x=>WORDS[x]||x).join(", ")+
+    " they are built from. Run Group by question again to bring them up to date.";
 }else if(!S && (D.synthesis_status||{}).incomplete){
   const b=document.getElementById("incomplete-banner");
   b.hidden=false;
@@ -640,7 +643,7 @@ function show(i){main.innerHTML="";TABS[i][1](main);
   [...nav.children].forEach((b,j)=>b.className=j===i?"on":"");}
 TABS.forEach(([name],i)=>{const b=el("button",null,name);b.onclick=()=>show(i);nav.appendChild(b);});
 // Inside the app the dashboard opens on its questions.
-const START = appBase() ? Math.max(0, TABS.findIndex(t=>t[0]==="Synthesis")) : 0;
+const START = appBase() ? Math.max(0, TABS.findIndex(t=>t[0]==="Questions")) : 0;
 show(START);
 </script>
 </body>

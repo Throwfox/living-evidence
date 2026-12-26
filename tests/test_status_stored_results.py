@@ -63,7 +63,7 @@ def test_the_text_status_says_what_it_left_out(tmp_path, capsys):
     store = _imported(tmp_path, capsys)
     main(["status", "--store", str(store), "--format", "text"])
     text = capsys.readouterr().out
-    assert "  fidelity: pending\n" in text and "supported=7" not in text and "1262" not in text
+    assert "  abstract-check (fidelity): pending\n" in text and "supported=7" not in text and "1262" not in text
     note = next(line for line in text.splitlines() if line.startswith("note:"))
     assert all(name in note for name in OLD) and "earlier run" in note
 

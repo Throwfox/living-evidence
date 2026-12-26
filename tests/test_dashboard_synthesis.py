@@ -107,7 +107,7 @@ console.log(JSON.stringify({tabs:byId.nav.children.map(b=>b.textContent),clicked
     run = subprocess.run(["node", str(harness)], capture_output=True, text=True, timeout=60)
     assert run.returncode == 0, run.stderr[-2000:]
     out = json.loads(run.stdout)
-    expected = ["Overview", "Synthesis"] if with_synthesis else [
+    expected = ["Overview", "Questions"] if with_synthesis else [
         "Overview", "Evidence comparisons", "Canonical Questions"]
     assert out["tabs"] == expected and out["clicked"] == len(expected)
 
@@ -289,7 +289,7 @@ def test_a_synthesis_built_from_other_findings_is_flagged(tmp_path):
     result = build_dashboard(store)
     assert result["synthesis_stale"] == ["findings"]
     page = (store / "dashboard.html").read_text(encoding="utf-8")
-    assert "Run synthesize again" in page
+    assert "Run Group by question again" in page
 
 
 def test_codes_and_labels_changed_after_the_synthesis_are_flagged(tmp_path):

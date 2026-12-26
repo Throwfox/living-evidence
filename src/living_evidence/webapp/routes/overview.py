@@ -82,7 +82,7 @@ def _workflow(state, has_dashboard: bool, resume_stage: str | None = None,
     if extract_done and human_review_required:
         extract_status, extract_detail = "current", f"Extraction complete; {human_review_required} claims await scientific review"
     elif extract_done and review_done:
-        extract_status, extract_detail = "complete", "Extraction and required claim review are complete; fidelity runs with extraction"
+        extract_status, extract_detail = "complete", "Extraction and required claim review are complete; the abstract check runs with extraction"
 
     if normalize_complete:
         normalize_status, normalize_detail = "complete", "Terminology normalization run is available"
@@ -165,8 +165,8 @@ def _next_step(state, slug: str, has_dashboard: bool,
                       "Organize evidence", "canonicalize"),
         "mismatch": ("Compare evidence across studies", "Continue the imported project with question and evidence comparison.",
                      "Compare evidence", "canonicalize#compare"),
-        "fidelity": ("Check headline-to-evidence fidelity", "Continue the imported project with the fidelity assessment.",
-                     "Run fidelity check", "extract#fidelity"),
+        "fidelity": ("Check abstracts against findings", "Continue the imported project with the abstract check.",
+                     "Run the abstract check", "extract#fidelity"),
         "dashboard": ("Explore your evidence synthesis", "Build the dashboard for the imported project.",
                       "Build dashboard", "dashboard"),
     }
@@ -223,7 +223,7 @@ def _next_step(state, slug: str, has_dashboard: bool,
     if not has_dashboard:
         return {
             "title": "Explore your evidence synthesis",
-            "description": "Build the evidence view to review organized questions, comparisons, and study fidelity.",
+            "description": "Build the evidence view to review organized questions, comparisons, and abstract checks.",
             "button": "Build evidence view",
             "href": f"/store/{slug}/dashboard",
         }
@@ -343,7 +343,7 @@ def _phase_groups(state, slug: str, dashboard_exists: bool,
         "normalize": ("Normalize terminology", "normalize"),
         "aggregate": ("Organize canonical questions", "canonicalize"),
         "mismatch": ("Compare questions and evidence", "canonicalize#compare"),
-        "fidelity": ("Headline-to-evidence check", "extract#fidelity"),
+        "fidelity": ("Abstract check", "extract#fidelity"),
     }
     group_specs = (
         ("Define the question", ("protocol",)),

@@ -359,25 +359,36 @@ def record_checkpoint(state: ProjectState, phase: str, config: dict, counts: dic
     return checkpoint
 
 
-def _synthesis_step(store_dir) -> str:
-    """Where a store with extracted findings stands on the synthesis path: code,
-    label, synthesize, dashboard. Read from what is on disk, so it is right for
-    an imported project as well as for one run here."""
+_NEXT_AFTER_EXTRACTION = {
+    "find": "Run `find` using the protocol scope.",
+    "fulltext": ("Some accepted studies have not been searched for full text. "
+                 "Next, run `acquire-fulltext` (no model cost)."),
+    "extract": ("Some studies have full text that has not been extracted: "
+                "run `extract` with --dry-run to see the cost, then `extract`."),
+    "fidelity": ("Findings are extracted. Next, check that each study's abstract matches them: "
+                 "run `abstract-check` with --dry-run to see the cost, then `abstract-check`."),
+    "code": ("Next, map the findings' populations, drugs and outcomes to standard terms: "
+             "run `standardize-terms` with --dry-run to see the cost, then `standardize-terms`."),
+    "label": ("Next, record each estimate's analysis type, adjustment and direction: "
+              "run `classify-estimates` with --dry-run to see the cost, then "
+              "`classify-estimates`."),
+    "synthesize": "Next, run `group-by-question` (no cost).",
+    "dashboard": "The findings are grouped by question. Run `dashboard` to see them.",
+    None: ("Every step is up to date. Run `dashboard` to see the results, or `refresh` to look "
+           "for new papers."),
+}
+
+
+def _after_extraction(state: ProjectState, store_dir) -> str:
+    """The next step for a store whose extraction ran: the one the web app shows."""
     from pathlib import Path
-    store = Path(store_dir)
-
-    def has(folder: str) -> bool:
-        return any((store / folder).glob("c_*.json"))
-
-    if not has("standard_codes"):
-        return ("Findings are extracted. Next, code them against the standard vocabularies: "
-                "run `code` with --dry-run to see the cost, then `code`.")
-    if not has("estimate_labels"):
-        return ("Findings are coded. Next, label each estimate's analysis type and direction: "
-                "run `label` with --dry-run to see the cost, then `label`.")
-    if not (store / "synthesis" / "synthesis.json").is_file():
-        return "Findings are coded and labelled. Next, run `synthesize` (no cost)."
-    return "The synthesis is built. Run `dashboard` to see it."
+    from living_evidence.tools.state.step_status import next_step, step_statuses
+    statuses = step_statuses(Path(store_dir), state)
+    key = next_step(Path(store_dir), state, statuses)
+    if key is None and statuses["code"] == "waiting":
+        return ("Extraction ran but the store holds no findings. Add full text "
+                "(`acquire-fulltext`, or PDFs in fulltext/) and run `extract` again.")
+    return _NEXT_AFTER_EXTRACTION[key]
 
 
 def next_action(state: ProjectState, store_dir=None) -> str:
@@ -387,7 +398,7 @@ def next_action(state: ProjectState, store_dir=None) -> str:
         return "Define intent (Phase 0): set a protocol with `intent`."
     extracted = state.phases.get("extract")
     if store_dir is not None and extracted and extracted.status == PhaseStatus.done:
-        return _synthesis_step(store_dir)
+        return _after_extraction(state, store_dir)
     from living_evidence.tools.state.resume import imported_resume_action
     resume_action = imported_resume_action(state)
     if resume_action:

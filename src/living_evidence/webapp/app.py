@@ -14,8 +14,10 @@ from urllib.parse import quote
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
+from living_evidence.tools.logo import LOGO_DIR
 from living_evidence.webapp.auth import AuthStore
 
 TEMPLATES_DIR = Path(__file__).parent / "templates"
@@ -108,8 +110,8 @@ def create_app(stores_root: str = "stores", config_path: str = "config.json",
         token = request.cookies.get(app.state.auth_cookie_name)
         if token:
             request.state.user = app.state.auth_store.session_user(token)
-        public_paths = {"/login", "/healthz"}
-        if path in public_paths:
+        public_paths = {"/login", "/healthz", "/favicon.ico"}
+        if path in public_paths or path.startswith("/static/logo/"):
             return await call_next(request)
         if request.state.user is None:
             if request.method in {"GET", "HEAD"}:
@@ -138,8 +140,10 @@ def create_app(stores_root: str = "stores", config_path: str = "config.json",
 
     @app.get("/favicon.ico", include_in_schema=False)
     def favicon():
-        from fastapi.responses import Response
-        return Response(status_code=204)
+        from fastapi.responses import FileResponse
+        return FileResponse(LOGO_DIR / "favicon.ico")
+
+    app.mount("/static/logo", StaticFiles(directory=LOGO_DIR), name="logo")
 
     def freshness_context(request):
         slug = request.path_params.get("slug")
@@ -167,6 +171,8 @@ def create_app(stores_root: str = "stores", config_path: str = "config.json",
 
     app.state.templates = Jinja2Templates(directory=str(TEMPLATES_DIR),
                                           context_processors=[freshness_context, account_context])
+    from living_evidence.webapp.pipeline import STEPS
+    app.state.templates.env.globals["pipeline_steps"] = STEPS      # the side menu
 
     from living_evidence.webapp.routes import (
         auth, checkpoint_transfer, checkpoints, home, overview, pipeline, protocol, setup, stages,

@@ -1,5 +1,10 @@
 # Synthesis design for v1.0-beta
 
+> **Step names changed on 2026-12-26.** Fidelity is now Abstract check (`abstract-check`), Code is
+> Standardize terms (`standardize-terms`), Label is Classify estimates (`classify-estimates`) and
+> Synthesize is Group by question (`group-by-question`). This document keeps the names it was
+> approved with; the old commands still work.
+
 Approved by the project owner on 2026-12-01, with three additions (marked **added**). Counts
 are from the GLP-1 and cancer store (1,059 numeric findings). The implementation plan is
 `docs/plans/2026-12-01-synthesis-implementation.md`.

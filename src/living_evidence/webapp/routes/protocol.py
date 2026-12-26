@@ -103,9 +103,8 @@ def _refiner(request: Request) -> tuple[OpenRouterIntentRefiner | None, dict]:
     api_key = cfg.get("openrouter_api_key")
     if not api_key:
         return None, cfg
-    models_cfg = cfg.get("models", {})
-    model = models_cfg.get("intent") or models_cfg.get("classify") or "anthropic/claude-sonnet-4.6"
-    return OpenRouterIntentRefiner(api_key, model), cfg
+    from living_evidence.tools.schema.steps import refine_model
+    return OpenRouterIntentRefiner(api_key, refine_model(cfg)), cfg
 
 
 def _refine(request: Request, picos: dict, research_question: str) -> dict:

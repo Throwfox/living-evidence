@@ -18,6 +18,7 @@ from living_evidence.tools.cost.meter import BudgetExceeded, CostMeter, metering
 from living_evidence.tools.cost.prices import price_table
 from living_evidence.tools.cost.session import total_spent
 from living_evidence.tools.state.io import load_state, save_state, state_path
+from living_evidence.tools.step_names import step_title
 
 
 @contextmanager
@@ -38,7 +39,7 @@ def project_budget(store: Path, cfg: Mapping[str, Any] | None, stage: str,
             if cap <= 0:
                 raise HTTPException(409, (
                     f"The project budget of ${ledger.budget_usd:.2f} is used up "
-                    f"(${spent:.2f} spent), so {stage} was not started. Raise it with: "
+                    f"(${spent:.2f} spent), so {step_title(stage)} was not started. Raise it with: "
                     f"living-evidence budget --store {store} --set <USD>"))
     from living_evidence.tools.effective_settings import announce
     announce(stage, dict(cfg or {}), store=store)
@@ -50,7 +51,7 @@ def project_budget(store: Path, cfg: Mapping[str, Any] | None, stage: str,
         # Raised between model calls. Turn it into an ordinary response here, in
         # the handler's own frame, so it never travels through the server.
         raise HTTPException(409, (
-            f"{exc.reason}. {stage} was stopped before the next model call. "
+            f"{exc.reason}. {step_title(stage)} was stopped before the next model call. "
             "Raise the project budget to run it again.")) from None
     finally:
         if meter.spent_usd > 0 and state_path(store).exists():

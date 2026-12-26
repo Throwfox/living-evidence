@@ -11,7 +11,7 @@ A living evidence-synthesis system for GLP-1 RA literature. The thesis (README):
 ```bash
 pip install -e ".[dev]"                 # requires Python >=3.11
 cp config.example.json config.json      # fill in API keys (gitignored)
-pytest                                   # ~2,070 tests, fully offline (no network)
+pytest                                   # ~2,100 tests, fully offline (no network)
 
 pytest tests/test_extractor.py                       # one file
 pytest tests/test_cli.py::test_find_writes_store     # one test
@@ -27,7 +27,7 @@ The CLI is the product. It is a single argparse entry point — every capability
 python -m living_evidence.tools.schema.cli <subcommand> ...   # or the `living-evidence` console script
 ```
 
-Default pipeline: `init`, `intent`, `find`, `acquire-fulltext`, `extract`, `fidelity`, `code`, `label`, `synthesize`, `dashboard`, and `refresh` (new papers through to the dashboard). Also `status`, `budget`, `decide`, `vocab-index build|info`, `checkpoint-bundle-import`, `review-ui`, `reviews import|record` and others. The older `normalize`, `canonicalize` and `mismatch` remain but are off the default path. Paid steps take `--dry-run` and `--max-cost`. See the README for a full end-to-end run.
+Default pipeline: `init`, `intent`, `find`, `acquire-fulltext`, `extract`, `abstract-check`, `standardize-terms`, `classify-estimates`, `group-by-question`, `dashboard`, and `refresh` (new papers through to the dashboard). Four of these were renamed; the old commands (`fidelity`, `code`, `label`, `synthesize`) still work and remain the internal keys in ledgers, spend totals, store folders, bundles and web addresses, so never rename those. Names live in [step_names.py](src/living_evidence/tools/step_names.py). Also `status`, `budget`, `decide`, `vocab-index build|info`, `checkpoint-bundle-import`, `review-ui`, `reviews import|record` and others. The older `normalize`, `canonicalize` and `mismatch` remain but are off the default path. Paid steps take `--dry-run` and `--max-cost`. See the README for a full end-to-end run.
 
 Note: this repo is developed on Unix; README examples use bash and a `.venv`. On Windows use the Bash tool for those, or translate paths.
 
@@ -40,7 +40,7 @@ Note: this repo is developed on Unix; README examples use bash and a `.venv`. On
 
 **The CLI orchestrates; the skill shells the CLI.** The `/living-evidence` skill (in `skills/living-evidence/`) is a thin host that clarifies intent and sequences phases — it owns no business logic and every action is a call to a tested CLI subcommand. When adding a capability, add a CLI subcommand with tests; do not push logic into the skill.
 
-**The schema is the spine.** [schema/models.py](src/living_evidence/tools/schema/models.py) defines pydantic node types — `Study`, `Claim`, `CanonicalQuestion`, `Trial` — each tagged with a `node_type` literal. Nodes persist as **JSON files** via [schema/mdio.py](src/living_evidence/tools/schema/mdio.py) (`read_node`/`write_node`), not a database. The **claim grain is outcome × population × intervention** — one study produces multiple `Claim` nodes. The synthesis steps read these nodes and write files keyed by claim id beside them: `code` → `standard_codes/`, `label` → `estimate_labels/`, then `synthesize` → `synthesis/synthesis.json`, which `dashboard` renders. Grouping lists live in a profile file ([synthesis/profiles/](src/living_evidence/tools/synthesis/profiles/)); a project remembers the one named with `--profile`.
+**The schema is the spine.** [schema/models.py](src/living_evidence/tools/schema/models.py) defines pydantic node types — `Study`, `Claim`, `CanonicalQuestion`, `Trial` — each tagged with a `node_type` literal. Nodes persist as **JSON files** via [schema/mdio.py](src/living_evidence/tools/schema/mdio.py) (`read_node`/`write_node`), not a database. The **claim grain is outcome × population × intervention** — one study produces multiple `Claim` nodes. The synthesis steps read these nodes and write files keyed by claim id beside them: `standardize-terms` → `standard_codes/`, `classify-estimates` → `estimate_labels/`, then `group-by-question` → `synthesis/synthesis.json`, which `dashboard` renders. Grouping lists live in a profile file ([synthesis/profiles/](src/living_evidence/tools/synthesis/profiles/)); a project remembers the one named with `--profile`.
 
 **The store is per-project and gitignored.** One **slug** = one **store dir** (`stores/<slug>/`) = one `state.json`. A store holds `studies/`, `claims/` (or `curated_claims/`), `_queue/`, `_rejected/`, `trials/`, and after synthesis `standard_codes/`, `estimate_labels/`, `synthesis/`. Data, not code — everything under `stores/*` is gitignored.
 
@@ -58,7 +58,7 @@ Tests **never touch the network**. Adapters take an **injected fetcher**; the LL
 
 ## Config
 
-`config.json` (gitignored; see `config.example.json`) holds the keys (`openrouter_api_key`, `ncbi_api_key`), the `relevance_judge` trio, the `extract` models and `numeric_claims_only` (`verify` defaults to the same models), `design_screen.focus`, `models.classify` (question refinement only), `standard_vocab` (where the Athena download and its index live; default `athena/` and `.cache/athena-index.sqlite`, both gitignored) and `synthesis` (models for `code` and `label`, default profile). Settings only the older `normalize`/`crosswalk` commands read go in a `legacy` block. Every setting the code reads must be listed in `KNOWN_SETTINGS` ([config.py](src/living_evidence/tools/config.py)); anything else in the file is reported as unread. Paid runs print their settings first ([effective_settings.py](src/living_evidence/tools/effective_settings.py)). The citation gate starts from the bundled launcher by default. With no `openrouter_api_key`, `find` runs with judging disabled rather than failing.
+`config.json` (gitignored; see `config.example.json`) holds the keys (`openrouter_api_key`, `ncbi_api_key`), the `relevance_judge` trio, the `extract` models and `numeric_claims_only` (`verify` defaults to the same models), `design_screen.focus`, `models.intent` (question refinement only; the older `models.classify` still works), `standard_vocab` (where the Athena download and its index live; default `athena/` and `.cache/athena-index.sqlite`, both gitignored) and `synthesis` (models under `code` for `standardize-terms` and `label` for `classify-estimates`, default profile). Settings only the older `normalize`/`crosswalk` commands read go in a `legacy` block. Every setting the code reads must be listed in `KNOWN_SETTINGS` ([config.py](src/living_evidence/tools/config.py)); anything else in the file is reported as unread. Paid runs print their settings first ([effective_settings.py](src/living_evidence/tools/effective_settings.py)). The citation gate starts from the bundled launcher by default. With no `openrouter_api_key`, `find` runs with judging disabled rather than failing.
 
 ## Where to read more
 

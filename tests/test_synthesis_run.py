@@ -303,6 +303,6 @@ def test_nothing_coded_stops_the_synthesis_with_a_clear_message(tmp_path):
     s.finding("c_1", "s_1", label={})
     for path in (s.root / "standard_codes").glob("*.json"):
         path.unlink()
-    with pytest.raises(NothingCoded, match="run `code` first"):
+    with pytest.raises(NothingCoded, match="run `standardize-terms` first"):
         run_synthesis(s.root, load_profile(), VOCAB)
     assert not (s.root / "synthesis" / "synthesis.json").exists()

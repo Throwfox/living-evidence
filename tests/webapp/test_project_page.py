@@ -69,8 +69,8 @@ def test_the_project_page_shows_statuses_next_step_and_synthesis_currency(demo):
     page = client.get("/store/demo").text
     assert "Do GLP-1 RAs change cancer risk?" in page
     assert 'href="/store/demo/step/fidelity"' in page and "Next step" in page
-    assert "Fidelity" in page and "to run" in page and "done" in page
-    assert "The synthesis is current." in page
+    assert "Abstract check" in page and "to run" in page and "done" in page
+    assert "The question groups are current." in page
 
 
 def test_an_out_of_date_synthesis_is_said_on_the_project_page(demo):
@@ -79,7 +79,7 @@ def test_an_out_of_date_synthesis_is_said_on_the_project_page(demo):
     data = json.loads(claim.read_text(encoding="utf-8"))
     data["finding"]["value"] = 0.5
     claim.write_text(json.dumps(data), encoding="utf-8")
-    assert "The synthesis is out of date" in client.get("/store/demo").text
+    assert "The question groups are out of date" in client.get("/store/demo").text
 
 
 def test_budget_can_be_set_and_cleared_and_spend_is_shown_by_step(demo):
@@ -132,7 +132,8 @@ def test_spend_is_listed_by_step_title_in_pipeline_order(demo):
     save_state(state, store)
     page = client.get("/store/demo").text
     table = page.split("Budget and spend", 1)[1].split("</table>", 1)[0]
-    names = ["Find &amp; screen", "Extract", "Fidelity", "Code", "Label", "Refresh"]
+    names = ["Find &amp; screen", "Extract", "Abstract check", "Standardize terms",
+             "Classify estimates", "Refresh"]
     positions = [table.index(f"<td>{name}</td>") for name in names]
     assert positions == sorted(positions)
 

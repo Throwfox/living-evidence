@@ -146,8 +146,8 @@ def run_synthesis(store_dir: str | Path, profile: Profile,
         coded += codes is not None
     if not coded:
         raise NothingCoded(
-            "no finding has standard codes yet (or its codes were made for labels it no longer "
-            "has): run `code` first; `code --dry-run` shows what it would cost")
+            "no finding has standard terms yet (or they were made for wording it no longer has): "
+            "run `standardize-terms` first; `standardize-terms --dry-run` shows what it would cost")
 
     # What each study compares, and which class each of its arm labels belongs to.
     pairs: dict[str, set] = defaultdict(set)

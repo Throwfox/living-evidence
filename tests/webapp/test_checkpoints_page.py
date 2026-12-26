@@ -132,4 +132,4 @@ def test_a_dashboard_checkpoint_without_a_synthesis_is_refused_with_the_reason(a
     store = stores_root / "plain"
     save_state(new_state(str(store), now="2026-12-02T00:00:00+00:00"), store)
     page = client.post("/store/plain/checkpoints/create-dashboard", follow_redirects=True).text
-    assert "run `synthesize`" in page and not (store / "_checkpoints" / "dashboard").exists()
+    assert "run `group-by-question`" in page and not (store / "_checkpoints" / "dashboard").exists()

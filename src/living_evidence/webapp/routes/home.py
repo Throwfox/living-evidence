@@ -55,7 +55,7 @@ def _project_status(state, store: Path | None = None) -> str:
             "normalize": "Normalize claims", "normalize_review": "Review normalization results",
             "canonicalize": "Organize evidence",
             "aggregate": "Organize evidence", "mismatch": "Compare evidence",
-            "fidelity": "Complete the fidelity quality check",
+            "fidelity": "Complete the abstract check",
             "dashboard": "Open the Evidence Dashboard",
         }
         return f"Next: {labels[resume]}"

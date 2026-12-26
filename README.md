@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/logo/logo-wordmark-dark.svg">
+  <img src="assets/logo/logo-wordmark.svg" alt="Living Evidence Synthesis" width="414">
+</picture>
+
 # living-evidence
 
 Living evidence-synthesis system for glucagon-like peptide-1 receptor agonist (GLP-1 RA) literature.
@@ -14,8 +19,8 @@ What it does, in order (the full pipeline is built — the skill walks you throu
 2. **Phase 1 — Find + Screen.** Searches PubMed + ClinicalTrials.gov (RWD-observational focus by default), dedups, runs the **dual-reviewer relevance judge** (two model families + tiebreaker), then the **fail-closed citation gate**; writes the store. Presents accepted / rejected / queued.
 3. **Phase 2 — Extract.** Resolves full text (PMC open-access XML, or a PDF you drop in `fulltext/`), runs the **dual-extractor + verification judge**, and decomposes each study into `Claim` nodes (grain = outcome × population × intervention) with GRADE / RWE / estimand / synthesis structure.
 4. **Phase 3 — Review.** Generates a self-contained review HTML; you approve / reject / flag / correct each claim against its evidence panel. Decisions persist in a content-keyed overlay that **survives re-find/re-extract**.
-5. **Phase 4 — Synthesize.** `code` (SNOMED CT, RxNorm and ATC codes for every finding, from an Athena vocabulary index) → `label` (each estimate's analysis type, adjustment and direction) → `synthesize` (questions, and one estimate per study and question) → `dashboard`. See [Synthesis](#synthesis) below. The older `normalize`, `canonicalize` and `mismatch` commands still exist but are no longer on this path.
-6. **Phase 5 — Refresh.** `refresh` searches for papers added since the last run, screens and extracts the new ones, then runs `fidelity`, `code`, `label`, `synthesize` and `dashboard`. Studies, labels and codes already paid for are kept and reused; only new or changed findings reach a model.
+5. **Phase 4 — Check, standardize, classify, group.** `abstract-check` (each study's abstract against its extracted findings) → `standardize-terms` (SNOMED CT, RxNorm and ATC for every finding, from an Athena vocabulary index) → `classify-estimates` (each estimate's analysis type, adjustment and direction) → `group-by-question` (clinical questions, one estimate per study; nothing is pooled) → `dashboard`. See [From findings to questions](#from-findings-to-questions) below. The older `normalize`, `canonicalize` and `mismatch` commands still exist but are no longer on this path.
+6. **Phase 5 — Refresh.** `refresh` searches for papers added since the last run, screens and extracts the new ones, then runs `abstract-check`, `standardize-terms`, `classify-estimates`, `group-by-question` and `dashboard`. Studies, standard terms and estimate classes already paid for are kept and reused; only new or changed findings reach a model.
 
 At any point, `status` reports the phase table (only results this project holds), counts, decisions, and the single recommended next action; `decide` logs material choices to the ledger (audit trail).
 
@@ -50,12 +55,13 @@ In a clone you already have: `git fetch --tags && git checkout v1.0-beta`, then 
 never overwrites `config.json`. To install by hand instead: `pip install -e ".[dev]"` into a
 Python 3.11+ environment, then build the citation gate's environment as described below.
 
-**2. Add your OpenRouter key.** Every paid step (screening, extraction, fidelity, `code`,
-`label`) calls models through OpenRouter. Create a key at https://openrouter.ai/keys and put it
+**2. Add your OpenRouter key.** Every paid step (screening, extraction, the abstract check,
+`standardize-terms`, `classify-estimates`) calls models through OpenRouter. Create a key at https://openrouter.ai/keys and put it
 in `config.json` (gitignored; never commit it) as `"openrouter_api_key"`. An NCBI key
 (https://www.ncbi.nlm.nih.gov/account/) is optional and raises PubMed's rate limit.
 
-**3. Download the Athena vocabularies** for `code` and `synthesize`, and build their index: see
+**3. Download the Athena vocabularies** for `standardize-terms` and
+`group-by-question`, and build their index: see
 [The Athena vocabulary download](#the-athena-vocabulary-download) below. Opening a dashboard
 someone else built does not need them.
 
@@ -67,7 +73,7 @@ filling in:
   "openrouter_api_key": "…",
   "ncbi_api_key": "…",
   "unpaywall_email": "you@example.org",
-  "models": {"classify": "anthropic/claude-sonnet-4.6"},
+  "models": {"intent": "anthropic/claude-sonnet-4.6"},
   "design_screen": {"focus": "rwd"},
   "relevance_judge": {
     "reviewer_a_model": "anthropic/claude-haiku-4.5",
@@ -92,13 +98,13 @@ filling in:
 
 | Setting | What it decides |
 |---|---|
-| `models.classify` | The question-refinement model (`intent-refine` and the Protocol page). It does not screen or extract. |
+| `models.intent` | The question-refinement model (`intent-refine` and the Protocol page). It does not screen or extract. The older name, `models.classify`, still works. |
 | `design_screen.focus` | `rwd` (default) keeps observational real-world studies and searches PubMed only; `all` also keeps trials and reviews and searches ClinicalTrials.gov. |
 | `relevance_judge` | The two screening models and their tiebreaker. Without `openrouter_api_key`, `find` runs with screening off and nothing is screened out. |
 | `extract` | The two models that read each paper and the judge that reconciles them; the same three verify the findings unless a `verify` block names others. |
 | `extract.numeric_claims_only` | `true` leaves out findings reported in words only. The built-in default, when the setting is absent, is `false`. |
 | `standard_vocab` | Where the Athena files and their index are. |
-| `synthesis` | The models for `code` and `label`, and the default grouping profile. |
+| `synthesis` | `code`: the models for `standardize-terms`. `label`: the models for `classify-estimates`. `profile`: the default grouping profile. |
 
 - **Every paid command prints the settings it will use** before it starts, defaults included, on
   stderr. The web app shows them beside the estimate.
@@ -132,31 +138,45 @@ Optional overrides in `config.json`: `cite_verify_home` (a different copy of the
 
 The Find page includes a read-only offline preview with synthetic sample records for local UI development. It makes no external service calls and does not save data to the project store. The preview is only for checking the Find page layout; use the normal workflow for actual evidence synthesis.
 
-## Synthesis
+## From findings to questions
 
-After extraction, three commands turn findings into questions with one estimate per study:
+After extraction, four commands check the findings and turn them into questions with one estimate
+per study:
 
 ```bash
-living-evidence code       --store stores/<slug> --dry-run   # what coding would cost
-living-evidence code       --store stores/<slug>
-living-evidence label      --store stores/<slug> --dry-run   # what labelling would cost
-living-evidence label      --store stores/<slug>
-living-evidence synthesize --store stores/<slug>             # no model, no cost
-living-evidence dashboard  --store stores/<slug>
+living-evidence abstract-check     --store stores/<slug> --dry-run   # what it would cost
+living-evidence abstract-check     --store stores/<slug>
+living-evidence standardize-terms  --store stores/<slug> --dry-run
+living-evidence standardize-terms  --store stores/<slug>
+living-evidence classify-estimates --store stores/<slug> --dry-run
+living-evidence classify-estimates --store stores/<slug>
+living-evidence group-by-question  --store stores/<slug>             # no model, no cost
+living-evidence dashboard          --store stores/<slug>
 ```
 
-- **`code`** gives every finding standard-vocabulary codes for its population, intervention, comparator and outcome. Two models split each label and pick among candidates retrieved from the vocabulary; a third settles disagreements. Labels are coded once each and cached, so a rerun pays only for new labels. Output: `standard_codes/`, one file per claim.
-- **`label`** records, for each numeric finding, whether it is a main, sensitivity or subgroup analysis, how fully it is adjusted, whether the authors call it primary, and which way round the ratio is. It reads the extracted fields and the quoted sentence, not the article. Output: `estimate_labels/`, with `reviewed: false` on every label.
-- **`synthesize`** groups findings into questions (population group × drug class × comparator class × outcome group), expresses every ratio as the index drug versus the comparator, and picks one estimate per study, question and kind of ratio by fixed rules. Hazard, risk, odds and rate ratios are kept apart and never compared with each other. Nothing is pooled. Labels or codes made for an earlier version of a finding are not used. Output: `synthesis/synthesis.json`.
-- **`dashboard`** shows the questions and, for each, the studies side by side with the rule that picked each estimate. Switches show questions by single drug instead of drug class, and by specific outcome instead of outcome group. The page says so when the synthesis is older than the findings, codes or labels it was built from; run `synthesize` again.
+| Step | Command | Older name, still accepted | Written to |
+|---|---|---|---|
+| Abstract check | `abstract-check` | `fidelity` | `fidelity/` |
+| Standardize terms | `standardize-terms` | `code` | `standard_codes/` |
+| Classify estimates | `classify-estimates` | `label` | `estimate_labels/` |
+| Group by question | `group-by-question` | `synthesize` | `synthesis/` |
 
-`status` says which of these comes next. The design is in [`docs/specs/2026-12-01-synthesis-design.md`](docs/specs/2026-12-01-synthesis-design.md).
+The folders, the ledger phases and the spend totals keep the older names, so existing projects and
+bundles open as before.
 
-Grouping lists (population groups, drug classes, comparators, outcome groups, the index drug) live in a profile file. `diabetes-drugs-cancer` ships and is the default. For another topic pass `--profile <name or path>` to `code` or `synthesize` once: the project remembers it, and later runs (including `refresh`) use it. `synthesis.profile` in `config.json` sets a default for projects that have not named one.
+- **`abstract-check`** checks that each study's abstract matches its extracted findings: supported, overclaimed, unsupported, or a caveat left out. One model call per study. It does not resume: running it again checks every study again and pays again.
+- **`standardize-terms`** maps the population, intervention, comparator and outcome of every finding to SNOMED CT, RxNorm and ATC. Two models split each term and pick among candidates retrieved from the vocabulary; a third settles disagreements. Each distinct term is mapped once and cached, so a rerun pays only for new terms. Output: `standard_codes/`, one file per claim.
+- **`classify-estimates`** records, for each numeric finding, whether it is a main, sensitivity or subgroup analysis, how fully it is adjusted, whether the authors call it primary, and which way round the ratio is. It reads the extracted fields and the quoted sentence, not the article. Output: `estimate_labels/`, with `reviewed: false` on every record.
+- **`group-by-question`** groups findings into clinical questions (population group × drug class × comparator class × outcome group), expresses every ratio as the index drug versus the comparator, and picks one estimate per study, question and kind of ratio by fixed rules. Hazard, risk, odds and rate ratios are kept apart and never compared with each other. Nothing is pooled. Terms or classes recorded for an earlier version of a finding are not used. Output: `synthesis/synthesis.json`.
+- **`dashboard`** shows the questions and, for each, the studies side by side with the rule that picked each estimate. Switches show questions by single drug instead of drug class, and by specific outcome instead of outcome group. The page says so when the question groups are older than the findings, standard terms or estimate classes they were built from; run `group-by-question` again.
+
+`status` and the web app say which of these comes next. The design is in [`docs/specs/2026-12-01-synthesis-design.md`](docs/specs/2026-12-01-synthesis-design.md).
+
+Grouping lists (population groups, drug classes, comparators, outcome groups, the index drug) live in a profile file. `diabetes-drugs-cancer` ships and is the default. For another topic pass `--profile <name or path>` to `standardize-terms` or `group-by-question` once: the project remembers it, and later runs (including `refresh`) use it. `synthesis.profile` in `config.json` sets a default for projects that have not named one.
 
 ### The Athena vocabulary download
 
-`code` and `synthesize` need the OHDSI Athena vocabularies. They are large and licensed, so they are not in this repository and must never be committed (`athena/` and `.cache/` are git-ignored).
+`standardize-terms` and `group-by-question` need the OHDSI Athena vocabularies. They are large and licensed, so they are not in this repository and must never be committed (`athena/` and `.cache/` are git-ignored).
 
 1. Create a free account at https://athena.ohdsi.org and open **Download**.
 2. Select these four vocabularies: **SNOMED**, **RxNorm**, **RxNorm Extension**, **ATC**. Others do no harm but are not used.
@@ -175,16 +195,16 @@ To keep the files elsewhere, set `standard_vocab.athena_dir` and `standard_vocab
 Model calls cost money, so three things guard them. The web app shows the same dry-run estimate before every paid step and runs it only after you confirm; its runs stop at the project budget and record their spend. `--max-cost` is command-line only.
 
 - **Nothing is extracted again just because the software or the model settings changed.** `extract` pays for a study only when it is new, its last extraction was incomplete, or its full text is new or changed. Studies extracted with an earlier version or recipe are kept as they are; `--reextract-outdated` redoes them.
-- **Dry run.** `living-evidence extract --store stores/<slug> --dry-run` lists the studies that would be extracted, the model calls that would be made and the estimated cost. It calls no model, uses no network and writes nothing. `code` and `label` have the same option, and `find --dry-run` counts the records in PubMed (free) and prices screening them.
+- **Dry run.** `living-evidence extract --store stores/<slug> --dry-run` lists the studies that would be extracted, the model calls that would be made and the estimated cost. It calls no model, uses no network and writes nothing. `abstract-check`, `standardize-terms` and `classify-estimates` have the same option, and `find --dry-run` counts the records in PubMed (free) and prices screening them.
 - **Find screens every record.** `find` and `refresh` screen every record PubMed has for the search, so check the dry run of a new search first. `--retmax N` screens at most N and says how many it left out; a `refresh` limited that way keeps its search date, so the rest are not lost. PubMed returns at most 10,000 records for one search; a larger one is refused.
-- **Caps.** `--max-cost USD` on `find`, `extract`, `fidelity`, `code`, `label`, `normalize` and `refresh` stops a run once its model calls have cost that much. `living-evidence budget --store stores/<slug> --set 50` caps the whole project, and `status` shows what has been spent. A run that reaches a cap exits with code 3. `extract` keeps the studies and chunks it finished and continues from there when run again; the other stages start again from the beginning, so raise the cap before re-running them.
+- **Caps.** `--max-cost USD` on `find`, `extract`, `abstract-check`, `standardize-terms`, `classify-estimates`, `normalize` and `refresh` stops a run once its model calls have cost that much. `living-evidence budget --store stores/<slug> --set 50` caps the whole project, and `status` shows what has been spent. A run that reaches a cap exits with code 3. `extract` keeps the studies and chunks it finished and continues from there when run again; the other stages start again from the beginning, so raise the cap before re-running them.
 
 Spend is what OpenRouter reports for each call (the `claude-cli` backend for `normalize` has no per-call cost and is not counted). Estimates use averages recorded on this project's October 2026 extraction runs, so treat them as approximate.
 
 ## Opening a shared project (the GLP-1 × cancer bundle)
 
 A project can be shared as a checkpoint bundle (`.lecp.zip`). A bundle exported at the dashboard
-stage holds the findings, their codes and labels, the synthesis, the dashboard and the saved
+stage holds the findings, their standard terms and estimate classes, the question groups, the dashboard and the saved
 model answers, so opening it needs no model calls and no Athena download:
 
 ```bash
@@ -197,8 +217,8 @@ living-evidence status --store stores/glp1-cancer --format text
 In the web app, put the bundle in `checkpoint-bundles/` and use **All projects → Import
 checkpoint** instead; the dashboard then opens from the project's Dashboard page.
 
-Nothing is extracted again on import: `extract` and `label` dry runs on the imported store show
-no calls to make, and so does `code` once the Athena index is built. Bundles contain article full text: share them only through storage
+Nothing is extracted again on import: `extract` and `classify-estimates` dry runs on the imported store show
+no calls to make, and so does `standardize-terms` once the Athena index is built. Bundles contain article full text: share them only through storage
 approved for that, never through git (`checkpoint-bundles/` is git-ignored). To make one:
 `living-evidence checkpoint-create --store stores/<slug> --phase dashboard`, then
 `living-evidence checkpoint-export --store stores/<slug> --phase dashboard --version <n>`.
@@ -222,12 +242,12 @@ LE find --query-file query.txt --store "$STORE" --config config.json
 LE acquire-fulltext --store "$STORE" --config config.json  # free: fetch open full text first ...
 LE extract --store "$STORE" --config config.json --dry-run # ... so the dry run can price the extraction
 LE extract  --store "$STORE" --config config.json
-LE fidelity --store "$STORE" --config config.json
-LE code     --store "$STORE" --config config.json --profile diabetes-drugs-fracture --dry-run
-LE code     --store "$STORE" --config config.json --profile diabetes-drugs-fracture
-LE label    --store "$STORE" --config config.json --dry-run
-LE label    --store "$STORE" --config config.json
-LE synthesize --store "$STORE" --config config.json      # uses the profile the project remembers
+LE abstract-check     --store "$STORE" --config config.json --dry-run   # then without --dry-run
+LE standardize-terms --store "$STORE" --config config.json --profile diabetes-drugs-fracture --dry-run
+LE standardize-terms --store "$STORE" --config config.json --profile diabetes-drugs-fracture
+LE classify-estimates --store "$STORE" --config config.json --dry-run
+LE classify-estimates --store "$STORE" --config config.json
+LE group-by-question  --store "$STORE" --config config.json      # uses the profile the project remembers
 LE dashboard  --store "$STORE" && open "$STORE/dashboard.html"
 ```
 
@@ -267,11 +287,11 @@ LE extract --store "$STORE" --config config.json            # -> {studies_extrac
 LE review-ui --store "$STORE" && open "$STORE/review-$SLUG.html"
 LE reviews import reviews-$SLUG.json --store "$STORE"       # after marking in the UI
 
-# Phase 4: synthesize (see "Synthesis" above)
-LE fidelity      --store "$STORE" --config config.json
-LE code          --store "$STORE" --config config.json --dry-run   # then without --dry-run
-LE label         --store "$STORE" --config config.json --dry-run   # then without --dry-run
-LE synthesize    --store "$STORE" --config config.json
+# Phase 4: check, standardize, classify, group (see "From findings to questions" above)
+LE abstract-check     --store "$STORE" --config config.json --dry-run   # then without --dry-run
+LE standardize-terms  --store "$STORE" --config config.json --dry-run   # then without --dry-run
+LE classify-estimates --store "$STORE" --config config.json --dry-run   # then without --dry-run
+LE group-by-question  --store "$STORE" --config config.json
 LE dashboard     --store "$STORE" && open "$STORE/dashboard.html"
 
 # Phase 5: living refresh (steady state)
@@ -301,11 +321,11 @@ LE review-ui --store $STORE
 Invoke-Item "$STORE\review-$SLUG.html"
 LE reviews import reviews-$SLUG.json --store $STORE
 
-# Phase 4: synthesize (see "Synthesis" above)
-LE fidelity      --store $STORE --config config.json
-LE code          --store $STORE --config config.json --dry-run   # then without --dry-run
-LE label         --store $STORE --config config.json --dry-run   # then without --dry-run
-LE synthesize    --store $STORE --config config.json
+# Phase 4: check, standardize, classify, group (see "From findings to questions" above)
+LE abstract-check     --store $STORE --config config.json --dry-run   # then without --dry-run
+LE standardize-terms  --store $STORE --config config.json --dry-run   # then without --dry-run
+LE classify-estimates --store $STORE --config config.json --dry-run   # then without --dry-run
+LE group-by-question  --store $STORE --config config.json
 LE dashboard     --store $STORE
 Invoke-Item "$STORE\dashboard.html"
 
@@ -341,24 +361,24 @@ the port and `--no-open` leaves the browser closed.
   a bundle placed in `checkpoint-bundles/` as a new project, for example the GLP-1 × cancer
   bundle.
 - **The project page** shows the steps in pipeline order with their status (done, to run, out of
-  date, waiting), the next step, whether the synthesis is current, the budget and the spend by
+  date, waiting), the next step, whether the question groups are current, the budget and the spend by
   step, and the grouping profile: cancer, fracture, or a profile file you upload.
-- **Each step has its own page**: Protocol, Find & screen, Full text, Extract, Fidelity, Code,
-  Label, Synthesize, Dashboard, and Refresh. A paid step shows its estimate first, from the same
+- **Each step has its own page**: Protocol, Find & screen, Full text, Extract, Abstract
+  check, Standardize terms, Classify estimates, Group by question, Dashboard, and Refresh. A paid step shows its estimate first, from the same
   dry run as the command line and with no model calls, and runs only when you press **Confirm and
   run**. Find and Refresh count the PubMed records for free before they estimate, and a run
   screens every record counted (PubMed returns at most 10,000 for one search); both start from
   the search last run in the project.
 - **Runs** go on in the background with a progress bar, so you can leave the page and come back.
   One run per project at a time. **Cancel** stops a run before its next model call (Full text:
-  before its next study). Extract, Code and Label keep finished work, so running them again
-  continues where they stopped; Find, Fidelity and Refresh start over and pay again, and their
+  before its next study). Extract, Standardize terms and Classify estimates keep finished work,
+  so running them again continues where they stopped; Find, Abstract check and Refresh start over and pay again, and their
   Cancel button and summary say so. A paid run also stops when the project budget is used up;
   free steps run whatever the budget.
 - **Full text** lists the studies with no full text and why. Fetching open full text is free;
   you can also upload a PDF you have access to, and Extract includes it after you confirm its
   estimate.
-- **Dashboard** shows the synthesis inside the app. Click any estimate to see the finding behind
+- **Dashboard** shows the questions and their studies inside the app. Click any estimate to see the finding behind
   it, with its quote and source (PMID, and the section or table when known), and open the study
   from there.
 - **Checkpoints** creates a dashboard checkpoint and exports it as a bundle for a colleague.
@@ -372,14 +392,14 @@ network add `--no-cookie-secure`. The app is built for one person, not as a shar
 ## Status
 
 **v1.0-beta** (December 2026): the pipeline runs end to end on a local install, from search to a
-synthesis dashboard. About 2,070 tests, all offline.
+synthesis dashboard. About 2,100 tests, all offline.
 
 - **Find and screen:** PubMed search, dual-reviewer relevance judge, fail-closed citation gate.
 - **Extract:** full text from PubMed Central, open-access DOI or a PDF in `fulltext/`; two
   extractors, a reconciling judge and claim-level verification. Existing studies are not
   extracted again unless asked.
-- **Synthesis:** standard-vocabulary codes (SNOMED CT, RxNorm, ATC from an Athena download),
-  estimate labels, questions by population × drug class × comparator × outcome group, one
+- **From findings to questions:** abstract check, standard terms (SNOMED CT, RxNorm, ATC from an
+  Athena download), estimate classes, questions by population × drug class × comparator × outcome group, one
   estimate per study and kind of ratio, every ratio as the index drug versus the comparator,
   no pooling. Profiles ship for diabetes and obesity drugs with cancer and with fracture.
 - **Cost:** dry runs, `--max-cost`, project budgets, spend by command in `status`.
@@ -391,12 +411,12 @@ synthesis dashboard. About 2,070 tests, all offline.
 Tested on two topics: GLP-1 RA and cancer (an imported store of 109 studies, 1,415 findings)
 and GLP-1 RA and fracture (a new search; see "A small topic, end to end").
 
-Not in this release: pooling; review screens for codes and labels; the web app for several
+Not in this release: pooling; review screens for standard terms and estimate classes; the web app for several
 users or as a hosted service; extraction-quality work (some results are captured
-in words only). Known limits planned for after the beta: labels answered by one model are not
-retried; with 8 parallel calls a run can pass its cap by a few calls; the label dry run leaves out
-the abstract pass; `status` does not detect out-of-date codes or labels (the dashboard does);
-`code` rewrites every codes file on each run.
+in words only). Known limits planned for after the beta: estimate classes answered by one model are not
+retried; with 8 parallel calls a run can pass its cap by a few calls; the `classify-estimates` dry run
+leaves out its pass over the abstracts; `standardize-terms` rewrites every file in `standard_codes/`
+on each run.
 
 The older `normalize`, `canonicalize` and `mismatch` commands and the review UI remain, off the
 default path; the web app's older pages for them still open by their addresses but are no longer

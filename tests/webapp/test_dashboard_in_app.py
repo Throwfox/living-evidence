@@ -46,7 +46,7 @@ def test_a_dashboard_built_by_an_earlier_version_says_to_run_synthesize_again(de
         estimate.pop("source_quote", None)
     path.write_text(json.dumps(data), encoding="utf-8")
     page = client.get("/store/demo/step/dashboard").text
-    assert "built by an earlier version" in page and "Run Synthesize again" in page
+    assert "built by an earlier version" in page and "Run Group by question again" in page
 
 
 def test_a_current_dashboard_does_not_ask_for_a_rebuild(demo):

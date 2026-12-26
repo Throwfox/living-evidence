@@ -11,7 +11,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable
 
-from living_evidence.tools.state.ledger import PhaseStatus
+from living_evidence.tools.state.step_status import (  # noqa: F401  (used by the pages)
+    next_step, step_status, step_statuses, synthesis_current,
+)
+from living_evidence.tools.step_names import NAMES
 
 
 @dataclass(frozen=True)
@@ -23,6 +26,11 @@ class Step:
     description: str
 
 
+def _renamed(key: str, *, paid: bool, restarts_on_rerun: bool) -> Step:
+    name = NAMES[key]
+    return Step(key, name.title, paid, restarts_on_rerun, name.description)
+
+
 STEPS: tuple[Step, ...] = (
     Step("protocol", "Protocol", False, False,
          "The question, criteria and search the project screens against."),
@@ -32,14 +40,10 @@ STEPS: tuple[Step, ...] = (
          "Fetch open full text for accepted studies, or add a PDF."),
     Step("extract", "Extract", True, False,
          "Read each full text and record its findings."),
-    Step("fidelity", "Fidelity", True, True,
-         "Check each study's headline against its findings."),
-    Step("code", "Code", True, False,
-         "Code populations, drugs and outcomes against SNOMED CT, RxNorm and ATC."),
-    Step("label", "Label", True, False,
-         "Label each estimate's analysis type, adjustment and direction."),
-    Step("synthesize", "Synthesize", False, False,
-         "Group the findings into questions and pick one estimate per study."),
+    _renamed("fidelity", paid=True, restarts_on_rerun=True),
+    _renamed("code", paid=True, restarts_on_rerun=False),
+    _renamed("label", paid=True, restarts_on_rerun=False),
+    _renamed("synthesize", paid=False, restarts_on_rerun=False),
     Step("dashboard", "Dashboard", False, False,
          "The questions and their studies side by side."),
 )
@@ -141,7 +145,7 @@ def estimate(key: str, store: Path, cfg: dict, cfg_path: Path, **params: Any) ->
         expected, high = raw["estimated_cost_usd"]["expected"], raw["estimated_cost_usd"]["high"]
         calls = sum(int(value or 0) for value in raw["planned_calls"].values())
         todo = raw.get("to_code", raw.get("to_label"))
-        detail = (f"{todo} {'labels' if key == 'code' else 'findings'} to send to the models; "
+        detail = (f"{todo} {'terms' if key == 'code' else 'findings'} to send to the models; "
                   "saved answers are reused at no cost.")
     else:
         return None
@@ -261,10 +265,11 @@ def summary(key: str, job) -> str:
                 f"{r.get('overclaim', 0)} overclaimed, {r.get('unsupported', 0)} unsupported, "
                 f"{r.get('unjudged', 0)} not judged. {_cost(job)}")
     if key == "code":
-        return (f"{r.get('claims_fully_coded', 0)} of {r.get('claims', 0)} findings fully "
-                f"coded; {len(r.get('labels_failed') or [])} labels failed. {_cost(job)}")
+        return (f"Every term standardized for {r.get('claims_fully_coded', 0)} of "
+                f"{r.get('claims', 0)} findings; {len(r.get('labels_failed') or [])} terms "
+                f"failed. {_cost(job)}")
     if key == "label":
-        return (f"Labelled {r.get('labelled', 0)} findings ({r.get('unchanged', 0)} were "
+        return (f"Classified {r.get('labelled', 0)} estimates ({r.get('unchanged', 0)} were "
                 f"already done); {len(r.get('failed') or [])} failed. {_cost(job)}")
     if key == "synthesize":
         counts = r.get("counts") or {}
@@ -274,150 +279,3 @@ def summary(key: str, job) -> str:
     if key == "dashboard":
         return "The dashboard was rebuilt."
     return "Finished."
-
-
-# ---- where each step stands ----------------------------------------------------------
-
-def synthesis_current(store: Path) -> bool | None:
-    """None without a synthesis; otherwise whether it matches its inputs."""
-    import json
-    from living_evidence.tools.dashboard.build import _synthesis_staleness
-    path = Path(store) / "synthesis" / "synthesis.json"
-    if not path.is_file():
-        return None
-    try:
-        synthesis = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return False
-    return _synthesis_staleness(Path(store), synthesis) is None
-
-
-def _when(value: Any):
-    from datetime import datetime
-    try:
-        return datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-    except (TypeError, ValueError):
-        return None
-
-
-def _waiting_work(store: Path, state) -> dict[str, int]:
-    """What each step still has to do, read from the store as the steps' own dry
-    runs decide it (no network, no model): studies whose full text was never
-    sought, studies to extract, studies with findings but no fidelity check,
-    findings without current codes or labels."""
-    import json
-    from living_evidence.tools.claims.curation import active_claim_paths
-    from living_evidence.tools.pipeline.extract_run import (
-        extraction_decision, fulltext_extraction_pending, fulltext_source_expected)
-    from living_evidence.tools.schema.mdio import read_node
-    from living_evidence.tools.synthesis.codes import read_codes
-    from living_evidence.tools.synthesis.label_run import label_is_current
-    from living_evidence.tools.synthesis.labels import read_label
-    from living_evidence.tools.synthesis.synthesize import _codes_match
-
-    def read_json(path: Path) -> dict:
-        try:
-            value = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            return {}
-        return value if isinstance(value, dict) else {}
-
-    fulltext = store / "fulltext"
-    sought_status = read_json(fulltext / "status.json")
-    sought = set(sought_status.get("studies") or {})
-    # Full text was last sought then: a study accepted later has not been looked for.
-    times = [_when(sought_status.get("updated_at")),
-             _when(state.phases["extract"].last_run) if "extract" in state.phases else None]
-    since = max((t for t in times if t is not None), default=None)
-    unsought = to_extract = 0
-    for path in sorted((store / "studies").glob("s_*.json")):
-        try:
-            study = read_node(path)
-        except (OSError, ValueError):
-            continue
-        if fulltext_source_expected(fulltext, study.study_id):
-            should, _ = extraction_decision(
-                study, has_fulltext=True,
-                source_changed=fulltext_extraction_pending(fulltext, study.study_id))
-            to_extract += bool(should)
-        elif study.study_id not in sought:
-            retrieved = _when(study.provenance.retrieved_at) if study.provenance else None
-            if since is None or (retrieved is not None and retrieved > since):
-                unsought += 1
-    claims = []
-    for path in active_claim_paths(store):
-        try:
-            claims.append(read_node(path))
-        except (OSError, ValueError):
-            continue
-    judged = {item.get("study_id") for item in read_json(store / "fidelity" / "map.json")
-              .get("studies") or [] if isinstance(item, dict)}
-    uncoded = 0
-    for claim in claims:
-        codes = read_codes(store, claim.claim_id)
-        uncoded += not (codes is not None and _codes_match(codes, claim))
-    numeric = [c for c in claims if c.finding is not None and c.finding.value is not None]
-    return {"unsought_fulltext": unsought, "to_extract": to_extract, "findings": len(claims),
-            "unchecked_studies": len({c.study_id for c in claims} - judged),
-            "uncoded": uncoded,
-            "unlabelled": sum(not label_is_current(read_label(store, c.claim_id), c)
-                              for c in numeric)}
-
-
-def step_statuses(store: Path, state) -> dict[str, str]:
-    """Every step's status: 'done', 'to run', 'out of date' or 'waiting' (an
-    earlier step comes first). A step is to run while it has work waiting, so
-    new papers from a refresh or a PDF upload show up in the steps they need."""
-    store = Path(store)
-    # An imported project can hold findings whose ledger never recorded the search.
-    from living_evidence.tools.state.materialized import effective_phase
-    found = bool(state) and effective_phase(state, store, "find").status == PhaseStatus.done
-    extract = state.phases.get("extract") if state else None
-    # A new project's extract phase starts "blocked" with no run; one that ran
-    # with full-text errors is "blocked" with a run date, and did its work.
-    extract_ran = bool(extract and (extract.status == PhaseStatus.done or (
-        extract.status == PhaseStatus.blocked and extract.last_run)))
-    work = _waiting_work(store, state) if found else {}
-    findings = work.get("findings", 0)
-    status = {"protocol": "done" if state and state.protocol else "to run",
-              "find": "done" if found else ("to run" if state and state.protocol else "waiting")}
-    if not found:
-        status.update(fulltext="waiting", extract="waiting", fidelity="waiting", code="waiting",
-                      label="waiting")
-    else:
-        sought = extract_ran or (store / "fulltext" / "status.json").is_file() or \
-            "fulltext_verified" in (extract.counts if extract else {})
-        status["fulltext"] = "to run" if work["unsought_fulltext"] or not sought else "done"
-        status["extract"] = ("to run" if work["to_extract"] or not (extract_ran or findings)
-                             else "done")
-        for key, waiting in (("fidelity", "unchecked_studies"), ("code", "uncoded"),
-                             ("label", "unlabelled")):
-            status[key] = "waiting" if not findings else ("to run" if work[waiting] else "done")
-    current = synthesis_current(store)
-    if current is not None:
-        status["synthesize"] = "done" if current else "out of date"
-    else:
-        ready = findings and status["code"] == "done" and status["label"] == "done"
-        status["synthesize"] = "to run" if ready else "waiting"
-    synthesis, page = store / "synthesis" / "synthesis.json", store / "dashboard.html"
-    if not synthesis.is_file():
-        status["dashboard"] = "waiting"
-    elif not page.is_file() or page.stat().st_mtime < synthesis.stat().st_mtime:
-        status["dashboard"] = "to run"
-    else:
-        status["dashboard"] = "done"
-    return status
-
-
-def step_status(key: str, store: Path, state) -> str:
-    """One step's status (see step_statuses)."""
-    return step_statuses(store, state).get(key, "waiting")
-
-
-def next_step(store: Path, state, statuses: dict[str, str] | None = None) -> str | None:
-    """The first step, in order, that is to run or out of date."""
-    statuses = statuses if statuses is not None else step_statuses(store, state)
-    for step in STEPS:
-        if statuses.get(step.key) in ("to run", "out of date"):
-            return step.key
-    return None

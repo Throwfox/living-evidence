@@ -9,6 +9,8 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from living_evidence.tools.step_names import command_name, internal_key
+
 Settings = list[tuple[str, str]]
 
 
@@ -58,13 +60,13 @@ def _extract(cfg: dict[str, Any]) -> Settings:
 def _synthesis(cfg: dict[str, Any], step: str, name: str) -> Settings:
     from living_evidence.tools.schema.steps import synthesis_models
     models = synthesis_models(cfg, step)
-    return [(f"{name} models", f"{models['model_a']}, {models['model_b']}"),
-            (f"{name} judge", models["judge_model"])]
+    return [(f"models for {name}", f"{models['model_a']}, {models['model_b']}"),
+            (f"judge for {name}", models["judge_model"])]
 
 
 def _code(cfg: dict[str, Any], store: object, profile: str | None) -> Settings:
     from living_evidence.tools.schema.steps import profile_name
-    return [*_synthesis(cfg, "code", "coding"),
+    return [*_synthesis(cfg, "code", "standardizing terms"),
             ("grouping profile", profile_name(store, cfg, profile))]
 
 
@@ -85,8 +87,9 @@ def effective_settings(command: str, cfg: dict[str, Any], *, store: str | Path |
     costs; empty for a command that calls no model. `focus` and `profile` are the
     command-line options that override the config."""
     from living_evidence.tools.schema.steps import fidelity_model, refine_model
+    command = internal_key(command)
     fidelity = [("abstract check model", fidelity_model(cfg))]
-    label = _synthesis(cfg, "label", "labelling")
+    label = _synthesis(cfg, "label", "classifying estimates")
     if command == "find":
         return _find(cfg, focus)
     if command == "extract":
@@ -120,6 +123,6 @@ def announce(command: str, cfg: dict[str, Any], **options: Any) -> None:
     except (AttributeError, TypeError, ValueError, OSError):
         return
     if settings:
-        print(f"settings for {command}:", file=sys.stderr)
+        print(f"settings for {command_name(command)}:", file=sys.stderr)
         for name, value in settings:
             print(f"  {name}: {value}", file=sys.stderr)

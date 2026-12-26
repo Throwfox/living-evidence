@@ -6,6 +6,7 @@ from living_evidence.tools.schema.cli import main
 from living_evidence.tools.state.checkpoint import checkpoint_dir
 from living_evidence.tools.state.importer import inspect_checkpoint
 from living_evidence.tools.state.io import load_state, save_state
+from living_evidence.tools.state.step_status import step_statuses
 from living_evidence.tools.state.ledger import (
     SCHEMA_VERSION, PhaseState, PhaseStatus, Picos, Protocol, new_state, next_action,
 )
@@ -57,7 +58,7 @@ def test_a_dashboard_checkpoint_needs_a_synthesis(tmp_path, capsys):
     (store / "synthesis" / "synthesis.json").unlink()
     capsys.readouterr()
     assert main(["checkpoint-create", "--store", str(store), "--phase", "dashboard"]) == 1
-    assert "synthesize" in json.loads(capsys.readouterr().out)["error"]
+    assert "group-by-question" in json.loads(capsys.readouterr().out)["error"]
     assert not checkpoint_dir(store, "dashboard", 1).exists()
 
 
@@ -76,7 +77,8 @@ def test_a_bundle_at_the_dashboard_stage_opens_after_import_with_no_model(tmp_pa
     assert (target / "synthesis" / "synthesis.json").is_file()
     result = build_dashboard(target)                 # rebuilt after import: still current
     assert result["tabs"] == ["overview", "synthesis"] and result.get("synthesis_stale") is None
-    assert "synthesis is built" in next_action(load_state(target), target)
+    assert step_statuses(target, load_state(target))["synthesize"] == "done"
+    assert "`abstract-check`" in next_action(load_state(target), target)     # never run there
 
 
 def test_the_bundle_and_the_importer_agree_on_which_phases_travel():

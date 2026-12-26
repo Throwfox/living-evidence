@@ -108,7 +108,7 @@ def test_synthesize_refuses_when_nothing_is_coded(athena, tmp_path, capsys):
     capsys.readouterr()
     assert main(["synthesize", "--store", str(store), "--config", str(cfg)]) == 1
     error = json.loads(capsys.readouterr().out)["error"]
-    assert "run `code` first" in error
+    assert "run `standardize-terms` first" in error
     state = json.loads((store / "state.json").read_text(encoding="utf-8"))
     assert state["phases"]["aggregate"]["status"] != "done"
 

@@ -2,9 +2,9 @@
   "openrouter_api_key": "REPLACE_ME",
   "ncbi_api_key": "REPLACE_ME",
   "unpaywall_email": "you@example.org",
-  "_models_comment": "classify is the question-refinement model: it helps sharpen a research question. It does not screen or extract.",
+  "_models_comment": "intent is the question-refinement model: it helps sharpen a research question. It does not screen or extract. (The older name, classify, still works.)",
   "models": {
-    "classify": "anthropic/claude-sonnet-4.6"
+    "intent": "anthropic/claude-sonnet-4.6"
   },
   "_design_screen_comment": "rwd keeps observational real-world studies and searches PubMed only; all also keeps trials and reviews and searches ClinicalTrials.gov.",
   "design_screen": {
@@ -33,7 +33,7 @@
     "athena_dir": "athena",
     "index_path": ".cache/athena-index.sqlite"
   },
-  "_synthesis_comment": "Models for the coding and label steps (cheap by design; every answer is cached), and the grouping profile: a shipped name or a path to your own.",
+  "_synthesis_comment": "code: models that standardize terms. label: models that classify estimates. Both are cheap by design and every answer is cached. profile: how findings are grouped by question, a shipped name or a path to your own.",
   "synthesis": {
     "profile": "diabetes-drugs-cancer",
     "code": {

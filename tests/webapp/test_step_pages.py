@@ -81,7 +81,7 @@ def test_a_run_starts_in_the_background_and_reports_progress(project, blocking):
     _wait(client)
     done = client.get("/store/demo/run").json()
     assert done["running"] is False and done["done"] is True
-    assert done["summary"].startswith("Labelled 4 findings")
+    assert done["summary"].startswith("Classified 4 estimates")
 
 
 def test_a_second_run_is_refused_while_one_is_running(project, blocking):
@@ -129,7 +129,7 @@ def test_the_page_shows_the_last_summary_after_a_reload(project, blocking):
     client.post("/store/demo/step/label/run", data={"confirm": "yes"})
     release.set()
     _wait(client)
-    assert "Labelled 4 findings" in client.get("/store/demo/step/label").text
+    assert "Classified 4 estimates" in client.get("/store/demo/step/label").text
 
 
 def test_a_free_step_runs_without_confirmation(project, monkeypatch):
@@ -176,7 +176,7 @@ def test_the_refresh_page_has_no_status_badge(project):
 
 def test_the_browser_icon_request_is_answered(project):
     client, _ = project
-    assert client.get("/favicon.ico").status_code == 204
+    assert client.get("/favicon.ico").status_code == 200
 
 
 def test_the_find_page_starts_from_the_search_last_run(project):

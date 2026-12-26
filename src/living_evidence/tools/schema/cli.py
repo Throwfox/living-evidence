@@ -17,6 +17,7 @@ from pathlib import Path
 from living_evidence.tools.schema.mdio import read_node
 from living_evidence.tools.schema.validator import validate_file
 from living_evidence.tools.config import config_warnings, load_config, strip_placeholders
+from living_evidence.tools.step_names import NAMES, internal_key, phase_name
 
 
 def _now() -> str:
@@ -152,7 +153,8 @@ def main(argv: list[str] | None = None) -> int:
 
 
 from living_evidence.tools.schema.steps import (  # noqa: E402  (shared with the web app)
-    StepError, build_extractor, code_step, extraction_models, fidelity_model, label_step,
+    StepError, build_extractor, code_step, extraction_models, fidelity_estimate, fidelity_model,
+    label_step,
     note_unscreened, records_to_screen, refine_model, screening_models, synthesize_step,
 )
 
@@ -175,6 +177,12 @@ def _cost_stop_note(command: str | None) -> str:
 def _main(argv: list[str] | None, session) -> int:
     parser = argparse.ArgumentParser(prog="living-evidence")
     sub = parser.add_subparsers(dest="command", required=True)
+
+    def _renamed_step(key: str):
+        """A step known by its new command name; its old name is an alias."""
+        name = NAMES[key]
+        return sub.add_parser(name.command, aliases=[key], help=name.description,
+                              description=name.description)
 
     p_validate = sub.add_parser("validate", help="validate a store .md file")
     p_validate.add_argument("path")
@@ -253,17 +261,16 @@ def _main(argv: list[str] | None, session) -> int:
     p_extract.add_argument("--max-cost", type=float, default=None, metavar="USD",
                            help=_MAX_COST_HELP)
 
-    p_label = sub.add_parser(
-        "label", help="label each numeric finding: analysis type, adjustment, direction")
+    p_label = _renamed_step("label")
     p_label.add_argument("--store", required=True)
     p_label.add_argument("--config", default="config.json")
     p_label.add_argument("--dry-run", action="store_true",
-                         help="show how many findings would be labelled and the estimated "
+                         help="show how many findings would be classified and the estimated "
                               "cost; calls no model and writes nothing")
     p_label.add_argument("--max-cost", type=float, default=None, metavar="USD",
                          help=_MAX_COST_HELP)
     p_label.add_argument("--workers", type=int, default=8,
-                         help="findings labelled at the same time (default 8)")
+                         help="findings classified at the same time (default 8)")
 
     p_vidx = sub.add_parser(
         "vocab-index", help="build or describe the standard-vocabulary index (Athena download)")
@@ -273,24 +280,22 @@ def _main(argv: list[str] | None, session) -> int:
         p_v = vidx_sub.add_parser(name, help=text)
         p_v.add_argument("--config", default="config.json")
 
-    p_synth = sub.add_parser(
-        "synthesize", help="group coded findings into questions; one estimate per study")
+    p_synth = _renamed_step("synthesize")
     p_synth.add_argument("--store", required=True)
     p_synth.add_argument("--config", default="config.json")
     p_synth.add_argument("--profile", default=None,
                          help="grouping profile: a shipped name or a path "
                               "(default: config synthesis.profile, else diabetes-drugs-cancer)")
 
-    p_code = sub.add_parser(
-        "code", help="code each claim's labels against SNOMED CT, RxNorm and ATC")
+    p_code = _renamed_step("code")
     p_code.add_argument("--store", required=True)
     p_code.add_argument("--config", default="config.json")
     p_code.add_argument("--profile", default=None,
                         help="grouping profile: a shipped name or a path")
     p_code.add_argument("--workers", type=int, default=8,
-                        help="labels coded at the same time (default 8)")
+                        help="terms standardized at the same time (default 8)")
     p_code.add_argument("--dry-run", action="store_true",
-                        help="show how many labels would be coded and the estimated cost; "
+                        help="show how many terms would be standardized and the estimated cost; "
                              "calls no model and writes nothing")
     p_code.add_argument("--max-cost", type=float, default=None, metavar="USD",
                         help=_MAX_COST_HELP)
@@ -374,9 +379,12 @@ def _main(argv: list[str] | None, session) -> int:
     p_mm.add_argument("--store", required=True)
     p_mm.add_argument("--threshold", type=float, default=0.25)
 
-    p_fid = sub.add_parser("fidelity", help="audit headline (title+abstract) vs full-text claims")
+    p_fid = _renamed_step("fidelity")
     p_fid.add_argument("--store", required=True)
     p_fid.add_argument("--config", default="config.json")
+    p_fid.add_argument("--dry-run", action="store_true",
+                       help="show how many studies would be checked and the estimated cost; "
+                            "calls no model and writes nothing")
     p_fid.add_argument("--quiet", action="store_true", help="suppress stderr progress (heartbeat still written)")
     p_fid.add_argument("--max-cost", type=float, default=None, metavar="USD", help=_MAX_COST_HELP)
 
@@ -535,6 +543,7 @@ def _main(argv: list[str] | None, session) -> int:
     p_auth_reset.add_argument("--email", required=True)
 
     args = parser.parse_args(argv)
+    args.command = internal_key(args.command)     # spend and the ledger keep the old keys
 
     refusal = session.begin(args)
     if refusal is not None:
@@ -769,9 +778,9 @@ def _main(argv: list[str] | None, session) -> int:
         lines.append("phases:")
         for name, ph in state.phases.items():
             counts = ", ".join(f"{k}={v}" for k, v in ph.counts.items())
-            lines.append(f"  {name}: {ph.status.value}" + (f" ({counts})" if counts else ""))
+            lines.append(f"  {phase_name(name, ph.counts)}: {ph.status.value}" + (f" ({counts})" if counts else ""))
         if without_results:
-            lines.append(f"note: the ledger also lists {', '.join(without_results)} from an "
+            lines.append(f"note: the ledger also lists {', '.join(map(phase_name, without_results))} from an "
                          "earlier run; this store holds no such results, so they are not shown")
         if state.decisions:
             lines.append(f"decisions: {len(state.decisions)} (latest: {state.decisions[-1].note})")
@@ -1369,6 +1378,10 @@ def _main(argv: list[str] | None, session) -> int:
             except json.JSONDecodeError as exc:
                 print(json.dumps({"error": f"{args.config} is not valid JSON: {exc}"}))
                 return 1
+        if args.dry_run:
+            print(json.dumps({"dry_run": True, **fidelity_estimate(args.store, cfg),
+                              "model": fidelity_model(cfg)}))
+            return 0
         or_key = cfg.get("openrouter_api_key")
         judge_state = "on"
         judge_model = None
@@ -1462,7 +1475,7 @@ def _main(argv: list[str] | None, session) -> int:
                              counts=res, now=_now())
             return res
 
-        # The synthesis path, as the `code`, `label` and `synthesize` commands run it.
+        # The steps after extraction, as their own commands run them.
         # Without a model key the two paid steps are skipped, as extraction is.
         def _code():
             if not or_key:

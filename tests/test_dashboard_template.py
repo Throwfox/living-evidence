@@ -5,7 +5,7 @@ def test_template_has_its_tabs_and_markers_and_no_external_refs():
     html = _TEMPLATE.read_text(encoding="utf-8")
     assert "__DATA__" in html
     assert "__DATA_START__" in html and "__DATA_END__" in html
-    for tab in ("Overview", "Synthesis", "Evidence comparisons", "Canonical Questions"):
+    for tab in ("Overview", "Questions", "Evidence comparisons", "Canonical Questions"):
         assert tab in html
     # The distance tab is hidden in this release.
     assert "Advanced distance" not in html

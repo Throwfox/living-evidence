@@ -26,7 +26,7 @@ _STAGE_ACTION = {
     "canonicalize": "Continue the imported project with `canonicalize`.",
     "aggregate": "Continue the imported project with `canonicalize`.",
     "mismatch": "Continue the imported project with `mismatch`.",
-    "fidelity": "Continue the imported project with `fidelity`.",
+    "fidelity": "Continue the imported project with `abstract-check`.",
     "dashboard": "Continue the imported project with `dashboard`.",
     "refresh": "The imported project is complete; open its dashboard, or run `refresh` for new papers.",
 }

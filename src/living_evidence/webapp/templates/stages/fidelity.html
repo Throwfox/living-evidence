@@ -1,12 +1,12 @@
 {% extends "base.html" %}
 {% block content %}
 <div class="card">
-  <h3>Fidelity</h3>
+  <h3>Abstract check</h3>
   <p class="muted small">{{ description }}</p>
   {% if phase %}<span class="badge b-{{ phase.status }}">{{ phase.status }}</span>{% endif %}
   <form method="post" action="/store/{{ slug }}/fidelity">
-    {% if demo_kind == "checkpoint_replay" %}<p class="field-help">Loads the saved real fidelity results locally.</p>{% endif %}
-    <div class="actions"><button type="submit">{% if demo_kind == "checkpoint_replay" %}Load saved fidelity results{% else %}Run fidelity{% endif %}</button></div>
+    {% if demo_kind == "checkpoint_replay" %}<p class="field-help">Loads the saved real abstract check results locally.</p>{% endif %}
+    <div class="actions"><button type="submit">{% if demo_kind == "checkpoint_replay" %}Load saved abstract check results{% else %}Run the abstract check{% endif %}</button></div>
   </form>
 </div>
 {% include "_version_panel.html" %}

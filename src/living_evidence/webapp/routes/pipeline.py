@@ -150,7 +150,7 @@ def dashboard_view(request: Request, slug: str):
     from fastapi.responses import FileResponse
     page = _store(request, slug) / "dashboard.html"
     if not page.is_file():
-        raise HTTPException(404, "No dashboard yet: run Synthesize.")
+        raise HTTPException(404, "No dashboard yet: run Group by question.")
     return FileResponse(page, media_type="text/html", headers={"Cache-Control": "no-store"})
 
 

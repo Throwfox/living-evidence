@@ -34,3 +34,9 @@ skills/literature-search/.env
 
 # Athena (OMOP) vocabulary download: several GB, licensed, never committed
 athena/
+
+# The logo's design mockup: kept locally, only assets/logo/ is shared
+/assets/Main.dc.html
+/assets/support.js
+/assets/vendor/
+/assets/README.md

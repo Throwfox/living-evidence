@@ -37,7 +37,7 @@ def test_dashboard_ui_uses_unified_name_and_omits_duplicate_fidelity_view():
         TEMPLATES_DIR.parents[1] / "tools" / "dashboard" / "template.html"
     ).read_text(encoding="utf-8")
 
-    assert '("dashboard", "Dashboard")' in base_source          # the pipeline navigation
+    assert "for item in pipeline_steps" in base_source          # the pipeline navigation
     assert "<h1>Evidence Dashboard</h1>" in page_source
     assert "Study fidelity" not in page_source
     assert "Fidelity records" not in dashboard_source
@@ -137,8 +137,8 @@ def test_extract_workspace_shows_separate_extract_and_review_statuses():
     assert 'Review</span><strong class="badge b-running">Current' in html
     assert '<span>Extract evidence</span><span class="badge b-done">Complete' in html
     assert '<span>Review evidence</span><span class="badge b-running">Current' in html
-    assert 'Fidelity</span><strong class="badge b-done">Complete' in html
-    assert '<span>Fidelity</span><span class="badge b-done">Complete' in html
+    assert 'Abstract check</span><strong class="badge b-done">Complete' in html
+    assert '<span>Abstract check</span><span class="badge b-done">Complete' in html
 
 
 def test_mismatch_page_shows_active_version_as_static_provenance(app_client):

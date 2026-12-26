@@ -1,6 +1,6 @@
 """The synthesis steps, shared by the command line and the web app.
 
-`code`, `label` and `synthesize` are run the same way from both: the command
+the steps after extraction are run the same way from both: the command
 handlers in `cli.py` and the web app's step pages call these functions, so
 neither re-implements them. Errors that stop a step before it starts (no
 vocabulary index, no model key, a profile that cannot be read) are raised as
@@ -72,7 +72,7 @@ def open_vocabulary(cfg: dict, cfg_path):
 
 def code_step(store, cfg: dict, cfg_path, *, profile_name: str | None = None,
               workers: int = 8, dry_run: bool = False, on_progress=None) -> dict:
-    """The `code` step, shared by the command and by refresh."""
+    """Standardize terms (`code`), shared by the command and by refresh."""
     from living_evidence.agent.concept_coder import ConceptCoder
     from living_evidence.agent.json_chat import JsonChat
     from living_evidence.tools.cost.prices import price_table
@@ -83,7 +83,7 @@ def code_step(store, cfg: dict, cfg_path, *, profile_name: str | None = None,
     profile = profile_for(store, cfg, profile_name, remember=not dry_run)
     or_key = cfg.get("openrouter_api_key")
     if not or_key and not dry_run:
-        raise StepError("openrouter_api_key not set; coding needs a model")
+        raise StepError("openrouter_api_key not set; standardizing terms needs a model")
     models = synthesis_models(cfg, "code")
     state = load_state(store) if state_path(store).exists() else None
     topic = None
@@ -114,14 +114,14 @@ def code_step(store, cfg: dict, cfg_path, *, profile_name: str | None = None,
 
 def label_step(store, cfg: dict, *, workers: int = 8, dry_run: bool = False,
                on_progress=None) -> dict:
-    """The `label` step, shared by the command and by refresh."""
+    """Classify estimates (`label`), shared by the command and by refresh."""
     from living_evidence.agent.estimate_labeler import EstimateLabeler, StudyDesignLabeler
     from living_evidence.agent.json_chat import JsonChat
     from living_evidence.tools.cost.prices import price_table
     from living_evidence.tools.synthesis.label_run import plan_labels, run_labels
     or_key = cfg.get("openrouter_api_key")
     if not or_key and not dry_run:
-        raise StepError("openrouter_api_key not set; labelling needs a model")
+        raise StepError("openrouter_api_key not set; classifying estimates needs a model")
     models = synthesis_models(cfg, "label")
     # Answers are cached in the store, so a rerun pays only for new findings.
     chat = JsonChat(or_key or "dry-run", cache_path=(
@@ -134,7 +134,7 @@ def label_step(store, cfg: dict, *, workers: int = 8, dry_run: bool = False,
 
 
 def synthesize_step(store, cfg: dict, cfg_path, *, profile_name: str | None = None) -> dict:
-    """The `synthesize` step, shared by the command and by refresh. No model."""
+    """Group by question (`synthesize`), shared by the command and by refresh. No model."""
     from living_evidence.tools.state.io import load_state, save_state, state_path
     from living_evidence.tools.state.ledger import PhaseState, PhaseStatus
     from living_evidence.tools.synthesis.synthesize import (
@@ -171,7 +171,7 @@ def create_dashboard_checkpoint(store) -> int:
         raise StepError(f"no state.json in {store}; run `init` first")
     synthesis_file = store / "synthesis" / "synthesis.json"
     if not synthesis_file.is_file():
-        raise StepError("no synthesis in this store: run `synthesize` "
+        raise StepError("no question groups in this store: run `group-by-question` "
                         "(and `dashboard`) before a dashboard checkpoint")
     if not (store / "dashboard.html").is_file():
         from living_evidence.tools.dashboard.build import build_dashboard
@@ -487,13 +487,13 @@ def fidelity_estimate(store, cfg: dict) -> dict:
 
 
 def fidelity_step(store, cfg: dict, *, on_progress=None) -> dict:
-    """Check each study's headline against its findings."""
+    """The abstract check (`fidelity`): each study's abstract against its findings."""
     from living_evidence.agent.openrouter_fidelity import OpenRouterFidelityJudge
     from living_evidence.tools.fidelity.run import run_fidelity
     from living_evidence.tools.schema.cli import checkpoint_after
     from living_evidence.tools.state.io import load_state, save_state
     from living_evidence.tools.state.ledger import record_fidelity
-    or_key = _require_key(cfg, "the fidelity check")
+    or_key = _require_key(cfg, "the abstract check")
     model = fidelity_model(cfg)
     result = run_fidelity(store, OpenRouterFidelityJudge(or_key, model), now=_now(),
                           on_progress=on_progress)

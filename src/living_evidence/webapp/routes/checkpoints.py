@@ -51,7 +51,7 @@ CHECKPOINT_PHASE_LABELS = {
     "protocol": "Protocol",
     "find": "Find and screen",
     "extract": "Extract evidence",
-    "fidelity": "Fidelity",
+    "fidelity": "Abstract check",
     "normalize": "Normalize terms",
     "aggregate": "Organize questions",
     "mismatch": "Compare evidence",

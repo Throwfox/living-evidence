@@ -37,9 +37,11 @@ where = ["src"]
 [tool.setuptools.package-data]
 "living_evidence.webapp" = [
     "templates/*.html",
+    "templates/pipeline/*.html",
     "templates/protocol/*.html",
     "templates/stages/*.html",
 ]
+"living_evidence.tools" = ["logo_files/*"]
 "living_evidence.tools.review" = ["template.html"]
 "living_evidence.tools.dashboard" = ["template.html"]
 "living_evidence.tools.synthesis" = ["profiles/*.json"]

@@ -221,7 +221,8 @@ def test_replay_configuration_guards_and_direct_route_sequence(tmp_path):
         request("/store/replay", "GET"), "replay").body.decode("utf-8")
     for number, label in (
         ("1", "Protocol"), ("2", "Find &amp; screen"), ("3", "Full text"), ("4", "Extract"),
-        ("5", "Fidelity"), ("6", "Code"), ("7", "Label"), ("8", "Synthesize"), ("9", "Dashboard"),
+        ("5", "Abstract check"), ("6", "Standardize terms"), ("7", "Classify estimates"),
+        ("8", "Group by question"), ("9", "Dashboard"),
     ):
         assert f'<span class="ic">{number}</span>{label}' in overview_html
 

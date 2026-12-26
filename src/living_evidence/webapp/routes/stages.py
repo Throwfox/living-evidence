@@ -1129,7 +1129,7 @@ def _extract_context(store: Path, state, slug: str, *, q: str = "", status: str 
             store, q=q, status=status, page=page, page_size=page_size, slug=slug),
         "version_rows": _versions(state, [
             ("Extract", "extract"), ("Human review", "review"),
-            ("Fidelity quality check", "fidelity"), ("Find (upstream)", "find")]),
+            ("Abstract check", "fidelity"), ("Find (upstream)", "find")]),
         **extra,
     }
 
@@ -1216,12 +1216,12 @@ def _extract_next_stage(slug: str, result: dict) -> dict:
     if result.get("needs_fulltext"):
         return {"message": (f"{len(result['needs_fulltext'])} studies still need a usable source. "
                             "Review source outcomes, retry Find full text, or upload an available copy. "
-                            "Fidelity has run on the available extracted evidence."),
+                            "The abstract check has run on the available extracted evidence."),
                 "links": [("Review available claims", f"/store/{slug}/extract#review"),
-                         ("View fidelity results", f"/store/{slug}/extract#fidelity")]}
-    return {"message": "Extraction and its automatic fidelity check are complete. Resolve any scientific-review items, then continue to Normalize.",
+                         ("View abstract check results", f"/store/{slug}/extract#fidelity")]}
+    return {"message": "Extraction and its automatic abstract check are complete. Resolve any scientific-review items, then continue to Normalize.",
            "links": [("Review claims", f"/store/{slug}/extract#review"),
-                     ("View fidelity results", f"/store/{slug}/extract#fidelity"),
+                     ("View abstract check results", f"/store/{slug}/extract#fidelity"),
                      ("Normalize", f"/store/{slug}/normalize")]}
 
 
@@ -1236,7 +1236,7 @@ def _run_fidelity_after_extract(request: Request, store: Path) -> tuple[object, 
         return state, result, None
     except Exception as exc:  # the configured remote judge can raise backend-specific errors
         return load_state(store), None, (
-            "Extraction completed. The automatic fidelity check needs a retry: "
+            "Extraction completed. The automatic abstract check needs a retry: "
             f"{type(exc).__name__}: {exc}"
         )
 
@@ -1250,8 +1250,8 @@ def extract_run(request: Request, slug: str):
         state = load_state(store)
         return _render(request, slug, "extract", "stages/extract.html", _extract_context(
             store, state, slug, result=replay, fidelity_result=fidelity_replay,
-            next_stage={"message": "Saved extraction and fidelity results are loaded. Continue to Normalize.",
-                        "links": [("View fidelity results", f"/store/{slug}/extract#fidelity"),
+            next_stage={"message": "Saved extraction and abstract check results are loaded. Continue to Normalize.",
+                        "links": [("View abstract check results", f"/store/{slug}/extract#fidelity"),
                                   ("Normalize", f"/store/{slug}/normalize")]},
         ))
     state, result = _run_extract(request, store)
@@ -2231,13 +2231,13 @@ def fidelity_run(request: Request, slug: str):
         state = load_state(store)
         return _render(request, slug, "extract", "stages/extract.html", _extract_context(
             store, state, slug, fidelity_result=replay,
-            next_stage={"message": "Saved fidelity results are loaded. Continue to Normalize.",
+            next_stage={"message": "Saved abstract check results are loaded. Continue to Normalize.",
                         "links": [("Normalize", f"/store/{slug}/normalize")]},
         ))
     state, result = _run_fidelity(request, store)
     return _render(request, slug, "extract", "stages/extract.html", _extract_context(
         store, state, slug, fidelity_result=result,
-        next_stage={"message": "Fidelity is complete. Continue to Normalize.",
+        next_stage={"message": "The abstract check is complete. Continue to Normalize.",
                     "links": [("Normalize", f"/store/{slug}/normalize")]},
     ))
 
