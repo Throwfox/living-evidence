@@ -93,7 +93,8 @@ def recover_replay_query(source: str | Path, query: str) -> tuple[str, str | Non
     live below ``_checkpoints/<phase>/vN``, so Replay checks both locations while
     keeping the scientific artifacts pinned to the immutable snapshot.
     """
-    if not query.startswith("paired-regression-"):
+    from living_evidence.tools.schema.steps import SAVED_SEARCH_FILE, is_cohort_label
+    if not is_cohort_label(query):
         return query, None
 
     source = Path(source).resolve()
@@ -103,8 +104,8 @@ def recover_replay_query(source: str | Path, query: str) -> tuple[str, str | Non
 
     seen: set[Path] = set()
     for root in roots:
-        candidates = [root / "executed-query-reference-only.txt"]
-        candidates.extend(root.glob("**/executed-query-reference-only.txt"))
+        candidates = [root / SAVED_SEARCH_FILE]
+        candidates.extend(root.glob(f"**/{SAVED_SEARCH_FILE}"))
         for path in candidates:
             if path in seen:
                 continue

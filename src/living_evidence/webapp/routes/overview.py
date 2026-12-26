@@ -477,6 +477,7 @@ def _profile_choice(request: Request, state) -> tuple[str, str]:
 def overview(request: Request, slug: str, notice: str | None = None,
              checkpoint_imported: bool = False):
     from living_evidence.tools.cost.session import total_spent
+    from living_evidence.tools.schema.steps import search_on_record
     from living_evidence.tools.synthesis.profile import load_profile
     from living_evidence.webapp import pipeline
     from living_evidence.webapp.routes.pipeline import run_status
@@ -499,7 +500,7 @@ def overview(request: Request, slug: str, notice: str | None = None,
         "notice": notice or ("Checkpoint imported." if checkpoint_imported else None),
         "imported": imported_checkpoint_context(state),
         "question": state.protocol.research_question if state.protocol else None,
-        "steps": steps, "next": next_row,
+        "steps": steps, "next": next_row, "search": search_on_record(store),
         "synthesis_current": (None if statuses["synthesize"] in ("to run", "waiting")
                               else statuses["synthesize"] == "done"),
         "spent": spent, "budget": state.budget_usd,

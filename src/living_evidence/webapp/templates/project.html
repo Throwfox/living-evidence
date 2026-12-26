@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "pipeline/_money.html" import money %}
+{% from "pipeline/_search.html" import search_source, not_recorded %}
 {% block title %}{{ project_name or slug }}{% endblock %}
 {% block content %}
 {% if notice %}<div class="notice-bar">{{ notice }}</div>{% endif %}
@@ -24,6 +25,20 @@
   {% endif %}
   <p class="muted small">{% if not next %}{% elif synthesis_current is none %}Findings are not grouped by question yet.{% elif synthesis_current %}The question groups are current.{% else %}The question groups are out of date: findings, standard terms or estimate classes changed after they were built.{% endif %}</p>
 </section>
+
+{% if search %}
+<section class="card" id="project-search">
+  <h3>Search</h3>
+  {% if search.source == "not_recorded" %}
+  <p>{{ not_recorded() }}</p>
+  {% elif search.source == "protocol" %}
+  <p>No search has been written for this project yet.</p>
+  {% else %}
+  <p><code style="overflow-wrap:anywhere">{{ search.query }}</code></p>
+  <p class="muted small">This is {{ search_source(search, slug) }}</p>
+  {% endif %}
+</section>
+{% endif %}
 
 <section class="card" id="pipeline-steps">
   <h3>Pipeline</h3>

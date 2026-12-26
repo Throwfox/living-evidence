@@ -220,11 +220,37 @@ def screening_models(cfg: dict) -> dict[str, str]:
             "tiebreaker": rj.get("tiebreaker_model", _JUDGE_DEFAULTS["tiebreaker_model"])}
 
 
+# Projects descended from the 2026-10-01 regression run carry the name of a fixed
+# set of papers where their search should be. The search itself travels in a file.
+SAVED_SEARCH_FILE = "executed-query-reference-only.txt"
+COHORT_LABEL_PREFIX = "paired-regression-"
+
+
+def is_cohort_label(query: str | None) -> bool:
+    return bool(query) and query.strip().startswith(COHORT_LABEL_PREFIX)
+
+
+def _saved_search(store) -> str | None:
+    try:
+        return (Path(store) / SAVED_SEARCH_FILE).read_text(encoding="utf-8").strip() or None
+    except (OSError, ValueError):
+        return None
+
+
+def project_query(store, state) -> str | None:
+    """The search written for this project: the ledger's, or the one in its saved
+    file when the ledger holds only a cohort label. None when neither is a search."""
+    query = state.query if state else None
+    return _saved_search(store) if is_cohort_label(query) else (query or None)
+
+
 def search_on_record(store) -> dict:
     """The search a new Find or a Refresh starts from, and where it comes from:
     the last PubMed search run in this project ("last_run", with its date), else
     the query the project was created with ("project"), else the protocol's scope
-    ("protocol"). A run that fetched a fixed list of PMIDs is not a search."""
+    ("protocol"). A run that fetched a fixed list of PMIDs is not a search, and a
+    cohort label is not a query: the project's saved search file stands in for it
+    ("saved_file"), or there is no search ("not_recorded")."""
     store = Path(store)
     for run in sorted((store / "_audit" / "runs").glob("find-*"), reverse=True):
         try:
@@ -232,7 +258,8 @@ def search_on_record(store) -> dict:
         except (OSError, ValueError):
             continue
         query = ledger.get("query") if isinstance(ledger, dict) else None
-        if ledger.get("mode") == "fixed_pmids" or not isinstance(query, str) or not query.strip():
+        if (ledger.get("mode") == "fixed_pmids" or not isinstance(query, str) or not query.strip()
+                or is_cohort_label(query)):
             continue
         try:
             started = json.loads((run / "manifest.json").read_text(encoding="utf-8"))["started_at"]
@@ -241,6 +268,9 @@ def search_on_record(store) -> dict:
         return {"query": query.strip(), "source": "last_run",
                 "date": started[:10] if isinstance(started, str) else None}
     state = _state_of(store)
+    if state is not None and is_cohort_label(state.query):
+        saved = project_query(store, state)
+        return {"query": saved, "source": "saved_file" if saved else "not_recorded", "date": None}
     if state is not None and state.query:
         return {"query": state.query, "source": "project", "date": None}
     protocol = state.protocol if state else None
@@ -248,7 +278,13 @@ def search_on_record(store) -> dict:
 
 
 def _search_query(store, query: str | None) -> str:
-    chosen = query or search_on_record(store)["query"]
+    record = search_on_record(store) if not query else {"query": query, "source": "given"}
+    chosen = record["query"]
+    if is_cohort_label(chosen):
+        raise StepError(f"{chosen!r} names a fixed set of papers; it is not a PubMed search")
+    if record["source"] == "not_recorded":
+        raise StepError("the original search is not on record in this project: write a PubMed "
+                        "search first")
     if not chosen:
         raise StepError("no search query: set the protocol first")
     return chosen

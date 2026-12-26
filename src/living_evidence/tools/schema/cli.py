@@ -154,8 +154,8 @@ def main(argv: list[str] | None = None) -> int:
 
 from living_evidence.tools.schema.steps import (  # noqa: E402  (shared with the web app)
     StepError, build_extractor, code_step, extraction_models, fidelity_estimate, fidelity_model,
-    label_step,
-    note_unscreened, records_to_screen, refine_model, screening_models, synthesize_step,
+    is_cohort_label, label_step, note_unscreened, project_query, records_to_screen, refine_model,
+    screening_models, synthesize_step,
 )
 
 
@@ -747,7 +747,10 @@ def _main(argv: list[str] | None, session) -> int:
             doc["phases_without_results"] = without_results
             print(json.dumps(doc))
             return 0
-        lines = [f"store: {state.store_path}", f"query: {state.query or '-'}"]
+        query = project_query(args.store, state)
+        if query is None and state.query:
+            query = f"not on record ({state.query} names a fixed set of papers)"
+        lines = [f"store: {state.store_path}", f"query: {query or '-'}"]
         if state.protocol:
             lines.append(f"protocol: v{state.protocol.version} - {state.protocol.scope_string}")
         else:
@@ -832,6 +835,10 @@ def _main(argv: list[str] | None, session) -> int:
             query = (args.query or "").strip()
         if not query:
             print(json.dumps({"error": "find requires query or --query-file"}))
+            return 1
+        if is_cohort_label(query) and not args.pmid_file:
+            print(json.dumps({"error": f"{query!r} names a fixed set of papers; it is not a "
+                                       "PubMed search"}))
             return 1
         if args.retmax is not None and args.retmax < 1:
             print(json.dumps({"error": "--retmax must be 1 or more"}))

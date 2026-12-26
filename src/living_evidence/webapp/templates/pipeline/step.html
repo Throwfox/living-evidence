@@ -1,16 +1,6 @@
 {% extends "base.html" %}
 {% from "pipeline/_money.html" import money %}
-{% macro search_source(search, slug) -%}
-{%- if search.source == "last_run" -%}
-the search last run in this project{% if search.date %}, on {{ search.date }}{% endif %}.
-{%- elif search.source == "project" -%}
-the query this project was created with; no search run is on record here, so check on
-<a href="/store/{{ slug }}/step/find">Find &amp; screen</a> that it is a PubMed search before you count.
-{%- else -%}
-the protocol's scope; no search run is on record here, so write a PubMed search on
-<a href="/store/{{ slug }}/step/find">Find &amp; screen</a> before you count.
-{%- endif -%}
-{%- endmacro %}
+{% from "pipeline/_search.html" import search_source, not_recorded %}
 {% block title %}{{ step.title }} · {{ project_name or slug }}{% endblock %}
 {% block content %}
 {% if notice %}<div class="notice-bar">{{ notice }}</div>{% endif %}
@@ -37,6 +27,10 @@ the protocol's scope; no search run is on record here, so write a PubMed search 
       every record it returns again, including those already in the project.{% if find_last_run %}
       Find last ran on {{ find_last_run }}.{% endif %}</p>
     {% endif %}
+    {% if search.source == "not_recorded" %}
+    <p>{{ not_recorded() }} Write a PubMed search on
+      <a href="/store/{{ slug }}/step/find">Find &amp; screen</a> first.</p>
+    {% else %}
     <p>Search: <code>{{ query }}</code></p>
     <p class="muted small">This is {{ search_source(search, slug) }}</p>
     <form method="get" action="/store/{{ slug }}/step/refresh">
@@ -44,10 +38,11 @@ the protocol's scope; no search run is on record here, so write a PubMed search 
       <div class="actions"><button type="submit" class="secondary">Count new records and estimate (free)</button></div>
     </form>
     {% endif %}
+    {% endif %}
     {% if step.key == "find" %}
     <form method="get" action="/store/{{ slug }}/step/find">
       <label>Search (PubMed syntax)<textarea name="query" rows="4">{{ query }}</textarea></label>
-      {% if search and not query_typed %}<p class="muted small">Filled in with {{ search_source(search, slug) }}</p>{% endif %}
+      {% if search and not query_typed %}<p class="muted small">{% if search.source == "not_recorded" %}{{ not_recorded() }}{% else %}Filled in with {{ search_source(search, slug) }}{% endif %}</p>{% endif %}
       <input type="hidden" name="estimate" value="1">
       <div class="actions"><button type="submit" class="secondary">Count records and estimate (free)</button></div>
     </form>

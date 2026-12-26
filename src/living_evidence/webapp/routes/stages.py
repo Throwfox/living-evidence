@@ -790,8 +790,11 @@ def find_page(request: Request, slug: str, warning: str | None = None):
     store = _store_dir(request, slug)
     state = load_state(store)
     display_inputs = _replay_find_inputs(store, state)
+    from living_evidence.tools.schema.steps import is_cohort_label
     default_query = (display_inputs.get("query") or state.query
                      or (state.protocol.scope_string if state.protocol else ""))
+    if is_cohort_label(default_query):
+        default_query = ""
     return _render(request, slug, "find", "stages/find.html",
                    _find_context(request, store, state, default_query, None, warning,
                                  retmax=display_inputs.get("retmax"),
