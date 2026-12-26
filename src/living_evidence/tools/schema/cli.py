@@ -307,6 +307,12 @@ def _main(argv: list[str] | None, session) -> int:
     p_figures.add_argument("--config", default="config.json")
     p_figures.add_argument("--dry-run", action="store_true",
                            help="count the images and estimate the cost; no network, no model")
+    p_figures.add_argument("--recompare", action="store_true",
+                           help="compare the saved readings again with the current rules; free, no "
+                                "network, no model. A study whose text changes is extracted again by "
+                                "the next `extract`; add --dry-run to list those studies first")
+    p_figures.add_argument("--study-id", action="append", default=[],
+                           help="with --recompare: only this study (repeatable)")
     p_figures.add_argument("--max-cost", type=float, default=None, metavar="USD",
                            help=_MAX_COST_HELP)
 
@@ -1145,7 +1151,14 @@ def _main(argv: list[str] | None, session) -> int:
         return 0
 
     if args.command == "read-figures":
-        from living_evidence.tools.pipeline.figure_run import figures_step
+        from living_evidence.tools.pipeline.figure_run import figures_step, recompare_figures
+        if args.recompare:
+            print(json.dumps(recompare_figures(args.store, study_ids=args.study_id or None,
+                                               dry_run=args.dry_run)))
+            return 0
+        if args.study_id:
+            print(json.dumps({"error": "--study-id works only with --recompare"}))
+            return 1
         try:
             result = figures_step(args.store, load_config(args.config), dry_run=args.dry_run)
         except (ValueError, StepError) as exc:

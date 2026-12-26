@@ -96,6 +96,45 @@ def test_a_row_label_with_other_numbers_is_left_out():
     assert "row label" in result["disputed"][0]["reason"]
 
 
+HR = {"No. of cases": "94 (0.42%)", "HR (95% CI)": "0.56 (0.44-0.72)"}
+
+
+@pytest.mark.parametrize("label_a, label_b, more_b", [
+    ("Breast cancer (n = 13 768)", "Breast cancer (n=13768)", {}),            # a thousands space
+    ("Breast cancer (n = 13,768)", "Breast cancer (n=13768)", {}),
+    ("GLP-1RA(+)Insulin(+)", "GLP-1RA(+)Insulin(+) vs Insulin(+)GLP-1RA(\u2013)", {}),   # digits of a name
+    ("Type of SGLT-2 Inhibitor: Canagliflozin", "Canagliflozin", {}),
+    ("Hazard Ratio", "HR (95% CI)", {}),
+    ("Hemoglobin A1c", "Hemoglobin A\u2081c", {}),
+    ("GLP-1RA(+)/insulin(-) vs GLP-1RA(-)/insulin(+)", "GLP-1RA(+)/insulin(-) (n=22572)", {}),
+    ("All NSCLC (n=29,512)", "All NSCLC", {"Exposure cohort": "GLP+ =29,512"}),     # copied in another cell
+])
+def test_a_row_label_written_differently_does_not_drop_a_row_both_copied(label_a, label_b, more_b):
+    result = agree({"rows": [row(label_a, **HR)]}, {"rows": [row(label_b, **HR, **more_b)]})
+    assert result["status"] == "read" and result["disputed"] == []
+    assert result["rows"] == [{"panel": "", "row_label": label_a, "cells": HR}]
+
+
+@pytest.mark.parametrize("label_a, label_b", [
+    ("Age 35-59", "Age 35-69"),
+    ("Age 65 or over", "Age"),                       # a number only one reader copied
+    ("Age", "Age 65 or over"),
+    ("IL-6 inhibitors", "IL-12 inhibitors"),         # one name, two numbers
+    ("BMI30", "BMI35"),
+    ("Women (n = 1 200)", "Women (n = 1 300)"),
+    ("Women (n = 1 200)", "Women"),                  # an unconfirmed size would be shown
+])
+def test_a_row_label_that_may_name_another_row_is_still_left_out(label_a, label_b):
+    result = agree({"rows": [row(label_a, **HR)]}, {"rows": [row(label_b, **HR)]})
+    assert result["rows"] == [] and "row label" in result["disputed"][0]["reason"]
+
+
+def test_a_label_written_differently_needs_every_number_of_the_row_to_agree():
+    b = {"rows": [row("SGLT-2 users", **{**HR, "HR (95% CI)": "0.56 (0.44-0.73)"})]}
+    result = agree({"rows": [row("Users of inhibitors", **HR)]}, b)
+    assert result["rows"] == [] and "row label" in result["disputed"][0]["reason"]
+
+
 def test_no_printed_numbers_and_rows_without_numbers():
     nothing = {"kind": "forest_plot", "numbers_printed": False, "rows": []}
     described = {"rows": [row("Thyroid cancer", marker="point estimate visible")]}
@@ -392,3 +431,46 @@ def test_a_plain_text_full_text_without_an_uploaded_pdf_is_still_skipped(tmp_pat
     (store / "fulltext" / "s_8.txt").write_text("Typed notes. PMID: 1111111. Some text.", encoding="utf-8")
     plan = figure_run.plan_figures(store, {"model_a": "m/a", "model_b": "m/b"})
     assert plan["studies_skipped"] == {"full text is txt": 1} and plan["images"] == 0
+
+
+def test_saved_readings_are_compared_again_without_a_model_or_the_network(paper):
+    _run(paper, _Models(), _Web())
+    saved = json.loads(readings_path(paper).read_text())
+    text = saved["text"]
+    figure = saved["items"][0]
+    figure["readings"]["a"]["answer"]["rows"][0]["row_label"] = "Users of GLP-1"
+    figure["readings"]["b"]["answer"]["rows"][0]["row_label"] = "Users"
+    figure.update(rows=[figure["rows"][1]], disputed=[{"reason": "dropped by an earlier version"}])
+    saved["text"] = "an earlier version's text"
+    readings_path(paper).write_text(json.dumps(saved))
+    store = paper.parents[3]
+
+    planned = figure_run.recompare_figures(store, dry_run=True)
+    assert planned["studies_changed"] == 1 and planned["studies"][0]["rows_added"] == 1
+    assert json.loads(readings_path(paper).read_text()) == saved              # a dry run writes nothing
+
+    done = figure_run.recompare_figures(store)
+    after = json.loads(readings_path(paper).read_text())
+    assert done["studies_changed"] == 1 and len(after["items"][0]["rows"]) == 2
+    assert after["text"] == text.replace("Age 35-59", "Users of GLP-1")
+    assert after["items"][0]["readings"] == figure["readings"]
+    assert figure_run.recompare_figures(store)["studies_changed"] == 0
+
+
+def test_only_the_named_studies_are_compared_again(paper):
+    _run(paper, _Models(), _Web())
+    saved = json.loads(readings_path(paper).read_text())
+    saved["text"] = "old"
+    readings_path(paper).write_text(json.dumps(saved))
+    assert figure_run.recompare_figures(paper.parents[3], study_ids=["s_other"])["studies_changed"] == 0
+    assert figure_run.recompare_figures(paper.parents[3], study_ids=["s_1"])["studies_changed"] == 1
+
+
+def test_the_recompare_command_needs_no_key_and_calls_nothing(paper, tmp_path, capsys):
+    from living_evidence.tools.schema.cli import main
+    _run(paper, _Models(), _Web())
+    capsys.readouterr()
+    store, config = str(paper.parents[3]), str(tmp_path / "none.json")
+    assert main(["read-figures", "--store", store, "--config", config, "--recompare", "--dry-run"]) == 0
+    assert json.loads(capsys.readouterr().out.strip().splitlines()[-1])["studies_changed"] == 0
+    assert main(["read-figures", "--store", store, "--config", config, "--study-id", "s_1"]) == 1

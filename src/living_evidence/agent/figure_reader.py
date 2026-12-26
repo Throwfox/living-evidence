@@ -66,6 +66,59 @@ def _cell_numbers(row: dict[str, Any]) -> Counter:
     return Counter(n for value in row["cells"].values() for n in numbers(value))
 
 
+_THOUSANDS = re.compile(r"(?<![\d.,])\d{1,3}(?:[ ,\u00a0\u2009\u202f]\d{3})+(?![\d])")
+_SUBSCRIPTS = str.maketrans("₀₁₂₃₄₅₆₇₈₉", "0123456789")
+_CONFIDENCE = re.compile(r"\b9\d(?:\.\d)?\s*%\s*(?:CI|confidence)", re.I)
+_SIZE = re.compile(r"\bn\s*=\s*(\d+)", re.I)
+# A digit that belongs to a name: GLP-1, DPP4, IL-6, HbA1c.
+_NAME = re.compile(r"\b([A-Za-z]*[A-Z]{2,})-?(\d{1,2})(?![\d.])|\b((?:Hb)?A)(1)(?=c)")
+
+
+def _label_parts(text: str) -> tuple[dict[str, set[str]], Counter, Counter]:
+    """What the digits of a label are: names (their stem and digits), sample sizes,
+    and all other numbers. Thousands separators and "95% CI" are writing, not data."""
+    text = _clean(text).translate(_DASHES).translate(_SUBSCRIPTS)
+    text = _THOUSANDS.sub(lambda m: re.sub(r"\D", "", m.group()), text)
+    text = _CONFIDENCE.sub(" CI", text)
+    names: dict[str, set[str]] = {}
+
+    def name(match: re.Match) -> str:
+        names.setdefault((match[1] or match[3]).upper(), set()).add(match[2] or match[4])
+        return " "
+
+    text = _NAME.sub(name, text)
+    sizes = Counter(_SIZE.findall(text))
+    return names, sizes, Counter(numbers(_SIZE.sub(" ", text)))
+
+
+def _elsewhere(row: dict[str, Any], other: dict[str, Any]) -> Counter:
+    """Numbers this reading prints in its cells or panel beyond the other's cells."""
+    def held(r: dict[str, Any]) -> Counter:
+        total: Counter = Counter()
+        for value in (r["panel"], *r["cells"].values()):
+            _names, sizes, rest = _label_parts(value)
+            total += sizes + rest
+        return total
+    return held(row) - held(other)
+
+
+def _labels_agree(a: dict[str, Any], b: dict[str, Any]) -> bool:
+    """Whether two rows with the same numbers in their cells carry labels that differ
+    only in how they are written. False when the labels may name different rows, or
+    when A's label holds a number B did not copy."""
+    (names_a, sizes_a, rest_a), (names_b, sizes_b, rest_b) = (
+        _label_parts(a["row_label"]), _label_parts(b["row_label"]))
+    if any(names_a[stem] != names_b[stem] for stem in names_a.keys() & names_b.keys()):
+        return False
+    if (rest_a - rest_b and rest_b - rest_a) or (sizes_a and sizes_b and sizes_a != sizes_b):
+        return False
+    if ((rest_a - rest_b) + (sizes_a - sizes_b)) - _elsewhere(b, a):
+        return False                              # A's label would show an unconfirmed number
+    if (rest_b - rest_a) - _elsewhere(a, b):
+        return False                              # B saw a number that may tell rows apart
+    return not (_cell_numbers(a) - _cell_numbers(b))
+
+
 def _words(text: str) -> set[str]:
     return set(re.findall(r"[a-z]+", text.lower()))
 
@@ -75,8 +128,9 @@ def agree(answer_a: dict[str, Any] | None, answer_b: dict[str, Any] | None) -> d
 
     Rows come from reading A. A row is kept when reading B has a row with the same
     numbers in its label and at least one cell whose numbers B also copied; a cell
-    whose numbers B did not copy is replaced by a mark. Everything left out is
-    listed in "disputed".
+    whose numbers B did not copy is replaced by a mark. A label that is only written
+    differently (see `_labels_agree`) also passes when B copied every number of the
+    row. Everything left out is listed in "disputed".
 
     Returns {"status", "rows", "disputed"}; status is "read", "no_printed_numbers"
     (both say so) or "readers_disagree" (nothing in common)."""
@@ -106,7 +160,8 @@ def agree(answer_a: dict[str, Any] | None, answer_b: dict[str, Any] | None) -> d
                              "a": a["cells"], "b": None})
             continue
         b = rows_b[partner[i]]
-        if Counter(numbers(a["row_label"])) != Counter(numbers(b["row_label"])):
+        if (Counter(numbers(a["row_label"])) != Counter(numbers(b["row_label"]))
+                and not _labels_agree(a, b)):
             disputed.append({"row_label": a["row_label"], "panel": a["panel"],
                              "reason": "the readers print different numbers in the row label",
                              "a": a["cells"], "b": {"row_label": b["row_label"], **b["cells"]}})

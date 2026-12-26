@@ -129,6 +129,62 @@ def plan_figures(store_dir: str | Path, models: dict[str, str], *,
     return report
 
 
+def _compare(item: dict[str, Any]) -> str:
+    """Set an item's status, rows and disputed rows from its two readings, and return
+    the text it adds to the paper ("" for none)."""
+    a, b = item["readings"]["a"], item["readings"]["b"]
+    result = agree(a["answer"], b["answer"])
+    item.update(status=result["status"], rows=result["rows"], disputed=result["disputed"])
+    # A flow chart or design diagram holds cohort sizes and dates, which the
+    # methods text already gives; it is kept in the record, not in the text.
+    if result["rows"] and a["answer"].get("kind") == b["answer"].get("kind") == "diagram":
+        item["status"] = "diagram"
+    return "" if item["status"] == "diagram" else render(item["label"], item["caption"], result["rows"])
+
+
+def _write_readings(target: Path, record: dict[str, Any]) -> None:
+    target.parent.mkdir(parents=True, exist_ok=True)
+    temporary = target.with_suffix(".tmp")
+    temporary.write_text(json.dumps(record, indent=1, ensure_ascii=False), encoding="utf-8")
+    temporary.replace(target)
+
+
+def recompare_figures(store_dir: str | Path, *, study_ids: list[str] | None = None,
+                      dry_run: bool = False) -> dict[str, Any]:
+    """Compare the saved readings again with the current rules. No image is fetched
+    and no model is called. A study whose text changes is extracted again by the next
+    `extract`; `dry_run` lists those studies and writes nothing."""
+    changed: list[dict[str, Any]] = []
+    for sid, path, _why in _fulltext_studies(Path(store_dir)):
+        if path is None or (study_ids is not None and sid not in study_ids):
+            continue
+        record = load_readings(path, path.read_bytes())
+        if not record:
+            continue
+        before, blocks = {}, []
+        for item in record.get("items") or []:
+            before[item.get("href")] = 0 if item.get("status") == "diagram" else len(item.get("rows") or [])
+            readings = item.get("readings") or {}
+            if all(isinstance((readings.get(slot) or {}).get("answer"), dict) for slot in ("a", "b")):
+                block = _compare(item)
+                if block:
+                    blocks.append(block)
+        text = "\n\n".join([HEADING, *blocks]) if blocks else ""
+        if text == (record.get("text") or ""):
+            continue
+        figures = [{"label": item["label"],
+                    "rows_added": (0 if item["status"] == "diagram" else len(item["rows"])) - before[item["href"]]}
+                   for item in record["items"] if "rows" in item]
+        changed.append({"study_id": sid, "rows_added": sum(f["rows_added"] for f in figures),
+                        "figures": [f for f in figures if f["rows_added"]],
+                        "characters_added": len(text) - len(record.get("text") or "")})
+        if not dry_run:
+            record.update(text=text, updated_at_epoch=time.time())
+            _write_readings(readings_path(path), record)
+    return {"dry_run": dry_run, "studies_changed": len(changed),
+            "rows_added": sum(entry["rows_added"] for entry in changed), "studies": changed}
+
+
 def run_figures(store_dir: str | Path, reader: FigureReader, *,
                 fetch: Callable[[str], bytes] = doi_oa._default_fetch,
                 on_progress: Callable[[dict[str, Any]], None] | None = None) -> dict[str, Any]:
@@ -205,14 +261,7 @@ def run_figures(store_dir: str | Path, reader: FigureReader, *,
             if a.get("error") or b.get("error"):
                 item["status"] = "reader_failed"
             else:
-                result = agree(a["answer"], b["answer"])
-                item.update(status=result["status"], rows=result["rows"], disputed=result["disputed"])
-                # A flow chart or design diagram holds cohort sizes and dates, which the
-                # methods text already gives; it is kept in the record, not in the text.
-                if result["rows"] and a["answer"].get("kind") == b["answer"].get("kind") == "diagram":
-                    item["status"] = "diagram"
-                block = "" if item["status"] == "diagram" else render(
-                    image["label"], image["caption"], result["rows"])
+                block = _compare(item)
                 if block:
                     blocks.append(block)
             totals[item["status"]] += 1
@@ -231,11 +280,7 @@ def run_figures(store_dir: str | Path, reader: FigureReader, *,
             # the uploaded PDF that text was made from.
             record.update(pictures_file=pictures.name,
                           pictures_sha256=hashlib.sha256(pictures_raw).hexdigest())
-        target = readings_path(path)
-        target.parent.mkdir(parents=True, exist_ok=True)
-        temporary = target.with_suffix(".tmp")
-        temporary.write_text(json.dumps(record, indent=1, ensure_ascii=False), encoding="utf-8")
-        temporary.replace(target)
+        _write_readings(readings_path(path), record)
         totals["studies_read"] += 1
         totals["studies_with_text_added"] += bool(text)
         per_study.append({"study_id": sid, "status": "read", "images": len(items),
