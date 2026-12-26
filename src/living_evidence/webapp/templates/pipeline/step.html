@@ -63,14 +63,6 @@
       them. Add {% if estimate.unpriced_models|length == 1 %}it{% else %}them{% endif %} under
       "pricing" in config.json.</p>
     {% endif %}
-    {% if estimate.missing_fulltext %}
-    <div class="notice-bar">{{ estimate.missing_fulltext }} studies have no full text on disk. A run would look
-      for it online and extract what it finds, which this estimate does not include: if every one
-      were found, about {{ money(estimate.if_all_found.expected) }} more (at most {{ money(estimate.if_all_found.high) }}).
-      <form method="post" action="/store/{{ slug }}/step/fulltext/run" class="inline-form">
-        <button type="submit" class="secondary">Fetch open full text first (free)</button></form>
-      Then this estimate covers everything that will be extracted.</div>
-    {% endif %}
     {% if settings %}
     <details class="small"><summary>Settings this run will use</summary>
       <table>{% for name, value in settings %}<tr><td>{{ name }}</td><td><code>{{ value }}</code></td></tr>{% endfor %}</table>
@@ -80,13 +72,31 @@
       <input type="hidden" name="confirm" value="yes">
       {% if step.key == "find" %}<input type="hidden" name="query" value="{{ query }}">
       <input type="hidden" name="retmax" value="{{ estimate.records }}">{% endif %}
-      <div class="actions"><button type="submit">{% if estimate.calls == 0 and not estimate.expected and not estimate.missing_fulltext %}Run (no model calls needed){% else %}Confirm and run{% endif %}</button></div>
+      <div class="actions"><button type="submit">{% if estimate.calls == 0 and not estimate.expected %}Run (no model calls needed){% else %}Confirm and run{% endif %}</button></div>
     </form>
     {% elif estimate_error %}
     <p class="find-warning">The estimate could not be made: {{ estimate_error }}</p>
     {% elif step.key != "find" %}
     <p class="muted">No estimate.</p>
     {% endif %}
+    {% if estimate and estimate.missing_fulltext %}
+    <p class="muted small">{{ estimate.missing_fulltext }} {% if estimate.missing_fulltext == 1 %}study has{% else %}studies have{% endif %} no full text and {% if estimate.missing_fulltext == 1 %}is{% else %}are{% endif %} left out. Look for it, or add PDFs, in <a href="/store/{{ slug }}/step/fulltext">Full text</a>.</p>
+    {% endif %}
+  {% elif step.key == "fulltext" %}
+    {% if fulltext.missing %}
+    <p><strong>{{ fulltext.missing }} {% if fulltext.missing == 1 %}study has{% else %}studies have{% endif %} no full text.</strong>
+      Look for open full text online, or add PDFs below. Both are free, and nothing is extracted here.</p>
+    {% if fulltext.if_all_found %}
+    <p class="muted small">If full text were found for {% if fulltext.missing == 1 %}it{% else %}every one{% endif %}, extracting would cost
+      about {{ money(fulltext.if_all_found.expected) }} (at most {{ money(fulltext.if_all_found.high) }}){% if fulltext.if_all_found.unpriced_models %}, not counting models with no known price{% endif %}.
+      Extract shows its own estimate and asks before it runs.</p>
+    {% endif %}
+    {% elif fulltext.studies %}
+    <p>Every study has full text.</p>
+    {% endif %}
+    <form method="post" action="/store/{{ slug }}/step/fulltext/run">
+      <div class="actions"><button type="submit">Fetch open full text (free)</button></div>
+    </form>
   {% else %}
     <form method="post" action="/store/{{ slug }}/step/{{ step.key }}/run">
       <p class="muted small">No model calls; nothing to pay.</p>

@@ -238,7 +238,9 @@ def record_extract(state: ProjectState, result: dict, now: str) -> None:
                 "fulltext_access_denied": dispositions.get("access_denied", 0),
                 "fulltext_oa_landing_only": dispositions.get("oa_landing_only", 0),
                 "fulltext_closed_access": dispositions.get("closed_access", 0),
-                "fulltext_invalid": dispositions.get("invalid_fulltext", 0)},
+                "fulltext_invalid": dispositions.get("invalid_fulltext", 0),
+                # This run read only stored full text: it was no search for more.
+                **({"fulltext_not_sought": 1} if result.get("looked_online") is False else {})},
         last_run=now)
     state.lineage.append(LineageEvent(date=now, kind="extract", detail=json.dumps(
         {k: v for k, v in result.items()

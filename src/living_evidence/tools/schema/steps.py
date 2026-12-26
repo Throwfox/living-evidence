@@ -454,9 +454,11 @@ def build_extractor(cfg: dict, api_key: str, models: dict[str, str]):
 
 
 def extract_step(store, cfg: dict, *, dry_run: bool = False, force_extract: bool = False,
-                 on_progress=None) -> dict:
+                 on_progress=None, look_online: bool = True) -> dict:
     """Extract findings from studies with full text. `dry_run` returns the plan
-    and estimate the `extract --dry-run` command prints, calling no model."""
+    and estimate the `extract --dry-run` command prints, calling no model. With
+    `look_online` False the run reads only full text already in the store, so it
+    extracts exactly what the dry run priced."""
     from living_evidence.tools.cost.prices import price_table
     from living_evidence.tools.pipeline.extract_plan import plan_extract, with_estimate
     from living_evidence.tools.pipeline.extract_run import run_extract
@@ -485,6 +487,7 @@ def extract_step(store, cfg: dict, *, dry_run: bool = False, force_extract: bool
                          pmc_cloud_fetch=pmc_cloud._default_fetch,
                          unpaywall_email=cfg.get("unpaywall_email"),
                          force_extract=force_extract, on_progress=on_progress,
+                         look_online=look_online,
                          numeric_claims_only=cfg.get("extract", {}).get("numeric_claims_only") is True)
     state = load_state(store)
     record_extract(state, result, now=_now())

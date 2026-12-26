@@ -375,9 +375,11 @@ the port and `--no-open` leaves the browser closed.
   so running them again continues where they stopped; Find, Abstract check and Refresh start over and pay again, and their
   Cancel button and summary say so. A paid run also stops when the project budget is used up;
   free steps run whatever the budget.
-- **Full text** lists the studies with no full text and why. Fetching open full text is free;
-  you can also upload a PDF you have access to, and Extract includes it after you confirm its
-  estimate.
+- **Full text** is where full text is collected. It lists what the automatic search found, the
+  PDFs you uploaded, and the studies still missing with the reason. Fetching open full text is free;
+  you can also upload a PDF you have access to. Extract, run from the app, reads only what is
+  collected here, so its estimate covers everything it will extract. (The `extract` command also
+  looks online for missing full text.)
 - **Dashboard** shows the questions and their studies inside the app. Click any estimate to see the finding behind
   it, with its quote and source (PMID, and the section or table when known), and open the study
   from there.

@@ -62,8 +62,11 @@ def _waiting_work(store: Path, state) -> dict[str, int]:
     sought_status = read_json(fulltext / "status.json")
     sought = set(sought_status.get("studies") or {})
     # Full text was last sought then: a study accepted later has not been looked for.
+    # An extraction counts as a search only if it looked online.
+    extract = state.phases.get("extract")
     times = [_when(sought_status.get("updated_at")),
-             _when(state.phases["extract"].last_run) if "extract" in state.phases else None]
+             _when(extract.last_run) if extract and not extract.counts.get("fulltext_not_sought")
+             else None]
     since = max((t for t in times if t is not None), default=None)
     unsought = to_extract = 0
     for path in sorted((store / "studies").glob("s_*.json")):

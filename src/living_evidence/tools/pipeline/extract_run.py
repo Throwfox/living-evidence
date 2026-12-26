@@ -758,9 +758,11 @@ def _recovery_disposition_counts(records: list[dict]) -> dict[str, int]:
 def resolve_fulltext(study, fulltext_dir: Path, fetch, api_key, sleep=None, *,
                      run_dir: Path | None = None, run_id: str = "adhoc",
                      oa_fetch=None, openalex_fetch=None, pmc_cloud_fetch=None,
-                     unpaywall_email: str | None = None
+                     unpaywall_email: str | None = None, look_online: bool = True
                      ) -> FulltextResolution:
     """Resolve local -> PMC -> PMC Cloud -> Unpaywall -> OpenAlex.
+
+    With `look_online` False only the files already in the store are read.
 
     Downloaded bytes first land in the current run's candidate directory.  Only
     an exact, conflict-free identity match is promoted to immutable versioned
@@ -831,6 +833,11 @@ def resolve_fulltext(study, fulltext_dir: Path, fetch, api_key, sleep=None, *,
                                       disposition=decision["disposition"],
                                       attempts=attempts,
                                       requires_reextract=pending)
+
+    if not look_online:
+        return FulltextResolution(
+            None, None, attempts=attempts,
+            disposition=attempts[-1]["disposition"] if attempts else "not_checked")
 
     pmid = study.identifiers.get("pmid")
     pmcid = None
@@ -1650,8 +1657,13 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
                 unpaywall_email: str | None = None,
                 on_progress: Callable = _noop,
                 reextract_outdated: bool = False,
-                numeric_claims_only: bool = False) -> dict:
+                numeric_claims_only: bool = False,
+                look_online: bool = True) -> dict:
     """Extract claims for every accepted study that has full text available.
+
+    With `look_online` False, a study with no full text in the store is left out
+    rather than searched for, and the record of the last search
+    (fulltext/status.json) stays as it is.
 
     With `numeric_claims_only`, a draft whose finding has no numeric value (a
     result stated in words only) is dropped before claims are built: it is not
@@ -1718,7 +1730,7 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
             run_dir=run_dir, run_id=run_id, oa_fetch=oa_fetch,
             openalex_fetch=openalex_fetch,
             pmc_cloud_fetch=pmc_cloud_fetch,
-            unpaywall_email=unpaywall_email)
+            unpaywall_email=unpaywall_email, look_online=look_online)
         quarantined_claim_ids: list[str] = []
         source_identity_reset = False
         if _has_invalid_local_source(resolution):
@@ -1731,7 +1743,8 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
         fulltext_resolutions.append(resolution_record)
         write_artifact(run_dir / "fulltext-resolution" / f"{study.study_id}.json",
                        resolution_record)
-        update_fulltext_status(fulltext_dir, [resolution_record])
+        if look_online:
+            update_fulltext_status(fulltext_dir, [resolution_record])
         fulltext_disposition_counts[resolution.disposition] = (
             fulltext_disposition_counts.get(resolution.disposition, 0) + 1)
         text, source, pmcid = resolution.text, resolution.source, resolution.pmcid
@@ -2093,6 +2106,7 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
             # recipe; `reextract_outdated` redoes them.
             "kept_outdated": kept_outdated,
             "invalid_model_output": invalid_model_output,
+            "looked_online": look_online,
             "needs_fulltext": needs_fulltext, "pmc_errors": pmc_errors,
             "fulltext_errors": fulltext_errors,
             "source_identity_quarantined_claims": source_identity_quarantined_claims,

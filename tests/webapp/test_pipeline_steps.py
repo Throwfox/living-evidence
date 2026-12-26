@@ -110,7 +110,7 @@ def test_a_paid_step_has_an_estimate_and_a_free_step_has_none(tmp_path, monkeypa
     assert pipeline.estimate("synthesize", store, {}, tmp_path / "config.json") is None
 
 
-def test_the_extract_estimate_says_what_missing_full_text_could_add(tmp_path, monkeypatch):
+def test_the_extract_estimate_covers_only_stored_full_text(tmp_path, monkeypatch):
     from living_evidence.tools.schema import steps
     store = _store(tmp_path)
     monkeypatch.setattr(steps, "extract_step", lambda store, cfg, **kw: {
@@ -122,8 +122,16 @@ def test_the_extract_estimate_says_what_missing_full_text_could_add(tmp_path, mo
         "summary": "No extraction calls would be made."})
     estimate = pipeline.estimate("extract", store, {}, tmp_path / "config.json")
     assert estimate["missing_fulltext"] == 4
-    assert estimate["if_all_found"]["expected"] > 0
-    assert estimate["nothing_to_do"] is False          # a run could still find full text online
+    assert estimate["nothing_to_do"] is True           # a run does not look for full text
+
+
+def test_a_study_with_every_chunk_cached_is_still_work_for_extract(tmp_path, monkeypatch):
+    from living_evidence.tools.schema import steps
+    store = _store(tmp_path)
+    monkeypatch.setattr(steps, "extract_step", lambda store, cfg, **kw: {
+        "dry_run": True, "would_extract": [{"study_id": "s_1"}], "chunks_to_send": 0,
+        "planned_calls": {"verifier_a": 3}, "estimated_cost_usd": {"expected": 0.1, "high": 0.2}})
+    assert pipeline.estimate("extract", store, {}, tmp_path / "c.json")["nothing_to_do"] is False
 
 
 # --- statuses see new work (after a refresh, an upload, a new finding) -----------------

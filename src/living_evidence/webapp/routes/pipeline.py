@@ -119,6 +119,8 @@ def step_page(request: Request, slug: str, key: str, notice: str | None = None,
     if key == "fulltext":
         from living_evidence.webapp.routes import stages as stage_pages
         fulltext = stage_pages._fulltext_inventory(store)
+        if fulltext["missing"]:
+            fulltext["if_all_found"] = pipeline.cost_if_found(fulltext["missing"], cfg)
     statuses = pipeline.step_statuses(store, state)      # worked out once for the page
     templates = request.app.state.templates
     from living_evidence.tools.effective_settings import effective_settings
@@ -158,6 +160,7 @@ def dashboard_view(request: Request, slug: str):
 def study_page(request: Request, slug: str, study_id: str):
     """One study: its identifiers, abstract and findings, each with its quote."""
     from living_evidence.tools.claims.curation import active_claim_paths
+    from living_evidence.tools.pipeline.extract_run import local_fulltext_path
     from living_evidence.tools.schema.mdio import read_node
     store = _store(request, slug)
     path = store / "studies" / f"{study_id}.json"
@@ -187,7 +190,7 @@ def study_page(request: Request, slug: str, study_id: str):
     return request.app.state.templates.TemplateResponse(request, "study.html", {
         "slug": slug, "project_name": state.project_name, "active": "dashboard",
         "study": study, "pmid": identifiers.get("pmid"), "doi": identifiers.get("doi"),
-        "has_fulltext": any((store / "fulltext").glob(f"{study_id}*")),
+        "has_fulltext": local_fulltext_path(store / "fulltext", study_id, study=study) is not None,
         "abstract": study.body, "findings": findings})
 
 

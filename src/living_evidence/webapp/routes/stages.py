@@ -971,11 +971,24 @@ _SOURCE_DISPOSITION_LABELS = {
     "not_checked": "No saved source check",
     "source_file_missing": "Previously recorded source file is missing",
     "index_unreadable": "Saved source index could not be read",
+    "upload_unusable": "Uploaded file changed, or does not match this study",
+}
+
+_FULLTEXT_SOURCE_LABELS = {
+    "pmc": "PubMed Central", "pmc_cloud": "PubMed Central",
+    "doi_oa": "Open-access PDF (by DOI)", "openalex_oa": "Open-access PDF (OpenAlex)",
+    "local": "File in the project",
 }
 
 
 def _fulltext_inventory(store: Path, *, receipt_override: dict | None = None) -> dict:
-    """Summarize saved source checks without fetching or parsing documents."""
+    """Summarize saved source checks without fetching documents.
+
+    Studies with full text are told apart: found by the automatic search, or
+    uploaded. An uploaded file is matched to its study when it is filed, with no
+    saved check of its own, so it counts when extraction can read it."""
+    from living_evidence.tools.pipeline.extract_run import local_fulltext
+    from living_evidence.tools.schema.mdio import read_node
     fulltext_dir = store / "fulltext"
     warnings = []
 
@@ -1029,8 +1042,8 @@ def _fulltext_inventory(store: Path, *, receipt_override: dict | None = None) ->
     else:
         receipt = receipt_override if receipt_override is not None else read_object("acquisition.json")
         records = receipt_records(receipt)
-    available = pending = 0
-    missing = []
+    pending = 0
+    missing, automatic, uploaded = [], [], []
     studies = _papers(store, "studies")
     root = fulltext_dir.resolve()
 
@@ -1056,11 +1069,21 @@ def _fulltext_inventory(store: Path, *, receipt_override: dict | None = None) ->
         recorded_available = (record.get("extraction_allowed") is True
                               and source_exists(record.get("source_path")))
         checked_unavailable = record.get("extraction_allowed") is False
-        usable = not index_unreadable and not checked_unavailable and (
-            indexed_available or recorded_available)
+        is_upload = entry.get("source") == "manual_pdf_ingest"
+        if is_upload:
+            usable = not index_unreadable and local_fulltext(
+                fulltext_dir, sid, study=read_node(store / "studies" / f"{sid}.json")) is not None
+        else:
+            usable = not index_unreadable and not checked_unavailable and (
+                indexed_available or recorded_available)
         if usable:
-            available += 1
-            pending += int(bool(entry.get("extraction_pending", record.get("requires_reextract"))))
+            waiting = bool(entry.get("extraction_pending", record.get("requires_reextract")))
+            pending += waiting
+            by_hand = is_upload or record.get("disposition") == "local_user_attested"
+            source = entry.get("source") or record.get("source") or "local"
+            (uploaded if by_hand else automatic).append({
+                **study, "pending": waiting, "filename": entry.get("source_filename"),
+                "source_label": _FULLTEXT_SOURCE_LABELS.get(source, source.replace("_", " "))})
             continue
         observed = {value for value in record.get("observed_dispositions", []) if isinstance(value, str)}
         sources = record.get("source_dispositions") or {}
@@ -1077,6 +1100,9 @@ def _fulltext_inventory(store: Path, *, receipt_override: dict | None = None) ->
             observed.add(record["disposition"])
         if index_unreadable:
             observed.add("index_unreadable")
+        elif is_upload:
+            observed = {"upload_unusable" if source_exists(entry.get("active_path"))
+                        else "source_file_missing"}
         elif record.get("extraction_allowed") is True or entry:
             if not source_exists(entry.get("active_path") or record.get("source_path")):
                 observed.add("source_file_missing")
@@ -1089,7 +1115,8 @@ def _fulltext_inventory(store: Path, *, receipt_override: dict | None = None) ->
                         "source_outcomes": source_outcomes,
                         "checked_at": (checked_at.astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
                                        if checked_at else None)})
-    return {"studies": len(studies), "available": available,
+    return {"studies": len(studies), "available": len(automatic) + len(uploaded),
+            "automatic_studies": automatic, "uploaded_studies": uploaded,
             "missing": len(missing), "pending_extraction": pending,
             "missing_studies": missing, "warnings": warnings,
             "run_id": receipt.get("run_id"),

@@ -6,6 +6,10 @@ from living_evidence.tools.state.ledger import Picos, Protocol, new_state
 
 NOW = "2026-12-02T00:00:00+00:00"
 INVENTORY = {"studies": 3, "available": 1, "missing": 2, "pending_extraction": 0,
+             "automatic_studies": [{"study_id": "s_1", "title": "An open cohort", "pmid": "42000001",
+                                    "source_label": "PubMed Central", "filename": None,
+                                    "pending": False}],
+             "uploaded_studies": [],
              "missing_studies": [
                  {"study_id": "s_2", "title": "A closed-access cohort", "pmid": "42314528",
                   "reasons": ["closed access"], "source_outcomes": [], "checked_at": None},

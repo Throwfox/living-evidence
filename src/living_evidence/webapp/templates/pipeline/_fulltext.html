@@ -1,18 +1,45 @@
-<section class="card" id="fulltext-missing">
+{% macro study_name(study) -%}
+{{ study.title or study.study_id }}{% if study.pmid %} <span class="muted small">PMID {{ study.pmid }}</span>{% endif %}
+{%- endmacro %}
+<section class="card" id="fulltext-collected">
   <h3>{{ fulltext.available }} of {{ fulltext.studies }} studies have full text</h3>
-  {% if fulltext.missing_studies %}
-  <p class="muted small">Studies without full text are not extracted. Fetch open full text above, or add a PDF you have access to.</p>
-  <table>
-    <tr><th>Study</th><th>Why there is no full text</th></tr>
-    {% for study in fulltext.missing_studies %}
-    <tr><td>{{ study.title or study.study_id }}{% if study.pmid %} <span class="muted small">PMID {{ study.pmid }}</span>{% endif %}</td>
-      <td>{{ study.reasons|join("; ") }}</td></tr>
-    {% endfor %}
-  </table>
-  {% endif %}
+  {% if fulltext.pending_extraction %}<p class="muted small">{{ fulltext.pending_extraction }} not extracted yet.</p>{% endif %}
+  <details id="fulltext-automatic"><summary>Found by automatic search ({{ fulltext.automatic_studies|length }})</summary>
+    {% if fulltext.automatic_studies %}<table>
+      <tr><th>Study</th><th>Source</th></tr>
+      {% for study in fulltext.automatic_studies %}
+      <tr><td>{{ study_name(study) }}</td><td>{{ study.source_label }}</td></tr>
+      {% endfor %}
+    </table>{% else %}<p class="muted small">None yet.</p>{% endif %}
+  </details>
+  <details id="fulltext-uploaded"><summary>Uploaded PDFs ({{ fulltext.uploaded_studies|length }})</summary>
+    {% if fulltext.uploaded_studies %}<table>
+      <tr><th>Study</th><th>File</th></tr>
+      {% for study in fulltext.uploaded_studies %}
+      <tr><td>{{ study_name(study) }}</td><td>{{ study.filename or "file in the project" }}</td></tr>
+      {% endfor %}
+    </table>{% else %}<p class="muted small">None yet.</p>{% endif %}
+  </details>
+</section>
+
+<section class="card" id="fulltext-add">
+  <h3>Add PDFs</h3>
   <form method="post" action="/store/{{ slug }}/step/fulltext/upload" enctype="multipart/form-data">
-    <label>Add PDFs <input type="file" name="files" accept=".pdf,application/pdf" multiple></label>
+    <label>PDF files <input type="file" name="files" accept=".pdf,application/pdf" multiple></label>
     <div class="actions"><button type="submit" class="secondary">File the PDFs</button></div>
-    <p class="muted small">Filing matches each PDF to its study and stores its text. Nothing is extracted until you confirm Extract's estimate.</p>
+    <p class="muted small">Filing matches each PDF to a study in this project and stores its text. Nothing is extracted until you confirm Extract's estimate.</p>
   </form>
 </section>
+
+{% if fulltext.missing_studies %}
+<section class="card" id="fulltext-missing">
+  <h3>Still missing ({{ fulltext.missing_studies|length }})</h3>
+  <p class="muted small">Studies without full text are not extracted.</p>
+  <table id="fulltext-unresolved">
+    <tr><th>Study</th><th>Why there is no full text</th></tr>
+    {% for study in fulltext.missing_studies %}
+    <tr><td>{{ study_name(study) }}</td><td>{{ study.reasons|join("; ") }}</td></tr>
+    {% endfor %}
+  </table>
+</section>
+{% endif %}

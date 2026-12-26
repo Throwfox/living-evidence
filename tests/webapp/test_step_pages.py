@@ -141,14 +141,14 @@ def test_a_free_step_runs_without_confirmation(project, monkeypatch):
     assert _wait(client).result["counts"]["questions"] == 3
 
 
-def test_extract_offers_to_fetch_full_text_first_and_says_what_it_could_add(project, monkeypatch):
+def test_extract_leaves_out_studies_without_full_text_and_says_where_to_find_it(project, monkeypatch):
     client, _ = project
     monkeypatch.setattr(pipeline, "estimate", lambda key, *a, **kw: {
-        **ESTIMATE, "expected": 0.0, "high": 0.0, "calls": 0, "missing_fulltext": 4,
-        "if_all_found": {"expected": 5.8, "high": 8.7}, "nothing_to_do": False})
+        **ESTIMATE, "missing_fulltext": 4, "nothing_to_do": False})
     page = client.get("/store/demo/step/extract").text
-    assert "Fetch open full text first (free)" in page and 'action="/store/demo/step/fulltext/run"' in page
-    assert "4 studies have no full text on disk" in page and "$8.70" in page
+    assert "4 studies have no full text and are left out" in page
+    assert '<a href="/store/demo/step/fulltext">Full text</a>' in page
+    assert "Confirm and run" in page and "step/fulltext/run" not in page
 
 
 def test_a_step_with_nothing_to_do_offers_no_button(project, monkeypatch):
@@ -211,7 +211,7 @@ def test_extract_says_once_that_studies_lack_full_text(project, monkeypatch):
                                  "earlier version or recipe would be kept as they are; add "
                                  "--reextract-outdated to redo them."})
     page = client.get("/store/demo/step/extract").text
-    assert page.count("no full text on disk") == 1
+    assert page.count("no full text") == 1 and "Nothing to do" in page
     assert "--reextract-outdated" not in page          # a command-line flag means nothing here
     assert "No extraction calls would be made." in page
     assert "1 study extracted with an earlier version would be kept as it is." in page

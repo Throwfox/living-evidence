@@ -82,7 +82,7 @@ def _studies(n: int) -> str:
 
 def _extract_detail(raw: dict) -> str:
     """The extract dry run in the page's words. Studies without full text are
-    told apart below the estimate, so they are not repeated here."""
+    named below the estimate, so they are not repeated here."""
     would = len(raw.get("would_extract") or [])
     parts = [f"{_studies(would)} would be extracted ({raw.get('chunks_to_send', 0)} chunks)."
              if would else "No extraction calls would be made."]
@@ -98,6 +98,19 @@ def _extract_detail(raw: dict) -> str:
     if failing:
         parts.append(f"{_studies(failing)} could not be split into chunks and would fail.")
     return " ".join(parts)
+
+
+def cost_if_found(missing: int, cfg: dict) -> dict:
+    """What extracting this many more studies would cost, at the recorded average
+    of chunks a study. Calls no model."""
+    from living_evidence.tools.cost.estimate import REFERENCE_CHUNK_CHARS, estimate_extraction
+    from living_evidence.tools.cost.prices import price_table
+    from living_evidence.tools.schema.steps import extraction_models
+    models, verify = extraction_models(cfg)
+    found = estimate_extraction([REFERENCE_CHUNK_CHARS] * round(3.4 * missing), models,
+                                price_table(cfg), verify=verify)
+    return {"expected": found["expected_usd"], "high": found["high_usd"],
+            "unpriced_models": found["unpriced_models"]}
 
 
 def estimate(key: str, store: Path, cfg: dict, cfg_path: Path, **params: Any) -> dict | None:
@@ -125,16 +138,9 @@ def estimate(key: str, store: Path, cfg: dict, cfg_path: Path, **params: Any) ->
         calls = sum(int(value or 0) for value in raw["planned_calls"].values())
         detail = _extract_detail(raw)
         missing = int(raw.get("no_local_fulltext") or 0)
-        extra = {"missing_fulltext": missing,
-                 "nothing_to_do": not raw.get("chunks_to_send") and not missing}
-        if missing:
-            # A run also looks for these online and extracts what it finds. What
-            # that could add, if every one were found (chunks a study as recorded).
-            from living_evidence.tools.cost.estimate import REFERENCE_CHUNK_CHARS, estimate_extraction
-            from living_evidence.tools.cost.prices import price_table
-            found = estimate_extraction([REFERENCE_CHUNK_CHARS] * round(3.4 * missing),
-                                        raw.get("models") or {}, price_table(cfg))
-            extra["if_all_found"] = {"expected": found["expected_usd"], "high": found["high_usd"]}
+        # A run reads only full text already in the store (the Full text step
+        # collects it), so the estimate covers everything the run extracts.
+        extra = {"missing_fulltext": missing, "nothing_to_do": not raw.get("would_extract")}
     elif key == "fidelity":
         raw = steps.fidelity_estimate(store, cfg)
         expected, high, calls = raw["expected"], raw["high"], raw["calls"]
@@ -201,7 +207,8 @@ def runner(key: str, store: Path, cfg: dict, cfg_path: Path,
     runs: dict[str, Callable[[Any], Any]] = {
         "find": find,
         "fulltext": lambda control: steps.fulltext_step(store, cfg, on_progress=control.on_progress),
-        "extract": lambda control: steps.extract_step(store, cfg, on_progress=control.on_progress),
+        "extract": lambda control: steps.extract_step(store, cfg, on_progress=control.on_progress,
+                                                      look_online=False),
         "fidelity": lambda control: steps.fidelity_step(store, cfg, on_progress=control.on_progress),
         "code": lambda control: steps.code_step(store, cfg, cfg_path,
                                                 on_progress=control.on_progress),
