@@ -454,11 +454,13 @@ def build_extractor(cfg: dict, api_key: str, models: dict[str, str]):
 
 
 def extract_step(store, cfg: dict, *, dry_run: bool = False, force_extract: bool = False,
-                 on_progress=None, look_online: bool = True) -> dict:
+                 on_progress=None, look_online: bool = True,
+                 study_ids: list[str] | None = None) -> dict:
     """Extract findings from studies with full text. `dry_run` returns the plan
     and estimate the `extract --dry-run` command prints, calling no model. With
     `look_online` False the run reads only full text already in the store, so it
-    extracts exactly what the dry run priced."""
+    extracts exactly what the dry run priced. With `study_ids` only those studies
+    are read, in full, from the stored text."""
     from living_evidence.tools.cost.prices import price_table
     from living_evidence.tools.pipeline.extract_plan import plan_extract, with_estimate
     from living_evidence.tools.pipeline.extract_run import run_extract
@@ -472,7 +474,7 @@ def extract_step(store, cfg: dict, *, dry_run: bool = False, force_extract: bool
     state = _state_of(store)
     scope = state.protocol.scope_string if state and state.protocol else None
     if dry_run:
-        plan = plan_extract(store, extractor, scope=scope,
+        plan = plan_extract(store, extractor, scope=scope, study_ids=study_ids,
                             numeric_claims_only=cfg.get("extract", {}).get("numeric_claims_only") is True)
         return with_estimate(plan, models, price_table(cfg), verify=verify_enabled)
     verifier = None
@@ -487,10 +489,10 @@ def extract_step(store, cfg: dict, *, dry_run: bool = False, force_extract: bool
                          pmc_cloud_fetch=pmc_cloud._default_fetch,
                          unpaywall_email=cfg.get("unpaywall_email"),
                          force_extract=force_extract, on_progress=on_progress,
-                         look_online=look_online,
+                         look_online=look_online and not study_ids, study_ids=study_ids,
                          numeric_claims_only=cfg.get("extract", {}).get("numeric_claims_only") is True)
     state = load_state(store)
-    record_extract(state, result, now=_now())
+    record_extract(state, result, now=_now(), one_study=bool(study_ids))
     save_state(state, store)
     checkpoint_after(state, store, "extract",
                      config={"extractor_a_model": models["extractor_a"],

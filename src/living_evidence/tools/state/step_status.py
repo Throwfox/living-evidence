@@ -110,6 +110,33 @@ def _waiting_work(store: Path, state) -> dict[str, int]:
                               for c in numeric)}
 
 
+def study_steps_waiting(store: Path, study_id: str) -> list[dict[str, Any]]:
+    """The steps after extraction that one study still needs, in order, each with how
+    many of its findings wait there. Grouping covers the whole project at once."""
+    from living_evidence.tools.fidelity.run import check_is_current, claims_by_study, load_rows
+    from living_evidence.tools.schema.mdio import read_node
+    from living_evidence.tools.synthesis.codes import read_codes
+    from living_evidence.tools.synthesis.label_run import label_is_current
+    from living_evidence.tools.synthesis.labels import read_label
+    from living_evidence.tools.synthesis.synthesize import _codes_match
+    store = Path(store)
+    study = read_node(store / "studies" / f"{study_id}.json")
+    claims = claims_by_study(store).get(study_id, [])
+    row = next((r for r in load_rows(store) if r.get("study_id") == study_id), None)
+    unchecked = len(claims) if row is None or not check_is_current(row, study, claims) else 0
+    uncoded = 0
+    for claim in claims:
+        codes = read_codes(store, claim.claim_id)
+        uncoded += not (codes is not None and _codes_match(codes, claim))
+    unlabelled = sum(not label_is_current(read_label(store, c.claim_id), c) for c in claims
+                     if c.finding is not None and c.finding.value is not None)
+    waiting = [{"key": key, "findings": n} for key, n in
+               (("fidelity", unchecked), ("code", uncoded), ("label", unlabelled)) if n]
+    if uncoded or unlabelled or not synthesis_current(store):
+        waiting.append({"key": "synthesize", "findings": len(claims)})
+    return waiting
+
+
 def step_statuses(store: Path, state) -> dict[str, str]:
     """Every step's status: 'done', 'to run', 'out of date' or 'waiting' (an
     earlier step comes first). A step is to run while it has work waiting, so

@@ -32,7 +32,8 @@ from living_evidence.tools.claim_policy import (
 )
 from living_evidence.tools.claims.hierarchy import build_hierarchy_nodes, hierarchy_integrity
 from living_evidence.tools.audit import start_run, text_reference, write_artifact
-from living_evidence.tools.extract.chunks import interval_printed, mark_chunk_checkpoints_failed
+from living_evidence.tools.extract.chunks import (
+    finish_redo, interval_printed, mark_chunk_checkpoints_failed, start_redo)
 from living_evidence.tools.extract.extractor import ClaimExtractor, ExtractorUnreachable
 from living_evidence.tools.extract.verifier import ClaimVerifier, VerifierUnreachable
 from living_evidence.tools.ingest.pdf import IngestError, pdf_bytes_to_text
@@ -1649,6 +1650,17 @@ def fulltext_extraction_pending(fulltext_dir: Path, study_id: str) -> bool:
             _indexed_path(fulltext_dir, study_id) is not None)
 
 
+def selected_studies(store: Path, study_ids: list[str] | None = None) -> list[Path]:
+    """The project's study files, or only those of `study_ids`."""
+    paths = sorted((Path(store) / "studies").glob("s_*.json"))
+    if study_ids is None:
+        return paths
+    unknown = sorted(set(study_ids) - {path.stem for path in paths})
+    if unknown:
+        raise ValueError(f"no such study in this project: {', '.join(unknown)}")
+    return [path for path in paths if path.stem in set(study_ids)]
+
+
 def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
                 scope: str | None = None, fetch=None, api_key: str | None = None,
                 sleep=None, verifier: "ClaimVerifier | None" = None,
@@ -1658,8 +1670,12 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
                 on_progress: Callable = _noop,
                 reextract_outdated: bool = False,
                 numeric_claims_only: bool = False,
-                look_online: bool = True) -> dict:
+                look_online: bool = True,
+                study_ids: list[str] | None = None) -> dict:
     """Extract claims for every accepted study that has full text available.
+
+    With `study_ids`, only those studies, each read again in full: its saved
+    answers are set aside, and its findings are replaced once the reading is done.
 
     With `look_online` False, a study with no full text in the store is left out
     rather than searched for, and the record of the last search
@@ -1682,9 +1698,9 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
     verdict flags it for review (folded into extract; `None` = no verification).
     """
     store = Path(store_dir)
+    study_paths = selected_studies(store, study_ids)
     protocol = protocol_context(store, scope)
     scope, protocol_cache_namespace = protocol.scope, protocol.namespace
-    studies_dir = store / "studies"
     claims_dir = store / "claims"
     fulltext_dir = store / "fulltext"
     claims_dir.mkdir(parents=True, exist_ok=True)
@@ -1718,7 +1734,6 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
     invalid_model_output: list[dict] = []
     kept_outdated = 0
 
-    study_paths = sorted(studies_dir.glob("s_*.json"))
     on_progress({"phase": "extract", "i": 0, "n": len(study_paths)})
     for _k, study_path in enumerate(study_paths, 1):
         on_progress({"phase": "extract", "i": _k, "n": len(study_paths),
@@ -1784,7 +1799,8 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
                             source_text_changed(previous_coverage,
                                                 resolution_record["source_text_sha256"])),
             recipe_current=recipe_is_current(previous_coverage, extraction_signature),
-            force=force_extract or protocol_forces(protocol, previous_coverage),
+            force=(bool(study_ids) or force_extract or
+                   protocol_forces(protocol, previous_coverage)),
             reextract_outdated=reextract_outdated)
         if not should_extract:
             skipped += 1
@@ -1798,6 +1814,8 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
             if protocol_cache_namespace:
                 checkpoint_root = checkpoint_root / protocol_cache_namespace
             set_checkpoint_context(checkpoint_root, study.study_id)
+            if study_ids:
+                start_redo(checkpoint_root, run_id)
         started = time.perf_counter()
         try:
             drafts = extractor.extract(text, scope, study.title, study_type=study.study_type)
@@ -2050,6 +2068,8 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
         # rollback restores every touched file if any commit step fails.
         study = _commit_claim_set(
             study, study_path, claims_dir, old_claim_ids, completed_claims)
+        if checkpoint_root is not None and coverage_status == "complete":
+            finish_redo(checkpoint_root)
         for c in completed_claims:
             run_claims.append(c)
             claims_written += 1

@@ -13,6 +13,9 @@ from living_evidence.tools.state.io import load_state, state_path
 from living_evidence.webapp import pipeline
 from living_evidence.webapp.jobs import BudgetUsedUp, JobBusy
 
+# What can be done again for one study, from the abstract check's results.
+REDO = {"extract": "Extract this study again", "fidelity": "Check this abstract again"}
+
 router = APIRouter()
 
 
@@ -68,7 +71,7 @@ def run_status(request: Request, slug: str, store: Path) -> dict:
     step = pipeline.STEP_BY_KEY.get(job.stage)
     spent = job.meter.spent_usd if job.meter is not None and not job.done else job.spent_usd
     return {
-        "running": not job.done, "done": job.done, "stage": job.stage,
+        "running": not job.done, "done": job.done, "stage": job.stage, "study_id": job.study_id,
         "title": step.title if step else job.stage,
         "frame": frame, "elapsed_s": round(job.elapsed(), 1), "spent_usd": round(spent, 4),
         "cancel_requested": job.cancel_requested,
@@ -89,12 +92,14 @@ def run_cancel(request: Request, slug: str):
     job = request.app.state.jobs.get(slug)
     request.app.state.jobs.cancel(slug)
     key = job.stage if job is not None else "find"
+    if job is not None and job.study_id:
+        return RedirectResponse(f"/store/{slug}/studies/{job.study_id}/redo/{key}", status_code=303)
     return _back(slug, key if key in pipeline.STEP_BY_KEY else "find")
 
 
 @router.get("/store/{slug}/step/{key}")
 def step_page(request: Request, slug: str, key: str, notice: str | None = None,
-              query: str | None = None, estimate: int = 0):
+              query: str | None = None, estimate: int = 0, show: str = "all"):
     step = _step(key)
     store = _store(request, slug)
     state = load_state(store)
@@ -142,8 +147,125 @@ def step_page(request: Request, slug: str, key: str, notice: str | None = None,
         "estimate": estimate_value, "estimate_error": estimate_error,
         "run": this_run, "other_run": other_run,
         "query": query or (search["query"] if search else None) or "",
+        **(_abstract_results(store, show) if key == "fidelity" else {}),
         "restart_note": pipeline.RESTART_NOTE, "keep_note": pipeline.KEEP_NOTE,
     })
+
+
+def _abstract_results(store: Path, show: str) -> dict:
+    """The abstract check's results for the page, filtered: a verdict, "open" (needs a
+    look and not reviewed yet) or "flagged"; anything else shows every study."""
+    from living_evidence.tools.fidelity.results import VERDICT_TEXT, abstract_results
+    results = abstract_results(store)
+    studies = results["studies"]
+    reviewed = lambda s: bool((s["review"] or {}).get("reviewed"))        # noqa: E731
+    filters = [("all", "All", len(studies)),
+               ("open", "To review", sum(s["verdict"] != "supported" and not reviewed(s)
+                                         for s in studies))]
+    filters += [(verdict, VERDICT_TEXT[verdict].capitalize(), n)
+                for verdict, n in results["counts"].items()]
+    if results["flagged"]:
+        filters.append(("flagged", "Flagged", results["flagged"]))
+    if show not in {key for key, _, _ in filters}:
+        show = "all"
+    if show == "open":
+        studies = [s for s in studies if s["verdict"] != "supported" and not reviewed(s)]
+    elif show == "flagged":
+        studies = [s for s in studies if (s["review"] or {}).get("flagged")]
+    elif show != "all":
+        studies = [s for s in studies if s["verdict"] == show]
+    return {"results": {**results, "studies": studies, "total": len(results["studies"])},
+            "filters": filters, "show": show, "verdict_text": VERDICT_TEXT}
+
+
+def _study(store: Path, study_id: str):
+    from living_evidence.tools.schema.mdio import read_node
+    path = store / "studies" / f"{study_id}.json"
+    if "/" in study_id or not path.is_file():
+        raise HTTPException(404, f"no study {study_id!r} in this project")
+    return read_node(path)
+
+
+@router.post("/store/{slug}/studies/{study_id}/abstract-review")
+def abstract_review(request: Request, slug: str, study_id: str, action: str = Form(""),
+                    note: str = Form(""), show: str = Form("all")):
+    """Mark a study's check as reviewed, or flag it on the dashboard. Free."""
+    from living_evidence.tools.dashboard.build import build_dashboard
+    from living_evidence.tools.review.abstract import record_abstract_review
+    store = _store(request, slug)
+    _study(store, study_id)
+    changes = {"review": {"reviewed": True, "note": note}, "unreview": {"reviewed": False},
+               "flag": {"flagged": True, "note": note}, "unflag": {"flagged": False}}
+    if action not in changes:
+        raise HTTPException(400, f"no action named {action!r}")
+    record_abstract_review(store, study_id, **changes[action])
+    notice = None
+    if action in ("flag", "unflag"):
+        if not (store / "dashboard.html").is_file():
+            notice = "Saved. The dashboard is not built yet; it will show the flag once it is."
+        elif request.app.state.jobs.running(slug):
+            notice = "Saved. Rebuild the dashboard after the current run to show the change."
+        else:
+            build_dashboard(store)
+            notice = "Saved, and the dashboard was rebuilt."
+    target = f"/store/{slug}/step/fidelity?show={quote(show)}"
+    if notice:
+        target += "&notice=" + quote(notice)
+    return RedirectResponse(f"{target}#study-{study_id}", status_code=303)
+
+
+@router.get("/store/{slug}/studies/{study_id}/redo/{key}")
+def redo_page(request: Request, slug: str, study_id: str, key: str, notice: str | None = None):
+    """One study again: the estimate, a confirm button, then what it leaves to rerun."""
+    from living_evidence.tools.fidelity.run import claims_by_study
+    from living_evidence.tools.state.step_status import study_steps_waiting
+    store = _store(request, slug)
+    if key not in REDO:
+        raise HTTPException(404, f"{key!r} cannot be run for one study")
+    study = _study(store, study_id)
+    status = run_status(request, slug, store)
+    mine = status.get("stage") == key and status.get("study_id") == study_id
+    running = bool(status.get("running"))
+    estimate_value, estimate_error = None, None
+    if not running:
+        try:
+            estimate_value = pipeline.estimate(key, store, _config(request),
+                                               request.app.state.config_path, study_id=study_id)
+        except Exception as exc:     # shown on the page
+            estimate_error = f"{type(exc).__name__}: {exc}"
+    waiting = [] if running else [
+        {**item, "title": pipeline.STEP_BY_KEY[item["key"]].title}
+        for item in study_steps_waiting(store, study_id)]
+    return request.app.state.templates.TemplateResponse(request, "pipeline/redo.html", {
+        "slug": slug, "project_name": load_state(store).project_name, "active": "fidelity",
+        "current_path": str(request.url.path), "key": key, "heading": REDO[key], "study": study,
+        "findings": len(claims_by_study(store).get(study_id, [])),
+        "later": [pipeline.STEP_BY_KEY[k].title for k in ("fidelity", "code", "label", "synthesize")],
+        "run": status if mine else None, "notice": notice,
+        "other_run": status if running and not mine else None,
+        "estimate": estimate_value, "estimate_error": estimate_error, "waiting": waiting})
+
+
+@router.post("/store/{slug}/studies/{study_id}/redo/{key}")
+def redo_run(request: Request, slug: str, study_id: str, key: str, confirm: str = Form("")):
+    store = _store(request, slug)
+    if key not in REDO:
+        raise HTTPException(404, f"{key!r} cannot be run for one study")
+    _study(store, study_id)
+    if confirm != "yes":
+        raise HTTPException(400, f"{REDO[key]} costs money: confirm its estimate first.")
+    cfg = _config(request)
+    run = pipeline.runner(key, store, cfg, request.app.state.config_path, study_id=study_id)
+    target = f"/store/{slug}/studies/{study_id}/redo/{key}"
+    try:
+        request.app.state.jobs.start(slug, key, store, run, cfg=cfg, study_id=study_id)
+    except JobBusy as busy:
+        running = pipeline.STEP_BY_KEY.get(busy.job.stage)
+        target += "?notice=" + quote(f"{running.title if running else busy.job.stage} is already "
+                                     "running for this project; wait for it or cancel it first.")
+    except BudgetUsedUp as exc:
+        target += "?notice=" + quote(str(exc))
+    return RedirectResponse(target, status_code=303)
 
 
 @router.get("/store/{slug}/dashboard/view")

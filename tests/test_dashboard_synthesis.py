@@ -406,3 +406,17 @@ def test_an_app_address_that_is_not_a_project_is_ignored(tmp_path, address):
     out = _page_harness(tmp_path, html, 'global.location={search:"?app=%s"};' % quote(address, safe="")
                         + _CLICK)
     assert out["href"] is None and "Open this dashboard in the app" in out["page"]
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_a_flagged_study_is_marked_with_its_note(tmp_path):
+    from living_evidence.tools.review.abstract import record_abstract_review
+    store = _real_store(tmp_path)
+    record_abstract_review(store, "s_2", flagged=True, note="see <the> paper")
+    build_dashboard(store)
+    out = _page_harness(tmp_path, (store / "dashboard.html").read_text(encoding="utf-8"), """
+byId.nav.children[1].onclick();
+const marks=walk(byId.main,[]).map(n=>n.textContent).filter(t=>t&&t.startsWith("Flagged:"));
+console.log(JSON.stringify(marks));
+""")
+    assert out and set(out) == {"Flagged: abstract no verdict — see <the> paper"}

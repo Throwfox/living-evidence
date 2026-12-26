@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% from "pipeline/_money.html" import money %}
+{% block title %}{{ heading }} · {{ project_name or slug }}{% endblock %}
+{% block content %}
+{% if notice %}<div class="notice-bar">{{ notice }}</div>{% endif %}
+<div class="stage-header"><div><h1>{{ heading }}</h1>
+  <p><a href="/store/{{ slug }}/studies/{{ study.study_id }}">{{ study.title or study.study_id }}</a>
+  {% if study.identifiers and study.identifiers.pmid %}· PMID {{ study.identifiers.pmid }}{% endif %}</p></div></div>
+{% if other_run %}
+<div class="card"><p><strong>{{ other_run.title }}</strong> is running for this project. Only one run at a time.</p></div>
+{% endif %}
+{% if run %}{% include "pipeline/_run_panel.html" %}{% endif %}
+{% if run and run.done and waiting %}
+<section class="card" id="needs-rerun">
+  <h3>Still to run for this study</h3>
+  <table>{% for item in waiting %}
+    <tr><td>{% if item.key == "fidelity" %}<a href="/store/{{ slug }}/studies/{{ study.study_id }}/redo/fidelity">{{ item.title }}</a>{% else %}<a href="/store/{{ slug }}/step/{{ item.key }}">{{ item.title }}</a>{% endif %}</td>
+      <td class="muted small">{% if item.key == "synthesize" %}the whole project, free{% else %}{{ item.findings }} finding{{ "" if item.findings == 1 else "s" }}{% endif %}</td></tr>
+  {% endfor %}</table>
+  <p class="muted small">Standardize terms and Classify estimates send only findings that are new or changed.</p>
+</section>
+{% endif %}
+{% if not (run and run.running) and not other_run %}
+<section class="card" id="redo-action">
+  {% if estimate and estimate.nothing_to_do %}
+  <p>{% if key == "extract" %}This study has no full text to read.{% else %}This study has no findings to compare its abstract with.{% endif %}</p>
+  {% elif estimate %}
+  <h3>Estimated cost: {{ money(estimate.expected) }} <span class="muted">(at most {{ money(estimate.high) }})</span></h3>
+  {% if key == "extract" %}
+  <p>The whole paper is read again from its stored text. The {{ findings }} finding{{ "" if findings == 1 else "s" }} stored
+    for this study {{ "is" if findings == 1 else "are" }} replaced, so an estimate found before can be missing afterwards.</p>
+  <p>Afterwards this study needs {{ later[:-1]|join(", ") }} and then {{ later[-1] }} again.</p>
+  {% else %}
+  <p>The abstract is compared again with this study's {{ findings }} finding{{ "" if findings == 1 else "s" }}. The other
+    studies keep their results, and no later step needs a rerun.</p>
+  {% endif %}
+  {% if estimate.remaining_budget is not none %}<p class="muted small">Budget left: {{ money(estimate.remaining_budget) }}.</p>{% endif %}
+  {% if estimate.unpriced_models %}<p class="find-warning">No price is known for {{ estimate.unpriced_models|join(", ") }}, so the estimate leaves those calls out.</p>{% endif %}
+  <form method="post" action="/store/{{ slug }}/studies/{{ study.study_id }}/redo/{{ key }}">
+    <input type="hidden" name="confirm" value="yes">
+    <div class="actions"><button type="submit">Confirm and run</button></div>
+  </form>
+  {% else %}
+  <p class="find-warning">The estimate could not be made: {{ estimate_error }}</p>
+  {% endif %}
+</section>
+{% endif %}
+<p><a href="/store/{{ slug }}/step/fidelity#study-{{ study.study_id }}">Back to the results</a></p>
+{% endblock %}

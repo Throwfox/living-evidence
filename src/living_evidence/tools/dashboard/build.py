@@ -198,8 +198,10 @@ def assemble_payload(store_dir, *, claim_nodes=None) -> dict:
         counts["synthesis_questions"] = int(synthesis_counts.get("questions") or 0)
         counts["synthesis_multi_study_questions"] = int(
             synthesis_counts.get("multi_study_questions") or 0)
+    from living_evidence.tools.fidelity.results import study_flags
     return {
         "store": store.name,
+        "study_flags": study_flags(store),         # only studies a person flagged
         "generated_label": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
         "mismatch": mismatch or {"pairs": [], "clusters": [], "threshold": None},
         "questions": questions,

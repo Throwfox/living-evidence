@@ -1042,6 +1042,36 @@ def printed_estimate_spans(finding: Any, source: str) -> list[tuple[int, int]]:
     return []
 
 
+_REDO_MARK = "redo-started"          # not .json: never taken for a saved answer
+
+
+def redo_started(checkpoint_root: Path) -> bool:
+    """True while a study being read again has not finished."""
+    return (Path(checkpoint_root) / _REDO_MARK).is_file()
+
+
+def start_redo(checkpoint_root: Path, label: str) -> int:
+    """Set a study's saved answers aside so that it is read again in full. They are
+    moved to replaced/<label>, not deleted. After a redo that stopped part way nothing
+    is moved: the answers it already paid for are used. Returns how many were moved."""
+    root = Path(checkpoint_root)
+    if redo_started(root):
+        return 0
+    saved = sorted(root.glob("*.json"))          # the chunks and the study summary card
+    if saved:
+        aside = root / "replaced" / label
+        aside.mkdir(parents=True, exist_ok=True)
+        for path in saved:
+            path.replace(aside / path.name)
+    root.mkdir(parents=True, exist_ok=True)
+    (root / _REDO_MARK).write_text(label, encoding="utf-8")
+    return len(saved)
+
+
+def finish_redo(checkpoint_root: Path) -> None:
+    (Path(checkpoint_root) / _REDO_MARK).unlink(missing_ok=True)
+
+
 def mark_chunk_checkpoints_failed(checkpoint_root: Path | None, error: str) -> int:
     """Make a study's cached chunk results ineligible for reuse.
 

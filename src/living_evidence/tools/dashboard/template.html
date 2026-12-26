@@ -490,6 +490,11 @@ function estimateLine(claimId,note){
   if(SV.trace===claimId){const wrap=el("div");wrap.appendChild(row);wrap.appendChild(traceView(claimId));return wrap;}
   return row;
 }
+// Only studies a person flagged on the abstract check's results are marked.
+function flagMark(box,studyId){
+  const f=(D.study_flags||{})[studyId];
+  if(f) box.appendChild(el("span","chip-mix","Flagged: abstract "+f.verdict+(f.note?" — "+f.note:"")));
+}
 function studyMeta(r,composite){
   const meta=[];
   if(r.data_source) meta.push("data: "+r.data_source);
@@ -516,6 +521,7 @@ function questionCard(m){
       const line=el("div","row");
       const left=el("div");left.style.cssText="flex:1.4;min-width:220px";
       left.appendChild(el("div",null,studyName(r)));
+      flagMark(left,r.study_id);
       left.appendChild(el("div","kv",studyMeta(r,composite)));
       line.appendChild(left);
       const mid=el("div");mid.style.cssText="flex:1;min-width:180px";
@@ -542,6 +548,7 @@ function questionCard(m){
       const line=el("div","row");
       const left=el("div");left.style.cssText="flex:1.4;min-width:220px";
       left.appendChild(el("div",null,studyName(r)));
+      flagMark(left,r.study_id);
       left.appendChild(el("div","kv",studyMeta(r,composite)));
       line.appendChild(left);
       const why=[];

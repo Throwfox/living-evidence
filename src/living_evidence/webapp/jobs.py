@@ -48,6 +48,7 @@ class Job:
     cancel_requested: bool = False
     stopped: str | None = None            # "cancelled" | "budget" | None
     spent_usd: float = 0.0
+    study_id: str | None = None           # set when the run covers one study only
     meter: CostMeter | None = field(default=None, repr=False)
     thread: threading.Thread | None = field(default=None, repr=False)
 
@@ -122,7 +123,8 @@ class JobRegistry:
         return job if job is not None and not job.done else None
 
     def start(self, slug: str, stage: str, store_dir: str | Path, run: Runner, *,
-              cfg: Mapping[str, Any] | None = None, paid: bool = True) -> Job:
+              cfg: Mapping[str, Any] | None = None, paid: bool = True,
+              study_id: str | None = None) -> Job:
         """Run `run(control)` on a worker thread. Raises JobBusy when this project
         already has a run, and BudgetUsedUp when a paid run's budget has nothing
         left. A free run is never refused for budget, and cannot spend: its meter
@@ -134,7 +136,8 @@ class JobRegistry:
                 raise JobBusy(busy)
             cap = _remaining_budget(store) if paid else 0.0
             meter = CostMeter(cap_usd=cap, prices=price_table(cfg))
-            job = Job(slug=slug, stage=stage, started=time.time(), meter=meter)
+            job = Job(slug=slug, stage=stage, started=time.time(), meter=meter,
+                      study_id=study_id)
             self._jobs[slug] = job
         if paid:                     # in the terminal the app was started from
             from living_evidence.tools.effective_settings import announce

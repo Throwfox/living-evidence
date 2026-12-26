@@ -133,7 +133,8 @@ def estimate(key: str, store: Path, cfg: dict, cfg_path: Path, **params: Any) ->
                   f"Screening costs about ${raw['per_record']:.4f} a record, less for records "
                   "set aside by design.")
     elif key == "extract":
-        raw = steps.extract_step(store, cfg, dry_run=True)
+        study_ids = [params["study_id"]] if params.get("study_id") else None
+        raw = steps.extract_step(store, cfg, dry_run=True, study_ids=study_ids)
         expected, high = raw["estimated_cost_usd"]["expected"], raw["estimated_cost_usd"]["high"]
         calls = sum(int(value or 0) for value in raw["planned_calls"].values())
         detail = _extract_detail(raw)
@@ -142,12 +143,14 @@ def estimate(key: str, store: Path, cfg: dict, cfg_path: Path, **params: Any) ->
         # collects it), so the estimate covers everything the run extracts.
         extra = {"missing_fulltext": missing, "nothing_to_do": not raw.get("would_extract")}
     elif key == "fidelity":
-        raw = steps.fidelity_estimate(store, cfg)
+        study_ids = [params["study_id"]] if params.get("study_id") else None
+        raw = steps.fidelity_estimate(store, cfg, study_ids=study_ids)
         expected, high, calls = raw["expected"], raw["high"], raw["calls"]
         second = raw["calls"] - raw["studies"]
         detail = (f"One call for each of the {_studies(raw['studies'])} with findings, plus about "
                   f"{second} second call{'' if second == 1 else 's'}, with the full text, for studies "
                   "with a result no finding backs.")
+        extra = {"nothing_to_do": not raw["studies"]}
     elif key in ("code", "label"):
         raw = (steps.code_step(store, cfg, cfg_path, dry_run=True) if key == "code"
                else steps.label_step(store, cfg, dry_run=True))
@@ -175,6 +178,7 @@ def runner(key: str, store: Path, cfg: dict, cfg_path: Path,
     from living_evidence.tools.dashboard.build import build_dashboard
     from living_evidence.tools.schema import steps
     store = Path(store)
+    study_ids = [params["study_id"]] if params.get("study_id") else None
 
     def find(control):
         # Screen what the estimate counted; counted now when no number came with the run.
@@ -211,8 +215,9 @@ def runner(key: str, store: Path, cfg: dict, cfg_path: Path,
         "find": find,
         "fulltext": lambda control: steps.fulltext_step(store, cfg, on_progress=control.on_progress),
         "extract": lambda control: steps.extract_step(store, cfg, on_progress=control.on_progress,
-                                                      look_online=False),
-        "fidelity": lambda control: steps.fidelity_step(store, cfg, on_progress=control.on_progress),
+                                                      look_online=False, study_ids=study_ids),
+        "fidelity": lambda control: steps.fidelity_step(store, cfg, on_progress=control.on_progress,
+                                                        study_ids=study_ids),
         "code": lambda control: steps.code_step(store, cfg, cfg_path,
                                                 on_progress=control.on_progress),
         "label": lambda control: steps.label_step(store, cfg, on_progress=control.on_progress),
@@ -297,8 +302,10 @@ def summary(key: str, job) -> str:
         return (f"Full text found for {r.get('fulltext_verified', 0)} of "
                 f"{r.get('studies_total', 0)} studies; {missing} still need it.")
     if key == "extract":
-        return (f"Extracted {r.get('studies_extracted', 0)} studies: {r.get('claims', 0)} "
+        return (f"Extracted {_studies(r.get('studies_extracted', 0))}: {r.get('claims', 0)} "
                 f"findings. {_cost(job)}")
+    if key == "fidelity" and job.study_id:
+        return f"Checked this study again. {_cost(job)}"
     if key == "fidelity":
         return f"{_abstract_check_counts(r)} {_cost(job)}"
     if key == "code":

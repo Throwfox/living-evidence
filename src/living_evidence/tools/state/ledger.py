@@ -206,9 +206,12 @@ def record_fulltext_acquisition(state: ProjectState, result: dict, now: str) -> 
     state.updated = now
 
 
-def record_extract(state: ProjectState, result: dict, now: str) -> None:
-    """Map a run_extract result onto the extract phase (unblocks it)."""
+def record_extract(state: ProjectState, result: dict, now: str, *,
+                   one_study: bool = False) -> None:
+    """Map a run_extract result onto the extract phase (unblocks it). A run of chosen
+    studies (`one_study`) is only added to the history: its counts are not the project's."""
     dispositions = result.get("fulltext_disposition_counts", {})
+    previous = state.phases.get("extract")
     state.phases["extract"] = PhaseState(
         status=(PhaseStatus.blocked if result.get("fulltext_errors")
                 else PhaseStatus.done),
@@ -242,6 +245,8 @@ def record_extract(state: ProjectState, result: dict, now: str) -> None:
                 # This run read only stored full text: it was no search for more.
                 **({"fulltext_not_sought": 1} if result.get("looked_online") is False else {})},
         last_run=now)
+    if one_study and previous is not None:
+        state.phases["extract"] = previous
     state.lineage.append(LineageEvent(date=now, kind="extract", detail=json.dumps(
         {k: v for k, v in result.items()
          if k not in ("needs_fulltext", "pmc_errors", "fulltext_errors",

@@ -255,6 +255,9 @@ def _main(argv: list[str] | None, session) -> int:
     p_extract.add_argument("--dry-run", action="store_true",
                            help="list the model calls a run would make and their estimated "
                                 "cost; calls no model, uses no network, writes nothing")
+    p_extract.add_argument("--study-id", action="append", default=[],
+                           help="read only this study again, in full, from the stored text, and "
+                                "replace its findings (repeatable)")
     p_extract.add_argument("--reextract-outdated", action="store_true",
                            help="also redo studies extracted with an earlier version or "
                                 "recipe (they are kept by default)")
@@ -384,6 +387,24 @@ def _main(argv: list[str] | None, session) -> int:
     p_mm = sub.add_parser("mismatch", help="compute question distance map + same-question clusters")
     p_mm.add_argument("--store", required=True)
     p_mm.add_argument("--threshold", type=float, default=0.25)
+
+    p_results = sub.add_parser(
+        "abstract-results", help="list the abstract check's results, worst first, and the "
+                                 "studies with a result the paper gives only in words (free)")
+    p_results.add_argument("--store", required=True)
+    p_results.add_argument("--verdict", default=None,
+                           help="only studies with this verdict, for example overclaim")
+
+    p_note = sub.add_parser(
+        "abstract-review", help="mark a study of the abstract check as reviewed, with a note, "
+                                "or flag it on the dashboard; kept when the check runs again")
+    p_note.add_argument("study_id")
+    p_note.add_argument("--store", required=True)
+    p_note.add_argument("--note", default=None)
+    p_note.add_argument("--flag", action="store_true",
+                        help="also flag it on the dashboard, from the next time that is built")
+    p_note.add_argument("--unflag", action="store_true", help="only take the flag away")
+    p_note.add_argument("--undo", action="store_true", help="remove the note, review and flag")
 
     p_fid = _renamed_step("fidelity")
     p_fid.add_argument("--store", required=True)
@@ -1076,11 +1097,16 @@ def _main(argv: list[str] | None, session) -> int:
         models, verify_enabled = extraction_models(cfg)
         extractor = build_extractor(cfg, or_key or "dry-run", models)
 
+        only = args.study_id or None
+        missing = [s for s in only or () if not (Path(args.store) / "studies" / f"{s}.json").is_file()]
+        if missing:
+            print(json.dumps({"error": f"no such study in this project: {', '.join(missing)}"}))
+            return 1
         if args.dry_run:
             # Works from what is on disk only: no model, no network, no writes.
             from living_evidence.tools.cost.prices import price_table
             from living_evidence.tools.pipeline.extract_plan import plan_extract, with_estimate
-            plan = plan_extract(args.store, extractor, scope=scope,
+            plan = plan_extract(args.store, extractor, scope=scope, study_ids=only,
                                 reextract_outdated=args.reextract_outdated,
                                 numeric_claims_only=ex.get("numeric_claims_only") is True)
             print(json.dumps(with_estimate(plan, models, price_table(cfg),
@@ -1105,11 +1131,12 @@ def _main(argv: list[str] | None, session) -> int:
                              unpaywall_email=cfg.get("unpaywall_email"),
                              on_progress=on_progress,
                              reextract_outdated=args.reextract_outdated,
+                             study_ids=only, look_online=not only,
                              numeric_claims_only=ex.get("numeric_claims_only") is True)
         finalize_progress(args.store, "extract")
 
         if state is not None:
-            record_extract(state, result, now=_now())
+            record_extract(state, result, now=_now(), one_study=bool(only))
             save_state(state, args.store)
             checkpoint_after(state, args.store, "extract",
                              config={"extractor_a_model": models["extractor_a"],
@@ -1440,6 +1467,26 @@ def _main(argv: list[str] | None, session) -> int:
         from living_evidence.tools.dashboard.build import build_dashboard
         result = build_dashboard(args.store, out_path=args.out)
         print(json.dumps(result))
+        return 0
+
+    if args.command == "abstract-results":
+        from living_evidence.tools.fidelity.results import abstract_results
+        results = abstract_results(args.store)
+        if args.verdict:
+            results["studies"] = [s for s in results["studies"] if s["verdict"] == args.verdict]
+        print(json.dumps(results, ensure_ascii=False))
+        return 0
+
+    if args.command == "abstract-review":
+        from living_evidence.tools.review.abstract import record_abstract_review
+        change = ({"reviewed": False, "flagged": False} if args.undo else
+                  {"flagged": False} if args.unflag else
+                  {"reviewed": True, "flagged": True if args.flag else None, "note": args.note})
+        try:
+            print(json.dumps(record_abstract_review(args.store, args.study_id, **change)))
+        except (ValueError, OSError) as exc:
+            print(json.dumps({"error": str(exc)}))
+            return 1
         return 0
 
     if args.command == "refresh":

@@ -17,11 +17,12 @@ from typing import Any
 
 from living_evidence.tools.cost.estimate import estimate_extraction
 from living_evidence.tools.cost.prices import PriceTable
-from living_evidence.tools.extract.chunks import ChunkPlanError, plan_chunks
+from living_evidence.tools.extract.chunks import ChunkPlanError, plan_chunks, redo_started
 from living_evidence.tools.extract.extractor import ExtractorUnreachable
 from living_evidence.tools.pipeline.extract_run import (
     KEPT_OUTDATED, extraction_decision, fulltext_extraction_pending, local_fulltext,
-    claims_signature, protocol_context, protocol_forces, recipe_is_current, source_text_changed,
+    claims_signature, protocol_context, protocol_forces, recipe_is_current, selected_studies,
+    source_text_changed,
 )
 from living_evidence.tools.schema.mdio import read_node
 
@@ -43,8 +44,10 @@ def _chunk_work(extractor, checkpoint_root: Path, study, text: str,
 def plan_extract(store_dir: str | Path, extractor, scope: str | None = None, *,
                  force_extract: bool = False,
                  reextract_outdated: bool = False,
-                 numeric_claims_only: bool = False) -> dict[str, Any]:
-    """List the studies a run would extract, with the chunks it would send."""
+                 numeric_claims_only: bool = False,
+                 study_ids: list[str] | None = None) -> dict[str, Any]:
+    """List the studies a run would extract, with the chunks it would send. With
+    `study_ids`, only those, read again in full whether or not anything changed."""
     store = Path(store_dir)
     protocol = protocol_context(store, scope)
     scope, namespace = protocol.scope, protocol.namespace
@@ -58,7 +61,7 @@ def plan_extract(store_dir: str | Path, extractor, scope: str | None = None, *,
     context_chars: list[int] = []      # study context cards that would be written
     up_to_date = kept_outdated = no_local_fulltext = studies = 0
 
-    for study_path in sorted((store / "studies").glob("s_*.json")):
+    for study_path in selected_studies(store, study_ids):
         study = read_node(study_path)
         studies += 1
         text = (local_fulltext(fulltext_dir, study.study_id, study=study)
@@ -76,7 +79,7 @@ def plan_extract(store_dir: str | Path, extractor, scope: str | None = None, *,
             source_changed=(source_text_changed(previous, text_hash) or
                             fulltext_extraction_pending(fulltext_dir, study.study_id)),
             recipe_current=recipe_is_current(previous, signature),
-            force=force_extract or protocol_forces(protocol, previous),
+            force=bool(study_ids) or force_extract or protocol_forces(protocol, previous),
             reextract_outdated=reextract_outdated)
         if not should_extract:
             if reason == KEPT_OUTDATED:
@@ -94,10 +97,13 @@ def plan_extract(store_dir: str | Path, extractor, scope: str | None = None, *,
         except (ChunkPlanError, ExtractorUnreachable, ValueError) as exc:
             cannot_chunk.append({**entry, "error": str(exc)})
             continue
+        afresh = bool(study_ids) and not redo_started(checkpoint_root)
+        if afresh:
+            work = [{**chunk, "cached": False} for chunk in work]
         to_call = [int(c["chars"]) for c in work if not c["cached"]]
         describe_card = getattr(extractor, "context_work", None)
         card = describe_card(text, study.title) if callable(describe_card) else None
-        if card and not card["cached"] and work:
+        if card and (afresh or not card["cached"]) and work:
             context_chars.append(int(card["chars"]))
         chunk_chars.extend(to_call)
         chunk_chars_all.extend(int(c["chars"]) for c in work)
