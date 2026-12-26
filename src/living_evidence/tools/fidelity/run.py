@@ -1,11 +1,18 @@
-"""FIDELITY runner: per study, compare the headline (title + abstract) against
-the study's full-text-extracted claims and record where the headline overstates
-them. Fail-OPEN (judge unreachable -> unjudged) and fail-SOFT (an unloadable
+"""The abstract check: per study, compare the statements of the title and abstract
+with the study's extracted findings.
+
+Only statements of results are judged; background, recommendations and sample
+descriptions are kept without a verdict. A result no finding backs is looked for
+in the stored full text, which tells an extraction gap from a claim the paper does
+not make. Fail-OPEN (judge unreachable -> unjudged) and fail-SOFT (an unloadable
 claim or one study erroring never aborts the run).
 """
 from __future__ import annotations
 
+import hashlib
 import json
+import re
+from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable
@@ -16,19 +23,23 @@ from living_evidence.tools.progress import _noop
 from living_evidence.tools.schema.mdio import read_node, write_node
 from living_evidence.tools.schema.models import HeadlineClaim, HeadlineFidelity
 
-# Worst-first: index 0 is the worst verdict.
-WORST_FIRST = ("unsupported", "overclaim", "caveat_omitted", "supported")
+METHOD = "abstract-check-v2"
+# Worst-first: index 0 is the worst verdict. "not_extracted" and "words_only" say
+# something about the extraction, not about the abstract.
+WORST_FIRST = ("not_in_paper", "unsupported", "overclaim", "not_extracted", "words_only",
+               "caveat_omitted", "supported")
+VERDICTS = ("supported", "caveat_omitted", "overclaim", "not_extracted", "words_only",
+            "not_in_paper", "unsupported")
+KINDS = ("result", "sample", "other")
 # Why a study was not judged. The first four add up to "unjudged"; "unreadable"
 # counts study files that could not be opened, which are in no other count.
 NOT_JUDGED = ("no_full_text", "no_findings", "no_statement", "no_answer", "unreadable")
+_NAME_DIGIT = re.compile(r"[A-Za-z]-?\d+")
 
 
 def rollup_verdict(verdicts) -> str:
-    present = [v for v in verdicts if v in WORST_FIRST]
-    for v in WORST_FIRST:
-        if v in present:
-            return v
-    return "unjudged"
+    present = set(verdicts)
+    return next((v for v in WORST_FIRST if v in present), "unjudged")
 
 
 def _now() -> str:
@@ -36,7 +47,7 @@ def _now() -> str:
 
 
 def _claim_brief(c) -> dict:
-    f = c.finding
+    f, attributes, estimand = c.finding, c.estimate_attributes, c.estimand
     return {
         "claim_id": c.claim_id,
         "population": c.population.label if c.population else None,
@@ -47,25 +58,43 @@ def _claim_brief(c) -> dict:
         "value": f.value if f else None,
         "ci": list(f.ci) if (f and f.ci) else None,
         "direction": f.direction if f else None,
+        "time_frame": ((attributes.time_frame if attributes else None)
+                       or (estimand.time_frame if estimand else None)),
+        "analysis": attributes.analysis_id if attributes else None,
+        "analysis_population": ((attributes.analysis_population if attributes else None)
+                                or (estimand.analysis_population if estimand else None)),
         "fetched": c.provenance.fetched if c.provenance else None,
     }
 
 
-def _claims_for(store: Path, study_id: str) -> list:
-    out = []
-    for cf in active_claim_paths(store):
+def claims_by_study(store: Path) -> dict[str, list]:
+    out: dict[str, list] = defaultdict(list)
+    for path in active_claim_paths(store):
         try:
-            c = read_node(cf)
+            claim = read_node(path)
         except Exception:
             continue                      # fail-soft: skip unloadable claim files
-        if getattr(c, "study_id", None) == study_id:
-            out.append(c)
+        out[getattr(claim, "study_id", None)].append(claim)
     return out
 
 
-def _has_full_text(store: Path, study) -> bool:
-    from living_evidence.tools.pipeline.extract_run import local_fulltext_path
-    return local_fulltext_path(store / "fulltext", study.study_id, study=study) is not None
+def compared_sha256(study, claims) -> str:
+    """Fingerprint of what a check compares: the title, the abstract and the findings."""
+    briefs = sorted((_claim_brief(c) for c in claims), key=lambda b: b["claim_id"])
+    return hashlib.sha256(json.dumps([study.title, study.body, briefs], sort_keys=True,
+                                     default=str).encode()).hexdigest()
+
+
+def check_is_current(row: dict, study, claims) -> bool:
+    """False when the abstract or the findings changed since this study's check. A
+    check made before fingerprints were kept gives no evidence of a change."""
+    recorded = row.get("compared_sha256")
+    return recorded is None or recorded == compared_sha256(study, claims)
+
+
+def _full_text(store: Path, study) -> str | None:
+    from living_evidence.tools.pipeline.extract_run import local_fulltext
+    return local_fulltext(store / "fulltext", study.study_id, study=study)
 
 
 def _provenance(briefs) -> str:
@@ -79,73 +108,149 @@ def _provenance(briefs) -> str:
     return "mixed"
 
 
+def _statement(raw: dict, valid_ids: set[str]) -> HeadlineClaim:
+    kind = raw.get("kind") if raw.get("kind") in KINDS else "result"
+    judged = kind == "result"
+    return HeadlineClaim(
+        text=raw.get("text") or "", effect=raw.get("effect"), direction=raw.get("direction"),
+        population=raw.get("population"), outcome=raw.get("outcome"), kind=kind,
+        main=judged and raw.get("main") is True,
+        mapped_claim_ids=[m for m in raw.get("mapped_claim_ids") or [] if m in valid_ids],
+        verdict=raw.get("verdict") if judged else None, rationale=raw.get("rationale"))
+
+
+def _passage(paper: str, study, quote) -> str | None:
+    """The quote, when it stands in the paper outside its title and abstract."""
+    from living_evidence.tools.extract.chunks import source_quote_matches
+    if not isinstance(quote, str) or not quote.strip():
+        return None
+    found = source_quote_matches(paper, quote)
+    own = f"{study.title or ''}\n{study.body or ''}"
+    if not found or (len(found) == 1 and source_quote_matches(own, quote)):
+        return None
+    return paper[found[-1][0]:found[-1][1]]
+
+
+def _look_in_paper(judge, study, paper: str, statements: list[HeadlineClaim]) -> list[HeadlineClaim]:
+    """Settle results no finding backs. The paper decides: an answer counts only with
+    a passage that is really in it, and "in numbers" only if the passage has one."""
+    try:
+        answers = judge.locate([s.text for s in statements], paper)
+    except FidelityUnreachable:
+        answers = None
+    by_number = {a.get("n"): a for a in answers or [] if isinstance(a, dict)}
+    settled = []
+    for number, statement in enumerate(statements, 1):
+        answer = by_number.get(number) or {}
+        reported, note = answer.get("reported"), answer.get("rationale")
+        update: dict = {"paper_note": "Not settled: the look in the paper gave no usable answer."}
+        if reported == "absent":
+            update = {"verdict": "not_in_paper",
+                      "paper_note": note or "The stored full text does not report this result."}
+        elif reported in ("numbers", "words"):
+            passage = _passage(paper, study, answer.get("quote"))
+            if passage is None:
+                update = {"paper_note": "Not settled: the passage given is not in the paper's own text."}
+            elif reported == "numbers" and not re.search(r"\d", _NAME_DIGIT.sub("", passage)):
+                update = {"paper_note": "Not settled: the passage given holds no number."}
+            else:
+                update = {"verdict": "not_extracted" if reported == "numbers" else "words_only",
+                          "paper_quote": passage, "paper_note": note or "Found in the paper."}
+        settled.append(statement.model_copy(update=update))
+    return settled
+
+
+def _check(store: Path, study, claims: list, judge, now: str) -> tuple[HeadlineFidelity, str | None]:
+    """One study's result, and why it has no verdict (None when it has one)."""
+    if not claims:
+        reason = "no_findings" if _full_text(store, study) is not None else "no_full_text"
+        return HeadlineFidelity(verdict="unjudged", fetched="none", judged_at=now,
+                                note="no full-text claims to compare"), reason
+    briefs = [_claim_brief(c) for c in claims]
+    fetched = _provenance(briefs)
+    try:
+        answer = judge.judge(study.title or "", study.body or "", briefs)
+    except FidelityUnreachable:
+        answer = None
+    if answer is None:
+        return HeadlineFidelity(verdict="unjudged", note="judge unreachable", judged_at=now,
+                                fetched=fetched), "no_answer"
+    ids = {b["claim_id"] for b in briefs}
+    statements = [_statement(raw, ids) for raw in answer.get("headline_claims") or []]
+    open_ = [i for i, s in enumerate(statements) if s.verdict == "unsupported"]
+    if open_ and callable(getattr(judge, "locate", None)):
+        paper = _full_text(store, study)
+        if paper:
+            for i, settled in zip(open_, _look_in_paper(judge, study, paper,
+                                                        [statements[i] for i in open_])):
+                statements[i] = settled
+    verdict = rollup_verdict([s.verdict for s in statements])
+    reason = None
+    if verdict == "unjudged":
+        reason = "no_answer" if any(s.kind == "result" for s in statements) else "no_statement"
+    return HeadlineFidelity(verdict=verdict, headline_claims=statements, fetched=fetched,
+                            judged_at=now), reason
+
+
+def load_rows(store) -> list[dict]:
+    """The saved result of every checked study."""
+    try:
+        saved = json.loads((Path(store) / "fidelity" / "map.json").read_text(encoding="utf-8"))
+        return [row for row in saved["studies"] if isinstance(row, dict)]
+    except (OSError, ValueError, KeyError, TypeError):
+        return []
+
+
 def run_fidelity(store_dir, judge: FidelityJudge, now: str | None = None, *,
-                 on_progress: Callable = _noop) -> dict:
+                 on_progress: Callable = _noop, study_ids: list[str] | None = None) -> dict:
+    """Check every study, or only `study_ids` while the others keep their results.
+    The counts returned are always those of all studies."""
     store = Path(store_dir)
     now = now or _now()
-    counts = {k: 0 for k in ("supported", "overclaim", "unsupported",
-                             "caveat_omitted", "unjudged")}
-    reasons = {k: 0 for k in NOT_JUDGED}
-    rows = []
-
     study_files = sorted((store / "studies").glob("s_*.json"))
-    _n = len(study_files)
-    for _k, sf in enumerate(study_files, 1):
-        on_progress({"phase": "fidelity", "i": _k, "n": _n, "item": sf.stem})
+    rows: list[dict] = []
+    if study_ids is not None:
+        unknown = sorted(set(study_ids) - {f.stem for f in study_files})
+        if unknown:
+            raise ValueError(f"no such study in this project: {', '.join(unknown)}")
+        study_files = [f for f in study_files if f.stem in set(study_ids)]
+        rows = [row for row in load_rows(store) if row.get("study_id") not in set(study_ids)]
+    by_study = claims_by_study(store)
+    unreadable = 0
+    for k, sf in enumerate(study_files, 1):
+        on_progress({"phase": "fidelity", "i": k, "n": len(study_files), "item": sf.stem})
         try:
             study = read_node(sf)
         except Exception:
-            reasons["unreadable"] += 1
+            unreadable += 1
             continue                      # fail-soft: skip unloadable study file
-        reason = None
-        claims = _claims_for(store, study.study_id)
-        if not claims:
-            reason = "no_findings" if _has_full_text(store, study) else "no_full_text"
-            hf = HeadlineFidelity(verdict="unjudged", fetched="none",
-                                  note="no full-text claims to compare", judged_at=now)
-        else:
-            briefs = [_claim_brief(c) for c in claims]
-            valid_ids = {b["claim_id"] for b in briefs}
-            try:
-                res = judge.judge(study.title or "", study.body or "", briefs)
-            except FidelityUnreachable:
-                res = None
-            if res is None:
-                reason = "no_answer"
-                hf = HeadlineFidelity(verdict="unjudged",
-                                      note="judge unreachable", judged_at=now,
-                                      fetched=_provenance(briefs))
-            else:
-                hcs = []
-                for h in res.get("headline_claims", []):
-                    mapped = [m for m in h.get("mapped_claim_ids", []) if m in valid_ids]
-                    hcs.append(HeadlineClaim(
-                        text=h.get("text", ""), effect=h.get("effect"),
-                        direction=h.get("direction"), population=h.get("population"),
-                        outcome=h.get("outcome"), mapped_claim_ids=mapped,
-                        verdict=h.get("verdict"), rationale=h.get("rationale")))
-                verdict = rollup_verdict([h.verdict for h in hcs])
-                if verdict == "unjudged":
-                    reason = "no_answer" if hcs else "no_statement"
-                hf = HeadlineFidelity(verdict=verdict, headline_claims=hcs,
-                                      fetched=res.get("fetched") or _provenance(briefs),
-                                      judged_at=now)
-        study = study.model_copy(update={"headline_fidelity": hf})
-        write_node(study, sf)
-        counts[hf.verdict if hf.verdict in counts else "unjudged"] += 1
-        if reason:
-            reasons[reason] += 1
+        claims = by_study.get(study.study_id, [])
+        hf, reason = _check(store, study, claims, judge, now)
+        write_node(study.model_copy(update={"headline_fidelity": hf}), sf)
         rows.append({"study_id": study.study_id, "title": study.title,
                      "year": study.year, "study_type": study.study_type,
-                     "verdict": hf.verdict, "fetched": hf.fetched, "note": hf.note,
+                     "verdict": hf.verdict, "reason": reason, "fetched": hf.fetched, "note": hf.note,
+                     "checked_at": now, "method": METHOD,
+                     "compared_sha256": compared_sha256(study, claims),
                      "headline_claims": [h.model_dump(mode="json") for h in hf.headline_claims]})
 
     order = {v: i for i, v in enumerate(WORST_FIRST + ("unjudged",))}
-    rows.sort(key=lambda r: order.get(r["verdict"], 99))
-    art = {"studies": rows, "counts": counts}
+    rows.sort(key=lambda r: (order.get(r.get("verdict"), 99), r.get("study_id") or ""))
+    counts = {k: 0 for k in (*VERDICTS, "unjudged")}
+    reasons = {k: 0 for k in NOT_JUDGED}
+    for row in rows:
+        counts[row.get("verdict") if row.get("verdict") in counts else "unjudged"] += 1
+        if row.get("reason") in reasons:
+            reasons[row["reason"]] += 1
+    reasons["unreadable"] = unreadable
     fdir = store / "fidelity"
     fdir.mkdir(parents=True, exist_ok=True)
-    (fdir / "map.json").write_text(json.dumps(art, indent=2, ensure_ascii=False) + "\n",
-                                   encoding="utf-8")
+    target = fdir / "map.json"
+    temporary = target.with_suffix(".tmp")
+    temporary.write_text(json.dumps({"studies": rows, "counts": counts}, indent=2,
+                                    ensure_ascii=False) + "\n", encoding="utf-8")
+    temporary.replace(target)
     summary = {"studies": len(rows), **counts, **reasons}
+    if study_ids is not None:
+        summary["rechecked"] = sorted(set(study_ids))
     return summary

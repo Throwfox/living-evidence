@@ -347,8 +347,14 @@ class HeadlineClaim(BaseModel):
     population: str | None = None
     outcome: str | None = None
     mapped_claim_ids: list[str] = Field(default_factory=list)  # full-text claims bearing on it
-    verdict: str | None = None                  # supported|overclaim|unsupported|caveat_omitted
+    kind: str = "result"                        # result|sample|other; only a result is judged
+    main: bool = False                          # states the study's main result
+    # supported|caveat_omitted|overclaim, or no finding backs it: not_extracted|words_only|
+    # not_in_paper once looked for in the paper, unsupported while that is not settled
+    verdict: str | None = None
     rationale: str | None = None
+    paper_quote: str | None = None              # the passage of the paper that reports it
+    paper_note: str | None = None               # what the look in the paper found
 
 
 class HeadlineFidelity(BaseModel):

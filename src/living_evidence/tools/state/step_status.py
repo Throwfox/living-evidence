@@ -39,10 +39,11 @@ def _when(value: Any):
 def _waiting_work(store: Path, state) -> dict[str, int]:
     """What each step still has to do, read from the store as the steps' own dry
     runs decide it (no network, no model): studies whose full text was never
-    sought, studies to extract, studies with findings but no fidelity check,
-    findings without current codes or labels."""
+    sought, studies to extract, studies with findings but no abstract check (or
+    whose findings changed since), findings without current codes or labels."""
     import json
     from living_evidence.tools.claims.curation import active_claim_paths
+    from living_evidence.tools.fidelity.run import check_is_current, load_rows
     from living_evidence.tools.pipeline.extract_run import (
         extraction_decision, fulltext_extraction_pending, fulltext_source_expected)
     from living_evidence.tools.schema.mdio import read_node
@@ -69,11 +70,13 @@ def _waiting_work(store: Path, state) -> dict[str, int]:
              else None]
     since = max((t for t in times if t is not None), default=None)
     unsought = to_extract = 0
+    studies = {}
     for path in sorted((store / "studies").glob("s_*.json")):
         try:
             study = read_node(path)
         except (OSError, ValueError):
             continue
+        studies[study.study_id] = study
         if fulltext_source_expected(fulltext, study.study_id):
             should, _ = extraction_decision(
                 study, has_fulltext=True,
@@ -89,15 +92,19 @@ def _waiting_work(store: Path, state) -> dict[str, int]:
             claims.append(read_node(path))
         except (OSError, ValueError):
             continue
-    judged = {item.get("study_id") for item in read_json(store / "fidelity" / "map.json")
-              .get("studies") or [] if isinstance(item, dict)}
+    by_study: dict[str, list] = {}
+    for claim in claims:
+        by_study.setdefault(claim.study_id, []).append(claim)
+    judged = {row.get("study_id") for row in load_rows(store)
+              if row.get("study_id") not in studies or check_is_current(
+                  row, studies[row["study_id"]], by_study.get(row["study_id"], []))}
     uncoded = 0
     for claim in claims:
         codes = read_codes(store, claim.claim_id)
         uncoded += not (codes is not None and _codes_match(codes, claim))
     numeric = [c for c in claims if c.finding is not None and c.finding.value is not None]
     return {"unsought_fulltext": unsought, "to_extract": to_extract, "findings": len(claims),
-            "unchecked_studies": len({c.study_id for c in claims} - judged),
+            "unchecked_studies": len(by_study.keys() - judged),
             "uncoded": uncoded,
             "unlabelled": sum(not label_is_current(read_label(store, c.claim_id), c)
                               for c in numeric)}

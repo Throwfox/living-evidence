@@ -32,10 +32,10 @@ def test_screening_estimate_scales_with_records():
     assert small["per_record"] > 0 and small["records"] == 24 and small["basis"]
 
 
-def test_fidelity_estimate_is_one_call_per_study():
+def test_fidelity_estimate_is_one_call_per_study_and_some_second_calls():
     one = estimate_fidelity(1, "fidelity/m", PRICES)
     six = estimate_fidelity(6, "fidelity/m", PRICES)
-    assert six["calls"] == 6 and six["expected"] == round(one["expected"] * 6, 4)
+    assert 6 <= six["calls"] <= 12 and abs(six["expected"] - one["expected"] * 6) < 0.001
 
 
 def test_an_unpriced_model_is_reported_not_guessed():

@@ -236,11 +236,21 @@ def _abstract_check_counts(result: dict) -> str:
     def n(name: str) -> int:
         return int(result.get(name, 0) or 0)
 
-    caveat = n("caveat_omitted")
-    judged = n("supported") + caveat + n("overclaim") + n("unsupported")
+    def verb(count: int, one: str, many: str) -> str:
+        return f"{count} {one if count == 1 else many}"
+
+    from living_evidence.tools.fidelity.run import VERDICTS
+    judged = sum(n(name) for name in VERDICTS)
+    parts = [f"{n('supported')} supported",
+             verb(n("caveat_omitted"), "leaves", "leave") + " out a caveat",
+             f"{n('overclaim')} overclaimed"]
+    parts += [f"{n(name)} with {what}" for name, what in (
+        ("not_extracted", "a result that was not extracted"),
+        ("words_only", "a result the paper gives only in words"),
+        ("not_in_paper", "a result not in the paper's text")) if n(name)]
+    parts.append(f"{n('unsupported')} unsupported")
     text = (f"Checked {judged} of {judged + n('unjudged') + n('unreadable')} studies: "
-            f"{n('supported')} supported, {caveat} {'leaves' if caveat == 1 else 'leave'} out a "
-            f"caveat, {n('overclaim')} overclaimed, {n('unsupported')} unsupported.")
+            f"{', '.join(parts)}.")
     reasons = [(n("no_full_text"), "with no full text"),
                (n("no_findings"), "with full text but no findings"),
                (n("no_statement"), "with no statement to check in the abstract"),

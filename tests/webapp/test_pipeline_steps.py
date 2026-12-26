@@ -59,6 +59,14 @@ def test_the_abstract_check_summary_names_every_verdict():
                     "12 overclaimed, 25 unsupported. Cost $0.50.")
 
 
+def test_the_abstract_check_summary_tells_extraction_gaps_from_claims_not_in_the_paper():
+    text = pipeline.summary("fidelity", _job("fidelity", result={
+        "studies": 7, "supported": 1, "not_extracted": 3, "words_only": 2, "not_in_paper": 1}))
+    assert text.startswith("Checked 7 of 7 studies: 1 supported, 0 leave out a caveat, 0 overclaimed, "
+                           "3 with a result that was not extracted, 2 with a result the paper gives "
+                           "only in words, 1 with a result not in the paper's text, 0 unsupported.")
+
+
 def test_the_abstract_check_summary_says_why_studies_were_not_checked():
     result = {"studies": 11, "supported": 2, "overclaim": 0, "unsupported": 1,
               "caveat_omitted": 1, "unjudged": 7, "no_full_text": 3, "no_findings": 1,

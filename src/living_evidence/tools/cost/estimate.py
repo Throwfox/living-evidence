@@ -127,9 +127,15 @@ _TIEBREAK_RATE = 0.25
 SCREENING_BASIS = ("two reviewer calls per record and a tiebreaker on about a quarter, "
                    "tokens as recorded on this project's searches; records rejected by "
                    "design before screening cost nothing, so this is an upper bound")
-# Fidelity: one call per study with findings (title, abstract and its claims).
-_FIDELITY_CALL = (6_000, 1_500)
-FIDELITY_BASIS = "one call per study with findings, tokens as recorded on this project's runs"
+# The abstract check: one call per study with findings (title, abstract and its
+# findings), then for a study with a result no finding backs, one call with its full
+# text. Calibrated on the 2026-12-26 run (109 studies, 1.70M characters sent, $4.25):
+# lists of findings are ids and numbers, about 2 characters a token.
+_CHECK_CHARS, _CHECK_CHARS_PER_TOKEN, _CHECK_COMPLETION = 21_000, 2, 1_100
+_PAPER_CHARS, _PAPER_CHARS_PER_TOKEN, _LOOKUP_COMPLETION = 45_000, 3, 400
+_LOOKUP_RATE = 0.25                 # 25 of those 109 had a statement no finding backed
+FIDELITY_BASIS = ("one call per study with findings, and a second with the full text for about a "
+                  "quarter of them; \"at most\" allows the second call for every study")
 
 
 def estimate_screening(n_records: int, models: Mapping[str, str],
@@ -153,10 +159,21 @@ def estimate_screening(n_records: int, models: Mapping[str, str],
             "basis": SCREENING_BASIS}
 
 
-def estimate_fidelity(n_studies: int, model: str, prices: PriceTable) -> dict[str, Any]:
-    """What the fidelity check of `n_studies` studies would cost."""
-    cost = token_cost(model, _FIDELITY_CALL[0] * n_studies, _FIDELITY_CALL[1] * n_studies, prices)
-    total = cost or 0.0
-    return {"calls": n_studies, "expected": round(total, 4), "high": round(total * HIGH_FACTOR, 4),
-            "unpriced_models": [] if cost is not None else [str(model)],
+def estimate_fidelity(n_studies: int, model: str, prices: PriceTable, *,
+                      prompt_chars: int | None = None,
+                      paper_chars: int | None = None) -> dict[str, Any]:
+    """What the abstract check of `n_studies` studies would cost. `prompt_chars` and
+    `paper_chars` are the characters of all their checks and full texts, when known."""
+    prompt_chars = _CHECK_CHARS * n_studies if prompt_chars is None else prompt_chars
+    paper_chars = _PAPER_CHARS * n_studies if paper_chars is None else paper_chars
+    check = token_cost(model, prompt_chars / _CHECK_CHARS_PER_TOKEN,
+                       _CHECK_COMPLETION * n_studies, prices)
+    lookup = token_cost(model, paper_chars / _PAPER_CHARS_PER_TOKEN,
+                        _LOOKUP_COMPLETION * n_studies, prices)
+    unpriced = check is None or lookup is None
+    total = 0.0 if unpriced else check + _LOOKUP_RATE * lookup
+    high = 0.0 if unpriced else max(total * HIGH_FACTOR, check + lookup)
+    return {"calls": n_studies + round(_LOOKUP_RATE * n_studies),
+            "expected": round(total, 4), "high": round(high, 4),
+            "unpriced_models": [str(model)] if unpriced else [],
             "basis": FIDELITY_BASIS}

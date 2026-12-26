@@ -2213,9 +2213,8 @@ def mismatch_run(request: Request, slug: str, threshold: float = Form(0.25), mod
                    ))
 
 
-FIDELITY_DESCRIPTION = ("Compares each paper's headline (title + abstract) against what the full-text "
-                       "claims actually support, and flags overclaiming, unsupported assertions, or "
-                       "dropped caveats.")
+FIDELITY_DESCRIPTION = ("Compares the results stated in each paper's title and abstract with its extracted "
+                       "findings, and flags overclaiming, dropped caveats, and results no finding backs.")
 
 
 @router.get("/store/{slug}/fidelity")

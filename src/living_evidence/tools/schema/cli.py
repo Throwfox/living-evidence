@@ -391,6 +391,8 @@ def _main(argv: list[str] | None, session) -> int:
     p_fid.add_argument("--dry-run", action="store_true",
                        help="show how many studies would be checked and the estimated cost; "
                             "calls no model and writes nothing")
+    p_fid.add_argument("--study-id", action="append", default=[],
+                       help="check only this study again and keep the other results (repeatable)")
     p_fid.add_argument("--quiet", action="store_true", help="suppress stderr progress (heartbeat still written)")
     p_fid.add_argument("--max-cost", type=float, default=None, metavar="USD", help=_MAX_COST_HELP)
 
@@ -1398,8 +1400,13 @@ def _main(argv: list[str] | None, session) -> int:
             except json.JSONDecodeError as exc:
                 print(json.dumps({"error": f"{args.config} is not valid JSON: {exc}"}))
                 return 1
+        only = args.study_id or None
+        missing = [s for s in only or () if not (Path(args.store) / "studies" / f"{s}.json").is_file()]
+        if missing:
+            print(json.dumps({"error": f"no such study in this project: {', '.join(missing)}"}))
+            return 1
         if args.dry_run:
-            print(json.dumps({"dry_run": True, **fidelity_estimate(args.store, cfg),
+            print(json.dumps({"dry_run": True, **fidelity_estimate(args.store, cfg, study_ids=only),
                               "model": fidelity_model(cfg)}))
             return 0
         or_key = cfg.get("openrouter_api_key")
@@ -1414,16 +1421,17 @@ def _main(argv: list[str] | None, session) -> int:
             judge_state = "off"
         from living_evidence.tools.progress import make_emitter, finalize_progress
         on_progress = make_emitter(args.store, quiet=args.quiet)
-        result = run_fidelity(args.store, judge, now=_now(), on_progress=on_progress)
+        result = run_fidelity(args.store, judge, now=_now(), on_progress=on_progress, study_ids=only)
         finalize_progress(args.store, "fidelity")
         if state_path(args.store).exists():
             state = load_state(args.store)
             record_fidelity(state, result, now=_now())
             save_state(state, args.store)
-            checkpoint_after(state, args.store, "fidelity",
-                             config={"judge": judge_state,
-                                     "model": judge_model},
-                             counts=result, now=_now())
+            if only is None:          # one study again: see fidelity_step
+                checkpoint_after(state, args.store, "fidelity",
+                                 config={"judge": judge_state,
+                                         "model": judge_model},
+                                 counts=result, now=_now())
         result["judge"] = judge_state
         print(json.dumps(result))
         return 0

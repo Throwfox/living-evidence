@@ -254,8 +254,8 @@ def record_fidelity(state: ProjectState, result: dict, now: str) -> None:
     state.phases["fidelity"] = PhaseState(
         status=PhaseStatus.done,
         counts={k: int(result.get(k, 0)) for k in
-                ("studies", "supported", "overclaim", "unsupported",
-                 "caveat_omitted", "unjudged")},
+                ("studies", "supported", "overclaim", "unsupported", "caveat_omitted",
+                 "not_extracted", "words_only", "not_in_paper", "unjudged")},
         last_run=now)
     state.lineage.append(LineageEvent(date=now, kind="fidelity", detail=json.dumps(result)))
     state.updated = now

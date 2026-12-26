@@ -510,23 +510,34 @@ def refine_model(cfg: dict) -> str:
     return models.get("intent") or models.get("classify") or REFINE_DEFAULT_MODEL
 
 
-def fidelity_estimate(store, cfg: dict) -> dict:
-    """One call per study that has findings."""
-    from living_evidence.tools.claims.curation import active_claim_paths
+def fidelity_estimate(store, cfg: dict, *, study_ids: list[str] | None = None) -> dict:
+    """What checking every study that has findings, or only `study_ids`, would cost."""
+    from living_evidence.agent.openrouter_fidelity import prompt_chars
     from living_evidence.tools.cost.estimate import estimate_fidelity
     from living_evidence.tools.cost.prices import price_table
-    studies = set()
-    for path in active_claim_paths(store):
-        try:
-            studies.add(json.loads(path.read_text(encoding="utf-8")).get("study_id"))
-        except (OSError, ValueError):
+    from living_evidence.tools.fidelity.run import _claim_brief, _full_text, claims_by_study
+    from living_evidence.tools.schema.mdio import read_node
+    store = Path(store)
+    by_study = claims_by_study(store)
+    chars = studies = 0
+    papers = 0 if study_ids is not None else None
+    for study_id, claims in by_study.items():
+        path = store / "studies" / f"{study_id}.json"
+        if (study_ids is not None and study_id not in study_ids) or not path.is_file():
             continue
-    model = fidelity_model(cfg)
-    return estimate_fidelity(len(studies - {None}), model, price_table(cfg))
+        study = read_node(path)
+        studies += 1
+        chars += prompt_chars(study.title or "", study.body or "", [_claim_brief(c) for c in claims])
+        if study_ids is not None:
+            papers += len(_full_text(store, study) or "")
+    return {"studies": studies, **estimate_fidelity(studies, fidelity_model(cfg), price_table(cfg),
+                                                    prompt_chars=chars, paper_chars=papers)}
 
 
-def fidelity_step(store, cfg: dict, *, on_progress=None) -> dict:
-    """The abstract check (`fidelity`): each study's abstract against its findings."""
+def fidelity_step(store, cfg: dict, *, on_progress=None, study_ids: list[str] | None = None) -> dict:
+    """The abstract check (`fidelity`): each study's abstract against its findings.
+    With `study_ids` only those are checked again; no checkpoint is made then (a
+    checkpoint copies the whole project, and no later step reads the verdicts)."""
     from living_evidence.agent.openrouter_fidelity import OpenRouterFidelityJudge
     from living_evidence.tools.fidelity.run import run_fidelity
     from living_evidence.tools.schema.cli import checkpoint_after
@@ -535,9 +546,10 @@ def fidelity_step(store, cfg: dict, *, on_progress=None) -> dict:
     or_key = _require_key(cfg, "the abstract check")
     model = fidelity_model(cfg)
     result = run_fidelity(store, OpenRouterFidelityJudge(or_key, model), now=_now(),
-                          on_progress=on_progress)
+                          on_progress=on_progress, study_ids=study_ids)
     state = load_state(store)
     record_fidelity(state, result, now=_now())
     save_state(state, store)
-    checkpoint_after(state, store, "fidelity", config={"model": model}, counts=result, now=_now())
+    if study_ids is None:
+        checkpoint_after(state, store, "fidelity", config={"model": model}, counts=result, now=_now())
     return result
