@@ -231,6 +231,27 @@ def _elapsed(job) -> str:
     return f"{seconds // 60} min {seconds % 60} s" if seconds >= 60 else f"{seconds} s"
 
 
+def _abstract_check_counts(result: dict) -> str:
+    """Every study once: its verdict, or why it has none."""
+    def n(name: str) -> int:
+        return int(result.get(name, 0) or 0)
+
+    caveat = n("caveat_omitted")
+    judged = n("supported") + caveat + n("overclaim") + n("unsupported")
+    text = (f"Checked {judged} of {judged + n('unjudged') + n('unreadable')} studies: "
+            f"{n('supported')} supported, {caveat} {'leaves' if caveat == 1 else 'leave'} out a "
+            f"caveat, {n('overclaim')} overclaimed, {n('unsupported')} unsupported.")
+    reasons = [(n("no_full_text"), "with no full text"),
+               (n("no_findings"), "with full text but no findings"),
+               (n("no_statement"), "with no statement to check in the abstract"),
+               (n("no_answer"), "where the model gave no usable answer")]
+    unexplained = n("unjudged") - sum(count for count, _ in reasons)
+    reasons += [(unexplained, "for a reason not recorded"),
+                (n("unreadable"), "whose study file could not be read")]
+    left_out = ", ".join(f"{count} {why}" for count, why in reasons if count > 0)
+    return f"{text} Not checked: {left_out}." if left_out else text
+
+
 def summary(key: str, job) -> str:
     """One plain sentence (or two) for how a run ended."""
     step = STEP_BY_KEY.get(key)
@@ -266,11 +287,7 @@ def summary(key: str, job) -> str:
         return (f"Extracted {r.get('studies_extracted', 0)} studies: {r.get('claims', 0)} "
                 f"findings. {_cost(job)}")
     if key == "fidelity":
-        judged = sum(int(r.get(name, 0) or 0) for name in
-                     ("supported", "overclaim", "unsupported", "caveat_omitted"))
-        return (f"Checked {judged} studies: {r.get('supported', 0)} supported, "
-                f"{r.get('overclaim', 0)} overclaimed, {r.get('unsupported', 0)} unsupported, "
-                f"{r.get('unjudged', 0)} not judged. {_cost(job)}")
+        return f"{_abstract_check_counts(r)} {_cost(job)}"
     if key == "code":
         return (f"Every term standardized for {r.get('claims_fully_coded', 0)} of "
                 f"{r.get('claims', 0)} findings; {len(r.get('labels_failed') or [])} terms "

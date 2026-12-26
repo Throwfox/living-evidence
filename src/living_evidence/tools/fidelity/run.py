@@ -18,6 +18,9 @@ from living_evidence.tools.schema.models import HeadlineClaim, HeadlineFidelity
 
 # Worst-first: index 0 is the worst verdict.
 WORST_FIRST = ("unsupported", "overclaim", "caveat_omitted", "supported")
+# Why a study was not judged. The first four add up to "unjudged"; "unreadable"
+# counts study files that could not be opened, which are in no other count.
+NOT_JUDGED = ("no_full_text", "no_findings", "no_statement", "no_answer", "unreadable")
 
 
 def rollup_verdict(verdicts) -> str:
@@ -60,6 +63,11 @@ def _claims_for(store: Path, study_id: str) -> list:
     return out
 
 
+def _has_full_text(store: Path, study) -> bool:
+    from living_evidence.tools.pipeline.extract_run import local_fulltext_path
+    return local_fulltext_path(store / "fulltext", study.study_id, study=study) is not None
+
+
 def _provenance(briefs) -> str:
     vals = {b.get("fetched") for b in briefs if b.get("fetched")}
     if not vals:
@@ -77,6 +85,7 @@ def run_fidelity(store_dir, judge: FidelityJudge, now: str | None = None, *,
     now = now or _now()
     counts = {k: 0 for k in ("supported", "overclaim", "unsupported",
                              "caveat_omitted", "unjudged")}
+    reasons = {k: 0 for k in NOT_JUDGED}
     rows = []
 
     study_files = sorted((store / "studies").glob("s_*.json"))
@@ -86,9 +95,12 @@ def run_fidelity(store_dir, judge: FidelityJudge, now: str | None = None, *,
         try:
             study = read_node(sf)
         except Exception:
+            reasons["unreadable"] += 1
             continue                      # fail-soft: skip unloadable study file
+        reason = None
         claims = _claims_for(store, study.study_id)
         if not claims:
+            reason = "no_findings" if _has_full_text(store, study) else "no_full_text"
             hf = HeadlineFidelity(verdict="unjudged", fetched="none",
                                   note="no full-text claims to compare", judged_at=now)
         else:
@@ -99,6 +111,7 @@ def run_fidelity(store_dir, judge: FidelityJudge, now: str | None = None, *,
             except FidelityUnreachable:
                 res = None
             if res is None:
+                reason = "no_answer"
                 hf = HeadlineFidelity(verdict="unjudged",
                                       note="judge unreachable", judged_at=now,
                                       fetched=_provenance(briefs))
@@ -112,12 +125,16 @@ def run_fidelity(store_dir, judge: FidelityJudge, now: str | None = None, *,
                         outcome=h.get("outcome"), mapped_claim_ids=mapped,
                         verdict=h.get("verdict"), rationale=h.get("rationale")))
                 verdict = rollup_verdict([h.verdict for h in hcs])
+                if verdict == "unjudged":
+                    reason = "no_answer" if hcs else "no_statement"
                 hf = HeadlineFidelity(verdict=verdict, headline_claims=hcs,
                                       fetched=res.get("fetched") or _provenance(briefs),
                                       judged_at=now)
         study = study.model_copy(update={"headline_fidelity": hf})
         write_node(study, sf)
         counts[hf.verdict if hf.verdict in counts else "unjudged"] += 1
+        if reason:
+            reasons[reason] += 1
         rows.append({"study_id": study.study_id, "title": study.title,
                      "year": study.year, "study_type": study.study_type,
                      "verdict": hf.verdict, "fetched": hf.fetched, "note": hf.note,
@@ -130,5 +147,5 @@ def run_fidelity(store_dir, judge: FidelityJudge, now: str | None = None, *,
     fdir.mkdir(parents=True, exist_ok=True)
     (fdir / "map.json").write_text(json.dumps(art, indent=2, ensure_ascii=False) + "\n",
                                    encoding="utf-8")
-    summary = {"studies": len(rows), **counts}
+    summary = {"studies": len(rows), **counts, **reasons}
     return summary

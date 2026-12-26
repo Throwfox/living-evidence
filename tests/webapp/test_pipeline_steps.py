@@ -51,6 +51,29 @@ def test_success_and_failure_summaries_are_plain():
     assert failed.startswith("Did not finish: ") and "no vocabulary index" in failed
 
 
+def test_the_abstract_check_summary_names_every_verdict():
+    text = pipeline.summary("fidelity", _job("fidelity", spent=0.5, result={
+        "studies": 109, "supported": 16, "overclaim": 12, "unsupported": 25,
+        "caveat_omitted": 56, "unjudged": 0}))
+    assert text == ("Checked 109 of 109 studies: 16 supported, 56 leave out a caveat, "
+                    "12 overclaimed, 25 unsupported. Cost $0.50.")
+
+
+def test_the_abstract_check_summary_says_why_studies_were_not_checked():
+    result = {"studies": 11, "supported": 2, "overclaim": 0, "unsupported": 1,
+              "caveat_omitted": 1, "unjudged": 7, "no_full_text": 3, "no_findings": 1,
+              "no_statement": 1, "no_answer": 2, "unreadable": 1}
+    text = pipeline.summary("fidelity", _job("fidelity", spent=0.0, result=result))
+    assert text == ("Checked 4 of 12 studies: 2 supported, 1 leaves out a caveat, 0 overclaimed, "
+                    "1 unsupported. Not checked: 3 with no full text, 1 with full text but no "
+                    "findings, 1 with no statement to check in the abstract, 2 where the model "
+                    "gave no usable answer, 1 whose study file could not be read. Cost $0.00.")
+    # A result without the reasons still adds up.
+    plain = pipeline.summary("fidelity", _job("fidelity", result={
+        "studies": 5, "supported": 3, "unjudged": 2}))
+    assert "Checked 3 of 5 studies" in plain and "Not checked: 2 for a reason not recorded" in plain
+
+
 def _store(tmp_path):
     from tests.test_synthesis_run import _Store
     s = _Store(tmp_path / "store")
