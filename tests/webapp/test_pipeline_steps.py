@@ -284,3 +284,13 @@ def test_an_estimate_carries_the_models_with_no_price(tmp_path, monkeypatch):
         "unpriced_models": ["acme/new-model"]})
     estimate = pipeline.estimate("label", store, {}, tmp_path / "config.json")
     assert estimate["unpriced_models"] == ["acme/new-model"]
+
+
+def test_the_abstract_check_estimate_does_not_count_second_calls_as_studies(tmp_path, monkeypatch):
+    from living_evidence.tools.schema import steps
+    from living_evidence.webapp import pipeline
+    monkeypatch.setattr(steps, "fidelity_estimate", lambda store, cfg, study_ids=None: {
+        "studies": 109, "calls": 136, "expected": 7.05, "high": 11.22, "unpriced_models": []})
+    found = pipeline.estimate("fidelity", tmp_path, {}, tmp_path / "config.json")
+    assert "each of the 109 studies" in found["detail"] and "27 second calls" in found["detail"]
+    assert "136" not in found["detail"] and found["calls"] == 136

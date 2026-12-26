@@ -144,7 +144,10 @@ def estimate(key: str, store: Path, cfg: dict, cfg_path: Path, **params: Any) ->
     elif key == "fidelity":
         raw = steps.fidelity_estimate(store, cfg)
         expected, high, calls = raw["expected"], raw["high"], raw["calls"]
-        detail = f"One call for each of {raw['calls']} studies with findings."
+        second = raw["calls"] - raw["studies"]
+        detail = (f"One call for each of the {_studies(raw['studies'])} with findings, plus about "
+                  f"{second} second call{'' if second == 1 else 's'}, with the full text, for studies "
+                  "with a result no finding backs.")
     elif key in ("code", "label"):
         raw = (steps.code_step(store, cfg, cfg_path, dry_run=True) if key == "code"
                else steps.label_step(store, cfg, dry_run=True))
