@@ -130,8 +130,9 @@ SCREENING_BASIS = ("two reviewer calls per record and a tiebreaker on about a qu
 # The abstract check: one call per study with findings (title, abstract and its
 # findings), then for a study with a result no finding backs, one call with its full
 # text. Calibrated on the 2026-12-26 run (109 studies, 1.70M characters sent, $4.25):
-# lists of findings are ids and numbers, about 2 characters a token.
-_CHECK_CHARS, _CHECK_CHARS_PER_TOKEN, _CHECK_COMPLETION = 21_000, 2, 1_100
+# lists of findings are ids and numbers, about 2 characters a token. The answer is about
+# a fifth longer now that every statement is listed ($0.08 for one study with a lookup).
+_CHECK_CHARS, _CHECK_CHARS_PER_TOKEN, _CHECK_COMPLETION = 21_000, 2, 1_350
 _PAPER_CHARS, _PAPER_CHARS_PER_TOKEN, _LOOKUP_COMPLETION = 45_000, 3, 400
 _LOOKUP_RATE = 0.25                 # 25 of those 109 had a statement no finding backed
 FIDELITY_BASIS = ("one call per study with findings, and a second with the full text for about a "

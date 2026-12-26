@@ -34,7 +34,13 @@ KINDS = ("result", "sample", "other")
 # Why a study was not judged. The first four add up to "unjudged"; "unreadable"
 # counts study files that could not be opened, which are in no other count.
 NOT_JUDGED = ("no_full_text", "no_findings", "no_statement", "no_answer", "unreadable")
-_NAME_DIGIT = re.compile(r"[A-Za-z]-?\d+")
+# Digits that are no result: pointers to a figure, table or supplement, names (GLP-1,
+# T2D, S21) and lengths of time.
+_NOT_A_RESULT = re.compile(
+    r"\b(?:supplementa\w+\s+|online\s+|e)?(?:fig(?:ure)?s?|tables?|appendi(?:x|ces)|files?)\.?\s*"
+    r"[A-Z]?\d+[A-Za-z]?(?:\s*(?:[-–,;&]|and|to)\s*[A-Z]?\d+[A-Za-z]?\b)*"
+    r"|[A-Za-z]-?\d+"
+    r"|\b\d+(?:\s*(?:[-–]|to)\s*\d+)?[\s-]*(?:years?|months?|weeks?|days?)\b", re.IGNORECASE)
 
 
 def rollup_verdict(verdicts) -> str:
@@ -133,7 +139,8 @@ def _passage(paper: str, study, quote) -> str | None:
 
 def _look_in_paper(judge, study, paper: str, statements: list[HeadlineClaim]) -> list[HeadlineClaim]:
     """Settle results no finding backs. The paper decides: an answer counts only with
-    a passage that is really in it, and "in numbers" only if the passage has one."""
+    a passage that is really in it, and the result is "in numbers" only if that
+    passage prints one; a passage without a number shows it in words."""
     try:
         answers = judge.locate([s.text for s in statements], paper)
     except FidelityUnreachable:
@@ -151,10 +158,9 @@ def _look_in_paper(judge, study, paper: str, statements: list[HeadlineClaim]) ->
             passage = _passage(paper, study, answer.get("quote"))
             if passage is None:
                 update = {"paper_note": "Not settled: the passage given is not in the paper's own text."}
-            elif reported == "numbers" and not re.search(r"\d", _NAME_DIGIT.sub("", passage)):
-                update = {"paper_note": "Not settled: the passage given holds no number."}
             else:
-                update = {"verdict": "not_extracted" if reported == "numbers" else "words_only",
+                printed = reported == "numbers" and re.search(r"\d", _NOT_A_RESULT.sub("", passage))
+                update = {"verdict": "not_extracted" if printed else "words_only",
                           "paper_quote": passage, "paper_note": note or "Found in the paper."}
         settled.append(statement.model_copy(update=update))
     return settled

@@ -14,7 +14,8 @@ from living_evidence.tools.schema.models import Claim, EstimateAttributes, Facet
 ABSTRACT = "Fewer cancers were seen. Thyroid cancer was not increased."
 PAPER = ("# A study\n\n## Abstract\n\nFewer cancers were seen. Thyroid cancer was not increased.\n\n"
          "## Results\n\nThyroid cancer incidence did not differ between groups in any cohort. "
-         "In men the hazard ratio was 0.71 (0.67-0.76).\n")
+         "In men the hazard ratio was 0.71 (0.67-0.76). In T2D the 5-year risk was raised only in those "
+         "with obesity (Figure 3; Tables S21–S25, Appendix 2). Goitre was seen in 41 of 900 users.\n")
 
 
 def _store(tmp_path, *studies, paper=PAPER):
@@ -106,7 +107,11 @@ def test_a_finding_is_shown_with_its_time_window_analysis_and_population(tmp_pat
     ("absent", None, "not_in_paper"),
     ("numbers", "In men the hazard ratio was 0.55.", "unsupported"),              # not in the paper
     ("words", "Thyroid cancer was not increased.", "unsupported"),               # the abstract again
-    ("numbers", "Thyroid cancer incidence did not differ between groups in any cohort.", "unsupported"),
+    # The passage decides: one without a number shows the result in words only.
+    ("numbers", "Thyroid cancer incidence did not differ between groups in any cohort.", "words_only"),
+    ("numbers", "In T2D the 5-year risk was raised only in those with obesity (Figure 3; Tables S21–S25, "
+                "Appendix 2).", "words_only"),
+    ("numbers", "Goitre was seen in 41 of 900 users.", "not_extracted"),
 ])
 def test_a_result_no_finding_backs_is_looked_for_in_the_paper(tmp_path, reported, quote, verdict):
     store = _store(tmp_path, "s_1")

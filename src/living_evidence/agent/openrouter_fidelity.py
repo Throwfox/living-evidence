@@ -25,7 +25,7 @@ _SYSTEM = """You audit whether a study's title and abstract are faithful to what
 - "result": what this study found about an effect, an association or a difference between groups, or that there was none, including the authors' conclusion that a treatment raises, lowers or does not change a risk.
 - "sample": who or what was studied: sample size, demographics, how many events or reports there were, follow-up, data source, design.
 - "other": background, earlier literature, the aim or a hypothesis, mechanisms, limitations, what clinicians should do, calls for more research, opinions on what the results mean for practice.
-Only a "result" gets a verdict. For the other kinds verdict is null and mapped_claim_ids is [].
+Only a "result" gets a verdict.
 
 3. Mark "main": true on each result that answers the study's main question (its primary outcome and comparison, or the conclusion drawn from it). Usually one to three statements; false on all others.
 
@@ -38,11 +38,13 @@ Only a "result" gets a verdict. For the other kinds verdict is null and mapped_c
 - "unsupported": no finding in the list reports this result.
 In "rationale" give the reason in one or two plain sentences, with the numbers that matter.
 
+A statement of kind "sample" or "other" needs only "text" and "kind"; leave out its other fields.
+
 Respond with ONLY a JSON object: {"headline_claims": [{"text": str, "kind": "result"|"sample"|"other", "main": bool, "effect": str|null, "direction": str|null, "population": str|null, "outcome": str|null, "mapped_claim_ids": [str], "verdict": str|null, "rationale": str}]}"""
 
 _LOCATE_SYSTEM = """You get numbered statements of results from a paper's abstract, and the paper's text. For each statement say how the paper itself reports that result, outside its title and abstract:
 - "numbers": the text, a table or the text read from a figure prints a number for this result: an estimate, an interval, a P value, or the event counts of the groups compared.
-- "words": the text reports this result, but prints no number for it. It may point to a figure or a supplement for the numbers.
+- "words": the text reports this result, but prints no number for it. It may point to a figure, a table or a supplement for the numbers: "(Figure 3; Table S5)" is a pointer, not a number.
 - "absent": the text does not report this result.
 A general remark in the discussion is not enough when the statement is about a specific group, period or comparison.
 
