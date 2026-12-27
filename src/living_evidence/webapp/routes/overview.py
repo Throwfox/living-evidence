@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 from living_evidence.tools.claims.curation import active_claim_paths
@@ -609,9 +610,8 @@ def serve_generated_file(request: Request, slug: str, filename: str):
                   'Historical results: the research protocol has changed. '
                   'Re-run the workflow before treating this evidence as current.</aside>')
         html = path.read_text(encoding="utf-8")
-        if "<body>" in html:
-            html = html.replace("<body>", "<body>" + notice, 1)
-        else:
+        html, placed = re.subn(r"<body[^>]*>", lambda tag: tag.group(0) + notice, html, count=1)
+        if not placed:
             html = notice + html
         return HTMLResponse(html, headers={"Cache-Control": "no-cache"})
     return FileResponse(path, headers={"Cache-Control": "no-cache"})

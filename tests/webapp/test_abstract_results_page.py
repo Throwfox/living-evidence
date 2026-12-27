@@ -63,18 +63,29 @@ def test_reviewing_and_undoing(project):
                        data={"action": "review"}).status_code == 404
 
 
-def test_flagging_rebuilds_an_existing_dashboard(project):
+def test_a_flag_waits_for_the_first_dashboard(project):
     client, store = project
     url = "/store/demo/studies/s_2/abstract-review"
     client.post(url, data={"action": "flag", "note": "overstated"})
     assert not (store / "dashboard.html").exists()           # none yet: it shows once there is one
-    (store / "dashboard.html").write_text("old", encoding="utf-8")
+
+
+def test_flagging_rebuilds_the_dashboard_of_a_grouped_project(app_client):
+    from living_evidence.tools.dashboard.build import build_dashboard
+    from living_evidence.tools.dashboard.render import read_model
+    from tests.test_dashboard_synthesis import _real_store
+    client, stores_root, _ = app_client
+    stores_root.mkdir()
+    store = _real_store(stores_root).rename(stores_root / "demo")
+    save_state(new_state(str(store), now="2026-12-26T00:00:00+00:00", project_name="Demo"), store)
+    build_dashboard(store)
+    url, flag = "/store/demo/studies/s_2/abstract-review", lambda: {s["id"]: s["flag"] for s in read_model(store / "dashboard.html")["studies"]}["s_2"]
     client.post(url, data={"action": "flag", "note": "overstated"})
     client.app.state.jobs.wait("demo")                      # rebuilt in the background
-    assert "overstated" in (store / "dashboard.html").read_text(encoding="utf-8")
+    assert flag() == "overstated"
     client.post(url, data={"action": "unflag"})
     client.app.state.jobs.wait("demo")
-    assert "overstated" not in (store / "dashboard.html").read_text(encoding="utf-8")
+    assert flag() is None
 
 
 ESTIMATE = {"expected": 1.21, "high": 1.82, "calls": 40, "unpriced_models": []}

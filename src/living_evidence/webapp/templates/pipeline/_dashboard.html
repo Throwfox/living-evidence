@@ -1,14 +1,47 @@
 <section class="card" id="dashboard-frame">
-  {% if has_dashboard and dashboard_outdated %}
-  <div class="notice-bar">This dashboard was built by an earlier version, so its estimates do not open
-    their findings yet. <a href="/store/{{ slug }}/step/synthesize">Run Group by question again</a> (free) to rebuild it.</div>
+  {% if has_dashboard and grouped %}
+  <h3>The dashboard</h3>
+  {% if dashboard_outdated %}<div class="notice-bar">These questions were grouped by an earlier version, so their estimates do not show where
+    they come from yet. <a href="/store/{{ slug }}/step/synthesize">Run Group by question again</a> (free).</div>{% endif %}
+  {% if dashboard_counts %}
+  <p>{{ "{:,}".format(dashboard_counts.questions) }} questions from {{ dashboard_counts.studies }} studies, {{ "{:,}".format(dashboard_counts.several) }} of them with several studies.
+    {% if synthesis_current is sameas false %}The question groups are out of date: run Group by question to bring them and this dashboard up to date.{% else %}Each question lists its studies side by side, with the source of every number.{% endif %}</p>
+  <div class="actions"><a class="btn" href="/store/{{ slug }}/dashboard">Open the dashboard</a>
+    <a class="btn secondary" href="/store/{{ slug }}/dashboard/findings">All findings</a></div>
+  <p class="muted small">It is also one file that opens without the app: <a href="/store/{{ slug }}/files/dashboard.html">dashboard.html</a> in the project's folder.</p>
+  {% else %}
+  <p>The saved dashboard is from an earlier version. Rebuild it with the button on this page; it is free.</p>
   {% endif %}
-  {% if has_dashboard %}
-  <p class="muted small">{% if synthesis_current is sameas false %}The question groups are out of date: findings, standard terms, estimate classes or the grouping rules changed after they were built. Run Group by question to rebuild it and this dashboard.{% else %}Click any estimate to see the finding behind it, its quote and source, and the study.{% endif %}
-    <a href="/store/{{ slug }}/dashboard/view?app=/store/{{ slug }}" target="_blank">Open in its own tab</a></p>
-  <iframe title="Evidence dashboard" src="/store/{{ slug }}/dashboard/view?app=/store/{{ slug }}"
+  {% elif has_dashboard %}
+  <p class="muted small"><a href="/store/{{ slug }}/dashboard/view" target="_blank">Open in its own tab</a></p>
+  <iframe title="Evidence dashboard" src="/store/{{ slug }}/dashboard/view"
           style="width:100%;height:82vh;border:1px solid var(--line);border-radius:8px;background:var(--card)"></iframe>
   {% else %}
   <p>No dashboard yet: run <a href="/store/{{ slug }}/step/synthesize">Group by question</a>, which builds it.</p>
   {% endif %}
 </section>
+{% if public_site %}
+<section class="card" id="public-site">
+  <h3>Public site</h3>
+  <p>The same questions as a website that anyone can read, without internal notes, reviewer actions, costs or IDs.
+    {% if public_site.words %}Passages from papers are cut to at most {{ public_site.words }} words.{% else %}Passages from papers are left out; only their place is given.{% endif %}
+    It is written to a folder on this computer. Nothing is put online.</p>
+  {% if site_run and site_run.running %}
+  <p role="status" id="site-working" data-slug="{{ slug }}"><strong>Building…</strong> Writing the pages and checking them for anything private. This takes about 10 seconds.</p>
+  <script>(function(){const at=document.getElementById("site-working");
+    function look(){fetch("/store/"+at.dataset.slug+"/run",{headers:{"Accept":"application/json"}}).then(r=>r.json())
+      .then(s=>s.running?setTimeout(look,1500):location.reload()).catch(()=>setTimeout(look,4000));}
+    setTimeout(look,1500);})();</script>
+  {% else %}
+  {% if site_run %}<p role="status">{{ site_run.summary }}</p>{% endif %}
+  {% if public_site.made %}
+  <p class="small">Last built {{ public_site.made.at|local_time }}: {{ "{:,}".format(public_site.made.files) }} files, {{ public_site.made.bytes|size }}.{% if public_site.made.older %} The dashboard was rebuilt after that: build the site again before you publish it.{% endif %}
+    <br>Folder: <code style="overflow-wrap:anywhere">{{ public_site.folder }}</code></p>
+  {% endif %}
+  <form method="post" action="/store/{{ slug }}/dashboard/public-site">
+    <div class="actions"><button type="submit" class="{{ 'secondary' if public_site.made else '' }}"{% if other_run %} disabled{% endif %}>Build public site (free)</button></div>
+  </form>
+  {% endif %}
+  <p class="muted small">How to put it online, with a lock first: <code>docs/public-site.md</code>.{% if not public_site.report %} The “Report a problem” link is hidden until <code>public_site.report_url</code> is set in config.json.{% endif %}</p>
+</section>
+{% endif %}

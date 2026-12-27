@@ -153,6 +153,8 @@ def create_app(stores_root: str = "stores", config_path: str = "config.json",
         return FileResponse(LOGO_DIR / "favicon.ico")
 
     app.mount("/static/logo", StaticFiles(directory=LOGO_DIR), name="logo")
+    from living_evidence.tools.dashboard.render import ASSETS
+    app.mount("/dashboard-assets", StaticFiles(directory=ASSETS), name="dashboard-assets")
 
     def freshness_context(request):
         slug = request.path_params.get("slug")
@@ -185,12 +187,13 @@ def create_app(stores_root: str = "stores", config_path: str = "config.json",
     app.state.templates.env.globals["pipeline_steps"] = STEPS      # the side menu
 
     from living_evidence.webapp.routes import (
-        auth, home, overview, pipeline, protocol, saved, setup, stages,
+        auth, dashboard, home, overview, pipeline, protocol, saved, setup, stages,
     )
     app.include_router(auth.router)
     app.include_router(home.router)
     app.include_router(overview.router)
     app.include_router(protocol.router)
+    app.include_router(dashboard.router)       # before the older stage pages, which share an address
     app.include_router(stages.router)
     app.include_router(pipeline.router)
     app.include_router(setup.router)

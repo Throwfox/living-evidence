@@ -76,7 +76,7 @@ def test_a_bundle_at_the_dashboard_stage_opens_after_import_with_no_model(tmp_pa
     assert (target / "dashboard.html").is_file()
     assert (target / "synthesis" / "synthesis.json").is_file()
     result = build_dashboard(target)                 # rebuilt after import: still current
-    assert result["tabs"] == ["overview", "synthesis"] and result.get("synthesis_stale") is None
+    assert result["tabs"] == ["questions"] and result.get("synthesis_stale") is None
     assert step_statuses(target, load_state(target))["synthesize"] == "done"
     assert "`abstract-check`" in next_action(load_state(target), target)     # never run there
 

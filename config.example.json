@@ -33,6 +33,11 @@
     "athena_dir": "athena",
     "index_path": ".cache/athena-index.sqlite"
   },
+  "_public_site_comment": "The website written by export-site. passage_words: the most words shown of a passage from a paper (0 shows only where the number is). report_url: a web address or mailto: address for reporting a problem; the link is hidden while this is empty.",
+  "public_site": {
+    "passage_words": 20,
+    "report_url": ""
+  },
   "_synthesis_comment": "code: models that standardize terms. label: models that classify estimates. Both are cheap by design and every answer is cached. profile: how findings are grouped by question, a shipped name or a path to your own.",
   "synthesis": {
     "profile": "diabetes-drugs-cancer",

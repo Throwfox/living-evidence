@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Page states · Living Evidence dashboard design</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<div class="mockbar" role="note">
+  <div class="wrap">
+    <strong>Reference sheet, not a page of the product.</strong>
+    <span>Text in [brackets] and the plotted example values are placeholders that show layout only.</span>
+  </div>
+</div>
+
+<main class="wrap" style="padding-bottom: 64px;">
+  <h1 style="margin: 40px 0 0; font-size: 32px; letter-spacing: -0.02em;">Question page: states to support</h1>
+  <p class="why" style="margin: 8px 0 0; max-width: 760px; color: #3E5667;">The default state (several studies with a comparable ratio) is in question.html. These are the other cases the question page and the index must handle so that nothing looks broken.</p>
+
+  <section class="state">
+    <div class="overline">State 1</div>
+    <h2>Only one study</h2>
+    <p class="why">245 questions have one study per kind of ratio. Show the study; do not show a range, and say why.</p>
+    <div class="frame">
+      <div class="facts" style="margin-top: 0;">
+        <div><div class="big">1 study</div><div class="small">Reports a hazard ratio</div></div>
+        <div><div class="big">HR [x.xx]</div><div class="small">95% CI [lo]–[hi]</div></div>
+        <div><div class="big">Not pooled</div><div class="small">Studies stay side by side, by design</div></div>
+      </div>
+      <div class="message">Only one study has a comparable result for this question, so there is no range to show.</div>
+      <div class="scroll-x" style="margin-top: 12px;">
+        <table class="ft">
+          <thead><tr><th scope="col" style="width: 28%;">Study</th><th scope="col" class="col-pop" style="width: 24%;">Population · data</th><th scope="col" class="r" style="width: 14%;">HR (95% CI)</th><th scope="col" class="axis" style="width: 34%;"><svg class="le-axis" data-le-axis></svg></th></tr></thead>
+          <tbody><tr><th scope="row"><span style="font-weight: 600;">[Author Year]</span><div class="meta">[Journal] · PMID [number]</div></th><td class="col-pop">[Population]<div class="meta">[Data source]</div></td><td class="r"><div class="val">[x.xx]</div><div class="ci">[lo]–[hi]</div></td><td class="plot"><svg class="le-forest" data-le-forest data-kind="HR" data-est="0.80" data-lo="0.55" data-hi="1.16"></svg></td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="state">
+    <div class="overline">State 2</div>
+    <h2>No comparable ratio</h2>
+    <p class="why">14 questions have several studies, but each reports a different kind of ratio. List each kind in its own tab with its own scale. Never draw HR, RR, OR and IRR on one axis.</p>
+    <div class="frame">
+      <div class="message"><strong>These studies report different kinds of ratios,</strong> so they are listed separately and not drawn on one scale.</div>
+      <div class="tabsbar" style="margin-top: 16px;">
+        <div class="tabs" role="tablist" aria-label="Kind of ratio">
+          <button class="tab" type="button" role="tab" aria-selected="true">Hazard ratio · 1</button>
+          <button class="tab" type="button" role="tab" aria-selected="false" tabindex="-1">Odds ratio · 1</button>
+          <button class="tab" type="button" role="tab" aria-selected="false" tabindex="-1">Risk ratio · 1</button>
+        </div>
+      </div>
+      <p class="meta" style="margin-top: 12px;">Each tab then shows its study as in State 1.</p>
+    </div>
+  </section>
+
+  <section class="state">
+    <div class="overline">State 3</div>
+    <h2>GLP-1 RAs mixed with other drugs</h2>
+    <p class="why">Hidden on the index unless the user turns it on. On the question page, say it plainly above the table.</p>
+    <div class="frame">
+      <div class="message"><strong>In these studies, GLP-1 RAs were given together with other drugs.</strong> Results describe the combination, not GLP-1 RAs alone.</div>
+    </div>
+  </section>
+
+  <section class="state">
+    <div class="overline">State 4</div>
+    <h2>Interval missing, or estimate off the scale</h2>
+    <p class="why">If the paper gives no interval, draw the estimate only and write “CI not reported”. If an estimate falls outside 0.125–8, draw a triangle at the edge; the number in the table is always the real value.</p>
+    <div class="frame">
+      <div class="scroll-x">
+        <table class="ft">
+          <thead><tr><th scope="col" style="width: 28%;">Study</th><th scope="col" class="col-pop" style="width: 24%;">Population · data</th><th scope="col" class="r" style="width: 14%;">HR (95% CI)</th><th scope="col" class="axis" style="width: 34%;"><svg class="le-axis" data-le-axis></svg></th></tr></thead>
+          <tbody>
+            <tr><th scope="row"><span style="font-weight: 600;">[Author Year]</span><div class="meta">[Journal] · PMID [number]</div></th><td class="col-pop">[Population]</td><td class="r"><div class="val">[x.xx]</div><div class="ci">CI not reported</div></td><td class="plot"><svg class="le-forest" data-le-forest data-kind="HR" data-est="1.40"></svg></td></tr>
+            <tr><th scope="row"><span style="font-weight: 600;">[Author Year]</span><div class="meta">[Journal] · PMID [number]</div></th><td class="col-pop">[Population]</td><td class="r"><div class="val">[xx.x]</div><div class="ci">[lo]–[hi]</div></td><td class="plot"><svg class="le-forest" data-le-forest data-kind="HR" data-est="9.6" data-lo="2.1" data-hi="43"></svg></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="state">
+    <div class="overline">State 5</div>
+    <h2>Search with no matches (index)</h2>
+    <p class="why">Keep the parsed chips visible so the user can remove the one that emptied the list.</p>
+    <div class="frame">
+      <div class="readas" style="justify-content: flex-start; margin-top: 0;">
+        <span class="lbl">Read as</span>
+        <span class="chip"><span class="k">Outcome:</span>Thyroid cancer<button type="button" aria-label="Remove outcome thyroid cancer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span>
+        <span class="chip"><span class="k">Drug:</span>[single drug]<button type="button" aria-label="Remove drug"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span>
+      </div>
+      <div class="empty" style="padding: 32px 0 8px;"><strong>No questions match these terms.</strong>Remove a term above, or <a href="#">clear the search</a> to see every question.</div>
+    </div>
+  </section>
+</main>
+<script src="assets/plot.js"></script>
+</body>
+</html>

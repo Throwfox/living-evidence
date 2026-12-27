@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from living_evidence.tools.dashboard.build import assemble_payload
+from living_evidence.tools.dashboard.render import read_model
 from living_evidence.tools.extract.results import study_identities
 from living_evidence.tools.schema.mdio import write_node
 from living_evidence.tools.schema.models import Study, VenueType
@@ -47,7 +47,6 @@ def test_studies_are_named_by_them(project):
     assert study_identities(project)["s_1"]["first_author"] is None
     look_up_first_authors(project, fetch=_pubmed([]))
     assert study_identities(project)["s_1"]["first_author"] == "García-Vega"
-    assert assemble_payload(project)["first_authors"]["1"] == "García-Vega"
 
 
 def test_a_failed_lookup_changes_nothing(project):
@@ -58,7 +57,9 @@ def test_a_failed_lookup_changes_nothing(project):
     assert not (project / FILE).exists()
 
 
-def test_building_the_dashboard_in_the_web_app_works_offline(project):
+def test_building_the_dashboard_in_the_web_app_works_offline(tmp_path):
+    from tests.test_dashboard_synthesis import _real_store
+    project = _real_store(tmp_path)
     from types import SimpleNamespace
     from living_evidence.webapp import pipeline
     control = SimpleNamespace(on_progress=lambda event: None)
@@ -68,4 +69,5 @@ def test_building_the_dashboard_in_the_web_app_works_offline(project):
     pipeline.runner("dashboard", project, {}, project / "c.json", pubmed_fetch=offline)(control)
     assert (project / "dashboard.html").is_file() and not read_first_authors(project)
     pipeline.runner("dashboard", project, {}, project / "c.json", pubmed_fetch=_pubmed([]))(control)
-    assert "García-Vega" in (project / "dashboard.html").read_text(encoding="utf-8")
+    named = {s["pmid"]: s["name"] for s in read_model(project / "dashboard.html")["studies"]}
+    assert named["1"] == "García-Vega 2025" and named["3"] == "Title of s_3 2025"

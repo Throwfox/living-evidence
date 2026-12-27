@@ -4,8 +4,7 @@ import json
 
 import pytest
 
-from living_evidence.tools.dashboard.build import assemble_payload
-from living_evidence.tools.fidelity.results import abstract_results
+from living_evidence.tools.fidelity.results import abstract_results, study_flags
 from living_evidence.tools.fidelity.run import run_fidelity
 from living_evidence.tools.review.abstract import load_abstract_reviews, record_abstract_review
 from living_evidence.tools.review.reviews_io import import_reviews, reviews_path
@@ -132,10 +131,9 @@ def test_notes_leave_other_review_decisions_alone_and_can_be_imported(store, tmp
 def test_only_flagged_studies_are_marked_on_the_dashboard(store):
     record_abstract_review(store, "s_1", reviewed=True, note="fine")
     record_abstract_review(store, "s_2", flagged=True, note="overstated")
-    assert assemble_payload(store)["study_flags"] == {
-        "s_2": {"verdict": "overclaimed", "note": "overstated"}}
+    assert study_flags(store) == {"s_2": {"verdict": "overclaimed", "note": "overstated"}}
     record_abstract_review(store, "s_2", flagged=False)
-    assert assemble_payload(store)["study_flags"] == {}
+    assert study_flags(store) == {}
 
 
 def test_new_findings_leave_the_later_steps_to_be_rerun_for_that_study(store):

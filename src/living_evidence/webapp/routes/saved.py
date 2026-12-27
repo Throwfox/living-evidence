@@ -343,17 +343,17 @@ def open_package(request: Request, bundle_name: str = Form(""), project_name: st
     notice = f"“{facts['name']}” is open as a new project. No model was called."
     project = f"/store/{quote(address)}"
     if _has_reader_view(stores_root(request).resolve() / address):
-        return RedirectResponse(f"{project}/dashboard/view?app={project}&notice={quote(notice)}", status_code=303)
+        return RedirectResponse(f"{project}/dashboard?notice={quote(notice)}", status_code=303)
     return RedirectResponse(f"{project}?notice={quote(notice)}", status_code=303)
 
 
 def _has_reader_view(store: Path) -> bool:
-    """Whether the project has a dashboard to open on. One made by an earlier version has no
-    way back to the project's steps, so it is drawn again from the saved question groups."""
+    """Whether the project has a dashboard to open on. One made by an earlier version does not
+    carry what the app's pages are drawn from, so it is built again from the saved question groups."""
     from living_evidence.tools.dashboard import build
     page = store / "dashboard.html"
     try:
-        if page.is_file() and 'id="workflow"' in page.read_text(encoding="utf-8"):
+        if page.is_file() and 'id="le-model"' in page.read_text(encoding="utf-8"):
             return True
         if not (store / "synthesis" / "synthesis.json").is_file():
             return False

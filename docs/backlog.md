@@ -73,7 +73,6 @@ before the rerun of Group by question that applies the 16 term decisions; some w
   *Not rechecked.*
 - Refresh can miss a record dated late on the day of the last run. *Not rechecked.*
 - The package version in `pyproject.toml` is still `0.0.1`.
-- The README's test counts are out of date (2,541 tests pass today).
 
 ### Pages
 
@@ -81,9 +80,6 @@ before the rerun of Group by question that applies the 16 term decisions; some w
   "checking…" page shows meanwhile. Later visits take about a quarter of a second.
 - Extract can take just over a second right after a finding changes.
 - The Full text page does not show each study's recovery routes. *Not rechecked.*
-- The dashboard's Simple view writes "an risk ratio"; it should be "a risk ratio" (2026-12-27).
-- The dashboard rounds some halves down: 1.065 shows as 1.06, not 1.07 (Pollack 2025, PMID 41182904;
-  2026-12-27).
 - Some records carry the online year and others the journal year: Levy (PMID 39796706) shows as 2024
   and Hardvik Åkerström (PMID 41384845) as 2025.
 

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from urllib.parse import quote
 
@@ -62,6 +63,17 @@ def _synthesis_lacks_sources(store: Path) -> bool:
     return bool(estimates) and not any("source_quote" in item for item in estimates.values())
 
 
+def _dashboard_card(request: Request, slug: str, store: Path, status: dict) -> dict:
+    """The Dashboard step's own part of its page: the way in, and the public site."""
+    from living_evidence.webapp.routes.dashboard import dashboard_model, public_site
+    grouped = (store / "synthesis" / "synthesis.json").is_file()
+    model = dashboard_model(store) if grouped else None
+    return {"dashboard_outdated": _synthesis_lacks_sources(store), "grouped": grouped,
+            "dashboard_counts": model["counts"] if model else None,
+            "public_site": public_site(request, slug, store) if model else None,
+            "site_run": status if status.get("stage") == pipeline.PUBLIC_SITE else None}
+
+
 def run_status(request: Request, slug: str, store: Path) -> dict:
     """What the run panel shows: the current or last run of this project."""
     job = request.app.state.jobs.get(slug)
@@ -77,7 +89,8 @@ def run_status(request: Request, slug: str, store: Path) -> dict:
     return {
         "running": not job.done, "done": job.done, "stage": job.stage, "study_id": job.study_id,
         "title": pipeline.run_title(job.stage),
-        "href": f"/store/{slug}/" + ("saved" if job.stage in pipeline.SAVING else f"step/{job.stage}"),
+        "href": f"/store/{slug}/" + ("saved" if job.stage in pipeline.SAVING else
+                                      "step/dashboard#public-site" if job.stage == pipeline.PUBLIC_SITE else f"step/{job.stage}"),
         "frame": frame, "elapsed_s": round(job.elapsed(), 1), "spent_usd": round(spent, 4),
         "cancel_requested": job.cancel_requested,
         "restarts_on_rerun": bool(step and step.restarts_on_rerun),
@@ -124,7 +137,8 @@ def _step_page(request: Request, slug: str, step: pipeline.Step, store: Path, no
     cfg = _config(request)
     status = run_status(request, slug, store)
     this_run = status if status.get("stage") == key else None
-    other_run = status if status.get("running") and status.get("stage") != key else None
+    other_run = (status if status.get("running") and status.get("stage") != key
+                 and not (key == "dashboard" and status["stage"] == pipeline.PUBLIC_SITE) else None)
     estimate_value, estimate_error = None, None
     watermark = state.watermarks.get("pubmed")
     from living_evidence.tools.schema.steps import search_on_record
@@ -155,7 +169,7 @@ def _step_page(request: Request, slug: str, step: pipeline.Step, store: Path, no
         "settings": (effective_settings(pipeline.settings_key(key), cfg, store=store)
                      if step.paid else []),
         "fulltext": fulltext, "has_dashboard": (store / "dashboard.html").is_file(),
-        "dashboard_outdated": key == "dashboard" and _synthesis_lacks_sources(store),
+        **(_dashboard_card(request, slug, store, status) if key == "dashboard" else {}),
         "watermark": watermark, "search": search, "query_typed": bool(query),
         "find_last_run": (state.phases["find"].last_run or "")[:10] if "find" in state.phases else "",
         "later_steps": ([{"key": item.key, "title": item.title, "status": statuses[item.key]}
@@ -382,8 +396,8 @@ def _study(store: Path, study_id: str):
 @router.post("/store/{slug}/studies/{study_id}/abstract-review")
 def abstract_review(request: Request, slug: str, study_id: str, action: str = Form(""),
                     note: str = Form(""), show: str = Form("all"), back: str = Form("")):
-    """Mark a study's check as reviewed, or flag it on the dashboard. Free. The Simple
-    view's buttons (`back`) carry no note, so a note already there stays."""
+    """Mark a study's check as reviewed, or flag it on the dashboard. Free. The buttons of
+    the Simple view and of a question's page (`back`) carry no note, so one already there stays."""
     from living_evidence.tools.dashboard.build import build_dashboard
     from living_evidence.tools.review.abstract import record_abstract_review
     store = _store(request, slug)
@@ -405,6 +419,8 @@ def abstract_review(request: Request, slug: str, study_id: str, action: str = Fo
                 notice = "Saved. The dashboard is being rebuilt to show it."
             except JobBusy:
                 notice = "Saved. Rebuild the dashboard after the current run to show the change."
+    if re.fullmatch(rf"/store/{re.escape(slug)}/dashboard/q/[a-z0-9-]+(?:#study=\d+)?", back):
+        return RedirectResponse(back, status_code=303)           # the page shows it at once
     if back == "attention":               # from the Simple view's list: stay on it
         return _back(slug, "fidelity", notice or "Saved.")
     target = f"/store/{slug}/step/fidelity?show={quote(show)}"
@@ -464,16 +480,6 @@ def redo_run(request: Request, slug: str, study_id: str, key: str, confirm: str 
     except BudgetUsedUp as exc:
         target += "?notice=" + quote(str(exc))
     return RedirectResponse(target, status_code=303)
-
-
-@router.get("/store/{slug}/dashboard/view")
-def dashboard_view(request: Request, slug: str):
-    """The project's dashboard page itself, framed by the Dashboard step."""
-    from fastapi.responses import FileResponse
-    page = _store(request, slug) / "dashboard.html"
-    if not page.is_file():
-        raise HTTPException(404, "No dashboard yet: run Group by question.")
-    return FileResponse(page, media_type="text/html", headers={"Cache-Control": "no-store"})
 
 
 @router.get("/store/{slug}/studies/{study_id}")

@@ -53,6 +53,8 @@ KNOWN_SETTINGS: dict[str, Any] = {
     "figures": _names("reader_a_model", "reader_b_model"),
     "fidelity_judge": _names("model"),
     "standard_vocab": _names("athena_dir", "index_path"),
+    # What the exported site shows: words kept of a passage, where a problem is reported.
+    "public_site": _names("passage_words", "report_url", "version"),
     "synthesis": {**_names("profile"), "code": _TWO_AND_A_JUDGE, "label": _TWO_AND_A_JUDGE},
     "pricing": ANY,                                   # one entry per model
     "legacy": LEGACY_SETTINGS,
