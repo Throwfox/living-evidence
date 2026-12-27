@@ -155,6 +155,43 @@ def test_two_drugs_of_one_class_are_that_class():
     assert _place(intervention=(200, 201)).question[1] == "A10BJ"
 
 
+# --- which drug an index arm is about -----------------------------------------------------
+
+@pytest.mark.parametrize("arm,exposure", [
+    (_facet(200, concept_type="drug"), "single"),
+    (_facet(110), "single"),                                    # by its ATC code
+    (_facet(203, concept_type="drug"), "single"),               # tirzepatide, its own class
+    (_facet(102, concept_type="drug_class"), "unspecified"),
+    (_facet(200, 201, concept_type="drug_class"), "several"),
+    (_facet(102, 200, 201, concept_type="drug_class"), "several"),
+    (_facet(200, 203, concept_type="composite"), "several"),    # semaglutide or tirzepatide
+    (_facet(102, 203, concept_type="composite"), "unspecified"),
+    (_facet(110, 200, concept_type="drug"), "single"),          # one drug, coded twice
+    (_facet(102, 205, concept_type="composite"), "with_other"), # with metformin
+    (_facet(200, 205, concept_type="composite"), "with_other"),
+])
+def test_which_drug_an_index_arm_is_about(arm, exposure):
+    assert _place(intervention=arm).intervention.exposure == exposure
+
+
+def test_a_drug_named_with_its_class_is_that_drug():
+    """"Semaglutide (GLP-1 receptor agonist)" is coded as both."""
+    p = _place(intervention=_facet(102, 200, label="Semaglutide (GLP-1 receptor agonist)",
+                                   concept_type="drug"))
+    assert p.intervention.exposure == "single" and p.intervention.drug == "semaglutide"
+    assert p.question[1] == "A10BJ"
+
+
+def test_a_class_that_mentions_one_of_its_drugs_is_not_that_drug():
+    p = _place(intervention=_facet(102, 201, concept_type="drug_class",
+                                   label="First-generation GLP-1 RAs (primarily liraglutide)"))
+    assert p.intervention.exposure == "unspecified" and p.intervention.drug is None
+
+
+def test_a_comparator_has_no_exposure():
+    assert _place().comparator.exposure is None
+
+
 # --- non-drug comparators ---------------------------------------------------------------
 
 @pytest.mark.parametrize("comparator,key", [

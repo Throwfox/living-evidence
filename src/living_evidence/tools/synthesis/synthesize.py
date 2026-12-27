@@ -28,7 +28,7 @@ from living_evidence.tools.synthesis.direction import (
     DirectionInput, decide_direction, express_as_index, stated_orientation, wording_orientation,
 )
 from living_evidence.tools.synthesis.grouping import (
-    BINS, GROUPING_RULES, Grouper, Placement,
+    BINS, DRUG_NOT_SPECIFIED, GROUPING_RULES, SEVERAL_DRUGS, Grouper, Placement,
 )
 from living_evidence.tools.synthesis.label_run import label_is_current
 from living_evidence.tools.synthesis.labels import LABELS_DIR, read_label, read_study_label
@@ -65,7 +65,8 @@ def _source(claim) -> tuple[str | None, str | None]:
 class NothingCoded(ValueError):
     """No finding has standard codes that match its present labels."""
 # Questions at four levels of detail: drug class or single drug, by outcome group
-# or specific outcome. The first is the default view.
+# or specific outcome. The first is the default view. By single drug, findings of
+# the class as a whole and of several index drugs have questions of their own.
 LEVELS = ("class|group", "drug|group", "class|specific", "drug|specific")
 _OUTCOME_TYPES = {
     "new": "new cancer", "cancer_death": "cancer death",
@@ -391,8 +392,10 @@ def _question_key(placement: Placement, level: str) -> tuple[tuple, bool, bool, 
     narrower_drug = bool(index.specific or other.specific)
     narrower_outcome = placement.outcome.specific is not None
     if drugs == "drug":
-        index_key = f"drug:{index.specific}" if index.specific else index_key
-        other_key = f"drug:{other.specific}" if other.specific else other_key
+        index_key = (f"drug:{index.drug}" if index.drug else
+                     {"several": SEVERAL_DRUGS, "unspecified": DRUG_NOT_SPECIFIED}.get(
+                         index.exposure, index_key))
+        other_key = f"drug:{other.drug}" if other.drug else other_key
         narrower_drug = False
     if outcomes == "specific":
         if narrower_outcome:
@@ -487,14 +490,15 @@ def _labels(profile: Profile, placements: dict[str, Placement]) -> dict[str, dic
     """Display names for every key that appears in a question."""
     population = {g.key: g.label for g in (*profile.populations, profile.population_other)}
     population["not_coded"] = "Not coded"
-    classes: dict[str, str] = {}
+    classes = {DRUG_NOT_SPECIFIED: f"{profile.index.label}, drug not specified",
+               SEVERAL_DRUGS: f"Several {profile.index.label}s combined"}
     outcomes: dict[str, str] = {}
     for placement in placements.values():
         for arm in (placement.intervention, placement.comparator):
             if arm is not None:
                 classes[arm.key] = arm.label
-                if arm.specific:
-                    classes[f"drug:{arm.specific}"] = arm.specific_label or arm.specific
+                if arm.drug:
+                    classes[f"drug:{arm.drug}"] = arm.drug
         if placement.outcome is not None:
             outcomes[placement.outcome.key] = placement.outcome.label
             if placement.outcome.specific is not None:

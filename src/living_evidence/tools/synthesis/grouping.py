@@ -19,7 +19,10 @@ BINS = ("outside_question", "benign_or_precursor", "within_class", "negative_con
         "no_comparator", "not_coded")
 # Which rules placed the findings. Change it whenever a change here or in a shipped
 # profile can move findings: question groups made with other rules are out of date.
-GROUPING_RULES = "2026-12-27"
+GROUPING_RULES = "2026-12-27.2"
+# Question keys, where single drugs are kept apart, of the findings that are not
+# about one index drug: those of the class as a whole, and those of several drugs.
+DRUG_NOT_SPECIFIED, SEVERAL_DRUGS = "unspecified:index", "several:index"
 # Wording that lists more than one thing, as an outcome made of several does.
 _LISTS = re.compile(r"\b(or|and|composite|combined|including)\b|[,/;+&]", re.IGNORECASE)
 # What follows is not part of the outcome ("cancer, excluding non-melanoma skin cancer").
@@ -49,6 +52,13 @@ class Arm:
     is_index: bool = False
     specific: str | None = None   # a single drug within the class, when the arm is one
     specific_label: str | None = None
+    # The one drug the arm is about where single drugs are kept apart. Unlike `specific`
+    # it is also set when the arm was coded with its class as well as the drug.
+    drug: str | None = None
+    # An index arm only, which drug it is about: "single", "several" (named index
+    # drugs taken together), "unspecified" (the class) or "with_other" (an index
+    # drug together with a drug of another class).
+    exposure: str | None = None
 
 
 @dataclass(frozen=True)
@@ -221,13 +231,30 @@ class Grouper:
             classes.setdefault(key, (label, kind, []))[2].append(single)
         if len(classes) == 1:
             (key, (label, kind, singles)), = classes.items()
-            named = [s for s in singles if s]
+            named = {s.lower(): s for s in singles if s}
             # One named drug makes the arm a single-drug arm; several of one class is the class.
-            specific = named[0] if len(singles) == 1 and named else None
-            return Arm(key, label, kind, key in self._index, specific, specific)
+            specific = singles[0] if len(singles) == 1 else None
+            # "Semaglutide (a GLP-1 RA)" is coded with its class as well, and is that drug;
+            # "GLP-1 RAs (mostly liraglutide)" is coded as a class, and is not.
+            one = len(named) == 1 and (None not in singles or facet.concept_type == "drug")
+            drug = next(iter(named.values())) if one else None
+            return Arm(key, label, kind, key in self._index, specific, specific, drug,
+                       self._exposure(classes, bool(drug)))
         keys = sorted(classes)
         return Arm("+".join(keys), " + ".join(classes[k][0] for k in keys), "combination",
-                   any(k in self._index for k in keys))
+                   any(k in self._index for k in keys), exposure=self._exposure(classes, False))
+
+    def _exposure(self, classes: dict, one_drug: bool) -> str | None:
+        """Which drug an arm made of these classes is about; None when it has no index drug."""
+        if not any(key in self._index for key in classes):
+            return None
+        if any(key not in self._index for key in classes):
+            return "with_other"
+        own = [key for key, (_, kind, _) in classes.items() if kind == "own_class"]
+        if one_drug or (own and len(classes) == 1):
+            return "single"
+        named = {*own, *(s.lower() for _, _, singles in classes.values() for s in singles if s)}
+        return "several" if len(named) > 1 else "unspecified"
 
     # --- outcome ---------------------------------------------------------------------
 

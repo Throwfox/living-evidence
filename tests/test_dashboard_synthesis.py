@@ -289,6 +289,77 @@ console.log(JSON.stringify({page:text(byId.main)}));
     assert "semaglutide vs DPP-4 inhibitors" in out["page"]
 
 
+def _drug_store(tmp_path):
+    from living_evidence.tools.synthesis.codes import read_codes, write_codes
+    from living_evidence.tools.synthesis.profile import load_profile
+    from living_evidence.tools.synthesis.synthesize import run_synthesis
+    from tests.test_synthesis_run import GLP1, SEMA, VOCAB, _Store
+    s = _Store(tmp_path / "store")
+    arms = [([GLP1], "GLP-1 RA use"), ([GLP1], "GLP-1 RA users"), ([SEMA, 201], "semaglutide or liraglutide"),
+            ([GLP1, 205], "GLP-1 RA with metformin"), ([SEMA], "semaglutide"), ([203], "tirzepatide")]
+    for n, (ids, label) in enumerate(arms):
+        s.study(f"s_{n}")
+        s.finding(f"c_{n}", f"s_{n}", intervention=(ids[0], label), label={})
+        codes = read_codes(s.root, f"c_{n}").model_copy(deep=True)
+        codes.intervention.concept_ids = ids
+        write_codes(s.root, codes)
+    run_synthesis(s.root, load_profile(), VOCAB)
+    build_dashboard(s.root)
+    return (s.root / "dashboard.html").read_text(encoding="utf-8")
+
+
+_DRUGS = """
+byId.nav.children[1].onclick();
+const pick=name=>walk(byId.main,[]).find(n=>n.tag==="select"&&n.name===name);
+const set=(name,v)=>{const s=pick(name);s.value=v;s.onchange();};
+const tick=()=>walk(byId.main,[]).find(n=>n.tag==="label"&&/^ ?Also show .* not about one drug/.test(text(n)));
+const shown=()=>displayedQuestions().map(m=>m.label.split(" vs ")[0].split(": ")[1]);
+const headings=()=>walk(byId.main,[]).filter(n=>n.className==="grouphead").map(text);
+"""
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_individual_drugs_lists_single_drugs_and_the_rest_only_on_request(tmp_path):
+    out = _page_harness(tmp_path, _drug_store(tmp_path), _DRUGS + """
+const before=!!tick();
+set("drugs","drug");
+const alone=shown(), offer=text(tick());
+const box=tick().children.find(n=>n.tag==="input");box.checked=true;box.onchange();
+console.log(JSON.stringify({before,alone,offer,all:shown(),headings:headings()}));
+""")
+    assert out["before"] is False                      # nothing to ask in the class view
+    assert out["alone"] == ["semaglutide", "Tirzepatide"]
+    assert "3 questions" in out["offer"]
+    # Shown last, however many studies they have, each group under its own heading.
+    assert out["all"] == ["semaglutide", "Tirzepatide", "Several GLP-1 RAs combined",
+                          "GLP-1 RA, drug not specified", "Biguanides (metformin) + GLP-1 RA"]
+    assert out["headings"] == ["Several GLP-1 RAs combined", "GLP-1 RA, drug not specified",
+                               "GLP-1 RA together with other drugs"]
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_the_exposure_filter_offers_each_drug_then_the_labelled_groups(tmp_path):
+    out = _page_harness(tmp_path, _drug_store(tmp_path), _DRUGS + """
+const classes=pick("exposure").children.map(o=>o.textContent);
+set("exposure","tirzepatide");const one=shown();
+set("drugs","drug");const reset=SV.exposure;
+const options=pick("exposure").children.map(o=>o.textContent);
+set("exposure","drug:semaglutide");const drug=shown();
+set("exposure","group:several");const several=shown();
+set("exposure","group:unspecified");const unspecified=shown();
+set("exposure","group:with_other");const other=shown();
+console.log(JSON.stringify({classes,one,reset,options,drug,several,unspecified,other}));
+""")
+    assert out["classes"] == ["All", "Biguanides (metformin) + GLP-1 RA", "GLP-1 RA", "Tirzepatide"]
+    assert out["one"] == ["Tirzepatide"] and out["reset"] == ""
+    assert out["options"] == ["Every single drug", "semaglutide", "Tirzepatide",
+                              "Several GLP-1 RAs combined", "GLP-1 RA, drug not specified",
+                              "GLP-1 RA together with other drugs"]
+    assert out["drug"] == ["semaglutide"] and out["several"] == ["Several GLP-1 RAs combined"]
+    assert out["unspecified"] == ["GLP-1 RA, drug not specified"]
+    assert out["other"] == ["Biguanides (metformin) + GLP-1 RA"]
+
+
 def test_a_synthesis_built_from_other_findings_is_flagged(tmp_path):
     store = _real_store(tmp_path)
     claim = store / "claims" / "c_hr1.json"

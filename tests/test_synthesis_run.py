@@ -246,12 +246,40 @@ def test_codes_made_for_other_labels_are_not_used(store):
 def test_single_drugs_form_their_own_questions_at_the_drug_level(store):
     result = run_synthesis(store.root, load_profile(), VOCAB)
     by_drug = [q for q in result["levels"]["drug|group"] if q["key"]["outcome"] == "thyroid"]
-    assert sorted(q["key"]["index_class"] for q in by_drug) == ["A10BJ", "drug:semaglutide"]
+    assert sorted(q["key"]["index_class"] for q in by_drug) == ["drug:semaglutide", "unspecified:index"]
     sema = next(q for q in by_drug if q["key"]["index_class"] == "drug:semaglutide")
     assert [row["study_id"] for row in sema["studies"]] == ["s_4"]
     assert _pick(sema["studies"][0])["single_drug_estimate"] is False
     assert result["labels"]["class"]["drug:semaglutide"] == "semaglutide"
     assert result["levels"]["class|group"] == result["questions"]
+
+
+def test_findings_not_about_one_drug_are_kept_apart_at_the_drug_level(tmp_path):
+    s = _Store(tmp_path / "store")
+    arms = {"c_class": ([GLP1], "GLP-1 RA use"),
+            "c_two": ([SEMA, 201], "semaglutide or liraglutide"),
+            "c_tirz": ([SEMA, 203], "semaglutide or tirzepatide"),
+            "c_both": ([GLP1, 205], "GLP-1 RA with metformin"),
+            "c_one": ([SEMA], "semaglutide"), "c_tz": ([203], "tirzepatide")}
+    for n, (claim_id, (ids, label)) in enumerate(arms.items()):
+        s.study(f"s_{n}")
+        s.finding(claim_id, f"s_{n}", intervention=(ids[0], label), label={})
+        codes = read_codes(s.root, claim_id).model_copy(deep=True)
+        codes.intervention.concept_ids = ids
+        write_codes(s.root, codes)
+    result = run_synthesis(s.root, load_profile(), VOCAB)
+    found = {q["key"]["index_class"]: sorted(
+        p["primary"] for row in q["studies"] for p in row["picks"])
+        for q in result["levels"]["drug|group"]}
+    assert found == {"unspecified:index": ["c_class"], "several:index": ["c_tirz", "c_two"],
+                     "A10BA+A10BJ": ["c_both"], "drug:semaglutide": ["c_one"],
+                     "tirzepatide": ["c_tz"]}
+    names = result["labels"]["class"]
+    assert names["unspecified:index"] == "GLP-1 RA, drug not specified"
+    assert names["several:index"] == "Several GLP-1 RAs combined"
+    # The class view still has one question per class.
+    assert {q["key"]["index_class"] for q in result["questions"]} == {
+        "A10BJ", "A10BJ+tirzepatide", "A10BA+A10BJ", "tirzepatide"}
 
 
 def test_a_pick_for_a_narrower_outcome_is_marked_and_has_its_own_question(tmp_path):

@@ -31,6 +31,10 @@ before the rerun of Group by question that applies the 16 term decisions; some w
 
 ### In the code
 
+- **In the drug class view, a drug coded together with its class counts as the class** (2026-12-27),
+  e.g., "Liraglutide initiation (GLP-1 receptor agonist)". The individual drugs view has it right.
+  Correcting the class view would change two main estimates, both of Funch 2018 (PMID 30538516),
+  breast cancer: against sulfonylureas 0.95 to 0.98, against non-use 1.03 to 0.98.
 - **Changing a project's grouping profile does not mark its questions out of date.** The page asks
   for a rerun of Group by question, but the status and the dashboard still look current. The profile
   is missing from `input_fingerprints` in `tools/synthesis/synthesize.py`.
@@ -80,6 +84,9 @@ before the rerun of Group by question that applies the 16 term decisions; some w
   "checking…" page shows meanwhile. Later visits take about a quarter of a second.
 - Extract can take just over a second right after a finding changes.
 - The Full text page does not show each study's recovery routes. *Not rechecked.*
+- The dashboard's Simple view writes "an risk ratio"; it should be "a risk ratio" (2026-12-27).
+- The dashboard rounds some halves down: 1.065 shows as 1.06, not 1.07 (Pollack 2025, PMID 41182904;
+  2026-12-27).
 - Some records carry the online year and others the journal year: Levy (PMID 39796706) shows as 2024
   and Hardvik Åkerström (PMID 41384845) as 2025.
 

@@ -49,6 +49,7 @@ background:var(--ink);transform:translateX(-4px)}
 table{border-collapse:collapse;width:100%;font-size:12px}
 th,td{text-align:left;padding:8px 9px;border-bottom:1px solid var(--line-soft);vertical-align:top}
 th{color:var(--mut);font:600 9px var(--mono);letter-spacing:.04em;cursor:pointer;text-transform:uppercase}
+th.grouphead{padding-top:22px;color:var(--ink);font:600 13px var(--sans);letter-spacing:0;text-transform:none;cursor:default}
 input,select{background:var(--card);color:var(--ink);border:1px solid var(--line);
 border-radius:6px;padding:7px 9px;font:12px var(--sans);max-width:100%}
 input:focus,select:focus{outline:3px solid var(--accent-soft);border-color:var(--accent)}
@@ -412,7 +413,7 @@ const POPULATION_BASIS = {
   drugs:["condition not stated; assumed from the drugs","The study names no condition. Everyone in it was starting a diabetes drug, so it is grouped with that condition."],
   eligibility:["population from the study's eligibility text","The finding names no condition, so the one in the study's own eligibility text is used."]};
 const plural=(n,one,many)=>n.toLocaleString("en-US")+" "+(n===1?one:many||one+"s");
-const SV = {population:"",comparator:"",type:"",family:"",analysis:"pick",drugs:"class",outcomes:"group",
+const SV = {population:"",exposure:"",groups:false,comparator:"",type:"",family:"",analysis:"pick",drugs:"class",outcomes:"group",
   guide:false,rollup:false,detail:false,open:null,trace:null};
 // Inside the app the page is opened as dashboard.html?app=/store/<slug>: study links
 // then open the app's study page; opened on its own, they go to PubMed.
@@ -489,6 +490,17 @@ function shownEstimates(pick){
   if(SV.analysis==="pick") return [pick.primary];
   return SV.analysis==="all" ? all : all.filter(id=>analysisType(id)===SV.analysis);
 }
+// With single drugs kept apart, what a question's index arm is: one drug, or one of
+// the groups that are never mixed into a single drug's question. In display order.
+const DRUG_GROUPS=[["several",()=>nameOf("class","several:index")],["unspecified",()=>nameOf("class","unspecified:index")],
+  ["with_other",()=>S.profile.index+" together with other drugs"]];
+const drugGroup=k=>k==="several:index"?"several":k==="unspecified:index"?"unspecified":k.includes("+")?"with_other":"single";
+const groupRank=g=>DRUG_GROUPS.findIndex(([k])=>k===g);       // -1 for a single drug: first
+function hasExposure(k){
+  const group=SV.drugs==="drug"?drugGroup(k.index_class):"single";
+  if(!SV.exposure) return group==="single"||SV.groups;
+  return SV.exposure===k.index_class||SV.exposure==="group:"+group;
+}
 function levelQuestions(){
   return (S.levels && S.levels[SV.drugs+"|"+SV.outcomes]) || S.questions;
 }
@@ -501,12 +513,13 @@ function displayedQuestions(){
   levelQuestions().forEach(q=>{
     const k=q.key;
     if(SV.population && k.population!==SV.population) return;
+    if(!hasExposure(k)) return;
     if(SV.type && k.outcome_type!==SV.type) return;
     if(SV.comparator && SV.comparator!=="*" && k.comparator_class!==SV.comparator) return;
     const indexKey = rollup && rollup.members.includes(k.index_class) ? rollup.key : k.index_class;
     const comparatorKey = SV.comparator==="*" ? "*" : k.comparator_class;
     const id=[k.population,indexKey,comparatorKey,k.outcome,k.outcome_type].join("|");
-    if(!merged[id]) merged[id]={id,outcome:k.outcome,rows:[],label:
+    if(!merged[id]) merged[id]={id,outcome:k.outcome,rows:[],group:SV.drugs==="drug"?drugGroup(k.index_class):"single",label:
       (lab.population[k.population]||k.population)+": "+
       (rollup && indexKey===rollup.key ? rollup.label : (lab["class"][k.index_class]||k.index_class))+
       " vs "+(comparatorKey==="*" ? "all comparators combined" : (lab["class"][k.comparator_class]||k.comparator_class))+
@@ -529,7 +542,7 @@ function displayedQuestions(){
     m.without=m.rows.filter(r=>!(r.picks||[]).some(p=>families.includes(p.family)&&shownEstimates(p).length));
     return m;
   }).filter(m=>(!SV.family && SV.analysis==="pick") || m.best>0)
-    .sort((a,b)=>b.best-a.best || b.n_studies-a.n_studies || a.label.localeCompare(b.label));
+    .sort((a,b)=>groupRank(a.group)-groupRank(b.group) || b.best-a.best || b.n_studies-a.n_studies || a.label.localeCompare(b.label));
 }
 function familyCounts(m){
   const parts=Object.keys(m.by_family).map(f=>f+" "+m.by_family[f]);
@@ -740,6 +753,14 @@ function tabSynthesis(root){
   add("population","Population","Who was studied, grouped by the condition that defines them.",
     [["","All"]].concat(keys("population").map(k=>[k,lab.population[k]||k])),
     SV.population,v=>{SV.population=v;SV.open=null;});
+  const byDrug=SV.drugs==="drug", indexKeys=keys("index_class").map(k=>[k,lab["class"][k]||k])
+    .sort((a,b)=>a[1].localeCompare(b[1])), present=new Set(indexKeys.map(([k])=>drugGroup(k)));
+  const groups=byDrug ? DRUG_GROUPS.filter(([g])=>present.has(g)) : [];
+  add("exposure","Exposure","The drug or drug class the comparator is compared with."+(byDrug ?
+    " Findings that are not about one drug are in the labelled groups at the end, never in a single drug's questions." : ""),
+    [["",byDrug?"Every single drug":"All"]].concat(byDrug ? indexKeys.filter(([k])=>drugGroup(k)==="single") : indexKeys,
+      groups.map(([g,name])=>["group:"+g,name()])),
+    SV.exposure,v=>{SV.exposure=v;SV.open=null;});
   add("comparator","Comparator","What "+S.profile.index+" was compared with. “All comparators combined” puts them in one list: "+
     "it mixes non-use and active comparators, which answer different questions.",
     [["","Each comparator separately"],["*","All comparators combined"]].concat(
@@ -756,9 +777,9 @@ function tabSynthesis(root){
     SV.analysis,v=>{SV.analysis=v;});
   add("family","Measure","The kind of ratio. Each kind has its own list; they are never compared with each other.",
     [["","All"]].concat(FAMILIES.map(f=>[f,FAMILY_TEXT[f]+" ("+f+")"])),SV.family,v=>{SV.family=v;});
-  add("drugs","Drug detail","Drug classes put every drug of a class together. Individual drugs make a question for each drug a study named.",
+  add("drugs","Drug detail","Drug classes put every drug of a class together. Individual drugs make a question for each drug; findings that are not about one drug are left out unless you ask for them.",
     [["class","Drug classes"],["drug","Individual drugs"]],
-    SV.drugs,v=>{SV.drugs=v;SV.comparator="";SV.open=null;});
+    SV.drugs,v=>{SV.drugs=v;SV.comparator="";SV.exposure="";SV.open=null;});
   add("outcomes","Outcome detail","Outcome groups gather related outcomes by organ. Specific outcomes keep each one apart.",
     [["group","Outcome groups (e.g., liver cancer)"],["specific","Specific outcomes (e.g., hepatocellular carcinoma)"]],
     SV.outcomes,v=>{SV.outcomes=v;SV.open=null;});
@@ -766,6 +787,10 @@ function tabSynthesis(root){
     "Counts studies of these drugs together with "+S.profile.index+": "+
       r.members.map(k=>lab["class"][k]||k).join(", ")+". Works with drug classes only.",
     SV.rollup,v=>{SV.rollup=v;SV.open=null;redraw();})));
+  const apart=groups.length ? levelQuestions().filter(q=>drugGroup(q.key.index_class)!=="single").length : 0;
+  if(apart&&!SV.exposure) filters.appendChild(checkControl("Also show "+plural(apart,"question")+" not about one drug",
+    "Results for "+S.profile.index+"s as a whole, for several of them combined, or together with other drugs. They are listed last, each group under its own heading.",
+    SV.groups,v=>{SV.groups=v;SV.open=null;redraw();}));
   filters.appendChild(checkControl("Show secondary estimates and set-aside findings",
     "Adds each study's other estimates under its row, results that are not ratios, and what the findings outside every question are about.",
     SV.detail,v=>{SV.detail=v;redraw();}));
@@ -782,7 +807,11 @@ function tabSynthesis(root){
       (SV.analysis==="all" ? "" : " from "+ANALYSIS[SV.analysis])+" are listed.")));
   const t=el("table");const head=el("tr");
   ["Question","Studies with a finding","Estimates shown","Studies shown, by kind of ratio"].forEach(h=>head.appendChild(el("th",null,h)));t.appendChild(head);
-  shown.forEach(m=>{const tr=el("tr");tr.style.cursor="pointer";
+  let under="single";
+  shown.forEach(m=>{
+    if(m.group!==under){under=m.group;const head=el("tr"), cell=el("th","grouphead",DRUG_GROUPS.find(([g])=>g===under)[1]());
+      cell.colSpan=4;head.appendChild(cell);t.appendChild(head);}
+    const tr=el("tr");tr.style.cursor="pointer";
     if(SV.open===m.id) tr.style.background="var(--accent-soft)";
     tr.appendChild(el("td",null,m.label));tr.appendChild(el("td",null,String(m.n_studies)));
     tr.appendChild(el("td",null,String(m.n_estimates)));
@@ -827,7 +856,7 @@ const RV={words:"",outcome:"",comparator:"",single:false};
 // The questions as Detailed shows them before any filter is set.
 function readerQuestions(){
   const kept=Object.assign({},SV);
-  Object.assign(SV,{population:"",comparator:"",type:"",family:"",analysis:"pick",drugs:"class",outcomes:"group",rollup:false});
+  Object.assign(SV,{population:"",exposure:"",groups:false,comparator:"",type:"",family:"",analysis:"pick",drugs:"class",outcomes:"group",rollup:false});
   try{return displayedQuestions().map(m=>Object.assign(m,{key:keyOf(m.id)}));}finally{Object.assign(SV,kept);}
 }
 function keyOf(id){const k=id.split("|");return {population:k[0],index:k[1],comparator:k[2],outcome:k[3],type:k.slice(4).join("|")};}
