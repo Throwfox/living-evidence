@@ -18,6 +18,10 @@
           "code": "44054006",
           "name": "Type 2 diabetes mellitus"
         }
+      ],
+      "named_by": [
+        "type (2|ii) diabet",
+        "\\bT2DM?\\b"
       ]
     },
     {
@@ -34,6 +38,11 @@
           "code": "238131007",
           "name": "Overweight"
         }
+      ],
+      "named_by": [
+        "obes",
+        "overweight",
+        "weight management"
       ]
     },
     {
@@ -45,12 +54,20 @@
           "code": "714628002",
           "name": "Prediabetes"
         }
+      ],
+      "named_by": [
+        "pre-?diabet"
       ]
     }
   ],
   "population_other": {
     "key": "other",
     "label": "Mixed or other"
+  },
+  "population_from_drugs": {
+    "group": "t2d",
+    "starting": "new[- ]users?|initiat|\\bstart(ed|ing|s)?\\b|commenc|first[- ]time prescription|newly (treated|prescribed)",
+    "drugs": "anti-?diabetic|(diabetes|glucose[- ]lowering|antihyperglyc\\w+) (drug|medication|therap|agent)|DPP-?\\s?4|dipeptidyl|SGLT-?\\s?2|sodium[- ]glucose|sulfonylurea|sulphonylurea|metformin|thiazolidinedione|insulin"
   },
   "drugs": {
     "atc_level": 4,
@@ -141,6 +158,16 @@
         "vocabulary": "SNOMED",
         "code": "363346000",
         "name": "Malignant neoplastic disease"
+      },
+      {
+        "vocabulary": "SNOMED",
+        "code": "722731000000100",
+        "name": "Colorectal cancer"
+      },
+      {
+        "vocabulary": "SNOMED",
+        "code": "461511000124101",
+        "name": "Non-metastatic prostate cancer"
       }
     ],
     "near_scope": [
@@ -214,6 +241,11 @@
             "vocabulary": "SNOMED",
             "code": "363510005",
             "name": "Malignant tumor of large intestine"
+          },
+          {
+            "vocabulary": "SNOMED",
+            "code": "722731000000100",
+            "name": "Colorectal cancer"
           }
         ]
       },
@@ -291,6 +323,12 @@
             "vocabulary": "SNOMED",
             "code": "399068003",
             "name": "Malignant neoplasm of prostate"
+          },
+          {
+            "vocabulary": "SNOMED",
+            "code": "461511000124101",
+            "name": "Non-metastatic prostate cancer",
+            "narrower": true
           }
         ]
       },
@@ -416,7 +454,8 @@
           "\\bOACs?\\b"
         ],
         "not_patterns": [
-          "site[- ]specific"
+          "site[- ]specific",
+          "\\bnon[- ]?obesity"
         ],
         "definition": "First diagnosis of any cancer from the study's obesity-associated list. Reference list: IARC 2016, 13 sites. Lists differ by study.",
         "per_study": {
@@ -436,12 +475,62 @@
           "non[- ]?melanoma skin"
         ],
         "not_patterns": [
-          "negative control"
+          "negative control",
+          "(exclud\\w*|except\\w*|other than|without)\\W+(for\\W+)?non[- ]?melanoma"
         ],
         "definition": "Basal cell and cutaneous squamous cell carcinoma; melanoma excluded.",
         "per_study": {
           "42521622": "NMSC as reported"
         }
+      },
+      {
+        "key": "head_neck",
+        "label": "Head and neck cancer",
+        "patterns": [
+          "head (and|&) neck (cancer|carcinoma|malignan)"
+        ],
+        "definition": "As the study defines it; the study's own wording is shown."
+      },
+      {
+        "key": "gynecologic_cancers",
+        "label": "Gynecologic cancers together",
+        "patterns": [
+          "gyna?ecologic(al)? (cancer|malignan)"
+        ],
+        "definition": "As the study defines it; the study's own wording is shown."
+      },
+      {
+        "key": "esophagus_or_cardia",
+        "label": "Esophageal or gastric cardia cancer",
+        "patterns": [
+          "o?esophageal or (gastric )?cardia"
+        ],
+        "definition": "As the study defines it; the study's own wording is shown."
+      },
+      {
+        "key": "any_cancer_except_liver",
+        "label": "Any cancer except liver cancer",
+        "patterns": [
+          "non[- ]?liver cancer"
+        ],
+        "definition": "As the study defines it; the study's own wording is shown."
+      },
+      {
+        "key": "cancers_not_obesity_related",
+        "label": "Cancers not associated with obesity",
+        "patterns": [
+          "obesity[- ]?(non-?|un)(related|associated)",
+          "non[- ]?obesity[- ]?(related|associated)"
+        ],
+        "definition": "As the study defines it; the study's own wording is shown."
+      },
+      {
+        "key": "other_cancers",
+        "label": "Other cancers, as the study groups them",
+        "patterns": [
+          "^\\W*(incident )?other cancers?\\W*$"
+        ],
+        "definition": "As the study defines it; the study's own wording is shown."
       },
       {
         "key": "cancer_death",
@@ -452,6 +541,47 @@
           "^\\W*death (from|due to) (any )?(cancer|malignan)"
         ],
         "definition": "Death with cancer as the underlying cause."
+      }
+    ],
+    "near_combined_label": "Tumours, benign or malignant, including {site}",
+    "scope_pattern": "cancer|carcinoma|malignan|neoplas|tumou?r|leuk|lymphoma|myeloma|melanoma|sarcoma",
+    "beside_scope_pattern": "cirrhosis|decompensat|transplant|portal hypertension|liver failure|hepatic failure|encephalopathy|fibrosis|ascites|varice",
+    "near_scope_pattern": "\\bbenign\\b",
+    "qualifiers": [
+      {
+        "vocabulary": "SNOMED",
+        "code": "109355002",
+        "name": "Carcinoma in situ"
+      },
+      {
+        "vocabulary": "SNOMED",
+        "code": "32485007",
+        "name": "Hospital admission"
+      },
+      {
+        "vocabulary": "SNOMED",
+        "code": "1172821006",
+        "name": "Hospital care"
+      },
+      {
+        "vocabulary": "SNOMED",
+        "code": "76498008",
+        "name": "Postmenopausal state"
+      },
+      {
+        "vocabulary": "SNOMED",
+        "code": "445150007",
+        "name": "Surviving free of recurrence of neoplastic disease"
+      },
+      {
+        "vocabulary": "SNOMED",
+        "code": "445320007",
+        "name": "Survival time"
+      },
+      {
+        "vocabulary": "SNOMED",
+        "code": "399409002",
+        "name": "Distant metastasis present"
       }
     ]
   }

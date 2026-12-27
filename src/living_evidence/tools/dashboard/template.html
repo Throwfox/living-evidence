@@ -359,10 +359,18 @@ const ANALYSIS = {pick:"one per study",main:"main analyses",sensitivity:"sensiti
 const TYPE_TEXT = {
   "new":"the outcome is first recorded during follow-up, in people not chosen for having the disease",
   cancer_death:"death from the disease, in people not chosen for having it",
+  composite:"one result that counts the disease together with other outcomes, so it is not a result for the disease alone",
+  composite_death:"deaths from the disease counted together with deaths from other causes",
+  benign_or_malignant:"tumours that are not cancer are counted as well",
+  "after_diagnosis:progression_or_death":"people who already have the disease: it gets worse or they die, whichever is first",
   "after_diagnosis:all_cause_death":"people who already have the disease: death from any cause",
   "after_diagnosis:cancer_death":"people who already have the disease: death from it",
   "after_diagnosis:recurrence":"people who already have the disease: it comes back or gets worse",
   "after_diagnosis:other":"people who already have the disease: anything else that was measured"};
+// Where a population came from when the finding's own wording names no condition.
+const POPULATION_BASIS = {
+  drugs:["condition not stated; assumed from the drugs","The study names no condition. Everyone in it was starting a diabetes drug, so it is grouped with that condition."],
+  eligibility:["population from the study's eligibility text","The finding names no condition, so the one in the study's own eligibility text is used."]};
 const plural=(n,one,many)=>n.toLocaleString("en-US")+" "+(n===1?one:many||one+"s");
 const SV = {population:"",comparator:"",type:"",family:"",analysis:"pick",drugs:"class",outcomes:"group",
   guide:false,rollup:false,detail:false,open:null,trace:null};
@@ -610,6 +618,8 @@ function questionCard(m){
       left.appendChild(el("div",null,studyName(r)));
       flagMark(left,r.study_id);
       left.appendChild(el("div","kv",studyMeta(r,composite)));
+      if(composite && composite.own_wording && (e.labels||{}).outcome)
+        left.appendChild(el("div","kv","counts: "+e.labels.outcome));
       line.appendChild(left);
       const mid=el("div");mid.style.cssText="flex:1;min-width:180px";
       mid.appendChild(traceLink(id,estimateText(e)));
@@ -624,6 +634,8 @@ function questionCard(m){
       if(picked && pick.single_drug_estimate) marks.appendChild(el("span","chip-mix","single-drug estimate"));
       const narrower=picked ? pick.narrower_outcome : e.specific_outcome;
       if(narrower) marks.appendChild(el("span","chip-mix","narrower outcome: "+narrower));
+      const basis=POPULATION_BASIS[e.population_basis];
+      if(basis){const pill=el("span","chip-mix",basis[0]);pill.title=basis[1];marks.appendChild(pill);}
       if(e.direction_source==="from_study_design") marks.appendChild(el("span","pill","direction from study design"));
       if(e.direction_source==="from_other_findings")
         marks.appendChild(el("span","pill","direction inferred from the study's other findings"));
@@ -760,7 +772,7 @@ document.getElementById("hsub").textContent = S
 if(S && D.synthesis_stale){
   const b=document.getElementById("incomplete-banner");
   b.hidden=false;
-  const WORDS={codes:"standard terms",labels:"estimate classes"};
+  const WORDS={codes:"standard terms",labels:"estimate classes",rules:"grouping rules"};
   b.textContent="The question groups are older than the "+D.synthesis_stale.map(x=>WORDS[x]||x).join(", ")+
     " they are built from. Run Group by question again to bring them up to date.";
 }else if(!S && (D.synthesis_status||{}).incomplete){

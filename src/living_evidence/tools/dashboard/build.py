@@ -148,14 +148,14 @@ def _active_claims(store: Path) -> list:
 
 
 def _synthesis_staleness(store: Path, synthesis: dict | None = None) -> list[str] | None:
-    """What the synthesis was built from that has changed since: findings, codes
-    or labels. None when it is current or absent. A synthesis records the
+    """What the synthesis was built from that has changed since: findings, codes,
+    labels or the grouping rules. None when it is current or absent. A synthesis records the
     content it was built from; one made before that is judged by file times."""
     recorded = (synthesis or {}).get("inputs")
     if isinstance(recorded, dict):
         from living_evidence.tools.synthesis.synthesize import input_fingerprints
         now = input_fingerprints(store)
-        changed = [name for name in ("findings", "codes", "labels")
+        changed = [name for name in ("findings", "codes", "labels", "rules")
                    if recorded.get(name) != now.get(name)]
         return changed or None
     try:

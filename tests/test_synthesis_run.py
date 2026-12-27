@@ -3,11 +3,13 @@ import json
 
 import pytest
 
-from living_evidence.tools.schema.mdio import write_node
+from living_evidence.tools.schema.mdio import read_node, write_node
 from living_evidence.tools.schema.models import (
     Claim, EstimateAttributes, Facet, Finding, RWEMethods, Study,
 )
-from living_evidence.tools.synthesis.codes import CodedFacet, StandardCodes, write_codes
+from living_evidence.tools.synthesis.codes import (
+    CodedFacet, StandardCodes, read_codes, write_codes,
+)
 from living_evidence.tools.synthesis.labels import (
     EstimateLabel, LabelSource, StudyDesignLabel, inputs_sha256, label_inputs, write_label,
     write_study_label,
@@ -354,3 +356,49 @@ def test_a_crude_ratio_is_unadjusted_whatever_the_models_said(tmp_path):
     pick = _pick(_question(result)["studies"][0])
     assert (pick["primary"], pick["secondary"], pick["decided_by"]) == ("c_model", ["c_crude"], "adjustment")
     assert result["estimates"]["c_crude"]["analysis"]["adjustment"] == "unadjusted"
+
+
+def test_a_combined_outcome_leaves_the_cancer_question_to_the_cancer_only_result(tmp_path):
+    store = _Store(tmp_path)
+    store.study("s_1")
+    # The combined outcome is the paper's headline; the cancer alone is a secondary result.
+    store.finding("c_1", "s_1", value=0.7, outcome_label="thyroid cancer or heart failure",
+                  stated="GLP-1 RA vs DPP-4 inhibitors")
+    store.finding("c_2", "s_1", value=0.9, outcome_label="thyroid cancer",
+                  stated="GLP-1 RA vs DPP-4 inhibitors")
+    codes = read_codes(tmp_path, "c_1")
+    codes.outcome.concept_ids = [THYROID, HF]
+    write_codes(tmp_path, codes)
+    result = run_synthesis(tmp_path, load_profile(), VOCAB)
+    picks = {q["key"]["outcome"]: q["studies"][0]["picks"][0]["primary"] for q in result["questions"]}
+    assert picks == {"thyroid": "c_2", "composite:thyroid": "c_1"}
+    note = result["composites"]["composite:thyroid"]
+    assert "differ" in note["definition"] and note["own_wording"]
+
+
+def test_a_population_taken_from_the_study_is_marked_on_the_finding(tmp_path):
+    store = _Store(tmp_path)
+    store.study("s_1")
+    store.finding("c_1", "s_1")
+    codes = read_codes(tmp_path, "c_1")
+    codes.population.concept_ids, codes.population.status = [], "uncoded"
+    codes.population.coder_status = "unspecified"
+    claim = read_node(tmp_path / "claims" / "c_1.json")
+    claim.population = Facet(label="Adults", quote="Adults who initiated an antidiabetic drug")
+    codes.population.label = "Adults"
+    write_node(claim, tmp_path / "claims" / "c_1.json")
+    write_codes(tmp_path, codes)
+    result = run_synthesis(tmp_path, load_profile(), VOCAB)
+    assert result["questions"][0]["key"]["population"] == "t2d"
+    assert result["estimates"]["c_1"]["population_basis"] == "drugs"
+
+
+def test_a_synthesis_records_the_grouping_rules_it_was_made_with(tmp_path):
+    from living_evidence.tools.dashboard.build import _synthesis_staleness
+    store = _Store(tmp_path)
+    store.study("s_1")
+    store.finding("c_1", "s_1")
+    result = run_synthesis(tmp_path, load_profile(), VOCAB)
+    assert _synthesis_staleness(tmp_path, result) is None
+    del result["inputs"]["rules"]                        # made before the rules changed
+    assert _synthesis_staleness(tmp_path, result) == ["rules"]

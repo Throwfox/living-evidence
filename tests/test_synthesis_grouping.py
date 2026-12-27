@@ -284,3 +284,198 @@ def test_an_uncoded_population_is_not_coded_not_mixed_or_other():
     placement = _place(population=CodedFacet(label="Unreadable cohort", status="uncoded"))
     assert placement.population == ("not_coded", "Not coded")
     assert placement.bin is None                        # the finding still forms a question
+
+
+# --- outcomes that combine cancer with something else ------------------------------------
+
+EXTRA = [
+    C(350, "SNOMED", "93870000", "Malignant neoplasm of liver"),
+    C(351, "SNOMED", "HCC", "Liver cell carcinoma"),
+    C(352, "SNOMED", "CIRR", "Cirrhosis of liver"),
+    C(353, "SNOMED", "LTX", "Transplantation of liver"),
+    C(354, "SNOMED", "32485007", "Hospital admission"),
+    C(355, "SNOMED", "LIVD", "Disease of liver"),
+    C(356, "SNOMED", "109355002", "Carcinoma in situ"),
+    C(357, "SNOMED", "CISB", "Carcinoma in situ of breast"),
+    C(358, "SNOMED", "BENT", "Benign neoplasm of thyroid gland"),
+    C(359, "SNOMED", "363443007", "Malignant neoplasm of ovary"),
+]
+WIDER = Grouper(load_profile(), InMemoryVocabulary(
+    CONCEPTS + EXTRA, {**PARENTS, 350: [301], 351: [350], 356: [300], 357: [356], 358: [300],
+                       359: [301]}))
+HCC, CIRRHOSIS, TRANSPLANT, DEATH = 351, 352, 353, 310
+
+
+def _outcome(*ids, label, population=(320,), **kw):
+    return WIDER.place(_codes(population=population, outcome=_facet(*ids, label=label, **kw)))
+
+
+@pytest.mark.parametrize("ids,label", [
+    ((HCC, CIRRHOSIS), "Composite of cirrhosis or hepatocellular carcinoma"),
+    ((HCC, TRANSPLANT, CIRRHOSIS), "Major adverse liver outcomes (decompensated cirrhosis, "
+                                   "hepatocellular carcinoma, and liver transplantation)"),
+    # Coded as the cancer alone although the wording names the cirrhosis as well.
+    ((HCC,), "Cirrhosis or hepatocellular carcinoma (composite)"),
+    # Codes that name another disease, and wording that does not name the cancer at all.
+    ((HCC, CIRRHOSIS), "Serious liver events"),
+])
+def test_cancer_combined_with_another_disease_is_its_own_question(ids, label):
+    p = _outcome(*ids, label=label)
+    assert p.question[3:] == ("composite:liver", "composite")
+    assert p.outcome.label == "Composite outcome including liver cancer"
+    assert p.at_question_level
+
+
+@pytest.mark.parametrize("ids,label,site", [
+    ((HCC,), "Hepatocellular carcinoma", "liver"),
+    ((HCC, CIRRHOSIS), "Hepatocellular carcinoma in cirrhosis", "liver"),    # one outcome, not two
+    ((301, 354), "Hospitalization for any cancer", "any_cancer"),            # where it was recorded
+    ((306, 357), "Breast cancer (malignant and in situ carcinoma)", "breast"),
+    ((HCC,), "Hepatocellular carcinoma, excluding people with cirrhosis or transplantation", "liver"),
+])
+def test_wording_around_one_cancer_does_not_make_it_a_combined_outcome(ids, label, site):
+    p = _outcome(*ids, label=label)
+    assert p.question[3:] == (site, "new")
+
+
+@pytest.mark.parametrize("ids", [(302, 358), (302,)])
+def test_benign_and_malignant_tumours_together_are_not_counted_as_cancer(ids):
+    p = _outcome(*ids, label="Incident thyroid tumor (malignant and benign)")
+    assert p.question[3:] == ("benign_or_malignant:thyroid", "benign_or_malignant")
+    assert p.outcome.label == "Tumours, benign or malignant, including thyroid cancer"
+
+
+def test_a_group_made_only_of_cancers_stays_a_cancer_group():
+    assert _outcome(302, 306, label="Thyroid or breast cancer").question[3:] == ("combined", "new")
+    assert _outcome(301, label="Obesity-related cancers (breast, colorectal, or ovarian)",
+                    composite="obesity_associated_cancers").question[3] == "obesity_associated_cancers"
+
+
+# --- death -------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("ids,label", [
+    ((301, DEATH), "Composite endpoint of cancer diagnosis or death, whichever occurred first"),
+    ((301, DEATH), "Death or cancer (composite outcome)"),
+    ((301, DEATH, 354), "Hospitalization and/or death from any cancer"),
+])
+def test_cancer_or_death_is_a_combined_outcome_not_cancer_death(ids, label):
+    assert _outcome(*ids, label=label).question[3:] == ("composite:any_cancer", "composite")
+
+
+def test_death_from_several_causes_is_not_cancer_death():
+    p = _outcome(355, HCC, CIRRHOSIS, DEATH,
+                 label="Liver-related death (cirrhosis, hepatic failure, or hepatocellular carcinoma)")
+    assert p.question[3:] == ("composite:liver", "composite_death")
+
+
+def test_death_from_the_cancer_is_still_cancer_death():
+    assert _outcome(HCC, DEATH, label="Death from liver cancer").question[3:] == ("liver", "cancer_death")
+    assert _outcome(HCC, DEATH, label="Liver cancer mortality").question[3:] == ("liver", "cancer_death")
+
+
+LIVER_COHORT = (320, HCC)
+
+
+@pytest.mark.parametrize("ids,label,kind", [
+    ((HCC, DEATH), "All-cause mortality following HCC diagnosis", "all_cause_death"),
+    ((HCC, DEATH), "Mortality in liver cancer", "all_cause_death"),
+    ((HCC, DEATH), "Liver cancer-specific mortality", "cancer_death"),
+    ((DEATH,), "Disease progression or death from any cause (progression-free survival)",
+     "progression_or_death"),
+    ((HCC, DEATH), "Progression-free survival", "progression_or_death"),
+])
+def test_deaths_after_a_diagnosis_are_kept_apart(ids, label, kind):
+    p = _outcome(*ids, label=label, population=LIVER_COHORT)
+    assert p.question[3:] == ("liver", f"after_diagnosis:{kind}")
+
+
+def test_a_non_cancer_composite_with_death_in_people_with_cancer_is_outside_the_question():
+    p = _outcome(311, DEATH, label="Major cardiovascular events (heart failure, all-cause death)",
+                 population=LIVER_COHORT)
+    assert p.bin == "outside_question"
+
+
+# --- cancers filed under the wrong cancer --------------------------------------------------
+
+@pytest.mark.parametrize("ids,label,composite,key", [
+    ((301,), "Any incident malignancy (excluding non-melanoma skin cancers)",
+     "non_melanoma_skin_cancer", "any_cancer"),
+    ((301,), "Incident head and neck carcinoma", None, "head_neck"),
+    ((301,), "Non-liver cancer (incidence)", None, "any_cancer_except_liver"),
+    ((301,), "Obesity-nonrelated cancers", None, "cancers_not_obesity_related"),
+    ((301,), "Incident other cancers", None, "other_cancers"),
+    ((359,), "Composite gynecologic cancer (endometrial and ovarian cancer)", None,
+     "gynecologic_cancers"),
+])
+def test_wording_decides_where_the_code_is_wider_or_narrower_than_the_outcome(
+        ids, label, composite, key):
+    assert _outcome(*ids, label=label, composite=composite).question[3:] == (key, "new")
+
+
+# --- a cohort coded with the cancer it was followed for --------------------------------------
+
+def test_a_cohort_coded_with_its_own_outcome_is_still_a_study_of_new_cancer():
+    # "no history of prostate cancer", or a case-control study's cases.
+    p = _outcome(302, label="Incident thyroid cancer", population=(320, 302))
+    assert p.question == ("t2d", "A10BJ", "A10BH", "thyroid", "new")
+
+
+def test_a_recurrence_or_second_cancer_is_still_after_diagnosis():
+    assert _outcome(302, label="Recurrence of thyroid cancer", population=(320, 302)
+                    ).question[4] == "after_diagnosis:recurrence"
+    assert _outcome(302, label="Second primary thyroid cancer", population=(320, 302)
+                    ).question[4] == "after_diagnosis:other"
+
+
+# --- a population that names no condition -----------------------------------------------------
+
+def _unnamed(label="Adults who were new users of GLP-1 receptor agonists or DPP4 inhibitors"):
+    return CodedFacet(label=label, status="uncoded", coder_status="unspecified")
+
+
+def _place_population(facet, quote=None, outcome=(302,)):
+    return WIDER.place(_codes(population=facet, outcome=outcome), eligibility=quote)
+
+
+def test_starting_a_diabetes_drug_stands_for_type_2_diabetes_and_is_marked():
+    p = _place_population(_unnamed())
+    assert p.population == ("t2d", "Type 2 diabetes") and p.population_basis == "drugs"
+
+
+def test_the_studys_own_eligibility_text_comes_first():
+    p = _place_population(_unnamed("Adults enrolled in a health plan"),
+                          "Adults with obesity enrolled in a US health plan")
+    assert p.population[0] == "obesity" and p.population_basis == "eligibility"
+
+
+@pytest.mark.parametrize("label,quote", [
+    ("Adults who started GLP-1 receptor agonists", None),               # could be for obesity
+    ("Participants in phase 2 and 3 trials of liraglutide",
+     "trials of liraglutide (in type 2 diabetes and weight management)"),   # names two groups
+    ("Adults in a health plan", "Adults in a health plan without type 2 diabetes"),
+])
+def test_a_population_that_cannot_be_settled_stays_not_coded(label, quote):
+    p = _place_population(_unnamed(label), quote)
+    assert p.population[0] == "not_coded" and p.population_basis is None
+
+
+def test_a_population_the_models_failed_on_is_not_filled_in():
+    failed = _unnamed().model_copy(update={"coder_status": "failed"})
+    assert _place_population(failed).population[0] == "not_coded"
+
+
+def test_a_cohort_coded_only_with_its_outcome_takes_the_studys_population():
+    facet = _facet(302, label="US patients who initiated an antidiabetic drug", source="study")
+    p = _place_population(facet)
+    assert p.question == ("t2d", "A10BJ", "A10BH", "thyroid", "new")
+    assert p.population_basis == "drugs"
+
+
+def test_a_cancer_the_hierarchy_leaves_outside_its_site_is_listed_as_a_narrower_part_of_it():
+    # SNOMED does not place "Non-metastatic prostate cancer" under malignant tumours.
+    vocabulary = InMemoryVocabulary(CONCEPTS + [
+        C(360, "SNOMED", "399068003", "Malignant neoplasm of prostate"),
+        C(361, "SNOMED", "461511000124101", "Non-metastatic prostate cancer")], {**PARENTS, 360: [301]})
+    p = Grouper(load_profile(), vocabulary).place(_codes(outcome=(361,)))
+    assert p.question[3:] == ("prostate", "new")
+    assert p.outcome.specific == 361 and not p.at_question_level

@@ -43,8 +43,7 @@ def _rule(profile: Profile, vocabulary: Vocabulary, facet: str, label: str) -> C
     if re.search(profile.outcomes.negative_control_pattern, label, re.IGNORECASE):
         return CodedFacet(label=label, negative_control=True, status="coded", source="rule")
     for composite in profile.outcomes.composites:
-        if (any(re.search(p, label, re.IGNORECASE) for p in composite.patterns) and
-                not any(re.search(n, label, re.IGNORECASE) for n in composite.not_patterns)):
+        if composite.named_in(label):
             anchors = resolve(vocabulary, profile.outcomes.death
                               if composite.kind == "cancer_death" else profile.outcomes.scope)
             return CodedFacet(label=label, concept_ids=anchors[:1], concept_type="composite",

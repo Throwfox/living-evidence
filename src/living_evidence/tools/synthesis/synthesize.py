@@ -24,7 +24,9 @@ from living_evidence.tools.synthesis.codes import CODES_DIR, read_codes
 from living_evidence.tools.synthesis.direction import (
     DirectionInput, decide_direction, express_as_index, stated_orientation, wording_orientation,
 )
-from living_evidence.tools.synthesis.grouping import BINS, Grouper, Placement
+from living_evidence.tools.synthesis.grouping import (
+    BINS, GROUPING_RULES, Grouper, Placement,
+)
 from living_evidence.tools.synthesis.label_run import label_is_current
 from living_evidence.tools.synthesis.labels import LABELS_DIR, read_label, read_study_label
 from living_evidence.tools.synthesis.measures import (
@@ -64,7 +66,11 @@ class NothingCoded(ValueError):
 LEVELS = ("class|group", "drug|group", "class|specific", "drug|specific")
 _OUTCOME_TYPES = {
     "new": "new cancer", "cancer_death": "cancer death",
+    "composite": "combined with other outcomes",
+    "composite_death": "death, several causes combined",
+    "benign_or_malignant": "benign and malignant together",
     "after_diagnosis:all_cause_death": "after diagnosis: death from any cause",
+    "after_diagnosis:progression_or_death": "after diagnosis: progression or death",
     "after_diagnosis:cancer_death": "after diagnosis: cancer death",
     "after_diagnosis:recurrence": "after diagnosis: recurrence or progression",
     "after_diagnosis:other": "after diagnosis: other outcomes",
@@ -127,7 +133,7 @@ def _clear_references(claims: list, placements: dict[str, Placement],
 
 def input_fingerprints(store_dir: str | Path) -> dict[str, str]:
     """One digest per kind of input the synthesis is built from: the active
-    findings, their codes and their labels. Content only, so copying or
+    findings, their codes and their labels, and the rules that group them. Content only, so copying or
     importing a store, which rewrites every file, changes none of them."""
     store = Path(store_dir)
 
@@ -144,7 +150,8 @@ def input_fingerprints(store_dir: str | Path) -> dict[str, str]:
 
     return {"findings": digest(active_claim_paths(store)),
             "codes": digest((store / CODES_DIR).glob("*.json")),
-            "labels": digest((store / LABELS_DIR).rglob("*.json"))}
+            "labels": digest((store / LABELS_DIR).rglob("*.json")),
+            "rules": GROUPING_RULES}
 
 
 def run_synthesis(store_dir: str | Path, profile: Profile,
@@ -162,7 +169,8 @@ def run_synthesis(store_dir: str | Path, profile: Profile,
         if codes is not None and not _codes_match(codes, claim):
             stale_codes += 1              # coded for labels the claim no longer has
             codes = None
-        placements[claim.claim_id] = grouper.place(codes) if codes else Placement("not_coded")
+        placements[claim.claim_id] = (
+            grouper.place(codes, claim.population.quote) if codes else Placement("not_coded"))
         coded += codes is not None
     if not coded:
         raise NothingCoded(
@@ -229,6 +237,7 @@ def run_synthesis(store_dir: str | Path, profile: Profile,
                           "author_primary": label.author_primary,
                           "in_abstract": label.in_abstract, "reviewed": label.reviewed}
                          if label else None),
+            "population_basis": placement.population_basis,
             "single_drug": placement.single_drug, "at_question_level": placement.at_question_level,
             "index_drug": None, "comparator_drug": None, "specific_outcome": None,
             "value": None, "interval": None, "inverted": None, "invalid_value": False,
@@ -302,8 +311,7 @@ def run_synthesis(store_dir: str | Path, profile: Profile,
         "inputs": inputs,
         "labels": {**labels, "bins": ({"benign_or_precursor": profile.outcomes.near_scope_label}
                                       if profile.outcomes.near_scope_label else {})},
-        "composites": {c.key: {"definition": c.definition, "per_study": c.per_study,
-                               "reviewed": c.reviewed} for c in profile.outcomes.composites},
+        "composites": _composites(profile, labels["outcome"]),
         "questions": questions,
         "levels": levels,
         "estimates": estimates,
@@ -329,6 +337,18 @@ def run_synthesis(store_dir: str | Path, profile: Profile,
     tmp.write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8")
     os.replace(tmp, target)
     return result
+
+
+def _composites(profile: Profile, outcomes: dict[str, str]) -> dict[str, dict[str, Any]]:
+    """What the reader is told about each outcome that groups several."""
+    notes = {c.key: {"definition": c.definition, "per_study": c.per_study, "reviewed": c.reviewed}
+             for c in profile.outcomes.composites}
+    for key in outcomes:
+        if key.startswith(("composite:", "benign_or_malignant:")):
+            notes[key] = {"definition": "What is counted besides the outcome named here differs "
+                                        "between studies; each study's own wording is shown.",
+                          "per_study": {}, "reviewed": True, "own_wording": True}
+    return notes
 
 
 def _codes_match(codes, claim) -> bool:

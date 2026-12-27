@@ -12,6 +12,7 @@ vocabulary releases, and are resolved against the vocabulary when used.
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 from pydantic import BaseModel, Field
@@ -25,12 +26,24 @@ class ConceptRef(BaseModel):
     vocabulary: str
     code: str
     name: str = ""            # for readers of the file; the code is what counts
+    narrower: bool = False    # a site's anchor that is only a part of the site
 
 
 class Group(BaseModel):
     key: str
     label: str
     any_of: list[ConceptRef] = Field(default_factory=list)
+    # How a study's eligibility text names the group (patterns), used only for a
+    # population whose own wording names no condition.
+    named_by: list[str] = Field(default_factory=list)
+
+
+class PopulationFromDrugs(BaseModel):
+    """The population a study has when its eligibility is starting certain drugs and
+    it names no condition: both patterns must be in the eligibility text."""
+    group: str
+    starting: str                 # starting a drug: new users, initiated, ...
+    drugs: str                    # drugs that are used for that condition only
 
 
 class OwnClassDrug(BaseModel):
@@ -74,6 +87,14 @@ class Composite(BaseModel):
     reviewed: bool = False        # the notes have not had clinical sign-off
 
 
+    def named_in(self, label: str) -> bool:
+        return (any(re.search(p, label, re.IGNORECASE) for p in self.patterns)
+                and not self.ruled_out_by(label))
+
+    def ruled_out_by(self, label: str) -> bool:
+        return any(re.search(p, label, re.IGNORECASE) for p in self.not_patterns)
+
+
 class Outcomes(BaseModel):
     scope: list[ConceptRef]                       # in the question
     near_scope: list[ConceptRef] = Field(default_factory=list)   # own bin (benign, precursor)
@@ -91,6 +112,19 @@ class Outcomes(BaseModel):
     # An outcome naming several sites that no listed site covers.
     combined_key: str = "combined"
     combined_label: str = "Other combined outcomes"
+    # An outcome that counts something outside the scope as well (cirrhosis or liver
+    # cancer) is its own question. {site} is the in-scope part it includes.
+    composite_label: str = "Composite outcome including {site}"
+    # Benign and malignant together. None: treated as any other composite.
+    near_combined_label: str | None = None
+    # Wording that names the scope (cancer, carcinoma), and wording that names
+    # something else, for an outcome whose codes left that part out.
+    scope_pattern: str = r"$^"
+    beside_scope_pattern: str = r"$^"
+    near_scope_pattern: str = r"$^"
+    # Concepts that change nothing about what is counted: carcinoma in situ in a
+    # cancer outcome, where it was recorded, how long people lived.
+    qualifiers: list[ConceptRef] = Field(default_factory=list)
 
 
 class Index(BaseModel):
@@ -105,6 +139,7 @@ class Profile(BaseModel):
     index: Index
     populations: list[Group]                      # first match wins
     population_other: Group
+    population_from_drugs: PopulationFromDrugs | None = None
     drugs: Drugs
     non_drug_comparators: list[Group]
     comparator_other: Group
@@ -114,7 +149,7 @@ class Profile(BaseModel):
         """Concept references this vocabulary does not contain (a release that
         lacks one would silently empty a group, so callers report these)."""
         refs: list[ConceptRef] = [*self.outcomes.scope, *self.outcomes.near_scope,
-                                  *self.outcomes.death]
+                                  *self.outcomes.death, *self.outcomes.qualifiers]
         for group in (*self.populations, *self.non_drug_comparators, *self.outcomes.sites):
             refs.extend(group.any_of)
         refs.extend(drug.ingredient for drug in self.drugs.own_class)

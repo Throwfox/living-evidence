@@ -18,6 +18,10 @@
           "code": "44054006",
           "name": "Type 2 diabetes mellitus"
         }
+      ],
+      "named_by": [
+        "type (2|ii) diabet",
+        "\\bT2DM?\\b"
       ]
     },
     {
@@ -34,6 +38,11 @@
           "code": "238131007",
           "name": "Overweight"
         }
+      ],
+      "named_by": [
+        "obes",
+        "overweight",
+        "weight management"
       ]
     },
     {
@@ -45,12 +54,20 @@
           "code": "714628002",
           "name": "Prediabetes"
         }
+      ],
+      "named_by": [
+        "pre-?diabet"
       ]
     }
   ],
   "population_other": {
     "key": "other",
     "label": "Mixed or other"
+  },
+  "population_from_drugs": {
+    "group": "t2d",
+    "starting": "new[- ]users?|initiat|\\bstart(ed|ing|s)?\\b|commenc|first[- ]time prescription|newly (treated|prescribed)",
+    "drugs": "anti-?diabetic|(diabetes|glucose[- ]lowering|antihyperglyc\\w+) (drug|medication|therap|agent)|DPP-?\\s?4|dipeptidyl|SGLT-?\\s?2|sodium[- ]glucose|sulfonylurea|sulphonylurea|metformin|thiazolidinedione|insulin"
   },
   "drugs": {
     "atc_level": 4,
@@ -345,7 +362,28 @@
       "after_diagnosis:all_cause_death": "after a fracture: death from any cause",
       "after_diagnosis:cancer_death": "after a fracture: death from the fracture",
       "after_diagnosis:recurrence": "after a fracture: refracture or non-union",
-      "after_diagnosis:other": "after a fracture: other outcomes"
-    }
+      "after_diagnosis:other": "after a fracture: other outcomes",
+      "composite": "fracture combined with other outcomes",
+      "composite_death": "death, fracture and other causes combined",
+      "after_diagnosis:progression_or_death": "after a fracture: refracture or death"
+    },
+    "scope_pattern": "fractur",
+    "qualifiers": [
+      {
+        "vocabulary": "SNOMED",
+        "code": "32485007",
+        "name": "Hospital admission"
+      },
+      {
+        "vocabulary": "SNOMED",
+        "code": "1172821006",
+        "name": "Hospital care"
+      },
+      {
+        "vocabulary": "SNOMED",
+        "code": "76498008",
+        "name": "Postmenopausal state"
+      }
+    ]
   }
 }
