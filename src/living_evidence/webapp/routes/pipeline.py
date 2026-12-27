@@ -12,7 +12,7 @@ from living_evidence.tools.config import strip_placeholders
 from living_evidence.tools.sources.first_authors import read_first_authors
 from living_evidence.tools.state.io import load_state, state_path
 from living_evidence.webapp import pipeline, step_results
-from living_evidence.webapp.answers import answer
+from living_evidence.webapp.answers import answer, one_look
 from living_evidence.webapp.first_look import page_or_checking
 from living_evidence.webapp.jobs import BudgetUsedUp, JobBusy
 
@@ -109,7 +109,8 @@ def step_page(request: Request, slug: str, key: str, notice: str | None = None,
     def build():
         return _step_page(request, slug, step, store, notice, query, estimate, show, page)
     if estimate:                          # asks PubMed for a count: once is enough
-        return build()
+        with one_look():
+            return build()
     return page_or_checking(request, build, lambda: {
         "slug": slug, "active": key, "project_name": load_state(store).project_name,
         "title": step.title, "text": step.description})

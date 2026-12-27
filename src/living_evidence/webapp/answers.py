@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import threading
 from collections import OrderedDict
+from contextlib import contextmanager
+from contextvars import ContextVar
 from pathlib import Path
 from typing import Any, Callable, Hashable, TypeVar
 
@@ -18,6 +20,27 @@ LIMIT = 200
 _kept: OrderedDict[tuple, tuple[str, Any]] = OrderedDict()
 _working: dict[tuple, threading.Lock] = {}
 _lock = threading.Lock()
+_looked: ContextVar[dict | None] = ContextVar("looked", default=None)
+
+
+@contextmanager
+def one_look():
+    """Within one page, look at a project's files once, before any of its work. A change
+    made meanwhile is seen by the next page, as each answer is kept under this look."""
+    token = _looked.set({})
+    try:
+        yield
+    finally:
+        _looked.reset(token)
+
+
+def _signature(store: Path, audit: bool):
+    looked = _looked.get()
+    if looked is None:
+        return project_signature(store, audit=audit)
+    if (store, audit) not in looked:
+        looked[store, audit] = project_signature(store, audit=audit)
+    return looked[store, audit]
 
 
 def answer(store: str | Path, name: str, work: Callable[[], T], *,
@@ -33,7 +56,7 @@ def answer(store: str | Path, name: str, work: Callable[[], T], *,
     with _lock:
         working = _working.setdefault(key, threading.Lock())
     with working:
-        now = project_signature(store, audit=audit)        # before the work, so a change made
+        now = _signature(store, audit)                     # before the work, so a change made
         kept = _kept.get(key)                              # meanwhile is seen next time
         if kept is not None and kept[0] == now.key:
             return kept[1]

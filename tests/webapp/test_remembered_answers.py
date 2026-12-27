@@ -44,6 +44,34 @@ def test_a_change_while_working_is_not_missed(tmp_path):
     assert answers.answer(tmp_path, "x", lambda: path.read_text(encoding="utf-8")) == "2"
 
 
+def test_one_page_looks_at_the_files_once_and_the_next_page_looks_again(tmp_path, monkeypatch):
+    looks, plain = [], answers.project_signature
+    monkeypatch.setattr(answers, "project_signature", lambda *a, **k: looks.append(a) or plain(*a, **k))
+    path = tmp_path / "a.json"
+    path.write_text("1", encoding="utf-8")
+
+    def page():
+        with answers.one_look():
+            return [answers.answer(tmp_path, name, lambda: path.read_text(encoding="utf-8")) for name in "xyz"]
+    assert page() == ["1"] * 3 and len(looks) == 1
+    time.sleep(0.02)
+    path.write_text("2", encoding="utf-8")
+    assert page() == ["2"] * 3 and len(looks) == 2
+
+
+def test_a_change_during_a_page_is_seen_by_the_next_one(tmp_path):
+    path = tmp_path / "a.json"
+    path.write_text("1", encoding="utf-8")
+    with answers.one_look():
+        answers.answer(tmp_path, "x", lambda: None)
+        time.sleep(0.02)
+        path.write_text("2", encoding="utf-8")
+        answers.answer(tmp_path, "y", lambda: path.read_text(encoding="utf-8"))
+        time.sleep(0.02)
+        path.write_text("3", encoding="utf-8")
+    assert answers.answer(tmp_path, "y", lambda: path.read_text(encoding="utf-8")) == "3"
+
+
 def test_a_failure_is_not_kept(tmp_path):
     with pytest.raises(ValueError):
         answers.answer(tmp_path, "x", lambda: int("no"))
