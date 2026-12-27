@@ -434,8 +434,9 @@ function estimateText(e){
   return e.family+" "+num(e.value)+ci;
 }
 function studyName(row){
+  const author=(D.first_authors||{})[row.pmid], named=[author,row.year].filter(Boolean).join(" ");
   const bits=[row.title||row.study_id];
-  if(row.year) bits.push(String(row.year));
+  if(named) bits.unshift(named);
   if(row.pmid) bits.push("PMID "+row.pmid);
   return bits.join(" · ");
 }
@@ -772,7 +773,7 @@ document.getElementById("hsub").textContent = S
 if(S && D.synthesis_stale){
   const b=document.getElementById("incomplete-banner");
   b.hidden=false;
-  const WORDS={codes:"standard terms",labels:"estimate classes",rules:"grouping rules"};
+  const WORDS={codes:"standard terms",labels:"estimate classes",rules:"grouping rules",decisions:"term decisions"};
   b.textContent="The question groups are older than the "+D.synthesis_stale.map(x=>WORDS[x]||x).join(", ")+
     " they are built from. Run Group by question again to bring them up to date.";
 }else if(!S && (D.synthesis_status||{}).incomplete){

@@ -19,4 +19,4 @@
 {% macro pages(list, link, anchor) %}{% if list.pages > 1 %}<p class="small">Page {{ list.page }} of {{ list.pages }}
   {% if list.page > 1 %}· <a href="{{ link(anchor, **{list.page_name: list.page - 1}) }}">Previous</a>{% endif %}
   {% if list.page < list.pages %}· <a href="{{ link(anchor, **{list.page_name: list.page + 1}) }}">Next</a>{% endif %}</p>{% endif %}{% endmacro %}
-{% macro ids(s) %}{% if s.year %}{{ s.year }} · {% endif %}{% if s.pmid %}<a href="https://pubmed.ncbi.nlm.nih.gov/{{ s.pmid }}/" target="_blank" rel="noopener">PMID {{ s.pmid }}</a>{% elif s.doi %}<a href="https://doi.org/{{ s.doi }}" target="_blank" rel="noopener">DOI {{ s.doi }}</a>{% else %}no PMID{% endif %}{% endmacro %}
+{% macro ids(s) %}{% if s.first_author %}{{ s.first_author }} {% endif %}{% if s.year %}{{ s.year }} · {% endif %}{% if s.pmid %}<a href="https://pubmed.ncbi.nlm.nih.gov/{{ s.pmid }}/" target="_blank" rel="noopener">PMID {{ s.pmid }}</a>{% elif s.doi %}<a href="https://doi.org/{{ s.doi }}" target="_blank" rel="noopener">DOI {{ s.doi }}</a>{% else %}no PMID{% endif %}{% endmacro %}

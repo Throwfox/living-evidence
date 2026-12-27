@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from living_evidence.tools.claims.curation import active_claim_paths
+from living_evidence.tools.review.terms import read_term_decisions, with_term_decisions
 from living_evidence.tools.schema.mdio import read_node
 from living_evidence.tools.synthesis.codes import read_codes
 from living_evidence.tools.synthesis.labels import read_label
@@ -23,6 +24,7 @@ HOW_TEXT = {
     "unspecified": "names no condition, drug or outcome to look up",
     "disagreed": "the two models read it as different kinds of arm",
     "failed": "the models gave no usable answer",
+    "person": "decided by a person",
 }
 
 
@@ -41,9 +43,10 @@ def term_results(store_dir, claims: list | None = None) -> dict[str, Any]:
     most used."""
     store = Path(store_dir)
     rows: dict[tuple, dict] = {}
+    decisions = read_term_decisions(store)
     without = 0
     for claim in _claims(store) if claims is None else claims:
-        codes = read_codes(store, claim.claim_id)
+        codes = with_term_decisions(read_codes(store, claim.claim_id), decisions)
         if codes is None:
             without += 1
             continue

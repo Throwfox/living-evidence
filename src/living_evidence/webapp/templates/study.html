@@ -4,7 +4,7 @@
 {% block content %}
 {{ styles() }}
 <div class="stage-header"><div><h1>{{ study.title or study.study_id }}</h1>
-  <p>{% if study.year %}{{ study.year }} · {% endif %}{% if pmid %}<a href="https://pubmed.ncbi.nlm.nih.gov/{{ pmid }}/" target="_blank" rel="noopener">PMID {{ pmid }}</a>{% endif %}
+  <p>{% if first_author %}{{ first_author }} {% endif %}{% if study.year %}{{ study.year }} · {% endif %}{% if pmid %}<a href="https://pubmed.ncbi.nlm.nih.gov/{{ pmid }}/" target="_blank" rel="noopener">PMID {{ pmid }}</a>{% endif %}
   {% if doi %} · <a href="https://doi.org/{{ doi }}" target="_blank" rel="noopener">DOI {{ doi }}</a>{% endif %}
   · full text: {{ "yes" if has_fulltext else "no" }}</p></div></div>
 {% if abstract %}<section class="card"><h3>Abstract</h3><p>{{ abstract }}</p></section>{% endif %}

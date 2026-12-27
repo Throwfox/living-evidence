@@ -401,6 +401,24 @@ def _main(argv: list[str] | None, session) -> int:
                            help="with --mark conflict: where the second value is printed, e.g. 'Table 2'")
     p_repeats.add_argument("--note", default=None, help="a note kept with --same-as or --mark")
 
+    p_term = sub.add_parser(
+        "term-decision", help="say what a term means when the models could not, or read it wrongly; Group by "
+                              "question then uses it, and it lasts through reruns; free")
+    p_term.add_argument("--store", required=True)
+    p_term.add_argument("--config", default="config.json")
+    p_term.add_argument("--facet", choices=["population", "intervention", "comparator", "outcome"])
+    p_term.add_argument("--term", help="the wording exactly as `results standardize-terms` shows it")
+    p_term.add_argument("--means", choices=["concept", "non_use", "placebo", "usual_care", "undo"],
+                        help="without it, the decisions made so far are listed")
+    p_term.add_argument("--concept", action="append", type=int, default=[], metavar="ID",
+                        help="with --means concept: the standard term's number (repeat for several)")
+    p_term.add_argument("--note", default=None)
+
+    p_authors = sub.add_parser(
+        "first-authors", help="look up the first author of each included study at PubMed, to name studies by; free")
+    p_authors.add_argument("--store", required=True)
+    p_authors.add_argument("--config", default="config.json")
+
     p_saved = sub.add_parser(
         "results", help="show what a step saved: records and decisions (find), studies with cost (extract), "
                         "terms (standardize-terms) or estimates (classify-estimates); free")
@@ -1562,6 +1580,34 @@ def _main(argv: list[str] | None, session) -> int:
                 result = set_repeats_aside(args.store)
         except (ValueError, OSError) as exc:
             print(json.dumps({"error": str(exc)}))
+            return 1
+        print(json.dumps(result, ensure_ascii=False))
+        return 0
+
+    if args.command == "term-decision":
+        from living_evidence.tools.review.terms import decide_term, read_term_decisions
+        from living_evidence.tools.schema import steps as shared
+        try:
+            if args.means is None:
+                result = {"decisions": list(read_term_decisions(args.store).values())}
+            elif not (args.facet and args.term):
+                raise ValueError("name the term with --facet and --term")
+            else:
+                vocabulary = shared.open_vocabulary(load_config(args.config), args.config) if args.concept else None
+                result = {"decision": decide_term(args.store, args.facet, args.term, args.means, note=args.note,
+                                                  concept_ids=args.concept, vocabulary=vocabulary)}
+        except (ValueError, OSError, shared.StepError) as exc:
+            print(json.dumps({"error": str(exc)}))
+            return 1
+        print(json.dumps(result, ensure_ascii=False))
+        return 0
+
+    if args.command == "first-authors":
+        from living_evidence.tools.sources.first_authors import look_up_first_authors
+        try:
+            result = look_up_first_authors(args.store, api_key=load_config(args.config).get("ncbi_api_key"))
+        except (OSError, ValueError, SyntaxError) as exc:
+            print(json.dumps({"error": f"PubMed could not be asked: {exc}"}))
             return 1
         print(json.dumps(result, ensure_ascii=False))
         return 0

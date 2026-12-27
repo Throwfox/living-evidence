@@ -72,10 +72,12 @@ def _env_bool(name: str, default: bool) -> bool:
 def create_app(stores_root: str = "stores", config_path: str = "config.json",
                bundles_root: str = "checkpoint-bundles", *,
                auth_enabled: bool | None = None, auth_db_path: str | None = None,
-               auth_cookie_secure: bool | None = None, local_only: bool = False) -> FastAPI:
+               auth_cookie_secure: bool | None = None, local_only: bool = False,
+               pubmed_fetch=None) -> FastAPI:
     app = FastAPI(title="Living Evidence")
     app.state.stores_root = Path(stores_root)
     app.state.config_path = Path(config_path)
+    app.state.pubmed_fetch = pubmed_fetch   # looks up first authors; None: never asks PubMed
     app.state.bundles_root = Path(bundles_root)
     app.state.auth_enabled = (_env_bool("LE_AUTH_ENABLED", False)
                               if auth_enabled is None else auth_enabled)
@@ -222,10 +224,12 @@ def run(argv: list[str] | None = None) -> None:
     args = parser.parse_args(argv)
     local = is_local_host(args.host)
     port = args.port if args.port is not None else free_port(args.host, 8000)
+    from living_evidence.tools.sources.pubmed import _default_fetch
     app_instance = create_app(args.stores_root, args.config, args.bundles_root,
                               auth_enabled=auth_for_host(args.host, args.auth),
                               auth_db_path=args.auth_db, auth_cookie_secure=args.cookie_secure,
-                              local_only=local)
+                              local_only=local,
+                              pubmed_fetch=_default_fetch)
     shown = f"[{args.host}]" if ":" in args.host and not args.host.startswith("[") else args.host
     url = f"http://{shown}:{port}/"
     print(f"Living Evidence: {url}  (Ctrl+C to stop)")

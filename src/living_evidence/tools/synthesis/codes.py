@@ -28,7 +28,7 @@ class CodedFacet(BaseModel):
     composite: str | None = None          # key of a profile composite the label matches
     negative_control: bool = False
     status: str = "uncoded"               # coded | uncoded
-    source: str = "label"                 # label | context | study | rule
+    source: str = "label"                 # label | context | study | rule | person
     # What the coder answered for the label: coded | unspecified | none_fits |
     # failed | disagreed (None when a rule decided).
     coder_status: str | None = None

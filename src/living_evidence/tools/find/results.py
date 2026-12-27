@@ -65,7 +65,9 @@ def searches(store_dir) -> list[dict[str, Any]]:
 
 def screening_results(store_dir) -> dict[str, Any]:
     """Every record in the project with its decision, those changed by hand first."""
+    from living_evidence.tools.sources.first_authors import read_first_authors
     store, manual, records = Path(store_dir), load_screening(store_dir), []
+    authors = read_first_authors(store)
     for folder, decision in FOLDERS.items():
         for path in sorted((store / folder).glob("s_*.json")):
             try:
@@ -77,6 +79,7 @@ def screening_results(store_dir) -> dict[str, Any]:
             records.append({
                 "study_id": study.study_id, "title": study.title or study.study_id, "year": study.year,
                 "pmid": ids.get("pmid"), "doi": ids.get("doi"), "decision": decision,
+                "first_author": authors.get(str(ids.get("pmid"))),
                 "judged": bool(said and said.relevant is not None),
                 "confidence": said.confidence if said else None, "reasons": reasons(said.reason if said else None),
                 "tiebreak": bool(said and "TIEBREAK" in (said.reason or "")),

@@ -20,6 +20,8 @@ from typing import Any
 
 from living_evidence.tools.claims.curation import active_claim_paths
 from living_evidence.tools.file_memory import content_digest
+from living_evidence.tools.review.terms import (
+    decisions_digest, read_term_decisions, with_term_decisions)
 from living_evidence.tools.schema.mdio import read_node
 from living_evidence.tools.synthesis.codes import CODES_DIR, read_codes
 from living_evidence.tools.synthesis.direction import (
@@ -134,7 +136,8 @@ def _clear_references(claims: list, placements: dict[str, Placement],
 
 def input_fingerprints(store_dir: str | Path) -> dict[str, str]:
     """One digest per kind of input the synthesis is built from: the active
-    findings, their codes and their labels, and the rules that group them. Content only, so copying or
+    findings, their codes and their labels, the rules that group them, and what a
+    person decided about terms. Content only, so copying or
     importing a store, which rewrites every file, changes none of them."""
     root = str(Path(store_dir))
     start = len(root) + 1
@@ -150,11 +153,13 @@ def input_fingerprints(store_dir: str | Path) -> dict[str, str]:
             total.update(content)
         return total.hexdigest()
 
-    store = Path(store_dir)
+    store, decisions = Path(store_dir), read_term_decisions(store_dir)
     return {"findings": digest(active_claim_paths(store)),
             "codes": digest((store / CODES_DIR).glob("*.json")),
             "labels": digest((store / LABELS_DIR).rglob("*.json")),
-            "rules": GROUPING_RULES}
+            "rules": GROUPING_RULES,
+            # Named only when there are any, so earlier question groups stay current.
+            **({"decisions": decisions_digest(decisions)} if decisions else {})}
 
 
 def run_synthesis(store_dir: str | Path, profile: Profile,
@@ -165,6 +170,7 @@ def run_synthesis(store_dir: str | Path, profile: Profile,
     studies = _studies(store)
     claims = [read_node(path) for path in active_claim_paths(store)]
 
+    decisions = read_term_decisions(store)
     placements: dict[str, Placement] = {}
     stale_codes = coded = 0
     for claim in claims:
@@ -172,6 +178,7 @@ def run_synthesis(store_dir: str | Path, profile: Profile,
         if codes is not None and not _codes_match(codes, claim):
             stale_codes += 1              # coded for labels the claim no longer has
             codes = None
+        codes = with_term_decisions(codes, decisions)
         placements[claim.claim_id] = (
             grouper.place(codes, claim.population.quote) if codes else Placement("not_coded"))
         coded += codes is not None

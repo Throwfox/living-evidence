@@ -205,18 +205,19 @@ def _claims(store: Path) -> list:
     return [read_node(path) for path in active_claim_paths(store)]
 
 
-def _identity(study) -> dict[str, Any]:
+def _identity(study, authors: dict[str, str]) -> dict[str, Any]:
     ids = study.identifiers or {}
-    return {"study_id": study.study_id, "title": study.title or study.study_id, "year": study.year,
+    return {"study_id": study.study_id, "first_author": authors.get(str(ids.get("pmid"))), "title": study.title or study.study_id, "year": study.year,
             "pmid": ids.get("pmid"), "doi": ids.get("doi")}
 
 
 def study_identities(store_dir) -> dict[str, dict[str, Any]]:
-    """How to name each study of the project: title, year, PMID, DOI."""
-    found = {}
+    """How to name each study of the project: first author, title, year, PMID, DOI."""
+    from living_evidence.tools.sources.first_authors import read_first_authors
+    found, authors = {}, read_first_authors(store_dir)
     for path in sorted((Path(store_dir) / "studies").glob("s_*.json")):
         try:
-            found[path.stem] = _identity(read_node(path))
+            found[path.stem] = _identity(read_node(path), authors)
         except (OSError, ValueError):
             continue
     return found
@@ -265,7 +266,8 @@ def extract_results(store_dir, claims: list | None = None) -> dict[str, Any]:
     """Every study with its full text, findings, flags and cost."""
     from living_evidence.tools.claims.repeats_store import read_record
     from living_evidence.tools.pipeline.extract_run import local_fulltext_path
-    store = Path(store_dir)
+    from living_evidence.tools.sources.first_authors import read_first_authors
+    store, authors = Path(store_dir), read_first_authors(store_dir)
     claims = _claims(store) if claims is None else claims
     try:
         index = json.loads((store / "fulltext" / "index.json").read_text(encoding="utf-8"))
@@ -296,7 +298,7 @@ def extract_results(store_dir, claims: list | None = None) -> dict[str, Any]:
         entry = index.get(study.study_id) if isinstance(index, dict) else None
         source = SOURCE_TEXT.get((entry or {}).get("source"), "file in the project") if local else None
         cost = costs["studies"].get(study.study_id, {"here": 0.0, "before": 0.0, "runs": []})
-        rows.append({**_identity(study), "fulltext": source, "findings": len(mine), "with_number": numeric,
+        rows.append({**_identity(study, authors), "fulltext": source, "findings": len(mine), "with_number": numeric,
                      "in_words": len(mine) - numeric, "set_aside": aside[study.study_id],
                      "disagree": sum(c.claim_id in twice for c in mine),
                      "to_check": noted["differs"], "rounding": noted["rounding"],

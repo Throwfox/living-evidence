@@ -155,7 +155,7 @@ def _synthesis_staleness(store: Path, synthesis: dict | None = None) -> list[str
     if isinstance(recorded, dict):
         from living_evidence.tools.synthesis.synthesize import input_fingerprints
         now = input_fingerprints(store)
-        changed = [name for name in ("findings", "codes", "labels", "rules")
+        changed = [name for name in ("findings", "codes", "labels", "rules", "decisions")
                    if recorded.get(name) != now.get(name)]
         return changed or None
     try:
@@ -225,6 +225,7 @@ def assemble_payload(store_dir, *, claim_nodes=None) -> dict:
             synthesis_counts.get("multi_study_questions") or 0)
     from living_evidence.tools.extract.results import two_values
     from living_evidence.tools.fidelity.results import study_flags
+    from living_evidence.tools.sources.first_authors import read_first_authors
     return {
         "store": store.name,
         "study_flags": study_flags(store),         # only studies a person flagged
@@ -234,6 +235,7 @@ def assemble_payload(store_dir, *, claim_nodes=None) -> dict:
         "questions": questions,
         "claims": claims,
         "study_labels": labels,
+        "first_authors": read_first_authors(store),       # by PMID
         "counts": counts,
         "present": {"mismatch": mismatch is not None, "synthesis": synthesis is not None},
         "synthesis_status": synthesis_status,

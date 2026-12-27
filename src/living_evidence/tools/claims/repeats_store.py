@@ -310,7 +310,8 @@ def review_rows(store_dir) -> dict[str, list[dict[str, Any]]]:
 def with_findings(store_dir, rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Rows with their study and both findings, ready to show."""
     from living_evidence.tools.fidelity.results import finding_text
-    store, shown = Path(store_dir), []
+    from living_evidence.tools.sources.first_authors import read_first_authors
+    store, shown, authors = Path(store_dir), [], read_first_authors(store_dir)
     for item in rows:
         findings, study = [], None
         for cid in item["claim_ids"]:
@@ -334,5 +335,6 @@ def with_findings(store_dir, rows: list[dict[str, Any]]) -> list[dict[str, Any]]
         node = read_node(study_path)
         shown.append({**item, "findings": findings, "study": {
             "study_id": study, "title": node.title, "year": node.year,
+            "first_author": authors.get(str(node.identifiers.get("pmid"))),
             "pmid": node.identifiers.get("pmid"), "doi": node.identifiers.get("doi")}})
     return shown

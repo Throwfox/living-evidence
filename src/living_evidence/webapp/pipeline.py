@@ -208,9 +208,11 @@ def _estimate(key: str, store: Path, cfg: dict, cfg_path: Path, **params: Any) -
 
 # ---- runs --------------------------------------------------------------------------
 
-def runner(key: str, store: Path, cfg: dict, cfg_path: Path,
-           **params: Any) -> Callable[[Any], Any]:
-    """How to run a step in the background: a function of the run's control."""
+def runner(key: str, store: Path, cfg: dict, cfg_path: Path, *,
+           pubmed_fetch: Callable[[str], bytes] | None = None, **params: Any) -> Callable[[Any], Any]:
+    """How to run a step in the background: a function of the run's control. With
+    `pubmed_fetch`, building the dashboard first asks PubMed (free) for the first
+    authors not known yet, to name the studies by."""
     from living_evidence.tools.dashboard.build import build_dashboard
     from living_evidence.tools.schema import steps
     store = Path(store)
@@ -241,10 +243,19 @@ def runner(key: str, store: Path, cfg: dict, cfg_path: Path,
         save_state(state, store)
         return result
 
+    def dashboard(control):
+        from living_evidence.tools.sources.first_authors import look_up_first_authors
+        if pubmed_fetch is not None:
+            try:
+                look_up_first_authors(store, fetch=pubmed_fetch, api_key=cfg.get("ncbi_api_key"))
+            except Exception as exc:       # offline: the studies go by title and year
+                print(f"[first authors] not looked up: {type(exc).__name__}", flush=True)
+        return build_dashboard(store)
+
     def synthesize(control):
         control.on_progress({"phase": "synthesize", "i": 0, "n": None, "detail": "grouping"})
         result = steps.synthesize_step(store, cfg, cfg_path)
-        build_dashboard(store)
+        dashboard(control)
         return result
 
     runs: dict[str, Callable[[Any], Any]] = {
@@ -259,7 +270,7 @@ def runner(key: str, store: Path, cfg: dict, cfg_path: Path,
         "label": lambda control: steps.label_step(store, cfg, on_progress=control.on_progress),
         "refresh": refresh,
         "synthesize": synthesize,
-        "dashboard": lambda control: build_dashboard(store),
+        "dashboard": dashboard,
     }
     if key not in runs:
         raise KeyError(f"{key} does not run in the background")

@@ -203,7 +203,8 @@ class Grouper:
         if facet.concept_type in ("placebo", "usual_care"):
             group = self._fixed["placebo_usual_care"]
             return Arm(group.key, group.label, "placebo_usual_care")
-        if not facet.concept_ids:
+        decided_non_use = facet.concept_type == "non_use" and facet.source == "person"
+        if not facet.concept_ids and not decided_non_use:
             return Arm("not_coded", "Not coded", "not_coded")
         if facet.negated or facet.concept_type == "non_use":
             group = self._fixed["non_use"]

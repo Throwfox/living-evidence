@@ -45,7 +45,7 @@
     <div class="small"><span class="badge check-{{ s.verdict }}">{{ s.verdict_text }}</span>
       {% if review.reviewed %}<span class="badge">reviewed</span>{% endif %}
       {% if review.flagged %}<span class="badge">flagged on the dashboard</span>{% endif %}
-      <span class="muted">{% if s.year %}{{ s.year }} · {% endif %}{% if s.pmid %}<a href="https://pubmed.ncbi.nlm.nih.gov/{{ s.pmid }}/" target="_blank" rel="noopener">PMID {{ s.pmid }}</a>{% elif s.doi %}<a href="https://doi.org/{{ s.doi }}" target="_blank" rel="noopener">DOI {{ s.doi }}</a>{% endif %}</span></div>
+      <span class="muted">{% if s.first_author %}{{ s.first_author }} {% endif %}{% if s.year %}{{ s.year }} · {% endif %}{% if s.pmid %}<a href="https://pubmed.ncbi.nlm.nih.gov/{{ s.pmid }}/" target="_blank" rel="noopener">PMID {{ s.pmid }}</a>{% elif s.doi %}<a href="https://doi.org/{{ s.doi }}" target="_blank" rel="noopener">DOI {{ s.doi }}</a>{% endif %}</span></div>
     {% if s.changed %}<p class="find-warning">This study's findings changed since this check.
       <a href="/store/{{ slug }}/studies/{{ s.study_id }}/redo/fidelity">Check it again</a>.</p>{% endif %}
     {% if s.reason %}<p class="small">{{ s.reason }}</p>{% endif %}

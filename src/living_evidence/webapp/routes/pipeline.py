@@ -9,6 +9,7 @@ from fastapi import APIRouter, Form, HTTPException, Request, UploadFile
 from fastapi.responses import JSONResponse, RedirectResponse
 
 from living_evidence.tools.config import strip_placeholders
+from living_evidence.tools.sources.first_authors import read_first_authors
 from living_evidence.tools.state.io import load_state, state_path
 from living_evidence.webapp import pipeline, step_results
 from living_evidence.webapp.answers import answer
@@ -467,6 +468,7 @@ def study_page(request: Request, slug: str, study_id: str, show: str = "all"):
     identifiers = study.identifiers or {}
     return request.app.state.templates.TemplateResponse(request, "study.html", {
         "slug": slug, "project_name": load_state(store).project_name, "active": "dashboard",
+        "first_author": read_first_authors(store).get(str(identifiers.get("pmid"))),
         "study": study, "pmid": identifiers.get("pmid"), "doi": identifiers.get("doi"),
         "has_fulltext": local_fulltext_path(store / "fulltext", study_id, study=study) is not None,
         "abstract": study.body, "findings": [f for f in findings if keep is None or keep(f)],
@@ -537,7 +539,8 @@ def step_run(request: Request, slug: str, key: str, confirm: str = Form(""),
         state = load_state(store)
         params = {"query": search_on_record(store)["query"],
                   "mindate": state.watermarks.get("pubmed"), "retmax": retmax}
-    run = pipeline.runner(key, store, cfg, request.app.state.config_path, **params)
+    run = pipeline.runner(key, store, cfg, request.app.state.config_path,
+                          pubmed_fetch=request.app.state.pubmed_fetch, **params)
     try:
         request.app.state.jobs.start(slug, key, store, run, cfg=cfg, paid=step.paid)
     except JobBusy as busy:

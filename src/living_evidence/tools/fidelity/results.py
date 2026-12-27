@@ -67,7 +67,8 @@ def abstract_results(store_dir) -> dict:
     from living_evidence.tools.claims.repeats_store import set_aside_claims
     aside = {claim.claim_id: claim for claim in set_aside_claims(store)}
     rank = {verdict: i for i, verdict in enumerate((*WORST_FIRST, "unjudged"))}
-    studies, counts = [], {}
+    from living_evidence.tools.sources.first_authors import read_first_authors
+    authors, studies, counts = read_first_authors(store), [], {}
     for row in rows:
         path = store / "studies" / f"{row.get('study_id')}.json"
         if not path.is_file():
@@ -88,6 +89,7 @@ def abstract_results(store_dir) -> dict:
         studies.append({
             "study_id": study.study_id, "title": study.title or study.study_id, "year": study.year,
             "pmid": identifiers.get("pmid"), "doi": identifiers.get("doi"),
+            "first_author": authors.get(str(identifiers.get("pmid"))),
             "verdict": verdict, "verdict_text": VERDICT_TEXT[verdict],
             "reason": REASON_TEXT.get(row.get("reason")) if verdict == "unjudged" else None,
             "checked_at": row.get("checked_at"),

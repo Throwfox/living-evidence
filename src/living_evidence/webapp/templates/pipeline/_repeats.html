@@ -35,7 +35,7 @@
     <div class="small"><span class="badge">{{ kinds.get(r.kind, r.kind) }}</span>
       {% if r.one_time_window %}<span class="badge">time window on one side only</span>{% endif %}
       {% if r.decided %}<span class="badge">{{ decisions.get(r.decided.decision, r.decided.decision) }}</span>{% endif %}
-      <span class="muted">{% if r.study.year %}{{ r.study.year }} · {% endif %}{% if r.study.pmid %}<a href="https://pubmed.ncbi.nlm.nih.gov/{{ r.study.pmid }}/" target="_blank" rel="noopener">PMID {{ r.study.pmid }}</a>{% elif r.study.doi %}<a href="https://doi.org/{{ r.study.doi }}" target="_blank" rel="noopener">DOI {{ r.study.doi }}</a>{% endif %}</span></div>
+      <span class="muted">{% if r.study.first_author %}{{ r.study.first_author }} {% endif %}{% if r.study.year %}{{ r.study.year }} · {% endif %}{% if r.study.pmid %}<a href="https://pubmed.ncbi.nlm.nih.gov/{{ r.study.pmid }}/" target="_blank" rel="noopener">PMID {{ r.study.pmid }}</a>{% elif r.study.doi %}<a href="https://doi.org/{{ r.study.doi }}" target="_blank" rel="noopener">DOI {{ r.study.doi }}</a>{% endif %}</span></div>
     {% if r.doubts %}<p class="small">In doubt: {{ r.doubts|join(", ") }}.</p>{% endif %}
     <table><tr><th></th><th>{{ "First finding" if possible else "Kept" }}</th><th>{{ "Second finding" if possible else "Set aside" }}</th></tr>
       {% for field, name in (("result", "Result"), ("place", "Printed in"), ("intervention", "Treatment"), ("comparator", "Compared with"), ("population", "Population"), ("outcome", "Outcome"), ("time_window", "Time window"), ("analysis", "Analysis"), ("quote", "Quote")) %}
