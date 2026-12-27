@@ -31,7 +31,7 @@ At any point, `status` reports the phase table (only results this project holds)
 - `src/living_evidence/tools/` — framework-agnostic Python (schema, pipeline, sources, state ledger, CLI). No LLM/HTTP dependency.
 - `src/living_evidence/agent/` — swappable LLM backend (OpenRouter relevance judges now; pi later). The `/living-evidence` skill is the current orchestration layer over this.
 - [`docs/specs/webapp-design.md`](docs/specs/webapp-design.md) — current Webapp architecture, user workflow, route responsibilities, backend integrations, persistence, and local-development notes.
-- [`docs/checkpoint-transfer-user-guide.md`](docs/checkpoint-transfer-user-guide.md) — operator instructions for checkpoint-bundle export and import through the CLI and Web Interface.
+- [`docs/checkpoint-transfer-user-guide.md`](docs/checkpoint-transfer-user-guide.md) — backing up a project, sharing it as one file, and opening a shared one, in the web app and on the command line.
 - `stores/<slug>/` — per-project data store of JSON files: `studies/`, `claims/`, `_queue/`, `_rejected/`, `_excluded/` (findings of studies excluded by hand), `trials/`, `state.json`, and after synthesis `standard_codes/`, `estimate_labels/`, `synthesis/`. Gitignored (data, not code).
 - `docs/specs/` — design and build specs.
 
@@ -211,8 +211,7 @@ Spend is what OpenRouter reports for each call (the `claude-cli` backend for `no
 
 ## Opening a shared project (the GLP-1 × cancer bundle)
 
-A project can be shared as a checkpoint bundle (`.lecp.zip`). A bundle exported at the dashboard
-stage holds the findings, their standard terms and estimate classes, the question groups, the dashboard and the saved
+A project can be shared as one file (`.lecp.zip`). It holds the findings, their standard terms and estimate classes, the question groups, the dashboard and the saved
 model answers, so opening it needs no model calls and no Athena download:
 
 ```bash
@@ -222,14 +221,13 @@ open stores/glp1-cancer/dashboard.html     # Linux: xdg-open; Windows: Invoke-It
 living-evidence status --store stores/glp1-cancer --format text
 ```
 
-In the web app, put the bundle in `checkpoint-bundles/` and use **All projects → Import
-checkpoint** instead; the dashboard then opens from the project's Dashboard page.
+In the web app, use **All projects → Open a shared project** instead, and upload the file or choose
+it from `checkpoint-bundles/`; the dashboard then opens from the project's Dashboard page.
 
 Nothing is extracted again on import: `extract` and `classify-estimates` dry runs on the imported store show
 no calls to make, and so does `standardize-terms` once the Athena index is built. Bundles contain article full text: share them only through storage
 approved for that, never through git (`checkpoint-bundles/` is git-ignored). To make one:
-`living-evidence checkpoint-create --store stores/<slug> --phase dashboard`, then
-`living-evidence checkpoint-export --store stores/<slug> --phase dashboard --version <n>`.
+`living-evidence share --store stores/<slug>`, or **Back up & share** in the web app.
 
 ## A small topic, end to end
 
@@ -365,9 +363,8 @@ the port and `--no-open` leaves the browser closed.
 - **Setup** (left menu) checks what the pipeline needs: the OpenRouter key (it says whether the
   key is set and never shows it), the citation gate, the Athena index (with a button that builds
   it from your download) and the grouping profile. Each problem comes with a one-line fix.
-- **All projects** lists each project with its next step and spend. **Import checkpoint** opens
-  a bundle placed in `checkpoint-bundles/` as a new project, for example the GLP-1 × cancer
-  bundle.
+- **All projects** lists each project with its next step and spend. **Open a shared
+  project** opens a package someone sent you, uploaded or from `checkpoint-bundles/`, as a new project.
 - **The project page** shows the steps in pipeline order with their status (done, to run, out of
   date, waiting), the next step, whether the question groups are current, the budget and the spend by
   step, and the grouping profile: cancer, fracture, or a profile file you upload.
@@ -391,7 +388,8 @@ the port and `--no-open` leaves the browser closed.
 - **Dashboard** shows the questions and their studies inside the app. Click any estimate to see the finding behind
   it, with its quote and source (PMID, and the section or table when known), and open the study
   from there.
-- **Checkpoints** creates a dashboard checkpoint and exports it as a bundle for a colleague.
+- **Back up & share** makes one file to send to a colleague, saves backups you can restore, opens
+  shared projects, and lists everything saved with its size.
 
 To open the app from another computer, start it with `--host 0.0.0.0` (or the machine's address);
 it then asks for a sign-in. Create the first account with

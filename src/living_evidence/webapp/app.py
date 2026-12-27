@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import sys
 from pathlib import Path
 from urllib.parse import quote
 
@@ -35,6 +36,11 @@ def auth_for_host(host: str, explicit: bool | None = None) -> bool:
     """Sign-in is needed unless the app is bound to this computer only; an
     explicit --auth/--no-auth wins."""
     return explicit if explicit is not None else not is_local_host(host)
+
+
+def _show_in_finder(path: Path) -> None:
+    import subprocess
+    subprocess.run(["open", "-R", str(path)], check=False, timeout=10)
 
 
 def free_port(host: str, start: int = 8000, attempts: int = 50) -> int:
@@ -83,6 +89,7 @@ def create_app(stores_root: str = "stores", config_path: str = "config.json",
     app.state.jobs = JobRegistry()          # background runs, one per project
 
     app.state.local_only = local_only
+    app.state.show_file = _show_in_finder if local_only and sys.platform == "darwin" else None
 
     @app.middleware("http")
     async def account_gate(request: Request, call_next):
@@ -175,7 +182,7 @@ def create_app(stores_root: str = "stores", config_path: str = "config.json",
     app.state.templates.env.globals["pipeline_steps"] = STEPS      # the side menu
 
     from living_evidence.webapp.routes import (
-        auth, checkpoint_transfer, checkpoints, home, overview, pipeline, protocol, setup, stages,
+        auth, home, overview, pipeline, protocol, saved, setup, stages,
     )
     app.include_router(auth.router)
     app.include_router(home.router)
@@ -184,8 +191,9 @@ def create_app(stores_root: str = "stores", config_path: str = "config.json",
     app.include_router(stages.router)
     app.include_router(pipeline.router)
     app.include_router(setup.router)
-    app.include_router(checkpoints.router)
-    app.include_router(checkpoint_transfer.router)
+    app.include_router(saved.router)
+    app.state.templates.env.filters.update(
+        size=saved.size, local_time=saved.local_time, local_date=saved.local_date)
     return app
 
 

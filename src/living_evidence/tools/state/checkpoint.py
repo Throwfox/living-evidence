@@ -8,9 +8,12 @@ itself to avoid recursive nesting.
 from __future__ import annotations
 
 import shutil
+import uuid
 from pathlib import Path
 
 CHECKPOINTS_DIR = "_checkpoints"
+# The progress of the run in hand: about the run, so not part of the project.
+_HEARTBEAT = (".progress.json", ".progress.json.tmp")
 
 
 def checkpoint_dir(store_dir: str | Path, phase: str, version: int) -> Path:
@@ -46,15 +49,24 @@ def next_safe_version(store_dir: str | Path, phase: str, ledger_version: int) ->
     return max(ledger_version, disk_next)
 
 
-def snapshot_store(store_dir: str | Path, phase: str, version: int) -> Path:
+def snapshot_store(store_dir: str | Path, phase: str, version: int, *,
+                   into: str | Path | None = None) -> Path:
     """Copy the whole store into _checkpoints/<phase>/v<version>/, excluding
-    _checkpoints/ itself. Versions are immutable once written."""
+    _checkpoints/ itself. Versions are immutable once written. The copy gets its
+    name only when it is complete, so one cut short is never taken for a version.
+    `into` puts it under another folder's catalog instead of the store's own."""
     store = Path(store_dir)
-    dest = checkpoint_dir(store, phase, version)
+    dest = checkpoint_dir(into or store, phase, version)
     if dest.exists():
         raise FileExistsError(f"checkpoint {phase} v{version} already exists at {dest}")
     dest.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copytree(store, dest, ignore=shutil.ignore_patterns(CHECKPOINTS_DIR))
+    partial = dest.with_name(f".{dest.name}.partial-{uuid.uuid4().hex}")
+    try:
+        shutil.copytree(store, partial, ignore=shutil.ignore_patterns(CHECKPOINTS_DIR, *_HEARTBEAT))
+        partial.rename(dest)
+    except BaseException:
+        shutil.rmtree(partial, ignore_errors=True)
+        raise
     return dest
 
 
@@ -89,53 +101,74 @@ def reconcile_checkpoint_catalog(store_dir, state) -> None:
 def restore_checkpoint(store_dir: str | Path, phase: str, version: int) -> Path:
     """Make the live store exactly match a prior checkpoint snapshot.
 
-    Clears every top-level entry in store_dir EXCEPT _checkpoints/ itself,
-    then copies the snapshot's contents back in. A naive overlay-copy (copy
-    snapshot files on top of the live dir without clearing first) would
-    leave stale files that exist live but not in the snapshot silently
-    corrupting "restore" into "partial merge" - so clear-then-copy is the
-    only version that actually satisfies "restore to exactly this point
-    in time".
+    Everything in store_dir except _checkpoints/ is replaced: an overlay copy
+    would leave files that are live but not in the snapshot, a partial merge.
+    The replacement is copied in full first and then swapped in by renaming, so a
+    full disk or a crash while copying leaves the live store as it was, and a
+    failed swap is put back.
     """
+    from living_evidence.tools.state.io import load_state, save_state
     store = Path(store_dir)
     src = checkpoint_dir(store, phase, version)
     if not src.is_dir():
         raise FileNotFoundError(f"no checkpoint {phase} v{version} at {src}")
-    # Keep the catalog outside the scientific state being rolled back.
-    from living_evidence.tools.state.io import load_state, save_state
     try:
         prior = load_state(store)
     except (ValueError, FileNotFoundError):
         prior = None
-    for entry in store.iterdir():
-        if entry.name == CHECKPOINTS_DIR:
-            continue
-        if entry.is_dir():
-            shutil.rmtree(entry)
-        else:
-            entry.unlink()
-    for entry in src.iterdir():
-        dest = store / entry.name
-        if entry.is_dir():
-            shutil.copytree(entry, dest)
-        else:
-            shutil.copy2(entry, dest)
-    if prior is not None:
-        restored = load_state(store)
-        reconcile_checkpoint_catalog(store, prior)
-        catalog = {(c.phase, c.version): c for c in prior.checkpoints}
-        # Legacy snapshots predate the explicit active pointer.
-        active = {c.phase: 0 for c in catalog.values()}
-        active.update(restored.active_checkpoints)
-        for checkpoint in restored.checkpoints:
-            if checkpoint.phase not in restored.active_checkpoints:
-                active[checkpoint.phase] = max(active.get(checkpoint.phase, 0), checkpoint.version)
-        active[phase] = version
-        restored.active_checkpoints = active
-        restored.checkpoints = sorted(catalog.values(), key=lambda c: (c.phase, c.version))
-        # Money already spent stays spent: restoring an older snapshot must not
-        # rewind the recorded spend or drop the budget set since it was taken.
-        restored.budget_usd = prior.budget_usd
-        restored.spend_usd = dict(prior.spend_usd)
-        save_state(restored, store)
+    token = uuid.uuid4().hex
+    staged = store / CHECKPOINTS_DIR / f".restoring-{token}"
+    replaced = store / CHECKPOINTS_DIR / f".replaced-{token}"
+    try:
+        shutil.copytree(src, staged, ignore=shutil.ignore_patterns(*_HEARTBEAT))
+        if prior is not None:
+            restored = load_state(staged)
+            _keep_catalog_and_spend(store, prior, restored, phase, version)
+            save_state(restored, staged)
+        _swap(store, staged, replaced)
+    except BaseException:
+        shutil.rmtree(staged, ignore_errors=True)
+        raise
+    shutil.rmtree(staged, ignore_errors=True)
+    shutil.rmtree(replaced, ignore_errors=True)
     return store
+
+
+def _swap(store: Path, staged: Path, replaced: Path) -> None:
+    """Exchange the live entries for the staged ones; on any failure, undo it."""
+    moves: list[tuple[Path, Path]] = []
+
+    def move(entry: Path, target: Path) -> None:
+        entry.rename(target)
+        moves.append((entry, target))
+    replaced.mkdir()
+    try:
+        for entry in list(store.iterdir()):
+            if entry.name != CHECKPOINTS_DIR and entry.name not in _HEARTBEAT:
+                move(entry, replaced / entry.name)
+        for entry in list(staged.iterdir()):
+            move(entry, store / entry.name)
+    except BaseException:
+        for was, now in reversed(moves):
+            now.rename(was)
+        replaced.rmdir()
+        raise
+
+
+def _keep_catalog_and_spend(store: Path, prior, restored, phase: str, version: int) -> None:
+    """Carry over what a restore must not roll back: the list of snapshots, and money spent."""
+    reconcile_checkpoint_catalog(store, prior)
+    catalog = {(c.phase, c.version): c for c in prior.checkpoints}
+    # Legacy snapshots predate the explicit active pointer.
+    active = {c.phase: 0 for c in catalog.values()}
+    active.update(restored.active_checkpoints)
+    for checkpoint in restored.checkpoints:
+        if checkpoint.phase not in restored.active_checkpoints:
+            active[checkpoint.phase] = max(active.get(checkpoint.phase, 0), checkpoint.version)
+    active[phase] = version
+    restored.active_checkpoints = active
+    restored.checkpoints = sorted(catalog.values(), key=lambda c: (c.phase, c.version))
+    # Restoring an older snapshot must not rewind the recorded spend or drop the
+    # budget set since it was taken.
+    restored.budget_usd = prior.budget_usd
+    restored.spend_usd = dict(prior.spend_usd)

@@ -9,11 +9,11 @@
     <p>{% if question %}{{ question }}{% else %}No protocol yet: start with the question and criteria.{% endif %}</p></div>
 </div>
 
-{% if imported %}<p class="muted small">Imported from checkpoint {{ imported.source_phase or imported.phase }}{% if imported.source_version or imported.version %} v{{ imported.source_version or imported.version }}{% endif %}.</p>{% endif %}
+{% if imported %}<p class="muted small">Opened from a shared package{% if imported_from %} ({{ imported_from }}){% endif %}.</p>{% endif %}
 
 {% if run and run.running %}
 <div class="card"><p><strong>{{ run.title }}</strong> is running.
-  <a href="/store/{{ slug }}/step/{{ run.stage }}">Follow its progress</a>.</p></div>
+  <a href="{{ run.href }}">Follow its progress</a>.</p></div>
 {% endif %}
 
 <section class="card" id="next-step">

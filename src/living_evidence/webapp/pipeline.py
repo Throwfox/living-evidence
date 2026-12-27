@@ -275,6 +275,15 @@ def _abstract_check_counts(result: dict) -> str:
     return f"{text} Not checked: {left_out}." if left_out else text
 
 
+# Runs that are not steps: what the "Back up & share" page does.
+SAVING = {"share": "Sharing", "backup": "Backup", "restore": "Restore"}
+
+
+def run_title(key: str) -> str:
+    step = STEP_BY_KEY.get(key)
+    return step.title if step else SAVING.get(key, key)
+
+
 def summary(key: str, job) -> str:
     """One plain sentence (or two) for how a run ended."""
     step = STEP_BY_KEY.get(key)

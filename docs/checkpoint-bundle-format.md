@@ -55,6 +55,7 @@ notice. Its filename, size, and SHA-256 are part of the manifest contract.
 
 - format name and version;
 - bundle ID, creation time, exporter version, optional code revision, and owner;
+- the name its maker gave the package (`title`; absent in older packages);
 - source store name, project name, checkpoint phase, and checkpoint version;
 - protocol scope summary and the embedded instruction identity;
 - source checkpoint time, phase status, completeness, and checkpoint counts;

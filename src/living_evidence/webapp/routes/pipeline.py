@@ -72,7 +72,8 @@ def run_status(request: Request, slug: str, store: Path) -> dict:
     spent = job.meter.spent_usd if job.meter is not None and not job.done else job.spent_usd
     return {
         "running": not job.done, "done": job.done, "stage": job.stage, "study_id": job.study_id,
-        "title": step.title if step else job.stage,
+        "title": pipeline.run_title(job.stage),
+        "href": f"/store/{slug}/" + ("saved" if job.stage in pipeline.SAVING else f"step/{job.stage}"),
         "frame": frame, "elapsed_s": round(job.elapsed(), 1), "spent_usd": round(spent, 4),
         "cancel_requested": job.cancel_requested,
         "restarts_on_rerun": bool(step and step.restarts_on_rerun),
@@ -411,8 +412,7 @@ def redo_run(request: Request, slug: str, study_id: str, key: str, confirm: str 
     try:
         request.app.state.jobs.start(slug, key, store, run, cfg=cfg, study_id=study_id)
     except JobBusy as busy:
-        running = pipeline.STEP_BY_KEY.get(busy.job.stage)
-        target += "?notice=" + quote(f"{running.title if running else busy.job.stage} is already "
+        target += "?notice=" + quote(f"{pipeline.run_title(busy.job.stage)} is already "
                                      "running for this project; wait for it or cancel it first.")
     except BudgetUsedUp as exc:
         target += "?notice=" + quote(str(exc))
@@ -525,8 +525,7 @@ def step_run(request: Request, slug: str, key: str, confirm: str = Form(""),
     try:
         request.app.state.jobs.start(slug, key, store, run, cfg=cfg, paid=step.paid)
     except JobBusy as busy:
-        running = pipeline.STEP_BY_KEY.get(busy.job.stage)
-        return _back(slug, key, f"{running.title if running else busy.job.stage} is already "
+        return _back(slug, key, f"{pipeline.run_title(busy.job.stage)} is already "
                                 "running for this project; wait for it or cancel it first.")
     except BudgetUsedUp as exc:
         return _back(slug, key, str(exc))

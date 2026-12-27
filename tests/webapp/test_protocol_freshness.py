@@ -4,7 +4,7 @@ import re
 
 from living_evidence.tools.state.io import load_state, save_state
 from living_evidence.tools.state.ledger import PhaseStatus
-from tests.webapp.conftest import seed_store
+from tests.webapp.conftest import restore, seed_store
 
 PLAN = {
     "research_question": "Does drug X affect cancer risk?",
@@ -45,7 +45,7 @@ def test_changed_protocol_retains_evidence_and_checkpoint_but_resets_progress(ap
     assert 'href="/store/demo/step/find"' in response.text
     assert "Historical results:" in client.get("/store/demo/files/dashboard.html").text
     # Restoring the plan checkpoint returns the actual prior protocol and data.
-    client.post("/store/demo/checkpoints/restore", data={"phase": "protocol", "version": 1})
+    restore(client, "protocol", 1)
     restored = load_state(root / "demo")
     assert restored.protocol.version == 1
     assert restored.phases["find"].status == PhaseStatus.done

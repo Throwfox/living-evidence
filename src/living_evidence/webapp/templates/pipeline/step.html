@@ -11,7 +11,7 @@
 
 {% if other_run %}
 <div class="card"><p><strong>{{ other_run.title }}</strong> is running for this project.
-  <a href="/store/{{ slug }}/step/{{ other_run.stage }}">Follow it</a>. Only one run at a time.</p></div>
+  <a href="{{ other_run.href }}">Follow it</a>. Only one run at a time.</p></div>
 {% endif %}
 
 {% if run %}{% include "pipeline/_run_panel.html" %}{% endif %}

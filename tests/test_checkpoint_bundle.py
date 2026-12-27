@@ -128,8 +128,7 @@ def test_export_creates_valid_portable_bundle(tmp_path):
     with zipfile.ZipFile(bundle, "r") as archive:
         instruction = archive.read(report.manifest.instruction.path).decode("utf-8")
     assert "| Owner | Haoran |" in instruction
-    assert "| Stage | Extract |" in instruction
-    assert "| Source store | `source-store` |" in instruction
+    assert "| Saved | After Extract |" in instruction
     assert "checkpoint-bundle-import" in instruction
 
 

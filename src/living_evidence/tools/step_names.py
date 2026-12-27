@@ -60,3 +60,23 @@ def phase_name(phase: str, counts: dict | None = None) -> str:
     if counts and marker and marker not in counts:
         return phase
     return f"{command_name(key)} ({phase})"
+
+
+# Steps of the older pipeline. A project that stopped at one of them goes on at
+# Standardize terms, the step that replaced the first of them.
+OLDER_STEPS = frozenset({"normalize", "normalize_review", "canonicalize", "aggregate", "mismatch"})
+_OTHER_TITLES = {"protocol": "Protocol", "find": "Find & screen", "extract": "Extract", "ingest": "Extract",
+                 "review": "the review of findings", "reviews-import": "the review of findings",
+                 "dashboard": "Dashboard", "refresh": "Refresh"}
+
+
+def current_step(key: str | None) -> str | None:
+    """The present step for a step recorded by any version of the pipeline."""
+    return "code" if key in OLDER_STEPS else key
+
+
+def saved_after(stage: str) -> str:
+    """What a copy of the project, saved automatically after a step, is called."""
+    if stage in OLDER_STEPS:
+        return "After an older step"
+    return f"After {_OTHER_TITLES.get(stage) or step_title(stage)}"

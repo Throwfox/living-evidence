@@ -17,22 +17,11 @@ from pathlib import Path
 from living_evidence.tools.schema.mdio import read_node
 from living_evidence.tools.schema.validator import validate_file
 from living_evidence.tools.config import config_warnings, load_config, strip_placeholders
-from living_evidence.tools.step_names import NAMES, internal_key, phase_name
+from living_evidence.tools.step_names import NAMES, command_name, current_step, internal_key, phase_name
 
 
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
-
-
-def _print_completion_gate(counts: dict[str, object] | None) -> None:
-    """Render the frozen completion-gate result when a checkpoint records one."""
-    counts = counts or {}
-    if "completion_gate_passed" not in counts:
-        return
-    status = "passed" if counts.get("completion_gate_passed") else "blocked"
-    print(f"Completion gate: {status}")
-    for reason in counts.get("completion_gate_reasons", []) or []:
-        print(f"  - {reason}")
 
 
 _LLM_BACKEND_KEY_FIELD = {"openrouter": "openrouter_api_key", "openai": "openai_api_key",
@@ -563,6 +552,22 @@ def _main(argv: list[str] | None, session) -> int:
                            default=None, help="explicit claim-level scope adjudication")
     p_rrecord.add_argument("--correct", action="append", default=[],
                            metavar="PATH=RAW", help="repeatable; split on the first '='")
+
+    p_share = sub.add_parser(
+        "share", help="make one file that opens the project elsewhere, with its dashboard and results (free)")
+    p_share.add_argument("--store", required=True)
+    p_share.add_argument("--name", default=None, help='default: "<project> · <date>"')
+    p_share.add_argument("--output", default="checkpoint-bundles", metavar="FOLDER",
+                         help="folder for the file (default: checkpoint-bundles)")
+
+    p_backup = sub.add_parser(
+        "backup", help="save a full copy of the project that can be restored later (free)")
+    p_backup.add_argument("--store", required=True)
+    p_backup.add_argument("--name", default=None, help='default: "<project> · <date>"')
+    p_backup.add_argument("--note", default=None)
+    p_backup.add_argument("--list", action="store_true", help="list the project's backups instead")
+    p_backup.add_argument("--edit", default=None, metavar="KEY",
+                          help="change the --name or --note of a saved backup (KEY as --list shows it)")
 
     p_ckpt_new = sub.add_parser(
         "checkpoint-create",
@@ -1933,6 +1938,23 @@ def _main(argv: list[str] | None, session) -> int:
         print(json.dumps({"recorded": args.content_key, "rollup": rollup}))
         return 0
 
+    if args.command in ("share", "backup"):
+        from living_evidence.tools.state import saved
+        try:
+            if args.command == "share":
+                result = saved.share_project(args.store, args.output, name=args.name)
+            elif args.list:
+                result = saved.list_backups(args.store)
+            elif args.edit:
+                result = saved.describe_backup(args.store, args.edit, name=args.name, note=args.note)
+            else:
+                result = saved.save_backup(args.store, name=args.name, note=args.note)
+        except (RuntimeError, OSError, ValueError) as exc:
+            print(json.dumps({"error": str(exc)}, ensure_ascii=False))
+            return 1
+        print(json.dumps(result, ensure_ascii=False))
+        return 0
+
     if args.command == "checkpoint-create":
         from living_evidence.tools.schema.steps import create_dashboard_checkpoint
         try:
@@ -1994,8 +2016,7 @@ def _main(argv: list[str] | None, session) -> int:
             if manifest.instruction:
                 print(f"Instruction: {manifest.instruction.path}")
             print(f"Files: {manifest.file_count}; bytes: {manifest.total_bytes}")
-            print(f"Next stage: {manifest.next_stage or 'complete'}")
-            _print_completion_gate(manifest.checkpoint_counts)
+            print(f"Next step: {command_name(current_step(manifest.next_stage)) or 'complete'}")
         return 0
 
     if args.command == "checkpoint-bundles":
@@ -2026,13 +2047,11 @@ def _main(argv: list[str] | None, session) -> int:
             if manifest is not None and hasattr(manifest, "source_phase"):
                 print(f"Checkpoint: {manifest.source_phase} v{manifest.source_version}")
                 print(f"Files: {manifest.file_count}; bytes: {manifest.total_bytes}")
-                print(f"Next stage: {manifest.next_stage or 'complete'}")
-                _print_completion_gate(manifest.checkpoint_counts)
+                print(f"Next step: {command_name(current_step(manifest.next_stage)) or 'complete'}")
             elif getattr(report, "source_phase", None):
                 print(f"Checkpoint: {report.source_phase} v{report.source_version}")
                 print(f"Files: {report.file_count}; bytes: {report.total_bytes}")
-                print(f"Next stage: {report.next_stage or 'complete'}")
-                _print_completion_gate(report.checkpoint_counts)
+                print(f"Next step: {command_name(current_step(report.next_stage)) or 'complete'}")
             for issue in report.issues:
                 print(f"{issue.severity.upper()} {issue.code}: {issue.message}")
         return 0 if report.compatible else 1
@@ -2061,8 +2080,7 @@ def _main(argv: list[str] | None, session) -> int:
             print(f"Target: {report.inspection.target_store}")
             print(f"Checkpoint: {report.inspection.source_phase} "
                   f"v{report.inspection.source_version}")
-            print(f"Next stage: {report.inspection.next_stage or 'complete'}")
-            _print_completion_gate(report.inspection.checkpoint_counts)
+            print(f"Next step: {command_name(current_step(report.inspection.next_stage)) or 'complete'}")
             if report.audit_report:
                 print(f"Audit: {report.audit_report}")
         return 0

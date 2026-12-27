@@ -35,30 +35,16 @@ def _slug_base(project_name: str) -> str:
 def _project_status(state, store: Path | None = None) -> str:
     if state is None or state.protocol is None:
         return "Protocol not set up"
-    resume = imported_resume_stage(state)
     facts = materialized_facts(store) if store is not None else None
-    recorded_downstream_done = bool(facts and (
-        facts.get("mismatch") or facts.get("fidelity") or facts.get("dashboard")))
-    if resume in {"normalize", "normalize_review"} and recorded_downstream_done:
-        resume = None
-    resume_phase = {
-        "find": "find", "extract": "extract", "normalize": "normalize",
-        "normalize_review": "normalize", "canonicalize": "aggregate",
-        "aggregate": "aggregate", "mismatch": "mismatch", "fidelity": "fidelity",
-    }.get(resume or "")
-    if resume not in {"normalize", "normalize_review"} and resume_phase and store is not None and effective_phase(
+    resume = imported_resume_stage(state)
+    resume_phase = {"find": "find", "extract": "extract", "fidelity": "fidelity",
+                    "code": "normalize", "synthesize": "aggregate"}.get(resume or "")
+    if resume_phase and store is not None and effective_phase(
             state, store, resume_phase, facts).status.value == "done":
         resume = None
     if resume:
-        labels = {
-            "find": "Find studies", "extract": "Extract claims",
-            "normalize": "Normalize claims", "normalize_review": "Review normalization results",
-            "canonicalize": "Organize evidence",
-            "aggregate": "Organize evidence", "mismatch": "Compare evidence",
-            "fidelity": "Complete the abstract check",
-            "dashboard": "Open the Evidence Dashboard",
-        }
-        return f"Next: {labels[resume]}"
+        from living_evidence.webapp.pipeline import run_title
+        return f"Next: {run_title(resume)}"
     phase_status = {
         name: effective_phase(state, store, name, facts).status.value
         if store is not None else phase.status.value

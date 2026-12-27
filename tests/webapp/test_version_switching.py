@@ -5,7 +5,7 @@ from types import SimpleNamespace
 
 from jinja2 import Environment, FileSystemLoader
 
-from tests.webapp.conftest import seed_store
+from tests.webapp.conftest import restore, seed_store
 from living_evidence.webapp.app import TEMPLATES_DIR
 from living_evidence.tools.schema.mdio import read_node, write_node
 from living_evidence.tools.state.io import load_state
@@ -158,27 +158,6 @@ def test_mismatch_page_shows_active_version_as_static_provenance(app_client):
     assert "Use this version" not in r.text
 
 
-def test_switching_version_from_stage_page_redirects_back_to_same_page(app_client):
-    client, stores_root, config_path = app_client
-    store = stores_root / "demo"
-    seed_store(store)
-
-    client.post("/store/demo/mismatch", data={"threshold": "0.25"})
-    client.post("/store/demo/mismatch", data={"threshold": "0.5"})
-
-    r = client.post("/store/demo/checkpoints/restore",
-                    data={"phase": "mismatch", "version": "1", "next": "/store/demo/mismatch"},
-                    follow_redirects=False)
-    assert r.status_code == 303
-    assert r.headers["location"] == "/store/demo/mismatch"
-
-    live_map = json.loads((store / "mismatch" / "map.json").read_text(encoding="utf-8"))
-    assert live_map["threshold"] == 0.25
-
-    r = client.get("/store/demo/mismatch")
-    assert "Data versions in use" in r.text
-
-
 def test_extract_page_shows_upstream_find_version(app_client, monkeypatch):
     client, stores_root, config_path = app_client
     store = stores_root / "demo"
@@ -207,7 +186,7 @@ def test_restore_keeps_catalog_and_tracks_selected_version_separately(app_client
     seed_store(store)
     client.post("/store/demo/mismatch", data={"threshold": "0.25"})
     client.post("/store/demo/mismatch", data={"threshold": "0.5"})
-    client.post("/store/demo/checkpoints/restore", data={"phase": "mismatch", "version": "1"})
+    restore(client, "mismatch", 1)
     state = load_state(store)
     assert phase_versions(state, "mismatch") == [1, 2, 3]
     assert active_version(state, "mismatch") == 1
@@ -216,9 +195,9 @@ def test_restore_keeps_catalog_and_tracks_selected_version_separately(app_client
     assert "3 recorded versions" in page
     assert '<form class="version-restore-form"' not in page
     # Restore the safety snapshot, then the later analysis: neither is lost.
-    client.post("/store/demo/checkpoints/restore", data={"phase": "mismatch", "version": "3"})
+    restore(client, "mismatch", 3)
     assert json.loads((store / "mismatch" / "map.json").read_text())["threshold"] == .5
-    client.post("/store/demo/checkpoints/restore", data={"phase": "mismatch", "version": "2"})
+    restore(client, "mismatch", 2)
     assert active_version(load_state(store), "mismatch") == 2
     assert phase_versions(load_state(store), "mismatch") == [1, 2, 3, 4, 5]
 
@@ -235,8 +214,8 @@ def test_legacy_missing_catalog_is_visible_without_changing_live_state(app_clien
     state.active_checkpoints = {}
     save_state(state, store)
     before = (store / "state.json").read_bytes()
-    page = client.get("/store/demo/checkpoints")
-    assert 'v1' in page.text and 'v2' in page.text
+    page = client.get("/store/demo/saved")
+    assert "restore=mismatch.1" in page.text and "restore=mismatch.2" in page.text
     page = client.get("/store/demo/mismatch")
     assert "2 recorded versions" in page.text
     assert '<form class="version-restore-form"' not in page.text

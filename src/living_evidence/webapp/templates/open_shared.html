@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Open a shared project · Living Evidence{% endblock %}
+{% block content %}
+<div class="bs-narrow">
+  <p><a href="/">&larr; All projects</a></p>
+  <div class="card"><h1>Open a shared project</h1>
+    <p class="small">Opens a package someone sent you as a new project, with its dashboard and results. No model is called, and your other projects do not change.</p>
+    {% include "_open_shared.html" %}
+  </div>
+</div>
+{% include "_saved_script.html" %}
+{% endblock %}

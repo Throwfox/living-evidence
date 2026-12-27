@@ -52,7 +52,7 @@ def test_navigation_follows_the_pipeline_and_drops_the_old_pages(demo):
                      "/store/demo/step/fidelity", "/store/demo/step/code",
                      "/store/demo/step/label", "/store/demo/step/synthesize",
                      "/store/demo/step/dashboard", "/store/demo/step/refresh",
-                     "/store/demo/checkpoints", "/setup"]
+                     "/store/demo/saved", "/setup"]
     for old in ("normalize", "canonicalize", "mismatch", "vocabulary", "review"):
         assert not any(link.endswith("/" + old) for link in links), old
 

@@ -474,8 +474,7 @@ def _profile_choice(request: Request, state) -> tuple[str, str]:
 
 
 @router.get("/store/{slug}")
-def overview(request: Request, slug: str, notice: str | None = None,
-             checkpoint_imported: bool = False):
+def overview(request: Request, slug: str, notice: str | None = None):
     from living_evidence.tools.cost.session import total_spent
     from living_evidence.tools.schema.steps import search_on_record
     from living_evidence.tools.synthesis.profile import load_profile
@@ -493,12 +492,15 @@ def overview(request: Request, slug: str, notice: str | None = None,
               "description": step.description} for step in pipeline.STEPS]
     next_key = pipeline.next_step(store, state, statuses)
     next_row = next((row for row in steps if row["key"] == next_key), None)
+    from living_evidence.tools.step_names import OLDER_STEPS, saved_after
+    imported = imported_checkpoint_context(state)
+    source = (imported or {}).get("source_phase")
+    imported_from = f"saved {saved_after(source).lower()}" if source and source not in OLDER_STEPS else None
     spent = total_spent(state)
     profile_name, profile_label = _profile_choice(request, state)
     return request.app.state.templates.TemplateResponse(request, "project.html", {
         "slug": slug, "project_name": state.project_name, "active": "overview",
-        "notice": notice or ("Checkpoint imported." if checkpoint_imported else None),
-        "imported": imported_checkpoint_context(state),
+        "notice": notice, "imported": imported, "imported_from": imported_from,
         "question": state.protocol.research_question if state.protocol else None,
         "steps": steps, "next": next_row, "search": search_on_record(store),
         "synthesis_current": (None if statuses["synthesize"] in ("to run", "waiting")

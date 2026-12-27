@@ -73,6 +73,7 @@ class CheckpointBundleManifest(BaseModel):
     owner: str | None = None
     scope_summary: str | None = None
     content_profile: Literal["complete"] = "complete"
+    title: str | None = None               # the name its maker gave it
     source_store_name: str
     source_project_name: str | None = None
     source_phase: str
@@ -237,71 +238,44 @@ def _single_line(value: str | None) -> str | None:
 
 
 def _render_instruction(manifest: CheckpointBundleManifest, bundle_filename: str) -> bytes:
-    """Build the human-readable handoff summary embedded in every bundle."""
-    counts = manifest.checkpoint_counts
-    gate = counts.get("completion_gate_passed")
-    gate_label = "not recorded" if gate is None else ("passed" if gate else "blocked")
-    reasons = counts.get("completion_gate_reasons", []) or []
-    key_count_names = (
-        "claims", "claims_coded", "fields_coded", "fields_attempted", "matched",
-        "proposed_new", "explicit_unmapped", "missing", "invalid",
-        "normalizer_unreachable", "pending_fields", "persistence_failures",
-    )
+    """The short text inside every package: what it is, how to open it, how to check it."""
+    from living_evidence.tools.step_names import saved_after
+    rows = [
+        ("Project", manifest.source_project_name or manifest.source_store_name),
+        ("Name", manifest.title),
+        ("Scope", manifest.scope_summary),
+        ("Saved", saved_after(manifest.source_phase)),
+        ("Owner", manifest.owner),
+        ("Created", manifest.created_at),
+        ("Contains article full text", "Yes" if manifest.contains_fulltext else "No"),
+        ("Files", f"{manifest.file_count:,}"),
+        ("Bytes unpacked", f"{manifest.total_bytes:,}"),
+        ("SHA-256 of the contents", f"`{manifest.content_sha256}`"),
+    ]
     lines = [
-        f"# Checkpoint bundle: {bundle_filename}",
-        "",
-        "## Identity",
+        f"# Shared project: {manifest.title or manifest.source_project_name or bundle_filename}",
         "",
         "| Item | Value |",
         "|---|---|",
-        f"| Bundle file | `{bundle_filename}` |",
-        f"| Scope | {manifest.scope_summary or 'Not recorded'} |",
-        f"| Source project | {manifest.source_project_name or 'Not recorded'} |",
-        f"| Source store | `{manifest.source_store_name}` |",
-        f"| Stage | {manifest.source_phase.title()} |",
-        f"| Source checkpoint | `{manifest.source_phase}/v{manifest.source_version}` |",
-        f"| Owner | {manifest.owner or 'Not recorded'} |",
-        f"| Created | {manifest.created_at} |",
-        f"| Recommended resume stage | {manifest.next_stage or 'Workflow complete'} |",
-        f"| Recorded phase state | {manifest.phase_state or 'Not recorded'} |",
-        f"| Completion Gate | {gate_label} |",
-        f"| Payload files | {manifest.file_count:,} |",
-        f"| Payload bytes | {manifest.total_bytes:,} |",
-        f"| Aggregate payload SHA-256 | `{manifest.content_sha256}` |",
-        f"| Contains full text | {'Yes' if manifest.contains_fulltext else 'No'} |",
+        *(f"| {item} | {value} |" for item, value in rows if value),
         "",
-        "## Completion Gate",
+        "## Open it",
         "",
-    ]
-    if reasons:
-        lines.extend(f"- {reason}" for reason in reasons)
-    else:
-        lines.append(f"- Status: {gate_label}")
-    selected_counts = [(name, counts[name]) for name in key_count_names if name in counts]
-    if selected_counts:
-        lines.extend(["", "## Key checkpoint counts", "", "| Metric | Value |", "|---|---:|"])
-        lines.extend(f"| `{name}` | {value} |" for name, value in selected_counts)
-    lines.extend([
-        "",
-        "## Validation and import",
+        "In the web app (`living-evidence-ui`), use **Open a shared project** and choose this file.",
+        "Or, in a terminal:",
         "",
         "```text",
-        f'living-evidence checkpoint-bundle-inspect "{bundle_filename}" --target-store "<new-store>"',
-        f'living-evidence checkpoint-bundle-import "{bundle_filename}" --target-store "<new-store>" --project-name "<project-name>"',
+        f'living-evidence checkpoint-bundle-import "{bundle_filename}" --target-store "stores/<new-project>"',
         "```",
         "",
-        "The importer validates the manifest, instruction file, payload paths, file sizes,",
-        "per-file SHA-256 checksums, aggregate payload checksum, protocol identity, phase",
-        "state, and extraction schema before creating the new store.",
+        "It opens as a new project and calls no model. The project page then shows the next step.",
+        "Every file is checked against its SHA-256 before the project is created.",
         "",
-        "## Access and sharing",
+        "## Sharing",
         "",
         manifest.license_notice,
         "",
-        "Treat this bundle as an immutable artifact and verify its archive SHA-256 after",
-        "transfer against the value supplied through the delivery channel.",
-        "",
-    ])
+    ]
     return "\n".join(lines).encode("utf-8")
 
 
@@ -329,7 +303,8 @@ def list_bundle_paths(bundle_root: str | Path = DEFAULT_BUNDLE_ROOT) -> list[Pat
 def export_checkpoint(source_store: str | Path, phase: str, version: int, *,
                       output: str | Path | None = None, now: str | None = None,
                       code_revision: str | None = None,
-                      owner: str | None = None) -> CheckpointExportReport:
+                      owner: str | None = None,
+                      title: str | None = None) -> CheckpointExportReport:
     """Create one immutable, portable bundle from a validated checkpoint."""
     # Local import avoids a module cycle: importer uses bundle validation when
     # materializing an archive, while export reuses its checkpoint inspection.
@@ -377,6 +352,7 @@ def export_checkpoint(source_store: str | Path, phase: str, version: int, *,
         exporter_version=_package_version(),
         code_revision=code_revision,
         owner=_single_line(owner),
+        title=_single_line(title),
         scope_summary=_single_line(scope_summary),
         source_store_name=source_name,
         source_project_name=inspection.source_project_name,

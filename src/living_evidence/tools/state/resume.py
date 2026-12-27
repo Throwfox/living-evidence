@@ -4,31 +4,25 @@ from __future__ import annotations
 import json
 
 from living_evidence.tools.normalize.resilience import split_completion_gate_reasons
+from living_evidence.tools.step_names import current_step
 
 
 _STAGE_PHASE = {
     "find": "find",
     "extract": "extract",
-    "normalize": "normalize",
-    "normalize_review": "normalize",
-    "canonicalize": "aggregate",
-    "aggregate": "aggregate",
-    "mismatch": "mismatch",
     "fidelity": "fidelity",
+    "code": "normalize",
+    "synthesize": "aggregate",
     "dashboard": None,
 }
 
 _STAGE_ACTION = {
     "find": "Continue the imported project with `find`.",
     "extract": "Continue the imported project with `extract`.",
-    "normalize": "Continue the imported project with `normalize` and complete its gate.",
-    "normalize_review": "Review the imported normalization results and resolve its completion gate.",
-    "canonicalize": "Continue the imported project with `canonicalize`.",
-    "aggregate": "Continue the imported project with `canonicalize`.",
-    "mismatch": "Continue the imported project with `mismatch`.",
     "fidelity": "Continue the imported project with `abstract-check`.",
+    "code": "Continue the imported project with `standardize-terms`.",
+    "synthesize": "Continue the imported project with `group-by-question`.",
     "dashboard": "Continue the imported project with `dashboard`.",
-    "refresh": "The imported project is complete; open its dashboard, or run `refresh` for new papers.",
 }
 
 
@@ -97,15 +91,10 @@ def imported_resume_stage(state) -> str | None:
     context = imported_checkpoint_context(state)
     if context is None:
         return None
-    stage = context.get("next_stage")
+    # Imports recorded by earlier versions name the older pipeline's steps.
+    stage = current_step(context.get("next_stage"))
     if stage not in _STAGE_PHASE:
         return None
-    if (stage == "normalize" and context["technical_complete"]
-            and not context["completion_gate_passed"]):
-        return "normalize_review"
-    if (stage == "normalize" and context["technical_complete"]
-            and context["completion_gate_passed"]):
-        stage = "canonicalize"
     phase = _STAGE_PHASE[stage]
     if phase is None:
         return stage
