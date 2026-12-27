@@ -86,3 +86,30 @@ def test_dangling_claim_ref_failsoft(tmp_path):
     judge = FakeFidelityJudge(result={"headline_claims": [], "fetched": "none"})
     summary = run_fidelity(store, judge)   # must not raise
     assert summary["studies"] == 1
+
+
+def test_every_study_is_counted_with_the_reason_it_was_not_judged(tmp_path):
+    store = _mkstore(tmp_path)
+    (store / "fulltext").mkdir()
+    for sid in ("s_judged", "s_notext", "s_nofindings", "s_silent", "s_nostatement"):
+        write_node(_study(sid, title=sid), store / "studies" / f"{sid}.json")
+    (store / "studies" / "s_broken.json").write_text('{"node_type": "study"', encoding="utf-8")
+    (store / "fulltext" / "s_nofindings.txt").write_text("Full text of the paper.", encoding="utf-8")
+    for sid in ("s_judged", "s_silent", "s_nostatement"):
+        write_node(_claim(f"c_{sid}", sid), store / "claims" / f"c_{sid}.json")
+
+    class Judge:
+        def judge(self, title, abstract, claims):
+            if title == "s_silent":
+                return None
+            if title == "s_nostatement":
+                return {"headline_claims": [], "fetched": None}
+            return {"headline_claims": [{"text": "x", "verdict": "caveat_omitted"}], "fetched": None}
+
+    summary = run_fidelity(store, Judge())
+    assert summary["studies"] == 5 and summary["caveat_omitted"] == 1 and summary["unjudged"] == 4
+    assert {k: summary[k] for k in ("no_full_text", "no_findings", "no_answer",
+                                    "no_statement", "unreadable")} == {
+        "no_full_text": 1, "no_findings": 1, "no_answer": 1, "no_statement": 1, "unreadable": 1}
+    art = json.loads((store / "fidelity" / "map.json").read_text(encoding="utf-8"))
+    assert sum(art["counts"].values()) == 5          # every readable study once

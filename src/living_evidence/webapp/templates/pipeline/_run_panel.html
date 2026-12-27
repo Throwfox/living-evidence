@@ -1,0 +1,38 @@
+{# The current or last run of this step: progress while it runs, a plain summary after. #}
+<section class="card" id="run-panel" data-slug="{{ slug }}" data-running="{{ 'yes' if run.running else 'no' }}">
+  <h3>{% if run.running %}Running{% else %}Last run{% endif %}: {{ run.title }}</h3>
+  {% if run.running %}
+  <div class="run-bar"><div class="run-bar-fill" id="run-fill" style="width:{{ (run.frame.pct or 0) if run.frame else 0 }}%"></div></div>
+  <p id="run-detail">{% if run.frame %}{{ run.frame.detail or run.frame.item or "working" }}{% if run.frame.i is not none and run.frame.n %} ({{ run.frame.i }} of {{ run.frame.n }}){% endif %}{% else %}starting{% endif %}</p>
+  <p class="muted small"><span id="run-elapsed">{{ run.elapsed_s|int }} s</span> elapsed · spent <span id="run-spent">${{ "%.4f"|format(run.spent_usd) }}</span></p>
+  {% if run.cancel_requested %}
+  <p class="muted">Cancelling: the run stops before its next model call.</p>
+  {% else %}
+  <form method="post" action="/store/{{ slug }}/run/cancel">
+    <button type="submit" class="secondary">Cancel ({% if run.restarts_on_rerun %}a rerun starts again and pays again{% else %}finished work is kept{% endif %})</button>
+  </form>
+  {% endif %}
+  {% else %}
+  <p id="run-summary">{{ run.summary }}</p>
+  {% endif %}
+</section>
+<script>
+(function(){
+  const panel=document.getElementById("run-panel");
+  if(!panel||panel.dataset.running!=="yes")return;
+  const slug=panel.dataset.slug;
+  function tick(){
+    fetch("/store/"+slug+"/run",{headers:{"Accept":"application/json"}}).then(r=>r.json()).then(s=>{
+      if(!s.running){window.location.reload();return;}
+      const f=s.frame||{};
+      const fill=document.getElementById("run-fill");if(fill)fill.style.width=(f.pct||0)+"%";
+      const detail=document.getElementById("run-detail");
+      if(detail)detail.textContent=(f.detail||f.item||"working")+(f.i!=null&&f.n?" ("+f.i+" of "+f.n+")":"");
+      const el=document.getElementById("run-elapsed");if(el)el.textContent=Math.round(s.elapsed_s)+" s";
+      const sp=document.getElementById("run-spent");if(sp)sp.textContent="$"+Number(s.spent_usd).toFixed(4);
+      setTimeout(tick,2000);
+    }).catch(()=>setTimeout(tick,4000));
+  }
+  setTimeout(tick,2000);
+})();
+</script>

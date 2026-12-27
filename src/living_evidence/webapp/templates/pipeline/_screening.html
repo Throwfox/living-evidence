@@ -1,0 +1,66 @@
+{% from "pipeline/_lists.html" import styles, tabs, pages, ids %}
+{{ styles() }}
+<section class="card" id="searches">
+  <h3>Searches</h3>
+  {% if screening.searches %}
+  <table><tr><th>Date</th><th>Source</th><th>Records</th><th>After duplicates</th><th>Included</th><th>Excluded</th><th>Citation not verified</th></tr>
+    {% for r in screening.searches %}<tr><td>{{ r.date or "not recorded" }}</td><td>{{ r.source }}</td><td>{{ r.found }}{% if r.fetched < r.found %} ({{ r.fetched }} fetched){% endif %}</td><td>{{ r.after_duplicates }}</td><td>{{ r.accepted }}</td><td>{{ r.rejected }}</td><td>{{ r.queued }}</td></tr>
+    {% if r.query %}<tr><td colspan="7"><code>{{ r.query }}</code></td></tr>{% endif %}{% endfor %}
+  </table>
+  {% else %}
+  <p>No search has been run in this project; its studies came with it.</p>
+  {% if search and search.source == "saved_file" %}<details><summary><strong>For reference, not run here:</strong> the original PubMed search</summary><pre>{{ search.query }}</pre></details>{% endif %}
+  {% endif %}
+</section>
+
+<section class="card" id="flow">
+  <h3>Flow of records</h3>
+  <p class="muted small">In the style of a PRISMA diagram. Counts typed in by a person say so; the rest are counted from this project.</p>
+  <div class="flow-picture">{{ screening.flow_svg|safe }}</div>
+  <div class="actions"><button type="button" class="secondary" id="flow-copy">Copy as text</button>
+    <a class="btn secondary" href="/store/{{ slug }}/screening/flow.svg">Download picture (SVG)</a>
+    <a class="btn secondary" href="/store/{{ slug }}/screening/flow.txt">Download text</a></div>
+  <details class="small"><summary>The same as text</summary><pre id="flow-text">{{ screening.flow_text }}</pre></details>
+  <details class="small"{% if not screening.hand and not screening.searches %} open{% endif %}><summary>{% if screening.hand %}Change the counts entered by hand{% else %}Enter counts by hand, for a search not run here{% endif %}</summary>
+    <form method="post" action="/store/{{ slug }}/screening/counts">
+      <div class="account-fields">
+        <label>Screened on title and abstract<input type="number" min="0" name="screened" required value="{{ screening.hand.screened }}"></label>
+        <label>Included<input type="number" min="0" name="included" required value="{{ screening.hand.included }}"></label>
+        <label>Excluded<input type="number" min="0" name="excluded" required value="{{ screening.hand.excluded }}"></label>
+        <label>Search date (empty: not recorded)<input type="text" name="search_date" value="{{ screening.hand.search_date or "" }}"></label>
+        <label>Sources (empty: not recorded)<input type="text" name="sources" value="{{ screening.hand.sources or "" }}"></label>
+      </div>
+      <div class="actions"><button type="submit" class="secondary" name="action" value="save">Save the counts</button>
+        {% if screening.hand %}<button type="submit" class="secondary" name="action" value="clear" formnovalidate>Remove them</button>{% endif %}</div>
+    </form></details>
+</section>
+
+<section class="card" id="records">
+  <h3>Records and decisions</h3>
+  {{ tabs(screening.list, link, "records", "Filter records") }}
+  {% for r in screening.list.rows %}
+  <article class="list-row" id="record-{{ r.study_id }}">
+    <h4><a href="{% if r.decision == "included" %}/store/{{ slug }}/studies/{{ r.study_id }}{% else %}https://pubmed.ncbi.nlm.nih.gov/{{ r.pmid }}/{% endif %}">{{ r.title }}</a></h4>
+    <div class="small"><span class="badge{% if r.decision != "included" %} look{% endif %}">{{ r.decision }}</span>
+      {% if r.manual %}<span class="badge look">manual decision</span>{% endif %}
+      {% if r.tiebreak %}<span class="badge">tiebreak</span>{% endif %}
+      <span class="muted">{{ ids(r) }}{% if r.confidence is not none %} · confidence {{ r.confidence }}{% endif %}{% if r.screened_at %} · screened {{ r.screened_at }}{% endif %}</span></div>
+    {% if r.manual %}<p class="small"><strong>Changed by hand</strong> on {{ (r.manual.at or "")[:10] }}{% if r.manual.note %}: {{ r.manual.note }}{% endif %}{% if r.findings_aside %} ({{ r.findings_aside }} findings set aside){% endif %}</p>
+    {% else %}{% for said in r.reasons %}<p class="small">{% if said.who %}<strong>{{ said.who }}</strong> ({{ said.confidence }}): {% endif %}{{ said.text }}</p>{% else %}<p class="muted small">No reason recorded.</p>{% endfor %}{% endif %}
+    {% if r.decision == "citation not verified" %}<p class="small">{{ r.citation_note or r.citation or "" }} <a href="/store/{{ slug }}/find">Accept or reject it</a>.</p>{% endif %}
+    <form method="post" action="/store/{{ slug }}/studies/{{ r.study_id }}/screening" class="list-actions">
+      <input type="hidden" name="records" value="{{ screening.list.show }}">
+      {% if r.manual %}<button type="submit" class="secondary" name="action" value="undo">Undo the change</button>
+      {% else %}<input type="text" name="note" placeholder="Why (kept with the decision)" aria-label="Note on {{ r.title }}">
+      {% if r.decision == "excluded" %}<button type="submit" class="secondary" name="action" value="include">Include, if its citation verifies</button>
+      {% else %}<button type="submit" class="secondary" name="action" value="exclude">Exclude{% if r.findings %} and set its {{ r.findings }} findings aside{% endif %}</button>{% endif %}{% endif %}
+    </form>
+  </article>
+  {% else %}<p class="muted">Nothing here.</p>{% endfor %}
+  {{ pages(screening.list, link, "records") }}
+</section>
+<script>
+document.getElementById("flow-copy").onclick=function(){
+  navigator.clipboard.writeText(document.getElementById("flow-text").textContent)
+    .then(()=>{this.textContent="Copied";},()=>{this.textContent="Could not copy: open the text below";});};
+</script>

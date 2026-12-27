@@ -124,6 +124,10 @@ def import_reviews(store_dir: str | Path, export_file: str | Path, slug: str) ->
             prior = merged.get(key) or {}
             merged[key] = {**prior, **entry}
         current[section] = merged
+    # Notes and flags on the abstract check; screening decisions and counts given by hand.
+    for section in ("abstract_checks", "screening", "hand_counts"):
+        if incoming.get(section):
+            current[section] = {**(current.get(section) or {}), **incoming[section]}
     rp.write_text(json.dumps(current, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return {section: len(incoming.get(section) or {}) for section in
             ("studies", "claim_families", "estimands", "claims")}

@@ -12,10 +12,7 @@
     ],
     "crosswalk": {
       "ATC": "A10BJ",
-      "MEDDRA": "10083778",
-      "SNOMEDCT": "229047005",
-      "RXNORM": "1424174",
-      "ICD10CM": "T44.4X6"
+      "MEDDRA": "10083778"
     },
     "composite": [],
     "broader": [],
@@ -31,7 +28,6 @@
     ],
     "crosswalk": {
       "RXNORM": "2601723",
-      "ATC": "C02AC",
       "SNOMEDCT": "1351584008"
     },
     "composite": [],
@@ -91,10 +87,7 @@
       "total thyroidectomy + CND",
       "thyroidectomy and central compartment dissection"
     ],
-    "crosswalk": {
-      "RXNORM": "1251763",
-      "ATC": "A03BA04"
-    },
+    "crosswalk": {},
     "composite": [],
     "broader": [],
     "narrower": [],
@@ -110,10 +103,7 @@
       "transthoracic needle biopsy of lung nodule",
       "CT-guided lung biopsy"
     ],
-    "crosswalk": {
-      "ATC": "R07AA",
-      "RXNORM": "1370464"
-    },
+    "crosswalk": {},
     "composite": [],
     "broader": [],
     "narrower": [],
@@ -130,10 +120,7 @@
       "RET proto-oncogene germline sequencing",
       "Invitae RET germline panel"
     ],
-    "crosswalk": {
-      "ATC": "V04CA",
-      "RXNORM": "T045"
-    },
+    "crosswalk": {},
     "composite": [],
     "broader": [],
     "narrower": [],
@@ -150,9 +137,7 @@
       "thyroid nodule biopsy with molecular testing",
       "FNA thyroid with molecular profiling"
     ],
-    "crosswalk": {
-      "RXNORM": "2642811"
-    },
+    "crosswalk": {},
     "composite": [],
     "broader": [],
     "narrower": [],
@@ -169,9 +154,7 @@
       "not otherwise specified",
       "unknown intervention"
     ],
-    "crosswalk": {
-      "RXNORM": "1804020"
-    },
+    "crosswalk": {},
     "composite": [],
     "broader": [],
     "narrower": [],
@@ -188,10 +171,7 @@
       "high GLP1R expression",
       "increased GLP-1 receptor expression"
     ],
-    "crosswalk": {
-      "ATC": "A10BJ",
-      "RXNORM": "1424910"
-    },
+    "crosswalk": {},
     "composite": [],
     "broader": [],
     "narrower": [],
@@ -208,9 +188,7 @@
       "disseminated papillary thyroid cancer",
       "metastatic papillary thyroid cancer"
     ],
-    "crosswalk": {
-      "RXNORM": "2642811"
-    },
+    "crosswalk": {},
     "composite": [],
     "broader": [],
     "narrower": [],
@@ -227,9 +205,7 @@
       "preoperative baseline evaluation",
       "baseline preoperative workup"
     ],
-    "crosswalk": {
-      "RXNORM": "2636589"
-    },
+    "crosswalk": {},
     "composite": [],
     "broader": [],
     "narrower": [],
@@ -246,10 +222,7 @@
       "low GLP1R expression",
       "decreased GLP-1 receptor expression"
     ],
-    "crosswalk": {
-      "ATC": "A10BJ",
-      "RXNORM": "1426403"
-    },
+    "crosswalk": {},
     "composite": [],
     "broader": [],
     "narrower": [],
@@ -266,9 +239,7 @@
       "thyroid metastasis tissue sample",
       "metastatic thyroid cancer tissue"
     ],
-    "crosswalk": {
-      "RXNORM": "2642811"
-    },
+    "crosswalk": {},
     "composite": [],
     "broader": [],
     "narrower": [],

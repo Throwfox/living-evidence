@@ -1,0 +1,2968 @@
+{
+ "correction_id": "idcheck-2026-12-01",
+ "checked_on": "2026-12-01",
+ "checked_against": "Concept names in an OMOP vocabulary download from Athena (SNOMED CT, RxNorm, ATC, ICD-10-CM). The download carries no release label; its newest content is dated 2026-01-05.",
+ "rule": "Each identifier was read against the vocabulary's own name for it. Kept: the name describes the same thing as the entry, a broader version of it, or what the entry measures. Cleared: the name describes something else, such as an unrelated concept matched on a stray word, a qualifier of the entry (a time point, grade, method or treatment) instead of the entry itself, or something more specific than the entry states. Cleared identifiers are removed, not replaced. The verdicts are one reader's and have not been clinically reviewed.",
+ "not_checked": "MedDRA and ICD-O identifiers: neither vocabulary is in the download.",
+ "base_vocabulary": {
+  "version": "vocab-2026-10-26-grounded-960923b53b1f",
+  "fingerprint": "960923b53b1f74453c6ab3e318fe623dd528af4338031bdc1ace9be5296d6cf9"
+ },
+ "counts": {
+  "clear": 81,
+  "keep": 183,
+  "not_checked": 31
+ },
+ "rows": [
+  {
+   "dimension": "comparators",
+   "code": "active-comparator",
+   "label": "Active comparator",
+   "status": "validated",
+   "system": "ATC",
+   "id": "T123",
+   "id_names": "no such code in this vocabulary",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "comparators",
+   "code": "active-comparator",
+   "label": "Active comparator",
+   "status": "validated",
+   "system": "RXNORM",
+   "id": "1085416",
+   "id_names": "Active Q (Brand Name)",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "comparators",
+   "code": "exenatide",
+   "label": "Exenatide",
+   "status": "validated",
+   "system": "ATC",
+   "id": "A10BJ01",
+   "id_names": "exenatide; parenteral (ATC 5th)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "comparators",
+   "code": "exenatide",
+   "label": "Exenatide",
+   "status": "validated",
+   "system": "RXNORM",
+   "id": "60548",
+   "id_names": "exenatide (Ingredient)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "comparators",
+   "code": "exenatide",
+   "label": "Exenatide",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "416859008",
+   "id_names": "Exenatide (Substance)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "comparators",
+   "code": "glp1-after-arpi",
+   "label": "GLP-1 RA use after ARPI initiation",
+   "status": "validated",
+   "system": "ATC",
+   "id": "A10BJ",
+   "id_names": "Glucagon-like peptide-1 (GLP-1) analogues (ATC 4th)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "comparators",
+   "code": "glp1-after-arpi",
+   "label": "GLP-1 RA use after ARPI initiation",
+   "status": "validated",
+   "system": "ICD10CM",
+   "id": "Z72.0",
+   "id_names": "Tobacco use (4-char billing code)",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "comparators",
+   "code": "glp1-after-arpi",
+   "label": "GLP-1 RA use after ARPI initiation",
+   "status": "validated",
+   "system": "MEDDRA",
+   "id": "10052052",
+   "id_names": "",
+   "verdict": "not_checked"
+  },
+  {
+   "dimension": "comparators",
+   "code": "glp1-after-arpi",
+   "label": "GLP-1 RA use after ARPI initiation",
+   "status": "validated",
+   "system": "RXNORM",
+   "id": "1424174",
+   "id_names": "radium chloride Ra-223 (Precise Ingredient)",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "comparators",
+   "code": "glp1-after-arpi",
+   "label": "GLP-1 RA use after ARPI initiation",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "735943004",
+   "id_names": "Sigma-1 receptor agonist (Disposition)",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "comparators",
+   "code": "high-glp1r-expression",
+   "label": "High GLP-1R expression",
+   "status": "provisional",
+   "system": "ATC",
+   "id": "A10BJ",
+   "id_names": "Glucagon-like peptide-1 (GLP-1) analogues (ATC 4th)",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "comparators",
+   "code": "high-glp1r-expression",
+   "label": "High GLP-1R expression",
+   "status": "provisional",
+   "system": "RXNORM",
+   "id": "1424910",
+   "id_names": "high-density polyethylene (Ingredient)",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "comparators",
+   "code": "low-glp1r-expression",
+   "label": "Low GLP-1R expression",
+   "status": "provisional",
+   "system": "ATC",
+   "id": "A10BJ",
+   "id_names": "Glucagon-like peptide-1 (GLP-1) analogues (ATC 4th)",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "comparators",
+   "code": "low-glp1r-expression",
+   "label": "Low GLP-1R expression",
+   "status": "provisional",
+   "system": "RXNORM",
+   "id": "1426403",
+   "id_names": "low-density polyethylene (Ingredient)",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "comparators",
+   "code": "non-user",
+   "label": "Non-user",
+   "status": "validated",
+   "system": "ATC",
+   "id": "N06AA",
+   "id_names": "Non-selective monoamine reuptake inhibitors (ATC 4th)",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "comparators",
+   "code": "non-user",
+   "label": "Non-user",
+   "status": "validated",
+   "system": "RXNORM",
+   "id": "405348",
+   "id_names": "Tavist Non-Sedating (Brand Name)",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "comparators",
+   "code": "other-tcga-cancer-types",
+   "label": "All other TCGA cancer types (primary and metastatic)",
+   "status": "provisional",
+   "system": "ATC",
+   "id": "V03",
+   "id_names": "ALL OTHER THERAPEUTIC PRODUCTS (ATC 2nd)",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "comparators",
+   "code": "other-tcga-cancer-types",
+   "label": "All other TCGA cancer types (primary and metastatic)",
+   "status": "provisional",
+   "system": "RXNORM",
+   "id": "470149",
+   "id_names": "All Clear (Brand Name)",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "comparators",
+   "code": "placebo",
+   "label": "Placebo",
+   "status": "validated",
+   "system": "RXNORM",
+   "id": "8375",
+   "id_names": "placebo (Ingredient)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "comparators",
+   "code": "primary-thyroid-tumors",
+   "label": "Primary thyroid tumors",
+   "status": "provisional",
+   "system": "RXNORM",
+   "id": "2642811",
+   "id_names": "Niva Thyroid (Brand Name)",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "comparators",
+   "code": "semaglutide",
+   "label": "Semaglutide",
+   "status": "validated",
+   "system": "ATC",
+   "id": "A10BJ06",
+   "id_names": "semaglutide; oral, parenteral (ATC 5th)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "comparators",
+   "code": "semaglutide",
+   "label": "Semaglutide",
+   "status": "validated",
+   "system": "RXNORM",
+   "id": "1991302",
+   "id_names": "semaglutide (Ingredient)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "comparators",
+   "code": "semaglutide",
+   "label": "Semaglutide",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "764283003",
+   "id_names": "Semaglutide (Substance)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "acute-myocardial-infarction",
+   "label": "acute myocardial infarction",
+   "status": "validated",
+   "system": "ICD10CM",
+   "id": "I21",
+   "id_names": "Acute myocardial infarction (3-char nonbill code)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "acute-myocardial-infarction",
+   "label": "acute myocardial infarction",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "57054005",
+   "id_names": "Acute myocardial infarction (Disorder)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "acute-pancreatitis",
+   "label": "acute pancreatitis",
+   "status": "validated",
+   "system": "ICD10CM",
+   "id": "K85",
+   "id_names": "Acute pancreatitis (3-char nonbill code)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "acute-pancreatitis",
+   "label": "acute pancreatitis",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "197456007",
+   "id_names": "Acute pancreatitis (Disorder)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "albumin",
+   "label": "serum albumin",
+   "status": "validated",
+   "system": "ATC",
+   "id": "B05AA01",
+   "id_names": "albumin (ATC 5th)",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "confounders",
+   "code": "albumin",
+   "label": "serum albumin",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "52454007",
+   "id_names": "Albumin (Substance)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "alcohol-induced-chronic-pancreatitis",
+   "label": "alcohol-induced chronic pancreatitis",
+   "status": "validated",
+   "system": "ICD10CM",
+   "id": "K86.0",
+   "id_names": "Alcohol-induced chronic pancreatitis (4-char billing code)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "alcohol-induced-chronic-pancreatitis",
+   "label": "alcohol-induced chronic pancreatitis",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "235952002",
+   "id_names": "Alcohol-induced chronic pancreatitis (Disorder)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "alpha-glucosidase-inhibitor-use",
+   "label": "alpha-glucosidase inhibitor use",
+   "status": "validated",
+   "system": "ATC",
+   "id": "A10BF",
+   "id_names": "Alpha glucosidase inhibitors (ATC 4th)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "aspirin-use",
+   "label": "aspirin use",
+   "status": "validated",
+   "system": "RXNORM",
+   "id": "1191",
+   "id_names": "aspirin (Ingredient)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "aspirin-use",
+   "label": "aspirin use",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "387458008",
+   "id_names": "Aspirin (Substance)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "atrial-fibrillation",
+   "label": "atrial fibrillation",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "49436004",
+   "id_names": "Atrial fibrillation (Disorder)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "autoimmune-disease",
+   "label": "autoimmune disease",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "85828009",
+   "id_names": "Autoimmune disease (Disorder)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "azathioprine-use",
+   "label": "azathioprine use",
+   "status": "validated",
+   "system": "ATC",
+   "id": "L04AX01",
+   "id_names": "azathioprine; oral, parenteral (ATC 5th)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "azathioprine-use",
+   "label": "azathioprine use",
+   "status": "validated",
+   "system": "RXNORM",
+   "id": "1256",
+   "id_names": "azathioprine (Ingredient)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "azathioprine-use",
+   "label": "azathioprine use",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "372574004",
+   "id_names": "Azathioprine (Substance)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "benign-liver-neoplasm",
+   "label": "benign neoplasm of liver",
+   "status": "validated",
+   "system": "ICD10CM",
+   "id": "D13.4",
+   "id_names": "Benign neoplasm of liver (4-char billing code)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "benign-liver-neoplasm",
+   "label": "benign neoplasm of liver",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "92186001",
+   "id_names": "Benign neoplasm of liver (Disorder)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "bile-duct-obstruction",
+   "label": "obstruction of bile duct",
+   "status": "validated",
+   "system": "ICD10CM",
+   "id": "K83.1",
+   "id_names": "Obstruction of bile duct (4-char billing code)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "bile-duct-obstruction",
+   "label": "obstruction of bile duct",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "30144000",
+   "id_names": "Obstruction of bile duct (Disorder)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "cerebral-infarction",
+   "label": "cerebral infarction",
+   "status": "validated",
+   "system": "ICD10CM",
+   "id": "I63",
+   "id_names": "Cerebral infarction (3-char nonbill code)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "cerebral-infarction",
+   "label": "cerebral infarction",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "432504007",
+   "id_names": "Cerebral infarction (Disorder)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "chemotherapy",
+   "label": "chemotherapy",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "367336001",
+   "id_names": "Chemotherapy (Procedure)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "cholangitis",
+   "label": "cholangitis",
+   "status": "validated",
+   "system": "ICD10CM",
+   "id": "K83.0",
+   "id_names": "Cholangitis (4-char nonbill code)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "cholangitis",
+   "label": "cholangitis",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "82403002",
+   "id_names": "Cholangitis (Disorder)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "cholecystitis",
+   "label": "cholecystitis / gallbladder disease",
+   "status": "validated",
+   "system": "ICD10CM",
+   "id": "K81",
+   "id_names": "Cholecystitis (3-char nonbill code)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "cholecystitis",
+   "label": "cholecystitis / gallbladder disease",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "76581006",
+   "id_names": "Cholecystitis (Disorder)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "cholelithiasis",
+   "label": "cholelithiasis / gallstone disease",
+   "status": "validated",
+   "system": "ICD10CM",
+   "id": "K80",
+   "id_names": "Cholelithiasis (3-char nonbill code)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "cholelithiasis",
+   "label": "cholelithiasis / gallstone disease",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "266474003",
+   "id_names": "Biliary calculus (Disorder)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "chronic-hepatitis",
+   "label": "chronic hepatitis",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "76783007",
+   "id_names": "Chronic hepatitis (Disorder)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "chronic-pancreatitis",
+   "label": "chronic pancreatitis",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "235494005",
+   "id_names": "Chronic pancreatitis (Disorder)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "chronic-viral-hepatitis",
+   "label": "chronic viral hepatitis",
+   "status": "validated",
+   "system": "ICD10CM",
+   "id": "B18",
+   "id_names": "Chronic viral hepatitis (3-char nonbill code)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "chronic-viral-hepatitis",
+   "label": "chronic viral hepatitis",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "10295004",
+   "id_names": "Chronic viral hepatitis (Disorder)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "cirrhosis",
+   "label": "cirrhosis",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "19943007",
+   "id_names": "Cirrhosis of liver (Disorder)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "colitis",
+   "label": "colitis",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "64226004",
+   "id_names": "Colitis (Disorder)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "constipation",
+   "label": "constipation",
+   "status": "validated",
+   "system": "ICD10CM",
+   "id": "K59.0",
+   "id_names": "Constipation (4-char nonbill code)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "constipation",
+   "label": "constipation",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "14760008",
+   "id_names": "Constipation (Clinical Finding)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "country",
+   "label": "country / geographic region",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "223369002",
+   "id_names": "Country (Location)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "crohns-disease",
+   "label": "Crohn's disease",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "34000006",
+   "id_names": "Crohn's disease (Disorder)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "cushings-syndrome",
+   "label": "Cushing's syndrome",
+   "status": "validated",
+   "system": "ICD10CM",
+   "id": "E24",
+   "id_names": "Cushing's syndrome (3-char nonbill code)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "cushings-syndrome",
+   "label": "Cushing's syndrome",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "47270006",
+   "id_names": "Hypercortisolism (Disorder)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "cystic-fibrosis",
+   "label": "cystic fibrosis",
+   "status": "validated",
+   "system": "ICD10CM",
+   "id": "E84",
+   "id_names": "Cystic fibrosis (3-char nonbill code)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "cystic-fibrosis",
+   "label": "cystic fibrosis",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "190905008",
+   "id_names": "Cystic fibrosis (Disorder)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "dcis",
+   "label": "ductal carcinoma in situ (DCIS)",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "1162814007",
+   "id_names": "Non-infiltrating intraductal carcinoma (Morph Abnormality)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "diabetic-nephropathy",
+   "label": "diabetic nephropathy",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "127013003",
+   "id_names": "Disorder of kidney due to diabetes mellitus (Disorder)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "diabetic-neuropathy",
+   "label": "diabetic neuropathy",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "230572002",
+   "id_names": "Neuropathy due to diabetes mellitus (Disorder)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "diabetic-retinopathy",
+   "label": "diabetic retinopathy",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "4855003",
+   "id_names": "Retinopathy due to diabetes mellitus (Disorder)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "diagnosis",
+   "label": "diagnosis / clinical diagnosis",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "439401001",
+   "id_names": "Diagnosis (Observable Entity)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "didanosine-use",
+   "label": "didanosine use",
+   "status": "validated",
+   "system": "ATC",
+   "id": "J05AF02",
+   "id_names": "didanosine; oral (ATC 5th)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "didanosine-use",
+   "label": "didanosine use",
+   "status": "validated",
+   "system": "RXNORM",
+   "id": "3364",
+   "id_names": "didanosine (Ingredient)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "didanosine-use",
+   "label": "didanosine use",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "387105006",
+   "id_names": "Didanosine (Substance)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "dpp4i-linagliptin",
+   "label": "linagliptin (specific DPP-4 inhibitor agent)",
+   "status": "validated",
+   "system": "ATC",
+   "id": "A10BH05",
+   "id_names": "linagliptin; oral (ATC 5th)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "dpp4i-linagliptin",
+   "label": "linagliptin (specific DPP-4 inhibitor agent)",
+   "status": "validated",
+   "system": "RXNORM",
+   "id": "1100699",
+   "id_names": "linagliptin (Ingredient)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "dpp4i-linagliptin",
+   "label": "linagliptin (specific DPP-4 inhibitor agent)",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "702798009",
+   "id_names": "Linagliptin (Substance)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "dpp4i-sitagliptin",
+   "label": "sitagliptin (DPP-4 inhibitor)",
+   "status": "validated",
+   "system": "ATC",
+   "id": "A10BH01",
+   "id_names": "sitagliptin; oral (ATC 5th)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "dpp4i-sitagliptin",
+   "label": "sitagliptin (DPP-4 inhibitor)",
+   "status": "validated",
+   "system": "RXNORM",
+   "id": "593411",
+   "id_names": "sitagliptin (Ingredient)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "dpp4i-sitagliptin",
+   "label": "sitagliptin (DPP-4 inhibitor)",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "423307000",
+   "id_names": "Sitagliptin (Substance)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "family-history-colorectal-polyps",
+   "label": "family history of colorectal polyps",
+   "status": "validated",
+   "system": "ICD10CM",
+   "id": "Z83.71",
+   "id_names": "Family history of colonic polyps (5-char nonbill code)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "fibrate-use",
+   "label": "fibrate use",
+   "status": "validated",
+   "system": "ATC",
+   "id": "C10AB",
+   "id_names": "Fibrates (ATC 4th)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "gallbladder-disease-history",
+   "label": "history of gallbladder disease",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "275550008",
+   "id_names": "H/O: gallbladder disease (Context-dependent)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "gastric-ulcer",
+   "label": "gastric ulcer",
+   "status": "validated",
+   "system": "ICD10CM",
+   "id": "K25",
+   "id_names": "Gastric ulcer (3-char nonbill code)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "gastric-ulcer",
+   "label": "gastric ulcer",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "397825006",
+   "id_names": "Gastric ulcer (Disorder)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "gastrointestinal-bleeding",
+   "label": "gastrointestinal bleeding",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "74474003",
+   "id_names": "Gastrointestinal hemorrhage (Disorder)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "geographic-region",
+   "label": "geographic region",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "410673009",
+   "id_names": "Region (Attribute)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "glomerular-disease",
+   "label": "glomerular disease",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "197679002",
+   "id_names": "Glomerular disease (Disorder)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "glp1ra-type-liraglutide",
+   "label": "liraglutide (specific GLP-1 RA agent)",
+   "status": "validated",
+   "system": "ATC",
+   "id": "A10BJ02",
+   "id_names": "liraglutide; parenteral (ATC 5th)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "glp1ra-type-liraglutide",
+   "label": "liraglutide (specific GLP-1 RA agent)",
+   "status": "validated",
+   "system": "RXNORM",
+   "id": "475968",
+   "id_names": "liraglutide (Ingredient)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "glp1ra-type-liraglutide",
+   "label": "liraglutide (specific GLP-1 RA agent)",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "444828003",
+   "id_names": "Liraglutide (Substance)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "goitre",
+   "label": "goitre / thyroid enlargement",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "3716002",
+   "id_names": "Goiter (Disorder)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "hdl-cholesterol",
+   "label": "HDL cholesterol",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "9422000",
+   "id_names": "High density lipoprotein (Substance)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "hepatic-failure",
+   "label": "hepatic failure / liver failure",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "59927004",
+   "id_names": "Hepatic failure (Disorder)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "hepatic-fibrosis",
+   "label": "hepatic fibrosis",
+   "status": "validated",
+   "system": "ICD10CM",
+   "id": "K74.0",
+   "id_names": "Hepatic fibrosis (4-char nonbill code)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "hepatic-fibrosis",
+   "label": "hepatic fibrosis",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "62484002",
+   "id_names": "Hepatic fibrosis (Disorder)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "hyperthyroidism",
+   "label": "hyperthyroidism",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "34486009",
+   "id_names": "Hyperthyroidism (Disorder)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "hypoglycemia",
+   "label": "hypoglycemia",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "302866003",
+   "id_names": "Hypoglycemia (Disorder)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "hypogonadism",
+   "label": "hypogonadism",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "48130008",
+   "id_names": "Hypogonadism (Disorder)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "hypothyroidism",
+   "label": "hypothyroidism",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "40930008",
+   "id_names": "Hypothyroidism (Disorder)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "illicit-drug-use",
+   "label": "illicit drug use",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "307052004",
+   "id_names": "Illicit medication use (Clinical Finding)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "immunotherapy",
+   "label": "immunotherapy",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "76334006",
+   "id_names": "Immunological therapy (Procedure)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "inflammatory-bowel-disease",
+   "label": "inflammatory bowel disease",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "24526004",
+   "id_names": "Inflammatory bowel disease (Disorder)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "ketoacidosis",
+   "label": "ketoacidosis",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "56051008",
+   "id_names": "Ketoacidosis (Disorder)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "liver-disease",
+   "label": "liver disease",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "235856003",
+   "id_names": "Disease of liver (Disorder)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "liver-fibrosis-cirrhosis",
+   "label": "liver fibrosis and cirrhosis",
+   "status": "validated",
+   "system": "ICD10CM",
+   "id": "K74",
+   "id_names": "Fibrosis and cirrhosis of liver (3-char nonbill code)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "marital-status",
+   "label": "marital status",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "125680007",
+   "id_names": "Marital status (Observable Entity)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "mercaptopurine-use",
+   "label": "mercaptopurine use",
+   "status": "validated",
+   "system": "ATC",
+   "id": "L01BB02",
+   "id_names": "mercaptopurine (ATC 5th)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "mercaptopurine-use",
+   "label": "mercaptopurine use",
+   "status": "validated",
+   "system": "RXNORM",
+   "id": "103",
+   "id_names": "mercaptopurine (Ingredient)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "mercaptopurine-use",
+   "label": "mercaptopurine use",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "386835005",
+   "id_names": "Mercaptopurine (Substance)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "myocardial-infarction",
+   "label": "myocardial infarction",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "22298006",
+   "id_names": "Myocardial infarction (Disorder)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "neuropathy",
+   "label": "neuropathy",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "386033004",
+   "id_names": "Neuropathy (Disorder)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "opioid-use",
+   "label": "opioid / opiate use",
+   "status": "validated",
+   "system": "ATC",
+   "id": "N02A",
+   "id_names": "OPIOIDS (ATC 3rd)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "osteoporosis",
+   "label": "osteoporosis",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "64859006",
+   "id_names": "Osteoporosis (Disorder)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "pancreatic-cyst",
+   "label": "pancreatic cyst",
+   "status": "validated",
+   "system": "ICD10CM",
+   "id": "K86.2",
+   "id_names": "Cyst of pancreas (4-char billing code)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "pancreatic-cyst",
+   "label": "pancreatic cyst",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "31258000",
+   "id_names": "Cyst of pancreas (Disorder)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "pancreatitis-history",
+   "label": "history of pancreatitis",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "85921000119107",
+   "id_names": "History of pancreatitis (Context-dependent)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "physical-environment",
+   "label": "Physical environment",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "224777007",
+   "id_names": "Physical environment (Location)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "pioglitazone-use",
+   "label": "pioglitazone use",
+   "status": "validated",
+   "system": "ATC",
+   "id": "A10BG03",
+   "id_names": "pioglitazone; oral (ATC 5th)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "pioglitazone-use",
+   "label": "pioglitazone use",
+   "status": "validated",
+   "system": "RXNORM",
+   "id": "33738",
+   "id_names": "pioglitazone (Ingredient)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "pioglitazone-use",
+   "label": "pioglitazone use",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "395828009",
+   "id_names": "Pioglitazone (Substance)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "place-of-birth",
+   "label": "place of birth",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "169812000",
+   "id_names": "Place of birth (Observable Entity)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "polycystic-ovary-syndrome",
+   "label": "polycystic ovary syndrome",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "237055002",
+   "id_names": "Polycystic ovary syndrome (Disorder)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "portal-hypertension",
+   "label": "portal hypertension",
+   "status": "validated",
+   "system": "ICD10CM",
+   "id": "K76.6",
+   "id_names": "Portal hypertension (4-char billing code)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "portal-hypertension",
+   "label": "portal hypertension",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "34742003",
+   "id_names": "Portal hypertension (Disorder)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "prior-radiation-therapy",
+   "label": "history of radiation therapy",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "161633009",
+   "id_names": "History of radiation exposure (Context-dependent)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "prothrombin-time",
+   "label": "prothrombin time",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "396451008",
+   "id_names": "Prothrombin time (Procedure)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "radiation-therapy",
+   "label": "radiation therapy",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "82107009",
+   "id_names": "Radiation (Physical Force)",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "confounders",
+   "code": "radioactive-iodine-therapy",
+   "label": "radioactive iodine (RAI) administration",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "64291000052106",
+   "id_names": "Radioactive iodine therapy (Procedure)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "retinopathy",
+   "label": "retinopathy",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "29555009",
+   "id_names": "Retinal disorder (Disorder)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "sglt2i-empagliflozin",
+   "label": "empagliflozin (specific SGLT2 inhibitor agent)",
+   "status": "validated",
+   "system": "ATC",
+   "id": "A10BK03",
+   "id_names": "empagliflozin; oral (ATC 5th)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "sglt2i-empagliflozin",
+   "label": "empagliflozin (specific SGLT2 inhibitor agent)",
+   "status": "validated",
+   "system": "RXNORM",
+   "id": "1545653",
+   "id_names": "empagliflozin (Ingredient)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "sglt2i-empagliflozin",
+   "label": "empagliflozin (specific SGLT2 inhibitor agent)",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "703894008",
+   "id_names": "Empagliflozin (Substance)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "sglt2i-type-canagliflozin",
+   "label": "canagliflozin (specific SGLT2 inhibitor agent)",
+   "status": "validated",
+   "system": "ATC",
+   "id": "A10BK02",
+   "id_names": "canagliflozin; oral (ATC 5th)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "sglt2i-type-canagliflozin",
+   "label": "canagliflozin (specific SGLT2 inhibitor agent)",
+   "status": "validated",
+   "system": "RXNORM",
+   "id": "1373458",
+   "id_names": "canagliflozin (Ingredient)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "sglt2i-type-canagliflozin",
+   "label": "canagliflozin (specific SGLT2 inhibitor agent)",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "703676004",
+   "id_names": "Canagliflozin (Substance)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "sglt2i-type-dapagliflozin",
+   "label": "dapagliflozin (specific SGLT2 inhibitor agent)",
+   "status": "validated",
+   "system": "ATC",
+   "id": "A10BK01",
+   "id_names": "dapagliflozin; oral (ATC 5th)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "sglt2i-type-dapagliflozin",
+   "label": "dapagliflozin (specific SGLT2 inhibitor agent)",
+   "status": "validated",
+   "system": "RXNORM",
+   "id": "1488564",
+   "id_names": "dapagliflozin (Ingredient)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "sglt2i-type-dapagliflozin",
+   "label": "dapagliflozin (specific SGLT2 inhibitor agent)",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "703674001",
+   "id_names": "Dapagliflozin (Substance)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "stroke-history",
+   "label": "history of stroke",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "230690007",
+   "id_names": "Cerebrovascular accident (Disorder)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "sulfonylurea-use",
+   "label": "sulfonylurea use",
+   "status": "validated",
+   "system": "ATC",
+   "id": "A10BB07",
+   "id_names": "glipizide; oral (ATC 5th)",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "confounders",
+   "code": "sulfonylurea-use",
+   "label": "sulfonylurea use",
+   "status": "validated",
+   "system": "RXNORM",
+   "id": "4821",
+   "id_names": "glipizide (Ingredient)",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "confounders",
+   "code": "sulfonylurea-use",
+   "label": "sulfonylurea use",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "387143009",
+   "id_names": "Glipizide (Substance)",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "confounders",
+   "code": "thyroid-hormone-replacement-therapy",
+   "label": "thyroid hormone replacement therapy",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "724166004",
+   "id_names": "Thyroid hormone replacement therapy (Procedure)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "tumor-size",
+   "label": "tumor size",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "263605001",
+   "id_names": "Length dimension of neoplasm (Observable Entity)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "ulcerative-colitis",
+   "label": "ulcerative colitis",
+   "status": "validated",
+   "system": "ICD10CM",
+   "id": "K51",
+   "id_names": "Ulcerative colitis (3-char nonbill code)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "ulcerative-colitis",
+   "label": "ulcerative colitis",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "64766004",
+   "id_names": "Ulcerative colitis (Disorder)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "valproic-acid-use",
+   "label": "valproic acid use",
+   "status": "validated",
+   "system": "ATC",
+   "id": "N03AG01",
+   "id_names": "valproic acid; oral, parenteral, rectal (ATC 5th)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "valproic-acid-use",
+   "label": "valproic acid use",
+   "status": "validated",
+   "system": "RXNORM",
+   "id": "11118",
+   "id_names": "valproic acid (Precise Ingredient)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "confounders",
+   "code": "valproic-acid-use",
+   "label": "valproic acid use",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "387080000",
+   "id_names": "Valproic acid (Substance)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "interventions",
+   "code": "alpha-glucosidase-inhibitor",
+   "label": "Alpha-glucosidase inhibitor",
+   "status": "validated",
+   "system": "ATC",
+   "id": "A10BF",
+   "id_names": "Alpha glucosidase inhibitors (ATC 4th)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "interventions",
+   "code": "bariatric-surgery",
+   "label": "Bariatric surgery",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "430715008",
+   "id_names": "Bariatric operative procedure (Procedure)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "interventions",
+   "code": "germline-ret-mutation-testing",
+   "label": "Germline genetic testing for RET mutations",
+   "status": "provisional",
+   "system": "ATC",
+   "id": "V04CA",
+   "id_names": "Tests for diabetes (ATC 4th)",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "interventions",
+   "code": "germline-ret-mutation-testing",
+   "label": "Germline genetic testing for RET mutations",
+   "status": "provisional",
+   "system": "RXNORM",
+   "id": "T045",
+   "id_names": "no such code in this vocabulary",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "interventions",
+   "code": "glp1-ra",
+   "label": "GLP-1 receptor agonist",
+   "status": "validated",
+   "system": "ATC",
+   "id": "A10BJ",
+   "id_names": "Glucagon-like peptide-1 (GLP-1) analogues (ATC 4th)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "interventions",
+   "code": "glp1-ra",
+   "label": "GLP-1 receptor agonist",
+   "status": "validated",
+   "system": "ICD10CM",
+   "id": "T44.4X6",
+   "id_names": "Underdosing of predominantly alpha-adrenoreceptor agonists (6-char nonbill code)",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "interventions",
+   "code": "glp1-ra",
+   "label": "GLP-1 receptor agonist",
+   "status": "validated",
+   "system": "MEDDRA",
+   "id": "10083778",
+   "id_names": "",
+   "verdict": "not_checked"
+  },
+  {
+   "dimension": "interventions",
+   "code": "glp1-ra",
+   "label": "GLP-1 receptor agonist",
+   "status": "validated",
+   "system": "RXNORM",
+   "id": "1424174",
+   "id_names": "radium chloride Ra-223 (Precise Ingredient)",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "interventions",
+   "code": "glp1-ra",
+   "label": "GLP-1 receptor agonist",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "229047005",
+   "id_names": "mg Ra equivalent (Qualifier Value)",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "interventions",
+   "code": "high-glp1r-expression",
+   "label": "High GLP-1 receptor expression",
+   "status": "provisional",
+   "system": "ATC",
+   "id": "A10BJ",
+   "id_names": "Glucagon-like peptide-1 (GLP-1) analogues (ATC 4th)",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "interventions",
+   "code": "high-glp1r-expression",
+   "label": "High GLP-1 receptor expression",
+   "status": "provisional",
+   "system": "RXNORM",
+   "id": "1424910",
+   "id_names": "high-density polyethylene (Ingredient)",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "interventions",
+   "code": "insulin",
+   "label": "Insulin",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "67866001",
+   "id_names": "Insulin (Substance)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "interventions",
+   "code": "liraglutide",
+   "label": "Liraglutide",
+   "status": "validated",
+   "system": "ATC",
+   "id": "A10BJ02",
+   "id_names": "liraglutide; parenteral (ATC 5th)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "interventions",
+   "code": "liraglutide",
+   "label": "Liraglutide",
+   "status": "validated",
+   "system": "RXNORM",
+   "id": "475968",
+   "id_names": "liraglutide (Ingredient)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "interventions",
+   "code": "liraglutide",
+   "label": "Liraglutide",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "444828003",
+   "id_names": "Liraglutide (Substance)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "interventions",
+   "code": "low-glp1r-expression",
+   "label": "Low GLP-1 receptor expression",
+   "status": "provisional",
+   "system": "ATC",
+   "id": "A10BJ",
+   "id_names": "Glucagon-like peptide-1 (GLP-1) analogues (ATC 4th)",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "interventions",
+   "code": "low-glp1r-expression",
+   "label": "Low GLP-1 receptor expression",
+   "status": "provisional",
+   "system": "RXNORM",
+   "id": "1426403",
+   "id_names": "low-density polyethylene (Ingredient)",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "interventions",
+   "code": "lung-nodule-biopsy",
+   "label": "Lung nodule biopsy",
+   "status": "provisional",
+   "system": "ATC",
+   "id": "R07AA",
+   "id_names": "Lung surfactants (ATC 4th)",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "interventions",
+   "code": "lung-nodule-biopsy",
+   "label": "Lung nodule biopsy",
+   "status": "provisional",
+   "system": "RXNORM",
+   "id": "1370464",
+   "id_names": "beef lung preparation (Ingredient)",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "interventions",
+   "code": "metastatic-papillary-thyroid-carcinoma",
+   "label": "Metastatic papillary thyroid carcinoma",
+   "status": "provisional",
+   "system": "RXNORM",
+   "id": "2642811",
+   "id_names": "Niva Thyroid (Brand Name)",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "interventions",
+   "code": "metastatic-thyroid-tissue",
+   "label": "Metastatic thyroid tissue",
+   "status": "provisional",
+   "system": "RXNORM",
+   "id": "2642811",
+   "id_names": "Niva Thyroid (Brand Name)",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "interventions",
+   "code": "metformin",
+   "label": "Metformin",
+   "status": "validated",
+   "system": "ATC",
+   "id": "A10BA02",
+   "id_names": "metformin; oral (ATC 5th)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "interventions",
+   "code": "metformin",
+   "label": "Metformin",
+   "status": "validated",
+   "system": "RXNORM",
+   "id": "6809",
+   "id_names": "metformin (Ingredient)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "interventions",
+   "code": "metformin",
+   "label": "Metformin",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "372567009",
+   "id_names": "Metformin (Substance)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "interventions",
+   "code": "preoperative-assessment-baseline",
+   "label": "Pre-operative assessment (baseline)",
+   "status": "provisional",
+   "system": "RXNORM",
+   "id": "2636589",
+   "id_names": "respiratory syncytial virus pre-fusion F protein (Ingredient)",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "interventions",
+   "code": "semaglutide",
+   "label": "Semaglutide",
+   "status": "validated",
+   "system": "ATC",
+   "id": "A10BJ06",
+   "id_names": "semaglutide; oral, parenteral (ATC 5th)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "interventions",
+   "code": "semaglutide",
+   "label": "Semaglutide",
+   "status": "validated",
+   "system": "MEDDRA",
+   "id": "10064323",
+   "id_names": "",
+   "verdict": "not_checked"
+  },
+  {
+   "dimension": "interventions",
+   "code": "semaglutide",
+   "label": "Semaglutide",
+   "status": "validated",
+   "system": "RXNORM",
+   "id": "1991302",
+   "id_names": "semaglutide (Ingredient)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "interventions",
+   "code": "semaglutide",
+   "label": "Semaglutide",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "764283003",
+   "id_names": "Semaglutide (Substance)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "interventions",
+   "code": "thiazolidinedione",
+   "label": "Thiazolidinedione (TZD)",
+   "status": "validated",
+   "system": "ATC",
+   "id": "A10BG",
+   "id_names": "Thiazolidinediones (ATC 4th)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "interventions",
+   "code": "thyroid-nodule-fna-with-molecular-testing",
+   "label": "Fine needle aspiration of thyroid nodule with molecular testing",
+   "status": "provisional",
+   "system": "RXNORM",
+   "id": "2642811",
+   "id_names": "Niva Thyroid (Brand Name)",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "interventions",
+   "code": "tirzepatide",
+   "label": "Tirzepatide",
+   "status": "validated",
+   "system": "ATC",
+   "id": "C02AC",
+   "id_names": "Imidazoline receptor agonists (ATC 4th)",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "interventions",
+   "code": "tirzepatide",
+   "label": "Tirzepatide",
+   "status": "validated",
+   "system": "RXNORM",
+   "id": "2601723",
+   "id_names": "tirzepatide (Ingredient)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "interventions",
+   "code": "tirzepatide",
+   "label": "Tirzepatide",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "1351584008",
+   "id_names": "Tirzepatide (Substance)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "interventions",
+   "code": "total-thyroidectomy-with-central-neck-dissection",
+   "label": "Total thyroidectomy with central neck dissection",
+   "status": "provisional",
+   "system": "ATC",
+   "id": "A03BA04",
+   "id_names": "belladonna total alkaloids; oral (ATC 5th)",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "interventions",
+   "code": "total-thyroidectomy-with-central-neck-dissection",
+   "label": "Total thyroidectomy with central neck dissection",
+   "status": "provisional",
+   "system": "RXNORM",
+   "id": "1251763",
+   "id_names": "Colgate Total Mouthwash (Brand Name)",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "interventions",
+   "code": "unspecified-intervention",
+   "label": "Unspecified intervention",
+   "status": "provisional",
+   "system": "RXNORM",
+   "id": "1804020",
+   "id_names": "hydroxypropyl cellulose, unspecified (Ingredient)",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "MACE",
+   "label": "Major adverse cardiovascular events",
+   "status": "validated",
+   "system": "ICD10CM",
+   "id": "Y71",
+   "id_names": "Cardiovascular devices associated with adverse incidents (3-char nonbill code)",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "MACE",
+   "label": "Major adverse cardiovascular events",
+   "status": "validated",
+   "system": "MEDDRA",
+   "id": "10044376",
+   "id_names": "",
+   "verdict": "not_checked"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "MACE",
+   "label": "Major adverse cardiovascular events",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "711434002",
+   "id_names": "Common Terminology Criteria for Adverse Events (Staging / Scales)",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "acute-gastritis",
+   "label": "Acute gastritis",
+   "status": "validated",
+   "system": "ICD10CM",
+   "id": "K29.0",
+   "id_names": "Acute gastritis (4-char nonbill code)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "acute-gastritis",
+   "label": "Acute gastritis",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "25458004",
+   "id_names": "Acute gastritis (Disorder)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "acute-kidney-injury",
+   "label": "Acute kidney injury",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "14669001",
+   "id_names": "Acute kidney injury (Disorder)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "amyloidosis",
+   "label": "Amyloidosis",
+   "status": "validated",
+   "system": "ICD10CM",
+   "id": "E85",
+   "id_names": "Amyloidosis (3-char nonbill code)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "amyloidosis",
+   "label": "Amyloidosis",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "17602002",
+   "id_names": "Amyloidosis (Disorder)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "barretts-esophagus-dysplasia-ge3y-post-treatment",
+   "label": "Barrett's esophagus with dysplasia diagnosed 3 years or more after treatment",
+   "status": "provisional",
+   "system": "ICD10CM",
+   "id": "K22.71",
+   "id_names": "Barrett's esophagus with dysplasia (5-char nonbill code)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "barretts-esophagus-dysplasia-ge3y-post-treatment",
+   "label": "Barrett's esophagus with dysplasia diagnosed 3 years or more after treatment",
+   "status": "provisional",
+   "system": "MEDDRA",
+   "id": "10083920",
+   "id_names": "",
+   "verdict": "not_checked"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "barretts-esophagus-dysplasia-ge3y-post-treatment",
+   "label": "Barrett's esophagus with dysplasia diagnosed 3 years or more after treatment",
+   "status": "provisional",
+   "system": "SNOMEDCT",
+   "id": "302914006",
+   "id_names": "Barrett's esophagus (Disorder)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "barretts-esophagus-no-dysplasia-ge3y-post-treatment",
+   "label": "Barrett's esophagus without dysplasia diagnosed 3 years or more after treatment",
+   "status": "provisional",
+   "system": "ICD10CM",
+   "id": "K22.70",
+   "id_names": "Barrett's esophagus without dysplasia (5-char billing code)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "barretts-esophagus-no-dysplasia-ge3y-post-treatment",
+   "label": "Barrett's esophagus without dysplasia diagnosed 3 years or more after treatment",
+   "status": "provisional",
+   "system": "MEDDRA",
+   "id": "10083920",
+   "id_names": "",
+   "verdict": "not_checked"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "barretts-esophagus-no-dysplasia-ge3y-post-treatment",
+   "label": "Barrett's esophagus without dysplasia diagnosed 3 years or more after treatment",
+   "status": "provisional",
+   "system": "SNOMEDCT",
+   "id": "302914006",
+   "id_names": "Barrett's esophagus (Disorder)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "bcell-enrichment-metastatic-tissue",
+   "label": "B cell enrichment in metastatic tissue",
+   "status": "provisional",
+   "system": "SNOMEDCT",
+   "id": "1285326006",
+   "id_names": "Number of metastatic neoplasms in excised tissue specimen (Observable Entity)",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "biochemical-response-surgery-tumor-marker-normalization",
+   "label": "Biochemical response to surgery (tumor marker normalization)",
+   "status": "provisional",
+   "system": "MEDDRA",
+   "id": "10078949",
+   "id_names": "",
+   "verdict": "not_checked"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "biochemical-response-surgery-tumor-marker-normalization",
+   "label": "Biochemical response to surgery (tumor marker normalization)",
+   "status": "provisional",
+   "system": "SNOMEDCT",
+   "id": "259672007",
+   "id_names": "Biochemical tumor marker (Substance)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "calcitonin-level-3mo-postoperative",
+   "label": "Calcitonin level three months post-operatively",
+   "status": "provisional",
+   "system": "MEDDRA",
+   "id": "10006947",
+   "id_names": "",
+   "verdict": "not_checked"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "calcitonin-level-3mo-postoperative",
+   "label": "Calcitonin level three months post-operatively",
+   "status": "provisional",
+   "system": "SNOMEDCT",
+   "id": "4821000175104",
+   "id_names": "Three months (Qualifier Value)",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "cardiovascular-disease",
+   "label": "Cardiovascular disease",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "49601007",
+   "id_names": "Disorder of cardiovascular system (Disorder)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "cd4-tcell-enrichment-cibersort",
+   "label": "CD4+ T cell enrichment in primary tissue (CIBERSORT)",
+   "status": "provisional",
+   "system": "ICD10CM",
+   "id": "C86.61",
+   "id_names": "Primary cutaneous CD30-positive T-cell proliferations, in remission (5-char billing code)",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "cd4-tcell-enrichment-cibersort",
+   "label": "CD4+ T cell enrichment in primary tissue (CIBERSORT)",
+   "status": "provisional",
+   "system": "SNOMEDCT",
+   "id": "788570002",
+   "id_names": "Primary cutaneous CD4-positive small/medium T-cell lymphoproliferative disorder (Morph Abnormality)",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "cd8-tcell-enrichment-cibersort",
+   "label": "CD8+ T cell enrichment in primary tissue (CIBERSORT)",
+   "status": "provisional",
+   "system": "ICD10CM",
+   "id": "C86.61",
+   "id_names": "Primary cutaneous CD30-positive T-cell proliferations, in remission (5-char billing code)",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "cd8-tcell-enrichment-cibersort",
+   "label": "CD8+ T cell enrichment in primary tissue (CIBERSORT)",
+   "status": "provisional",
+   "system": "SNOMEDCT",
+   "id": "787198005",
+   "id_names": "Primary cutaneous acral CD8 positive T-cell lymphoma (Morph Abnormality)",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "cd8-tcell-enrichment-metastatic-tissue",
+   "label": "CD8+ T cell enrichment in metastatic tissue",
+   "status": "provisional",
+   "system": "SNOMEDCT",
+   "id": "732271007",
+   "id_names": "CD8+ cell (Body Structure)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "cea-level-3mo-postoperative",
+   "label": "CEA level three months post-operatively",
+   "status": "provisional",
+   "system": "ICD10CM",
+   "id": "R97.0",
+   "id_names": "Elevated carcinoembryonic antigen [CEA] (4-char billing code)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "cea-level-3mo-postoperative",
+   "label": "CEA level three months post-operatively",
+   "status": "provisional",
+   "system": "MEDDRA",
+   "id": "10056902",
+   "id_names": "",
+   "verdict": "not_checked"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "cea-level-3mo-postoperative",
+   "label": "CEA level three months post-operatively",
+   "status": "provisional",
+   "system": "RXNORM",
+   "id": "1311287",
+   "id_names": "calcitonin (Ingredient)",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "cea-level-3mo-postoperative",
+   "label": "CEA level three months post-operatively",
+   "status": "provisional",
+   "system": "SNOMEDCT",
+   "id": "4821000175104",
+   "id_names": "Three months (Qualifier Value)",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "chronic-pancreatitis",
+   "label": "Chronic pancreatitis",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "235494005",
+   "id_names": "Chronic pancreatitis (Disorder)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "colectomy",
+   "label": "Colectomy",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "23968004",
+   "id_names": "Excision of colon (Procedure)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "ctcae-cardiac-ge2",
+   "label": "Grade ≥2 cardiac events (CTCAE)",
+   "status": "validated",
+   "system": "MEDDRA",
+   "id": "10044376",
+   "id_names": "",
+   "verdict": "not_checked"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "ctcae-cardiac-ge2",
+   "label": "Grade ≥2 cardiac events (CTCAE)",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "446421000124109",
+   "id_names": "Common terminology criteria for adverse events grade 2 (Clinical Finding)",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "esophageal-cancer-dx-ge3y-post-treatment",
+   "label": "Esophageal cancer diagnosed 3 years or more after treatment",
+   "status": "provisional",
+   "system": "MEDDRA",
+   "id": "10015362",
+   "id_names": "",
+   "verdict": "not_checked"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "esophageal-cancer-dx-ge3y-post-treatment",
+   "label": "Esophageal cancer diagnosed 3 years or more after treatment",
+   "status": "provisional",
+   "system": "SNOMEDCT",
+   "id": "788891004",
+   "id_names": "Chronic pain after cancer treatment (Clinical Finding)",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "esophageal-cancer-incidence",
+   "label": "Esophageal cancer incidence",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "363402007",
+   "id_names": "Malignant tumor of esophagus (Disorder)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "gene-enrichment-glp1r-high-proliferation-tumor-prognostic",
+   "label": "Gene enrichment in GLP-1R-high samples (proliferation, tumor development, prognostic genes)",
+   "status": "provisional",
+   "system": "MEDDRA",
+   "id": "10091854",
+   "id_names": "",
+   "verdict": "not_checked"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "gene-enrichment-glp1r-high-proliferation-tumor-prognostic",
+   "label": "Gene enrichment in GLP-1R-high samples (proliferation, tumor development, prognostic genes)",
+   "status": "provisional",
+   "system": "SNOMEDCT",
+   "id": "258270003",
+   "id_names": "High risk tumor (Staging / Scales)",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "gene-enrichment-glp1r-low-immune-related",
+   "label": "Gene enrichment in GLP-1R-low samples (immune-related genes)",
+   "status": "provisional",
+   "system": "ICD10CM",
+   "id": "QA0.014",
+   "id_names": "Neurodevelopmental disorders, related to pathogenic variants in synapse related genes (6-char nonbill code)",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "gene-enrichment-glp1r-low-immune-related",
+   "label": "Gene enrichment in GLP-1R-low samples (immune-related genes)",
+   "status": "provisional",
+   "system": "MEDDRA",
+   "id": "10087459",
+   "id_names": "",
+   "verdict": "not_checked"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "gene-enrichment-glp1r-low-immune-related",
+   "label": "Gene enrichment in GLP-1R-low samples (immune-related genes)",
+   "status": "provisional",
+   "system": "SNOMEDCT",
+   "id": "61454008",
+   "id_names": "Immune response gene (Substance)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "glp1r-expression-high-vs-low",
+   "label": "GLP-1 receptor expression stratification into high and low groups",
+   "status": "provisional",
+   "system": "MEDDRA",
+   "id": "10090720",
+   "id_names": "",
+   "verdict": "not_checked"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "glp1r-expression-high-vs-low",
+   "label": "GLP-1 receptor expression stratification into high and low groups",
+   "status": "provisional",
+   "system": "SNOMEDCT",
+   "id": "259426004",
+   "id_names": "Plasma membrane high affinity low density lipoprotein receptor (Substance)",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "glp1r-protein-expression-flow-cytometry",
+   "label": "GLP-1R protein expression measured by flow cytometry",
+   "status": "provisional",
+   "system": "MEDDRA",
+   "id": "10065440",
+   "id_names": "",
+   "verdict": "not_checked"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "glp1r-protein-expression-flow-cytometry",
+   "label": "GLP-1R protein expression measured by flow cytometry",
+   "status": "provisional",
+   "system": "SNOMEDCT",
+   "id": "64444005",
+   "id_names": "Flow cytometry (Procedure)",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "hepatic-failure",
+   "label": "Hepatic failure",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "59927004",
+   "id_names": "Hepatic failure (Disorder)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "hras-somatic-mutation-status-mtc",
+   "label": "HRAS somatic mutation status in medullary thyroid carcinoma",
+   "status": "provisional",
+   "system": "MEDDRA",
+   "id": "10027101",
+   "id_names": "",
+   "verdict": "not_checked"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "hras-somatic-mutation-status-mtc",
+   "label": "HRAS somatic mutation status in medullary thyroid carcinoma",
+   "status": "provisional",
+   "system": "SNOMEDCT",
+   "id": "1332275004",
+   "id_names": "Medullary thyroid carcinoma (Morph Abnormality)",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "hysterectomy",
+   "label": "Hysterectomy",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "236886002",
+   "id_names": "Hysterectomy (Procedure)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "immune-pathway-enrichment-gsea-metastatic-tissue",
+   "label": "Immune-related pathway enrichment (GSEA) in metastatic tissue",
+   "status": "provisional",
+   "system": "SNOMEDCT",
+   "id": "1285326006",
+   "id_names": "Number of metastatic neoplasms in excised tissue specimen (Observable Entity)",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "immune-pathway-enrichment-gsea-primary-tissue",
+   "label": "Immune-related pathway enrichment (GSEA) in primary tissue",
+   "status": "provisional",
+   "system": "MEDDRA",
+   "id": "10083843",
+   "id_names": "",
+   "verdict": "not_checked"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "immune-pathway-enrichment-gsea-primary-tissue",
+   "label": "Immune-related pathway enrichment (GSEA) in primary tissue",
+   "status": "provisional",
+   "system": "SNOMEDCT",
+   "id": "62299004",
+   "id_names": "Primary immune response (Observable Entity)",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "inadequate-bowel-preparation",
+   "label": "Inadequate bowel preparation",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "413261003",
+   "id_names": "Inadequate bowel preparation (Clinical Finding)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "incidental-papillary-thyroid-carcinoma-findings",
+   "label": "Incidental papillary thyroid carcinoma findings",
+   "status": "provisional",
+   "system": "MEDDRA",
+   "id": "10007461",
+   "id_names": "",
+   "verdict": "not_checked"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "incidental-papillary-thyroid-carcinoma-findings",
+   "label": "Incidental papillary thyroid carcinoma findings",
+   "status": "provisional",
+   "system": "SNOMEDCT",
+   "id": "1336196002",
+   "id_names": "Papillary thyroid carcinoma (Morph Abnormality)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "laryngeal-cancer-incidence",
+   "label": "Laryngeal cancer incidence",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "363429002",
+   "id_names": "Malignant tumor of larynx (Disorder)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "liver-cancer-incidence",
+   "label": "Liver cancer incidence",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "93870000",
+   "id_names": "Malignant neoplasm of liver (Disorder)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "lung-nodule-malignancy-status",
+   "label": "Lung nodule malignancy status",
+   "status": "provisional",
+   "system": "ICD10CM",
+   "id": "Z19",
+   "id_names": "Hormone sensitivity malignancy status (3-char nonbill code)",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "lung-nodule-malignancy-status",
+   "label": "Lung nodule malignancy status",
+   "status": "provisional",
+   "system": "MEDDRA",
+   "id": "10049498",
+   "id_names": "",
+   "verdict": "not_checked"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "lung-nodule-malignancy-status",
+   "label": "Lung nodule malignancy status",
+   "status": "provisional",
+   "system": "SNOMEDCT",
+   "id": "260922002",
+   "id_names": "Lung status (Attribute)",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "lymphoid-leukemia-incidence",
+   "label": "Lymphoid leukemia incidence",
+   "status": "validated",
+   "system": "ICD10CM",
+   "id": "C91",
+   "id_names": "Lymphoid leukemia (3-char nonbill code)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "lymphoid-leukemia-incidence",
+   "label": "Lymphoid leukemia incidence",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "188725004",
+   "id_names": "Lymphoid leukemia (Disorder)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "masld-incidence",
+   "label": "Metabolic dysfunction-associated steatotic liver disease (MASLD)",
+   "status": "validated",
+   "system": "ICD10CM",
+   "id": "K76.0",
+   "id_names": "Fatty (change of) liver, not elsewhere classified (4-char billing code)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "mixed-medullary-papillary-thyroid-carcinoma-dx",
+   "label": "Mixed medullary and papillary thyroid carcinoma diagnosis",
+   "status": "provisional",
+   "system": "MEDDRA",
+   "id": "10007461",
+   "id_names": "",
+   "verdict": "not_checked"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "mixed-medullary-papillary-thyroid-carcinoma-dx",
+   "label": "Mixed medullary and papillary thyroid carcinoma diagnosis",
+   "status": "provisional",
+   "system": "SNOMEDCT",
+   "id": "128679008",
+   "id_names": "Mixed medullary-papillary carcinoma (Morph Abnormality)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "mtc-tumor-pathology-staging",
+   "label": "Medullary thyroid carcinoma tumor characteristics (pathology staging)",
+   "status": "provisional",
+   "system": "MEDDRA",
+   "id": "10027101",
+   "id_names": "",
+   "verdict": "not_checked"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "mtc-tumor-pathology-staging",
+   "label": "Medullary thyroid carcinoma tumor characteristics (pathology staging)",
+   "status": "provisional",
+   "system": "SNOMEDCT",
+   "id": "1332275004",
+   "id_names": "Medullary thyroid carcinoma (Morph Abnormality)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "myeloid-dc-enrichment-primary-tissue",
+   "label": "Myeloid dendritic cell enrichment in primary tissue",
+   "status": "provisional",
+   "system": "MEDDRA",
+   "id": "10075332",
+   "id_names": "",
+   "verdict": "not_checked"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "myeloid-dc-enrichment-primary-tissue",
+   "label": "Myeloid dendritic cell enrichment in primary tissue",
+   "status": "provisional",
+   "system": "SNOMEDCT",
+   "id": "724650000",
+   "id_names": "Primary follicular dendritic cell sarcoma (Disorder)",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "non-hodgkin-lymphoma-incidence",
+   "label": "Non-Hodgkin lymphoma incidence",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "1172592001",
+   "id_names": "Non-Hodgkin lymphoma (Morph Abnormality)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "pancreatic-cancer-incidence",
+   "label": "Pancreatic cancer incidence",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "363418001",
+   "id_names": "Malignant tumor of pancreas (Disorder)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "peptic-ulcer",
+   "label": "Peptic ulcer",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "13200003",
+   "id_names": "Peptic ulcer (Disorder)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "ret-mutation-men2-status",
+   "label": "RET mutation and MEN2 syndrome status",
+   "status": "provisional",
+   "system": "ICD10CM",
+   "id": "G40.834",
+   "id_names": "Dravet syndrome, intractable, without status epilepticus (6-char billing code)",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "ret-mutation-men2-status",
+   "label": "RET mutation and MEN2 syndrome status",
+   "status": "provisional",
+   "system": "MEDDRA",
+   "id": "10071987",
+   "id_names": "",
+   "verdict": "not_checked"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "ret-mutation-men2-status",
+   "label": "RET mutation and MEN2 syndrome status",
+   "status": "provisional",
+   "system": "SNOMEDCT",
+   "id": "421617007",
+   "id_names": "RET proto-oncogene mutation analysis (Procedure)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "stroke-incidence",
+   "label": "Stroke",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "230690007",
+   "id_names": "Cerebrovascular accident (Disorder)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "thyroid-cancer-incidence",
+   "label": "Thyroid cancer incidence",
+   "status": "validated",
+   "system": "MEDDRA",
+   "id": "10066474",
+   "id_names": "",
+   "verdict": "not_checked"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "thyroid-cancer-incidence",
+   "label": "Thyroid cancer incidence",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "39118009",
+   "id_names": "High incidence antibody (Substance)",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "thyroid-dysfunction",
+   "label": "Thyroid dysfunction",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "264580006",
+   "id_names": "Thyroid dysfunction (Disorder)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "transcriptomic-clustering-glp1r-expression",
+   "label": "Transcriptomic clustering by GLP-1R expression level",
+   "status": "provisional",
+   "system": "ATC",
+   "id": "A10BJ",
+   "id_names": "Glucagon-like peptide-1 (GLP-1) analogues (ATC 4th)",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "transcriptomic-clustering-glp1r-expression",
+   "label": "Transcriptomic clustering by GLP-1R expression level",
+   "status": "provisional",
+   "system": "ICD10CM",
+   "id": "O26.1",
+   "id_names": "Low weight gain in pregnancy (4-char nonbill code)",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "transcriptomic-clustering-glp1r-expression",
+   "label": "Transcriptomic clustering by GLP-1R expression level",
+   "status": "provisional",
+   "system": "MEDDRA",
+   "id": "10075644",
+   "id_names": "",
+   "verdict": "not_checked"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "transcriptomic-clustering-glp1r-expression",
+   "label": "Transcriptomic clustering by GLP-1R expression level",
+   "status": "provisional",
+   "system": "RXNORM",
+   "id": "1869726",
+   "id_names": "ethyl menthane carboxamide, 1R,3R,4S (Ingredient)",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "transcriptomic-clustering-glp1r-expression",
+   "label": "Transcriptomic clustering by GLP-1R expression level",
+   "status": "provisional",
+   "system": "SNOMEDCT",
+   "id": "706999006",
+   "id_names": "Expression (Model Comp)",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "outcomes",
+   "code": "uterine-cancer-incidence",
+   "label": "Uterine cancer incidence",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "371973000",
+   "id_names": "Malignant neoplasm of uterus (Disorder)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "populations",
+   "code": "glp1r-high-thyroid-carcinoma-samples",
+   "label": "GLP-1R-high primary and metastatic thyroid carcinoma samples",
+   "status": "provisional",
+   "system": "SNOMEDCT",
+   "id": "709191009",
+   "id_names": "Metastatic papillary thyroid carcinoma (Morph Abnormality)",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "populations",
+   "code": "glp1r-high-vs-low-tcga-thyroid-carcinoma-samples",
+   "label": "GLP-1R high vs low TCGA thyroid carcinoma samples",
+   "status": "provisional",
+   "system": "SNOMEDCT",
+   "id": "255031003",
+   "id_names": "Anaplastic thyroid carcinoma (Disorder)",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "populations",
+   "code": "glp1r-low-thyroid-carcinoma-samples",
+   "label": "GLP-1R-low primary and metastatic thyroid carcinoma samples",
+   "status": "provisional",
+   "system": "MEDDRA",
+   "id": "10027477",
+   "id_names": "",
+   "verdict": "not_checked"
+  },
+  {
+   "dimension": "populations",
+   "code": "glp1r-low-thyroid-carcinoma-samples",
+   "label": "GLP-1R-low primary and metastatic thyroid carcinoma samples",
+   "status": "provisional",
+   "system": "SNOMEDCT",
+   "id": "709191009",
+   "id_names": "Metastatic papillary thyroid carcinoma (Morph Abnormality)",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "populations",
+   "code": "mixed-t2d-obesity-glp1ra-subgroup",
+   "label": "Adults with or without type 2 diabetes or obesity (GLP-1RA subgroup)",
+   "status": "provisional",
+   "system": "ICD10CM",
+   "id": "E11.10",
+   "id_names": "Type 2 diabetes mellitus with ketoacidosis without coma (5-char billing code)",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "populations",
+   "code": "mixed-t2d-obesity-glp1ra-subgroup",
+   "label": "Adults with or without type 2 diabetes or obesity (GLP-1RA subgroup)",
+   "status": "provisional",
+   "system": "MEDDRA",
+   "id": "10066389",
+   "id_names": "",
+   "verdict": "not_checked"
+  },
+  {
+   "dimension": "populations",
+   "code": "mixed-t2d-obesity-glp1ra-subgroup",
+   "label": "Adults with or without type 2 diabetes or obesity (GLP-1RA subgroup)",
+   "status": "provisional",
+   "system": "SNOMEDCT",
+   "id": "1481000119100",
+   "id_names": "Diabetes mellitus type 2 without retinopathy (Disorder)",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "populations",
+   "code": "mixed-t2d-obesity-tirzepatide-subgroup",
+   "label": "Adults with or without type 2 diabetes or obesity (tirzepatide subgroup)",
+   "status": "provisional",
+   "system": "SNOMEDCT",
+   "id": "1481000119100",
+   "id_names": "Diabetes mellitus type 2 without retinopathy (Disorder)",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "populations",
+   "code": "obesity-liraglutide-or-sleeve-gastrectomy",
+   "label": "Adults with obesity treated with liraglutide or sleeve gastrectomy",
+   "status": "provisional",
+   "system": "SNOMEDCT",
+   "id": "427074001",
+   "id_names": "Laparoscopic sleeve gastrectomy (Procedure)",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "populations",
+   "code": "obesity-nondiabetic",
+   "label": "Obese nondiabetic adults",
+   "status": "validated",
+   "system": "ATC",
+   "id": "A10BX16",
+   "id_names": "tirzepatide; parenteral (ATC 5th)",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "populations",
+   "code": "obesity-nondiabetic",
+   "label": "Obese nondiabetic adults",
+   "status": "validated",
+   "system": "ICD10CM",
+   "id": "E15",
+   "id_names": "Nondiabetic hypoglycemic coma (3-char billing code)",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "populations",
+   "code": "obesity-nondiabetic",
+   "label": "Obese nondiabetic adults",
+   "status": "validated",
+   "system": "MEDDRA",
+   "id": "10088332",
+   "id_names": "",
+   "verdict": "not_checked"
+  },
+  {
+   "dimension": "populations",
+   "code": "obesity-nondiabetic",
+   "label": "Obese nondiabetic adults",
+   "status": "validated",
+   "system": "RXNORM",
+   "id": "2601723",
+   "id_names": "tirzepatide (Ingredient)",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "populations",
+   "code": "obesity-nondiabetic",
+   "label": "Obese nondiabetic adults",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "414915002",
+   "id_names": "Obese (Clinical Finding)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "populations",
+   "code": "prostate-cancer",
+   "label": "Prostate cancer",
+   "status": "validated",
+   "system": "ICD_O",
+   "id": "C61",
+   "id_names": "",
+   "verdict": "not_checked"
+  },
+  {
+   "dimension": "populations",
+   "code": "prostate-cancer-arpi",
+   "label": "Men with prostate cancer treated with androgen receptor pathway inhibitors",
+   "status": "validated",
+   "system": "MEDDRA",
+   "id": "10005003",
+   "id_names": "",
+   "verdict": "not_checked"
+  },
+  {
+   "dimension": "populations",
+   "code": "prostate-cancer-arpi",
+   "label": "Men with prostate cancer treated with androgen receptor pathway inhibitors",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "28995006",
+   "id_names": "Treated with (Attribute)",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "populations",
+   "code": "t2d",
+   "label": "Type 2 diabetes",
+   "status": "validated",
+   "system": "SNOMEDCT",
+   "id": "44054006",
+   "id_names": "Type 2 diabetes mellitus (Disorder)",
+   "verdict": "keep"
+  },
+  {
+   "dimension": "populations",
+   "code": "tcga-metastatic-thyroid-carcinoma-samples",
+   "label": "Metastatic TCGA thyroid carcinoma samples",
+   "status": "provisional",
+   "system": "SNOMEDCT",
+   "id": "709191009",
+   "id_names": "Metastatic papillary thyroid carcinoma (Morph Abnormality)",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "populations",
+   "code": "tcga-pan-cancer-samples",
+   "label": "TCGA pan-cancer samples across 33 cancer types",
+   "status": "provisional",
+   "system": "MEDDRA",
+   "id": "10007050",
+   "id_names": "",
+   "verdict": "not_checked"
+  },
+  {
+   "dimension": "populations",
+   "code": "tcga-pan-cancer-samples",
+   "label": "TCGA pan-cancer samples across 33 cancer types",
+   "status": "provisional",
+   "system": "SNOMEDCT",
+   "id": "386604001",
+   "id_names": "Cancer registrar (Social Context)",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "populations",
+   "code": "tcga-thyroid-carcinoma-samples",
+   "label": "TCGA Thyroid Carcinoma samples",
+   "status": "provisional",
+   "system": "SNOMEDCT",
+   "id": "255031003",
+   "id_names": "Anaplastic thyroid carcinoma (Disorder)",
+   "verdict": "clear"
+  },
+  {
+   "dimension": "populations",
+   "code": "thyroid-cancer-post-thyroidectomy",
+   "label": "Thyroid cancer patient post-thyroidectomy",
+   "status": "provisional",
+   "system": "SNOMEDCT",
+   "id": "1148695005",
+   "id_names": "Post-thyroidectomy hypoparathyroidism (Disorder)",
+   "verdict": "clear"
+  }
+ ]
+}

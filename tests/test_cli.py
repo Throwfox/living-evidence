@@ -92,7 +92,7 @@ def test_cli_find_accepts_scope_and_runs_without_openrouter_key(tmp_path, monkey
     monkeypatch.setattr(ct, "search_clinicaltrials", lambda *a, **k: [])
 
     from living_evidence.tools.schema.cli import main
-    rc = main(["find", "glp-1 cancer", "--scope", "GLP-1 AND cancer",
+    rc = main(["find", "glp-1 cancer", "--scope", "GLP-1 AND cancer", "--retmax", "5",
                "--store", str(tmp_path / "store"), "--config", str(cfg)])
     assert rc == 0
 
@@ -168,7 +168,7 @@ def test_cli_find_builds_dual_judge_when_openrouter_key_present(tmp_path, monkey
     monkeypatch.setattr(fd, "run_find_digest", spy)
 
     from living_evidence.tools.schema.cli import main
-    rc = main(["find", "glp-1 cancer", "--scope", "GLP-1 AND cancer",
+    rc = main(["find", "glp-1 cancer", "--scope", "GLP-1 AND cancer", "--retmax", "5",
                "--store", str(tmp_path / "store"), "--config", str(cfg)])
     assert rc == 0
     assert captured["judge_type"] == "DualReviewerRelevanceJudge"

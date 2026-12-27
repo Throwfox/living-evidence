@@ -43,10 +43,7 @@
     ],
     "crosswalk": {
       "SNOMEDCT": "414915002",
-      "MEDDRA": "10088332",
-      "ICD10CM": "E15",
-      "RXNORM": "2601723",
-      "ATC": "A10BX16"
+      "MEDDRA": "10088332"
     },
     "composite": [],
     "broader": [],
@@ -62,9 +59,7 @@
       "obese adults undergoing sleeve gastrectomy",
       "obesity liraglutide vs sleeve gastrectomy"
     ],
-    "crosswalk": {
-      "SNOMEDCT": "427074001"
-    },
+    "crosswalk": {},
     "composite": [],
     "broader": [],
     "narrower": [],
@@ -81,8 +76,6 @@
       "GLP-1RA treated subgroup with or without diabetes or obesity"
     ],
     "crosswalk": {
-      "SNOMEDCT": "1481000119100",
-      "ICD10CM": "E11.10",
       "MEDDRA": "10066389"
     },
     "composite": [],
@@ -100,9 +93,7 @@
       "thyroid cancer survivor post-surgery",
       "patient with thyroid cancer following thyroidectomy"
     ],
-    "crosswalk": {
-      "SNOMEDCT": "1148695005"
-    },
+    "crosswalk": {},
     "composite": [],
     "broader": [],
     "narrower": [],
@@ -119,7 +110,6 @@
       "men with prostate cancer on androgen deprivation therapy with ARPI"
     ],
     "crosswalk": {
-      "SNOMEDCT": "28995006",
       "MEDDRA": "10005003"
     },
     "composite": [],
@@ -139,9 +129,7 @@
       "adults with or without T2D or obesity receiving tirzepatide",
       "tirzepatide treated subgroup with or without diabetes or obesity"
     ],
-    "crosswalk": {
-      "SNOMEDCT": "1481000119100"
-    },
+    "crosswalk": {},
     "composite": [],
     "broader": [],
     "narrower": [],
@@ -157,9 +145,7 @@
       "TCGA-THCA samples",
       "thyroid carcinoma genomic samples from TCGA"
     ],
-    "crosswalk": {
-      "SNOMEDCT": "255031003"
-    },
+    "crosswalk": {},
     "composite": [],
     "broader": [],
     "narrower": [],
@@ -177,7 +163,6 @@
       "TCGA pan-cancer atlas samples"
     ],
     "crosswalk": {
-      "SNOMEDCT": "386604001",
       "MEDDRA": "10007050"
     },
     "composite": [],
@@ -196,7 +181,6 @@
       "primary and metastatic thyroid carcinoma with low GLP-1R"
     ],
     "crosswalk": {
-      "SNOMEDCT": "709191009",
       "MEDDRA": "10027477"
     },
     "composite": [],
@@ -214,9 +198,7 @@
       "thyroid carcinoma TCGA GLP-1R expression subgroups",
       "GLP-1R expression comparison in TCGA-THCA samples"
     ],
-    "crosswalk": {
-      "SNOMEDCT": "255031003"
-    },
+    "crosswalk": {},
     "composite": [],
     "broader": [],
     "narrower": [],
@@ -232,9 +214,7 @@
       "GLP-1R-high thyroid cancer specimens",
       "primary and metastatic thyroid carcinoma with high GLP-1R"
     ],
-    "crosswalk": {
-      "SNOMEDCT": "709191009"
-    },
+    "crosswalk": {},
     "composite": [],
     "broader": [],
     "narrower": [],
@@ -250,9 +230,7 @@
       "TCGA-THCA metastatic samples",
       "metastatic thyroid carcinoma genomic samples from TCGA"
     ],
-    "crosswalk": {
-      "SNOMEDCT": "709191009"
-    },
+    "crosswalk": {},
     "composite": [],
     "broader": [],
     "narrower": [],

@@ -83,7 +83,7 @@ def test_checkpoint_bundle_cli_round_trip(tmp_path, capsys):
     assert rc == 0
     text = capsys.readouterr().out
     assert "Checkpoint: extract v3" in text
-    assert "Next stage: fidelity" in text
+    assert "Next step: abstract-check" in text
 
     rc = cli.main([
         "checkpoint-bundle-import", str(bundle), "--target-store", str(target),

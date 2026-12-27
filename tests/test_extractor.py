@@ -199,11 +199,12 @@ def test_dual_extractor_reviewer_failure_trace_is_current_not_stale():
         return _resp(json.dumps([DRAFT]))
     ex = DualExtractorReconciler("k", "a", "b", "judge", post=post)
     ex.extract("first", "s", "T")
-    with pytest.raises(ExtractorUnreachable):
-        ex.extract("second", "s", "T")
-    assert len(ex.last_trace) == 1
-    assert ex.last_trace[0]["role"] == "extractor_a"
+    # One extractor failing no longer loses the chunk: the other's drafts are kept.
+    # The trace must still be this extraction's own, with the current failure in it.
+    ex.extract("second", "s", "T")
+    assert [t["role"] for t in ex.last_trace] == ["extractor_a", "extractor_b", "single_extractor"]
     assert "current A failure" in ex.last_trace[0]["error"]
+    assert ex.last_trace[2]["kept"] == "extractor_b" and ex.last_trace[2]["failed"] == "extractor_a"
 
 
 def _system_sent(post_calls):
@@ -216,7 +217,11 @@ def test_extractor_specializes_system_prompt_by_study_type():
     assert "CASE REPORT" not in base and "SYSTEMATIC REVIEW" not in base
     assert "CASE REPORT" in _system_for("case_report")
     assert "SYSTEMATIC REVIEW" in _system_for("synthesis")
-    assert "primary and secondary" in _system_for("primary")
+    primary = _system_for("primary")
+    assert "for all of its outcomes: primary, secondary and safety (adverse event) outcomes alike" in primary
+    # the old sentence named primary and secondary outcomes only; the extractor then
+    # left safety results out, against label rule 9
+    assert "primary and secondary outcome estimates" not in primary
     # all tiers keep the base own-findings rule
     for st in (None, "case_report", "synthesis", "primary"):
         assert "cited works" in _system_for(st)

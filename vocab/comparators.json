@@ -9,10 +9,7 @@
       "no GLP-1 RA use",
       "untreated"
     ],
-    "crosswalk": {
-      "RXNORM": "405348",
-      "ATC": "N06AA"
-    },
+    "crosswalk": {},
     "composite": [],
     "broader": [],
     "narrower": [],
@@ -28,10 +25,7 @@
       "SGLT2 inhibitor",
       "DPP-4 inhibitor"
     ],
-    "crosswalk": {
-      "RXNORM": "1085416",
-      "ATC": "T123"
-    },
+    "crosswalk": {},
     "composite": [],
     "broader": [],
     "narrower": [],
@@ -65,10 +59,7 @@
     ],
     "crosswalk": {
       "ATC": "A10BJ",
-      "RXNORM": "1424174",
-      "SNOMEDCT": "735943004",
-      "MEDDRA": "10052052",
-      "ICD10CM": "Z72.0"
+      "MEDDRA": "10052052"
     },
     "composite": [],
     "broader": [],
@@ -85,10 +76,7 @@
       "GLP-1R low expressors",
       "low receptor expression group"
     ],
-    "crosswalk": {
-      "ATC": "A10BJ",
-      "RXNORM": "1426403"
-    },
+    "crosswalk": {},
     "composite": [],
     "broader": [],
     "narrower": [],
@@ -105,10 +93,7 @@
       "TCGA pan-cancer comparator group",
       "other cancer types in TCGA cohort"
     ],
-    "crosswalk": {
-      "ATC": "V03",
-      "RXNORM": "470149"
-    },
+    "crosswalk": {},
     "composite": [],
     "broader": [],
     "narrower": [],
@@ -124,10 +109,7 @@
       "GLP-1R high expressors",
       "high receptor expression group"
     ],
-    "crosswalk": {
-      "ATC": "A10BJ",
-      "RXNORM": "1424910"
-    },
+    "crosswalk": {},
     "composite": [],
     "broader": [],
     "narrower": [],
@@ -144,9 +126,7 @@
       "thyroid carcinoma primary",
       "non-metastatic thyroid tumors"
     ],
-    "crosswalk": {
-      "RXNORM": "2642811"
-    },
+    "crosswalk": {},
     "composite": [],
     "broader": [],
     "narrower": [],

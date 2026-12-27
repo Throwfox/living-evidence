@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% from "pipeline/_money.html" import money %}
+{% from "pipeline/_search.html" import search_source, not_recorded %}
+{% block title %}{{ project_name or slug }}{% endblock %}
+{% block content %}
+{% if notice %}<div class="notice-bar">{{ notice }}</div>{% endif %}
+<div class="stage-header">
+  <div><h1>{{ project_name or slug }}</h1>
+    <p>{% if question %}{{ question }}{% else %}No protocol yet: start with the question and criteria.{% endif %}</p></div>
+</div>
+
+{% if imported %}<p class="muted small">Opened from a shared package{% if imported_from %} ({{ imported_from }}){% endif %}.</p>{% endif %}
+
+{% if run and run.running %}
+<div class="card"><p><strong>{{ run.title }}</strong> is running.
+  <a href="{{ run.href }}">Follow its progress</a>.</p></div>
+{% endif %}
+
+<section class="card" id="next-step">
+  <h3>Next step</h3>
+  {% if next %}
+  <p><a class="btn" href="{{ next.href }}">{{ next.title }}</a> {{ next.description }}</p>
+  {% else %}
+  <p>Every step is done and the question groups are current. <a href="/store/{{ slug }}/step/dashboard">Open the dashboard</a>, or <a href="/store/{{ slug }}/step/refresh">refresh</a> for new papers.</p>
+  {% endif %}
+  <p class="muted small">{% if not next %}{% elif synthesis_current is none %}Findings are not grouped by question yet.{% elif synthesis_current %}The question groups are current.{% else %}The question groups are out of date: findings, standard terms, estimate classes or the grouping rules changed after they were built.{% endif %}</p>
+</section>
+
+{% if search %}
+<section class="card" id="project-search">
+  <h3>Search</h3>
+  {% if search.source == "not_recorded" %}
+  <p>{{ not_recorded() }}</p>
+  {% elif search.source == "protocol" %}
+  <p>No search has been written for this project yet.</p>
+  {% else %}
+  <p><code style="overflow-wrap:anywhere">{{ search.query }}</code></p>
+  <p class="muted small">This is {{ search_source(search, slug) }}</p>
+  {% endif %}
+</section>
+{% endif %}
+
+<section class="card" id="pipeline-steps">
+  <h3>Pipeline</h3>
+  <table>
+    <tr><th>Step</th><th>Status</th><th></th></tr>
+    {% for row in steps %}
+    <tr><td><a href="{{ row.href }}">{{ row.title|safe }}</a>{% if row.paid %} <span class="muted small">paid</span>{% endif %}</td>
+      <td><span class="badge step-{{ row.status|replace(' ', '-') }}">{{ row.status }}</span></td>
+      <td class="muted small">{{ row.description }}</td></tr>
+    {% endfor %}
+  </table>
+</section>
+
+<section class="card" id="budget">
+  <h3>Budget and spend</h3>
+  <p>{{ money(spent) }} spent{% if budget is not none %} of {{ money(budget) }}; {{ money(remaining) }} left{% else %}; no budget set, so runs are not capped{% endif %}.</p>
+  {% if spend_rows %}
+  <table><tr><th>Step</th><th>Spent</th></tr>
+    {% for name, amount in spend_rows %}<tr><td>{{ name }}</td><td>{{ money(amount) }}</td></tr>{% endfor %}
+  </table>
+  {% endif %}
+  <form method="post" action="/store/{{ slug }}/budget" class="inline-form">
+    <label>Budget (USD) <input name="budget_usd" value="{{ '%.2f'|format(budget) if budget is not none else '' }}" inputmode="decimal" size="8"></label>
+    <button type="submit" class="secondary">Set budget</button>
+    <span class="muted small">Leave empty to remove the cap. A paid run stops when the budget is reached.</span>
+  </form>
+</section>
+
+<section class="card" id="profile">
+  <h3>Grouping profile</h3>
+  <p>{{ profile_label }}</p>
+  <form method="post" action="/store/{{ slug }}/profile" enctype="multipart/form-data" class="inline-form">
+    <select name="profile">
+      {% for name, title in shipped_profiles %}<option value="{{ name }}"{% if name == profile_name %} selected{% endif %}>{{ title }}</option>{% endfor %}
+      <option value="upload">A profile file I upload</option>
+    </select>
+    <input type="file" name="profile_file" accept=".json">
+    <button type="submit" class="secondary">Use this profile</button>
+  </form>
+  <p class="muted small">The profile groups findings into questions for Standardize terms and Group by question. Changing it needs Group by question to run again.</p>
+</section>
+{% endblock %}

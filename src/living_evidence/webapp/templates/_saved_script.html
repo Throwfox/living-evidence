@@ -1,0 +1,18 @@
+<script>
+(function(){
+  // Times in the reader's own time zone.
+  document.querySelectorAll("time[datetime]").forEach(t=>{const d=new Date(t.dateTime);
+    if(!isNaN(d))t.textContent=d.toLocaleString("en-US",{month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit"})});
+  // Say that a slow action has started, and send it once.
+  document.querySelectorAll("form[data-working]").forEach(f=>f.addEventListener("submit",()=>{
+    f.querySelectorAll("button").forEach(b=>{b.disabled=true});
+    const p=document.createElement("p");p.className="muted small";p.setAttribute("role","status");p.textContent=f.dataset.working;f.appendChild(p)}));
+  document.querySelectorAll("a[data-working]").forEach(a=>a.addEventListener("click",()=>{
+    const was=a.textContent;a.textContent=a.dataset.working;setTimeout(()=>{a.textContent=was},60000)}));
+  const run=document.getElementById("saving");
+  if(run)(function tick(){fetch("/store/"+run.dataset.slug+"/run",{headers:{"Accept":"application/json"}}).then(r=>r.json()).then(s=>{
+    if(!s.running){window.location.href=window.location.pathname;return}
+    const f=s.frame||{};document.getElementById("saving-detail").textContent=(f.detail&&f.detail!=="starting"?f.detail:"Working")+" · "+Math.round(s.elapsed_s)+" s";
+    setTimeout(tick,1500)}).catch(()=>setTimeout(tick,4000))})();
+})();
+</script>

@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Back up &amp; share · {{ project_name or slug }}{% endblock %}
+{% macro count(n, one) %}{{ "{:,}".format(n) }} {{ one }}{% if n != 1 %}{{ "s" if one != "study" else "" }}{% endif %}{% endmacro %}
+{% macro studies(n) %}{{ "{:,}".format(n) }} {{ "study" if n == 1 else "studies" }}{% endmacro %}
+{% macro when(value) %}<time datetime="{{ value }}">{{ value|local_time }}</time>{% endmacro %}
+{% macro show_button(file) %}{% if can_show %}<form method="post" action="/checkpoint-bundles/{{ file|urlencode }}/show" class="inline-form"><input type="hidden" name="slug" value="{{ slug }}"><button type="submit" class="secondary">Show in Finder</button></form>{% endif %}{% endmacro %}
+{% block content %}
+{% set waiting = busy or (job and job.running) %}
+<div class="bs-head">
+  <div><h1>Back up &amp; share</h1><p class="muted small">Send this project to a colleague, or save a copy you can go back to.</p></div>
+  <div class="bs-used"><strong>{{ used|size }}</strong><div class="muted small">used by everything saved below · {{ free|size }} free</div></div>
+</div>
+{% if problem %}<div class="form-error" role="alert">{{ problem }}</div>{% endif %}
+{% if notice %}<div class="notice-bar">{{ notice }}</div>{% endif %}
+{% if busy %}<div class="card" role="status">{{ busy }}</div>{% endif %}
+
+{% if confirm %}{% set r = confirm.row %}
+<div class="card bs-ask" id="confirm">
+  {% if confirm.action == "restore" %}
+  <h3>Restore “{{ r.name }}”?</h3>
+  <p>The whole project, including review decisions, goes back to {{ when(r.saved_at) }}: {{ count(r.findings, "finding") }} in {{ studies(r.studies) }}. It has {{ count(confirm.findings_now, "finding") }} now.
+    {% if confirm.protocol %}The protocol goes back from version {{ confirm.protocol[0] }} to version {{ confirm.protocol[1] }}.{% endif %}</p>
+  <p class="small">What you have now is saved first as a backup, so you can come back to it. The record of money spent does not change.</p>
+  <form method="post" action="/store/{{ slug }}/saved/{{ r.key }}/restore">
+  {% else %}
+  <h3>Delete “{{ r.name }}”?</h3>
+  <p>This {{ "backup" if r.kind == "backup" else "shared package" }} from {{ when(r.saved_at) }} ({{ r.bytes|size }}) is removed from this computer. This cannot be undone.
+    {% if confirm.only_backup %}<strong>It is the only backup of this project.</strong>{% endif %}
+    {% if r.kind == "package" and not r.here %}It was made from another project.{% endif %}</p>
+  <form method="post" action="{% if r.kind == "backup" %}/store/{{ slug }}/saved/{{ r.key }}/delete{% else %}/checkpoint-bundles/{{ r.file|urlencode }}/delete{% endif %}">
+  {% endif %}
+    <input type="hidden" name="confirm" value="yes"><input type="hidden" name="slug" value="{{ slug }}">
+    <div class="actions"><button type="submit"{% if confirm.action == "delete" %} class="bs-danger"{% endif %}{% if waiting %} disabled{% endif %}>{{ "Restore" if confirm.action == "restore" else "Delete" }}</button>
+      <a class="btn secondary" href="/store/{{ slug }}/saved">Cancel</a></div>
+  </form>
+</div>
+{% endif %}
+
+<div class="bs-grid">
+  <div class="card"><h3>Share this project</h3>
+    <p class="small">Makes one file to send. The recipient gets the dashboard and all results, with no model calls needed.</p>
+    <p class="small bs-warn"><strong>Contains article full text.</strong> Share it only through approved storage.</p>
+    {% if share_problem %}<p class="small"><strong>{{ share_problem }}</strong></p>
+    {% elif outdated %}<p class="small bs-warn"><strong>The dashboard is out of date.</strong> Finish the <a href="/store/{{ slug }}">next step</a> first, or share it as it is.</p>{% endif %}
+    <form method="post" action="/store/{{ slug }}/saved/share" class="bs-form">
+      <label for="share-name">Name</label><input id="share-name" type="text" name="name" maxlength="120" value="{{ default_name }}">
+      <div class="actions"><button type="submit"{% if share_problem or waiting %} disabled{% endif %}>Share this project</button></div></form></div>
+  <div class="card"><h3>Back up this project</h3>
+    <p class="small">Saves a full copy on this computer that you can restore later.</p>
+    <form method="post" action="/store/{{ slug }}/saved/backup" class="bs-form">
+      <label for="backup-name">Name</label><input id="backup-name" type="text" name="name" maxlength="120" value="{{ default_name }}">
+      <label for="backup-note">Note (optional)</label><input id="backup-note" type="text" name="note" maxlength="300" placeholder="Why you are saving it">
+      <div class="actions"><button type="submit"{% if waiting %} disabled{% endif %}>Back up now</button></div></form></div>
+  <div class="card"><h3>Open a shared project</h3>
+    <p class="small">Opens a package as a new project. This project does not change.</p>
+    {% include "_open_shared.html" %}</div>
+</div>
+
+{% if job %}
+{% if job.running %}<div class="card bs-done" id="saving" data-slug="{{ slug }}" role="status"><h3>{{ job.title }}…</h3><p class="small" id="saving-detail">Working · {{ job.elapsed }} s</p>
+  <p class="muted small">You can leave this page. Steps of this project wait until it is done.</p></div>
+{% elif job.problem %}<div class="form-error" role="alert">{{ job.title }} did not finish. {{ job.problem }}</div>
+{% elif job.stage == "share" %}<div class="card bs-done" role="status"><h3>Ready to share: {{ job.result.name }}</h3>
+  <div class="small"><strong>{{ job.result.file }}</strong> · {{ job.result.bytes|size }}</div>
+  <code class="bs-path">{{ job.result.path }}</code>
+  <div class="actions"><a class="btn" href="/checkpoint-bundles/{{ job.result.file|urlencode }}/download">Download</a>{{ show_button(job.result.file) }}</div>
+  <p class="small">The recipient opens it with <strong>Open a shared project</strong> and gets the dashboard and all results, with no model calls needed. It contains article full text: share it only through approved storage.</p>
+  <details><summary>Details</summary><p class="small">SHA-256, to check a download: <code>{{ job.result.sha256 }}</code></p></details></div>
+{% elif job.stage == "backup" %}<div class="card bs-done" role="status"><strong>Backup saved: {{ job.result.name }}</strong></div>
+{% else %}<div class="card bs-done" role="status"><strong>Restored: {{ job.result.name }}</strong> <span class="small">What you had before is in the list as “{{ job.result.safety }}”.</span></div>
+{% endif %}{% endif %}
+
+<div class="card"><h3>Everything saved</h3>
+{% if rows %}<div class="bs-scroll"><table class="bs-list"><tr><th>Name</th><th>Type</th><th>Saved</th><th>Size</th><th></th></tr>
+{% for r in rows %}<tr>
+  <td><strong>{{ r.name }}</strong>
+    <small>{% if r.unreadable %}This file could not be read. It may be damaged.
+      {%- elif r.kind == "backup" %}{% if r.automatic %}Made automatically · {% endif %}{{ count(r.findings, "finding") }}{% if r.note %} · {{ r.note }}{% endif %}
+      {%- else %}{{ "This project" if r.here else "Another project" }} · {{ count(r.findings, "finding") }} · {{ studies(r.studies) }}{% if not r.has_dashboard %} · no question groups{% endif %}{% endif %}</small>
+    <details><summary>Details</summary><p class="small">
+      {% if r.kind == "package" %}File: <code>{{ r.path }}</code><br>{% if not r.unreadable %}{% if not r.here %}Project: {{ r.project }}<br>{% endif %}SHA-256, to check a download: <code>{{ r.sha256 }}</code><br>{% endif %}{% else %}{{ studies(r.studies) }}<br>{% endif %}
+      {% if not r.unreadable %}{{ "{:,}".format(r.files) }} files · {{ "{:,}".format(r.bytes) }} bytes{% if r.kind == "package" %} · {{ "{:,}".format(r.unpacked) }} bytes unpacked{% endif %}<br>{% endif %}Saved: {{ r.saved_at }}</p>
+      {% if r.kind == "package" %}{{ show_button(r.file) }}{% endif %}</details></td>
+  <td><span class="bs-tag{{ " s" if r.kind == "package" }}">{{ "Backup" if r.kind == "backup" else "Shared package" }}</span></td>
+  <td>{{ when(r.saved_at) }}</td><td>{{ r.bytes|size }}</td>
+  <td class="bs-act">{% if r.kind == "backup" %}<a href="/store/{{ slug }}/saved?restore={{ r.key }}">Restore</a><a href="/store/{{ slug }}/saved/{{ r.key }}/download" data-working="Preparing…">Download</a><a class="del" href="/store/{{ slug }}/saved?delete={{ r.key }}">Delete</a>
+    {%- else %}<a href="/checkpoint-bundles/{{ r.file|urlencode }}/download">Download</a><a class="del" href="/store/{{ slug }}/saved?delete={{ r.file|urlencode }}">Delete</a>{% endif %}</td></tr>
+{% endfor %}</table></div>
+<p class="muted small">Downloading a backup packs it first, which can take a minute. A downloaded backup opens with Open a shared project.</p>
+{% else %}<p class="muted">Nothing is saved yet.</p>{% endif %}</div>
+{% include "_saved_script.html" %}
+{% endblock %}

@@ -1,0 +1,22 @@
+{# What the lists of saved results share: filter tabs, how a study is named, pages. #}
+{% macro styles() %}<style>
+.list-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.list-tabs a{padding:4px 11px;border:1px solid var(--line);border-radius:14px;font-size:12px;color:var(--ink)}
+.list-tabs a.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.list-row{padding:12px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.list-row h4{margin:0 0 3px;font-size:14px}.list-row p{margin:4px 0}.list-row blockquote{margin:5px 0 5px 12px}
+.list-row summary{cursor:pointer;color:var(--accent);font-size:12px}
+.list-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.list-actions input[type=text],.list-actions input[type=search]{flex:1;min-width:200px;width:auto;margin:0}
+.list-actions select{width:auto}
+.badge.look{color:var(--amber);background:var(--amber-soft)}
+.said{margin:6px 0 0;padding-left:12px;border-left:3px solid var(--line)}
+.flow-picture{overflow-x:auto}.flow-picture svg{max-width:100%;height:auto}
+</style>{% endmacro %}
+{% macro tabs(list, link, anchor, label) %}<nav class="list-tabs" aria-label="{{ label }}">
+  {% for key, name, n in list.filters %}<a href="{{ link(anchor, **{list.name: key, list.page_name: None}) }}"{% if key == list.show %} class="on" aria-current="true"{% endif %}>{{ name }} {{ n }}</a>{% endfor %}
+</nav>{% endmacro %}
+{% macro pages(list, link, anchor) %}{% if list.pages > 1 %}<p class="small">Page {{ list.page }} of {{ list.pages }}
+  {% if list.page > 1 %}· <a href="{{ link(anchor, **{list.page_name: list.page - 1}) }}">Previous</a>{% endif %}
+  {% if list.page < list.pages %}· <a href="{{ link(anchor, **{list.page_name: list.page + 1}) }}">Next</a>{% endif %}</p>{% endif %}{% endmacro %}
+{% macro ids(s) %}{% if s.first_author %}{{ s.first_author }} {% endif %}{% if s.year %}{{ s.year }} · {% endif %}{% if s.pmid %}<a href="https://pubmed.ncbi.nlm.nih.gov/{{ s.pmid }}/" target="_blank" rel="noopener">PMID {{ s.pmid }}</a>{% elif s.doi %}<a href="https://doi.org/{{ s.doi }}" target="_blank" rel="noopener">DOI {{ s.doi }}</a>{% else %}no PMID{% endif %}{% endmacro %}

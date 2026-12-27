@@ -1,0 +1,365 @@
+[
+  {
+    "code": "active-comparator",
+    "label": "Active comparator",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "active comparator",
+      "other antidiabetic",
+      "SGLT2 inhibitor",
+      "DPP-4 inhibitor"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "bariatric-surgery-post-cancer-diagnosis",
+    "label": "Bariatric surgery performed after cancer diagnosis (no prior GLP-1 RA use)",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "bariatric surgery after breast cancer diagnosis",
+      "bariatric surgery ≥6 months post-cancer diagnosis without GLP-1 RA",
+      "post-diagnosis bariatric surgery comparator",
+      "bariatric surgery no prior GLP-1RA use"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "biguanide-therapy",
+    "label": "Biguanide therapy",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "biguanide therapy",
+      "metformin therapy",
+      "metformin treatment",
+      "metformin use",
+      "biguanide comparator",
+      "metformin comparator"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "diet-or-exercise-consultation",
+    "label": "Diet or exercise consultation",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "diet consultation",
+      "exercise consultation",
+      "lifestyle counseling",
+      "dietary and exercise advice",
+      "lifestyle intervention comparator"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "exenatide",
+    "label": "Exenatide",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "Exenatide initiation"
+    ],
+    "crosswalk": {
+      "ATC": "A10BJ01",
+      "RXNORM": "60548",
+      "SNOMEDCT": "416859008"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "glp1-after-arpi",
+    "label": "GLP-1 RA use after ARPI initiation",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "GLP-1 RA initiated after ARPI",
+      "post-ARPI GLP-1 RA use",
+      "GLP-1 RA following androgen receptor pathway inhibitor initiation"
+    ],
+    "crosswalk": {
+      "ATC": "A10BJ",
+      "MEDDRA": "10052052"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "high-glp1r-expression",
+    "label": "High GLP-1R expression",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "high GLP-1R expression",
+      "high GLP-1 receptor expression",
+      "GLP-1R high expressors",
+      "high receptor expression group"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "insulin-therapy",
+    "label": "Insulin therapy",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "insulin therapy",
+      "insulin treatment",
+      "insulin use",
+      "exogenous insulin",
+      "insulin comparator"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "low-glp1r-expression",
+    "label": "Low GLP-1R expression",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "low GLP-1R expression",
+      "low GLP-1 receptor expression",
+      "GLP-1R low expressors",
+      "low receptor expression group"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "non-user",
+    "label": "Non-user",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "non-user",
+      "non-users",
+      "no GLP-1 RA use",
+      "untreated"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "other-tcga-cancer-types",
+    "label": "All other TCGA cancer types (primary and metastatic)",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "other TCGA cancer types",
+      "remaining TCGA cancers",
+      "non-index TCGA cancer types",
+      "TCGA pan-cancer comparator group",
+      "other cancer types in TCGA cohort"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "placebo",
+    "label": "Placebo",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "Pooled placebo"
+    ],
+    "crosswalk": {
+      "RXNORM": "8375"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "primary-thyroid-tumors",
+    "label": "Primary thyroid tumors",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "primary thyroid tumors",
+      "primary thyroid cancer",
+      "thyroid primary tumors",
+      "thyroid carcinoma primary",
+      "non-metastatic thyroid tumors"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "semaglutide",
+    "label": "Semaglutide",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "Semaglutide (GLP-1 RA)"
+    ],
+    "crosswalk": {
+      "ATC": "A10BJ06",
+      "RXNORM": "1991302",
+      "SNOMEDCT": "764283003"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "sleeve-gastrectomy",
+    "label": "Sleeve gastrectomy",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "sleeve gastrectomy",
+      "SG",
+      "vertical sleeve gastrectomy",
+      "VSG",
+      "bariatric surgery comparator"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "sulfonylurea-therapy",
+    "label": "Sulfonylurea therapy",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "sulfonylurea therapy",
+      "sulfonylurea treatment",
+      "sulfonylurea use",
+      "sulfonylurea comparator",
+      "SU therapy",
+      "glipizide",
+      "glyburide",
+      "glimepiride"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "thiazolidinedione-therapy",
+    "label": "Thiazolidinedione therapy",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "thiazolidinedione therapy",
+      "thiazolidinedione treatment",
+      "thiazolidinedione use",
+      "thiazolidinedione comparator",
+      "TZD therapy",
+      "TZD comparator",
+      "pioglitazone",
+      "rosiglitazone",
+      "glitazone therapy"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "tirzepatide",
+    "label": "Tirzepatide",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "tirzepatide",
+      "GIP/GLP-1 receptor agonist",
+      "dual GIP and GLP-1 receptor agonist",
+      "LY3298176",
+      "Mounjaro",
+      "Zepbound"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  }
+]

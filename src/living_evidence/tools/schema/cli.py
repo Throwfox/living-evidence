@@ -16,22 +16,12 @@ from pathlib import Path
 
 from living_evidence.tools.schema.mdio import read_node
 from living_evidence.tools.schema.validator import validate_file
-from living_evidence.tools.config import strip_placeholders
+from living_evidence.tools.config import config_warnings, load_config, strip_placeholders
+from living_evidence.tools.step_names import NAMES, command_name, current_step, internal_key, phase_name
 
 
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
-
-
-def _print_completion_gate(counts: dict[str, object] | None) -> None:
-    """Render the frozen completion-gate result when a checkpoint records one."""
-    counts = counts or {}
-    if "completion_gate_passed" not in counts:
-        return
-    status = "passed" if counts.get("completion_gate_passed") else "blocked"
-    print(f"Completion gate: {status}")
-    for reason in counts.get("completion_gate_reasons", []) or []:
-        print(f"  - {reason}")
 
 
 _LLM_BACKEND_KEY_FIELD = {"openrouter": "openrouter_api_key", "openai": "openai_api_key",
@@ -123,6 +113,8 @@ def checkpoint_after(state, store_dir, phase: str, config: dict, counts: dict, n
 
 _MAX_COST_HELP = ("stop once model calls in this run have cost this many US dollars "
                   "(the project budget, if one is set, applies as well)")
+_RETMAX_HELP = ("screen at most this many records, and say how many that leaves out "
+                "(default: every record PubMed has for the search)")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -149,12 +141,23 @@ def main(argv: list[str] | None = None) -> int:
         session.end()
 
 
+from living_evidence.tools.schema.steps import (  # noqa: E402  (shared with the web app)
+    StepError, build_extractor, code_step, extraction_models, fidelity_estimate, fidelity_model,
+    is_cohort_label, label_step, note_unscreened, project_query, records_to_screen, refine_model,
+    screening_models, synthesize_step,
+)
+
+
 def _cost_stop_note(command: str | None) -> str:
     """What a cost stop means for a rerun. Only extraction resumes."""
     if command == "extract":
         return ("Stopped before the next model call. Studies already finished and chunks "
                 "already extracted are kept and are not paid for again; run the command "
                 "again with a higher cap to continue.")
+    if command in ("code", "label"):
+        return ("Stopped before the next model call. Every answer already received is saved "
+                "and is not paid for again; run the command again with a higher cap to "
+                "continue from where it stopped.")
     return ("Stopped before the next model call. This stage does not resume: running it "
             "again starts it from the beginning and pays again for the calls already "
             "made, so raise the cap before re-running.")
@@ -163,6 +166,12 @@ def _cost_stop_note(command: str | None) -> str:
 def _main(argv: list[str] | None, session) -> int:
     parser = argparse.ArgumentParser(prog="living-evidence")
     sub = parser.add_subparsers(dest="command", required=True)
+
+    def _renamed_step(key: str):
+        """A step known by its new command name; its old name is an alias."""
+        name = NAMES[key]
+        return sub.add_parser(name.command, aliases=[key], help=name.description,
+                              description=name.description)
 
     p_validate = sub.add_parser("validate", help="validate a store .md file")
     p_validate.add_argument("path")
@@ -189,7 +198,10 @@ def _main(argv: list[str] | None, session) -> int:
     p_find.add_argument("--pubmed-batch-size", type=int, default=100,
                         help="bounded EFetch batch size for --pmid-file (default: 100)")
     p_find.add_argument("--store", default="store")
-    p_find.add_argument("--retmax", type=int, default=25)
+    p_find.add_argument("--retmax", type=int, default=None, help=_RETMAX_HELP)
+    p_find.add_argument("--dry-run", action="store_true",
+                        help="count the records PubMed has and estimate the cost of screening "
+                             "them; calls no model and writes nothing")
     p_find.add_argument("--config", default="config.json")
     p_find.add_argument("--scope", default=None,
                         help="topic/scope string the relevance judge screens against")
@@ -232,10 +244,68 @@ def _main(argv: list[str] | None, session) -> int:
     p_extract.add_argument("--dry-run", action="store_true",
                            help="list the model calls a run would make and their estimated "
                                 "cost; calls no model, uses no network, writes nothing")
+    p_extract.add_argument("--study-id", action="append", default=[],
+                           help="read only this study again, in full, from the stored text, and "
+                                "replace its findings (repeatable)")
     p_extract.add_argument("--reextract-outdated", action="store_true",
                            help="also redo studies extracted with an earlier version or "
                                 "recipe (they are kept by default)")
     p_extract.add_argument("--max-cost", type=float, default=None, metavar="USD",
+                           help=_MAX_COST_HELP)
+
+    p_label = _renamed_step("label")
+    p_label.add_argument("--store", required=True)
+    p_label.add_argument("--config", default="config.json")
+    p_label.add_argument("--dry-run", action="store_true",
+                         help="show how many findings would be classified and the estimated "
+                              "cost; calls no model and writes nothing")
+    p_label.add_argument("--max-cost", type=float, default=None, metavar="USD",
+                         help=_MAX_COST_HELP)
+    p_label.add_argument("--workers", type=int, default=8,
+                         help="findings classified at the same time (default 8)")
+
+    p_vidx = sub.add_parser(
+        "vocab-index", help="build or describe the standard-vocabulary index (Athena download)")
+    vidx_sub = p_vidx.add_subparsers(dest="vocab_index_cmd", required=True)
+    for name, text in (("build", "build the index from the Athena files named in config"),
+                       ("info", "show which Athena release the index holds")):
+        p_v = vidx_sub.add_parser(name, help=text)
+        p_v.add_argument("--config", default="config.json")
+
+    p_synth = _renamed_step("synthesize")
+    p_synth.add_argument("--store", required=True)
+    p_synth.add_argument("--config", default="config.json")
+    p_synth.add_argument("--profile", default=None,
+                         help="grouping profile: a shipped name or a path "
+                              "(default: config synthesis.profile, else diabetes-drugs-cancer)")
+
+    p_code = _renamed_step("code")
+    p_code.add_argument("--store", required=True)
+    p_code.add_argument("--config", default="config.json")
+    p_code.add_argument("--profile", default=None,
+                        help="grouping profile: a shipped name or a path")
+    p_code.add_argument("--workers", type=int, default=8,
+                        help="terms standardized at the same time (default 8)")
+    p_code.add_argument("--dry-run", action="store_true",
+                        help="show how many terms would be standardized and the estimated cost; "
+                             "calls no model and writes nothing")
+    p_code.add_argument("--max-cost", type=float, default=None, metavar="USD",
+                        help=_MAX_COST_HELP)
+
+    p_figures = sub.add_parser(
+        "read-figures",
+        help="copy the numbers printed in figures and image-only tables into text for extract")
+    p_figures.add_argument("--store", required=True)
+    p_figures.add_argument("--config", default="config.json")
+    p_figures.add_argument("--dry-run", action="store_true",
+                           help="count the images and estimate the cost; no network, no model")
+    p_figures.add_argument("--recompare", action="store_true",
+                           help="compare the saved readings again with the current rules; free, no "
+                                "network, no model. A study whose text changes is extracted again by "
+                                "the next `extract`; add --dry-run to list those studies first")
+    p_figures.add_argument("--study-id", action="append", default=[],
+                           help="with --recompare: only this study (repeatable)")
+    p_figures.add_argument("--max-cost", type=float, default=None, metavar="USD",
                            help=_MAX_COST_HELP)
 
     p_budget = sub.add_parser("budget", help="show or set the project's cap on model spend")
@@ -307,9 +377,108 @@ def _main(argv: list[str] | None, session) -> int:
     p_mm.add_argument("--store", required=True)
     p_mm.add_argument("--threshold", type=float, default=0.25)
 
-    p_fid = sub.add_parser("fidelity", help="audit headline (title+abstract) vs full-text claims")
+    p_repeats = sub.add_parser(
+        "repeats", help="set aside findings that repeat an estimate already recorded for the same "
+                        "study, and flag numbers that disagree (free; runs after extract by itself)")
+    p_repeats.add_argument("--store", required=True)
+    p_repeats.add_argument("--dry-run", action="store_true", help="count them and change nothing")
+    p_repeats.add_argument("--list", action="store_true",
+                           help="show the conflicts, the matches with a time window on one side only and "
+                                "the possible pairs; with --dry-run: name every group it would make")
+    p_repeats.add_argument("--undo", action="store_true", help="put them back")
+    p_repeats.add_argument("--finding", action="append", default=None, metavar="CLAIM_ID",
+                           help="with --undo: only this finding, which is then never set aside again; with "
+                                "--same-as or --mark: the finding meant")
+    p_repeats.add_argument("--same-as", default=None, metavar="CLAIM_ID",
+                           help="set --finding aside by hand as a repeat of this one")
+    p_repeats.add_argument("--mark", default=None, choices=["checked", "extraction_error", "different", "conflict", "undo"],
+                           help="record a decision about --finding; 'different' takes the two of a possible "
+                                "pair, or a finding that notes another number; 'conflict' says the paper prints "
+                                "that result with two values (with --same-as: and sets --finding aside)")
+    p_repeats.add_argument("--other", default=None, metavar="RESULT",
+                           help="with --mark conflict: the second value the paper prints, when no finding holds it")
+    p_repeats.add_argument("--other-place", default=None, metavar="PLACE",
+                           help="with --mark conflict: where the second value is printed, e.g. 'Table 2'")
+    p_repeats.add_argument("--note", default=None, help="a note kept with --same-as or --mark")
+
+    p_term = sub.add_parser(
+        "term-decision", help="say what a term means when the models could not, or read it wrongly; Group by "
+                              "question then uses it, and it lasts through reruns; free")
+    p_term.add_argument("--store", required=True)
+    p_term.add_argument("--config", default="config.json")
+    p_term.add_argument("--facet", choices=["population", "intervention", "comparator", "outcome"])
+    p_term.add_argument("--term", help="the wording exactly as `results standardize-terms` shows it")
+    p_term.add_argument("--means", choices=["concept", "non_use", "placebo", "usual_care", "leave_out", "undo"],
+                        help="without it, the decisions made so far are listed")
+    p_term.add_argument("--concept", action="append", type=int, default=[], metavar="ID",
+                        help="with --means concept: the standard term's number (repeat for several)")
+    p_term.add_argument("--note", default=None)
+
+    from living_evidence.tools.step_names import command_name
+    from living_evidence.tools.step_summary import STEPS as SUMMARY_STEPS
+    p_summary = sub.add_parser(
+        "summary", help="one step in short: where it stands, and what needs a person, ranked by its effect on "
+                        "the dashboard; free")
+    p_summary.add_argument("step", type=internal_key, choices=SUMMARY_STEPS,
+                           metavar="{" + ",".join(command_name(k) for k in SUMMARY_STEPS) + "}")
+    p_summary.add_argument("--store", required=True)
+    p_summary.add_argument("--config", default="config.json")
+    p_summary.add_argument("--format", choices=["json", "text"], default="json")
+
+    p_authors = sub.add_parser(
+        "first-authors", help="look up the first author of each included study at PubMed, to name studies by; free")
+    p_authors.add_argument("--store", required=True)
+    p_authors.add_argument("--config", default="config.json")
+
+    p_saved = sub.add_parser(
+        "results", help="show what a step saved: records and decisions (find), studies with cost (extract), "
+                        "terms (standardize-terms) or estimates (classify-estimates); free")
+    p_saved.add_argument("step", choices=["find", "extract", "standardize-terms", "code", "classify-estimates", "label"])
+    p_saved.add_argument("--store", required=True)
+    p_saved.add_argument("--needs-look", action="store_true", help="only the terms or estimates that need a look")
+
+    p_screen = sub.add_parser(
+        "screening", help="change a screening decision by hand, enter the counts of a search not run here, "
+                          "or (with neither) print the flow of records; free")
+    p_screen.add_argument("--store", required=True)
+    p_screen.add_argument("--config", default="config.json")
+    change = p_screen.add_mutually_exclusive_group()
+    change.add_argument("--exclude", metavar="STUDY_ID", help="set a study and its findings aside")
+    change.add_argument("--include", metavar="STUDY_ID", help="include an excluded record, if its citation verifies")
+    change.add_argument("--undo", metavar="STUDY_ID", help="take a change back")
+    change.add_argument("--counts", nargs=3, type=int, metavar=("SCREENED", "INCLUDED", "EXCLUDED"),
+                        help="counts to show in the flow of records, marked as entered by hand")
+    change.add_argument("--clear-counts", action="store_true", help="remove those counts")
+    p_screen.add_argument("--note", default=None, help="why, kept with the decision")
+    p_screen.add_argument("--search-date", default=None, help="with --counts; left out: not recorded")
+    p_screen.add_argument("--sources", default=None, help="with --counts; left out: not recorded")
+
+    p_results = sub.add_parser(
+        "abstract-results", help="list the abstract check's results, worst first, and the "
+                                 "studies with a result the paper gives only in words (free)")
+    p_results.add_argument("--store", required=True)
+    p_results.add_argument("--verdict", default=None,
+                           help="only studies with this verdict, for example overclaim")
+
+    p_note = sub.add_parser(
+        "abstract-review", help="mark a study of the abstract check as reviewed, with a note, "
+                                "or flag it on the dashboard; kept when the check runs again")
+    p_note.add_argument("study_id")
+    p_note.add_argument("--store", required=True)
+    p_note.add_argument("--note", default=None)
+    p_note.add_argument("--flag", action="store_true",
+                        help="also flag it on the dashboard, from the next time that is built")
+    p_note.add_argument("--unflag", action="store_true", help="only take the flag away")
+    p_note.add_argument("--undo", action="store_true", help="remove the note, review and flag")
+
+    p_fid = _renamed_step("fidelity")
     p_fid.add_argument("--store", required=True)
     p_fid.add_argument("--config", default="config.json")
+    p_fid.add_argument("--dry-run", action="store_true",
+                       help="show how many studies would be checked and the estimated cost; "
+                            "calls no model and writes nothing")
+    p_fid.add_argument("--study-id", action="append", default=[],
+                       help="check only this study again and keep the other results (repeatable)")
     p_fid.add_argument("--quiet", action="store_true", help="suppress stderr progress (heartbeat still written)")
     p_fid.add_argument("--max-cost", type=float, default=None, metavar="USD", help=_MAX_COST_HELP)
 
@@ -321,7 +490,7 @@ def _main(argv: list[str] | None, session) -> int:
     p_refresh.add_argument("--store", required=True)
     p_refresh.add_argument("--config", default="config.json")
     p_refresh.add_argument("--quiet", action="store_true", help="suppress stderr progress (heartbeat still written)")
-    p_refresh.add_argument("--retmax", type=int, default=25)
+    p_refresh.add_argument("--retmax", type=int, default=None, help=_RETMAX_HELP)
     p_refresh.add_argument("--since", default=None, help="override mindate (YYYY-MM-DD)")
     p_refresh.add_argument("--full", action="store_true", help="ignore watermark; full pull")
     p_refresh.add_argument("--force-extract", action="store_true", help="re-extract every study")
@@ -365,6 +534,13 @@ def _main(argv: list[str] | None, session) -> int:
     p_vpromote.add_argument("--store", default=None, help="store dir to record the ledger phase")
     p_vpromote.add_argument("--vocab-root", default=None,
                             help="override vocab directory (default: built-in VOCAB_ROOT)")
+    p_vclear = vsub.add_parser(
+        "clear-ids", help="publish a vocab release without the ontology ids a check file "
+                          "marks wrong (dry-run unless --apply)")
+    p_vclear.add_argument("file", help="check file: one row per id with a verdict")
+    p_vclear.add_argument("--apply", action="store_true", help="write changes (default: dry-run)")
+    p_vclear.add_argument("--vocab-root", default=None,
+                          help="override vocab directory (default: built-in VOCAB_ROOT)")
     p_vreconcile = vsub.add_parser(
         "reconcile", help="build a recommendation-only semantic review package")
     p_vreconcile.add_argument("--vocab-root", default=None)
@@ -380,6 +556,18 @@ def _main(argv: list[str] | None, session) -> int:
     p_rimport.add_argument("file")
     p_rimport.add_argument("--store", required=True)
 
+    p_rapply = reviews_sub.add_parser(
+        "apply", help="write the recorded corrections to the findings, so the later steps read them (free)")
+    p_rapply.add_argument("--store", required=True)
+
+    p_rlabel = reviews_sub.add_parser(
+        "label", help="correct how an estimate was classified (free; kept until the finding changes)")
+    p_rlabel.add_argument("--store", required=True)
+    p_rlabel.add_argument("--finding", required=True, metavar="CLAIM_ID")
+    p_rlabel.add_argument("--analysis-type", default=None, choices=["main", "sensitivity", "subgroup", "unclear"])
+    p_rlabel.add_argument("--adjustment", default=None,
+                          choices=["unadjusted", "partly_adjusted", "fully_adjusted", "unclear"])
+
     p_rrecord = reviews_sub.add_parser("record", help="record one human verdict into the overlay")
     p_rrecord.add_argument("content_key")
     p_rrecord.add_argument("verdict", choices=["approve", "reject", "flag"])
@@ -393,6 +581,29 @@ def _main(argv: list[str] | None, session) -> int:
                            default=None, help="explicit claim-level scope adjudication")
     p_rrecord.add_argument("--correct", action="append", default=[],
                            metavar="PATH=RAW", help="repeatable; split on the first '='")
+
+    p_share = sub.add_parser(
+        "share", help="make one file that opens the project elsewhere, with its dashboard and results (free)")
+    p_share.add_argument("--store", required=True)
+    p_share.add_argument("--name", default=None, help='default: "<project> · <date>"')
+    p_share.add_argument("--output", default="checkpoint-bundles", metavar="FOLDER",
+                         help="folder for the file (default: checkpoint-bundles)")
+
+    p_backup = sub.add_parser(
+        "backup", help="save a full copy of the project that can be restored later (free)")
+    p_backup.add_argument("--store", required=True)
+    p_backup.add_argument("--name", default=None, help='default: "<project> · <date>"')
+    p_backup.add_argument("--note", default=None)
+    p_backup.add_argument("--list", action="store_true", help="list the project's backups instead")
+    p_backup.add_argument("--edit", default=None, metavar="KEY",
+                          help="change the --name or --note of a saved backup (KEY as --list shows it)")
+
+    p_ckpt_new = sub.add_parser(
+        "checkpoint-create",
+        help="snapshot the store as a checkpoint (e.g. --phase dashboard after synthesize), "
+             "ready for checkpoint-export")
+    p_ckpt_new.add_argument("--store", required=True)
+    p_ckpt_new.add_argument("--phase", required=True, choices=["dashboard"])
 
     p_ckpts = sub.add_parser("checkpoints", help="list checkpoints recorded for a store")
     p_ckpts.add_argument("--store", required=True)
@@ -454,11 +665,21 @@ def _main(argv: list[str] | None, session) -> int:
     p_auth_reset.add_argument("--email", required=True)
 
     args = parser.parse_args(argv)
+    args.command = internal_key(args.command)     # spend and the ledger keep the old keys
 
     refusal = session.begin(args)
     if refusal is not None:
         print(json.dumps(refusal))
         return 1
+    if hasattr(args, "config"):
+        for warning in config_warnings(args.config):
+            print(f"warning: {args.config}: {warning}", file=sys.stderr)
+        from living_evidence.tools.effective_settings import announce
+        try:
+            announce(args.command, load_config(args.config), store=getattr(args, "store", None),
+                     focus=getattr(args, "focus", None), profile=getattr(args, "profile", None))
+        except (ValueError, OSError):
+            pass                     # the command itself reports a config it cannot read
 
     if args.command == "budget":
         from living_evidence.tools.cost.session import total_spent
@@ -622,9 +843,7 @@ def _main(argv: list[str] | None, session) -> int:
         or_key = cfg.get("openrouter_api_key")
         if or_key:
             from living_evidence.agent.openrouter_intent import OpenRouterIntentRefiner
-            mc = cfg.get("models", {})
-            model = mc.get("intent") or mc.get("classify") or "anthropic/claude-sonnet-4.6"
-            agent = OpenRouterIntentRefiner(or_key, model)
+            agent = OpenRouterIntentRefiner(or_key, refine_model(cfg))
         result = refine_picos(picos, research_question, agent=agent)
         print(json.dumps(result))
         return 0
@@ -640,13 +859,20 @@ def _main(argv: list[str] | None, session) -> int:
         except ValueError as exc:
             print(json.dumps({"error": f"corrupt state.json in {args.store}: {exc}"}))
             return 1
-        nxt = next_action(state)
+        nxt = next_action(state, store_dir=args.store)
+        # Report what the store holds, not everything its ledger remembers.
+        from living_evidence.tools.state.materialized import stored_phases
+        state.phases, without_results = stored_phases(state, args.store)
         if args.format == "json":
             doc = state.model_dump(mode="json")
             doc["next_action"] = nxt
+            doc["phases_without_results"] = without_results
             print(json.dumps(doc))
             return 0
-        lines = [f"store: {state.store_path}", f"query: {state.query or '-'}"]
+        query = project_query(args.store, state)
+        if query is None and state.query:
+            query = f"not on record ({state.query} names a fixed set of papers)"
+        lines = [f"store: {state.store_path}", f"query: {query or '-'}"]
         if state.protocol:
             lines.append(f"protocol: v{state.protocol.version} - {state.protocol.scope_string}")
         else:
@@ -677,7 +903,10 @@ def _main(argv: list[str] | None, session) -> int:
         lines.append("phases:")
         for name, ph in state.phases.items():
             counts = ", ".join(f"{k}={v}" for k, v in ph.counts.items())
-            lines.append(f"  {name}: {ph.status.value}" + (f" ({counts})" if counts else ""))
+            lines.append(f"  {phase_name(name, ph.counts)}: {ph.status.value}" + (f" ({counts})" if counts else ""))
+        if without_results:
+            lines.append(f"note: the ledger also lists {', '.join(map(phase_name, without_results))} from an "
+                         "earlier run; this store holds no such results, so they are not shown")
         if state.decisions:
             lines.append(f"decisions: {len(state.decisions)} (latest: {state.decisions[-1].note})")
         rv = state.phases.get("review")
@@ -704,7 +933,6 @@ def _main(argv: list[str] | None, session) -> int:
         return 0
 
     if args.command == "find":
-        from living_evidence.tools.config import load_config
         from living_evidence.tools.sources import pubmed, clinicaltrials
         from living_evidence.tools.digest.gate import (
             GateUnreachable, SubprocessGate, preflight_gate, resolve_gate)
@@ -730,6 +958,27 @@ def _main(argv: list[str] | None, session) -> int:
         if not query:
             print(json.dumps({"error": "find requires query or --query-file"}))
             return 1
+        if is_cohort_label(query) and not args.pmid_file:
+            print(json.dumps({"error": f"{query!r} names a fixed set of papers; it is not a "
+                                       "PubMed search"}))
+            return 1
+        if args.retmax is not None and args.retmax < 1:
+            print(json.dumps({"error": "--retmax must be 1 or more"}))
+            return 1
+        if args.dry_run:
+            from living_evidence.tools.schema.steps import find_estimate
+            if args.pmid_file:
+                print(json.dumps({"error": "--dry-run prices a search; it does not take --pmid-file"}))
+                return 1
+            try:
+                if args.retmax is None:      # refuse here what the run itself would refuse
+                    records_to_screen(args.store, cfg, query=query)
+                estimate = find_estimate(args.store, cfg, query=query, retmax=args.retmax)
+            except StepError as exc:
+                print(json.dumps({"error": str(exc)}))
+                return 1
+            print(json.dumps({"dry_run": True, **estimate}))
+            return 0
 
         api_key = cfg.get("ncbi_api_key")
         # The gate is mandatory and fail-closed. Check that it can start before
@@ -822,10 +1071,16 @@ def _main(argv: list[str] | None, session) -> int:
             # This mode is deliberately PMID-cohort-only. Never expand it with a
             # live ClinicalTrials.gov search, even under the broader focus.
             trials = []
+            retmax = len(cohort)
         else:
-            records = pubmed.search_pubmed(query, retmax=args.retmax, api_key=api_key,
+            try:
+                retmax = args.retmax or max(1, records_to_screen(args.store, cfg, query=query))
+            except StepError as exc:
+                print(json.dumps({"error": str(exc)}))
+                return 1
+            records = pubmed.search_pubmed(query, retmax=retmax, api_key=api_key,
                                            audit=retrieval_audit)
-            trials = (clinicaltrials.search_clinicaltrials(query, page_size=args.retmax)
+            trials = (clinicaltrials.search_clinicaltrials(query, page_size=retmax)
                       if fetch_trials else [])
         gate = SubprocessGate(gate_setup.cmd, env=gate_setup.env)
 
@@ -833,13 +1088,13 @@ def _main(argv: list[str] | None, session) -> int:
         or_key = cfg.get("openrouter_api_key")
         if or_key:
             from living_evidence.agent.dual_reviewer_judge import DualReviewerRelevanceJudge
-            rj = cfg.get("relevance_judge", {})
+            screening = screening_models(cfg)
             judge = DualReviewerRelevanceJudge(
                 api_key=or_key,
-                reviewer_a_model=rj.get("reviewer_a_model", "anthropic/claude-haiku-4.5"),
-                reviewer_b_model=rj.get("reviewer_b_model", "google/gemini-3-flash-preview"),
-                tiebreaker_model=rj.get("tiebreaker_model", "anthropic/claude-sonnet-4.6"),
-                tiebreaker_enabled=rj.get("tiebreaker_enabled", True),
+                reviewer_a_model=screening["reviewer_a"],
+                reviewer_b_model=screening["reviewer_b"],
+                tiebreaker_model=screening["tiebreaker"],
+                tiebreaker_enabled=(cfg.get("relevance_judge") or {}).get("tiebreaker_enabled", True),
             )
 
         # Manual-review flagging threshold (accepted-but-uncertain); configurable.
@@ -858,12 +1113,13 @@ def _main(argv: list[str] | None, session) -> int:
             print(json.dumps({"error": (
                 f"citation gate cannot verify: {exc}. Nothing was screened.")}))
             return 1
+        result = note_unscreened(result, retrieval_audit, retmax)
 
         if state is not None:
             record_run(state, result, now=_now())
             save_state(state, args.store)
             checkpoint_after(state, args.store, "find",
-                             config={"retmax": args.retmax, "focus": focus,
+                             config={"retmax": retmax, "focus": focus,
                                      "retrieval_mode": ("fixed_pmids" if args.pmid_file
                                                         else "query"),
                                      "pmid_file_sha256": retrieval_audit.get("cohort_file_sha256"),
@@ -900,7 +1156,6 @@ def _main(argv: list[str] | None, session) -> int:
         return 1 if result.get("fulltext_errors") else 0
 
     if args.command == "extract":
-        from living_evidence.tools.config import load_config
         from living_evidence.tools.pipeline.extract_run import run_extract
         from living_evidence.tools.state.io import state_path, load_state, save_state
         from living_evidence.tools.state.ledger import record_extract
@@ -928,40 +1183,25 @@ def _main(argv: list[str] | None, session) -> int:
             if state.protocol is not None:
                 scope = state.protocol.scope_string
 
-        from living_evidence.agent.dual_extractor import DualExtractorReconciler
         ex = cfg.get("extract", {})
-        vf = cfg.get("verify", {})
         chunking = ex.get("chunking", {})
-        models = {
-            "extractor_a": ex.get("extractor_a_model", "anthropic/claude-haiku-4.5"),
-            "extractor_b": ex.get("extractor_b_model", "google/gemini-3-flash-preview"),
-            "judge": ex.get("judge_model", "anthropic/claude-sonnet-4.6"),
-        }
         # Verification is folded into extract (dual verifier + judge); per-key
         # fallback to the extract trio. Skipped only if explicitly disabled.
-        models.update({
-            "verifier_a": vf.get("verifier_a_model", models["extractor_a"]),
-            "verifier_b": vf.get("verifier_b_model", models["extractor_b"]),
-            "verify_judge": vf.get("judge_model", models["judge"]),
-        })
-        verify_enabled = vf.get("enabled") is not False
-        extractor = DualExtractorReconciler(
-            api_key=or_key or "dry-run",
-            a_model=models["extractor_a"],
-            b_model=models["extractor_b"],
-            judge_model=models["judge"],
-            max_chunk_chars=int(chunking.get("max_chars", 12000)),
-            overlap_chars=int(chunking.get("overlap_chars", 1200)),
-            max_chunks=int(chunking.get("max_chunks", 64)),
-            max_attempts=int(ex.get("max_attempts", 2)),
-        )
+        models, verify_enabled = extraction_models(cfg)
+        extractor = build_extractor(cfg, or_key or "dry-run", models)
 
+        only = args.study_id or None
+        missing = [s for s in only or () if not (Path(args.store) / "studies" / f"{s}.json").is_file()]
+        if missing:
+            print(json.dumps({"error": f"no such study in this project: {', '.join(missing)}"}))
+            return 1
         if args.dry_run:
             # Works from what is on disk only: no model, no network, no writes.
             from living_evidence.tools.cost.prices import price_table
             from living_evidence.tools.pipeline.extract_plan import plan_extract, with_estimate
-            plan = plan_extract(args.store, extractor, scope=scope,
-                                reextract_outdated=args.reextract_outdated)
+            plan = plan_extract(args.store, extractor, scope=scope, study_ids=only,
+                                reextract_outdated=args.reextract_outdated,
+                                numeric_claims_only=ex.get("numeric_claims_only") is True)
             print(json.dumps(with_estimate(plan, models, price_table(cfg),
                                            verify=verify_enabled)))
             return 0
@@ -983,11 +1223,13 @@ def _main(argv: list[str] | None, session) -> int:
                              pmc_cloud_fetch=pmc_cloud._default_fetch,
                              unpaywall_email=cfg.get("unpaywall_email"),
                              on_progress=on_progress,
-                             reextract_outdated=args.reextract_outdated)
+                             reextract_outdated=args.reextract_outdated,
+                             study_ids=only, look_online=not only,
+                             numeric_claims_only=ex.get("numeric_claims_only") is True)
         finalize_progress(args.store, "extract")
 
         if state is not None:
-            record_extract(state, result, now=_now())
+            record_extract(state, result, now=_now(), one_study=bool(only))
             save_state(state, args.store)
             checkpoint_after(state, args.store, "extract",
                              config={"extractor_a_model": models["extractor_a"],
@@ -998,6 +1240,78 @@ def _main(argv: list[str] | None, session) -> int:
                              counts=result, now=_now())
 
         if session.meter is not None:
+            result = {**result, "spent_usd": round(session.meter.spent_usd, 4)}
+        print(json.dumps(result))
+        return 0
+
+    if args.command == "vocab-index":
+        from living_evidence.tools.synthesis.athena import (
+            VocabularyMissing, build_index, open_index, vocabulary_paths)
+        try:
+            cfg = load_config(args.config)
+            athena_dir, index_path = vocabulary_paths(cfg, args.config)
+            if args.vocab_index_cmd == "build":
+                info = build_index(athena_dir, index_path,
+                                   on_progress=lambda message: print(message, file=sys.stderr))
+                print(json.dumps({**info, "index": str(index_path)}))
+            else:
+                index = open_index(cfg, args.config)
+                print(json.dumps({**index.meta(), "index": str(index.path),
+                                  "release": index.release()}))
+        except (ValueError, VocabularyMissing) as exc:
+            print(json.dumps({"error": str(exc)}))
+            return 1
+        return 0
+
+    if args.command == "synthesize":
+        try:
+            print(json.dumps(synthesize_step(args.store, load_config(args.config), args.config,
+                                              profile_name=args.profile)))
+        except (ValueError, StepError) as exc:
+            print(json.dumps({"error": str(exc)}))
+            return 1
+        return 0
+
+    if args.command == "read-figures":
+        from living_evidence.tools.pipeline.figure_run import figures_step, recompare_figures
+        if args.recompare:
+            print(json.dumps(recompare_figures(args.store, study_ids=args.study_id or None,
+                                               dry_run=args.dry_run)))
+            return 0
+        if args.study_id:
+            print(json.dumps({"error": "--study-id works only with --recompare"}))
+            return 1
+        try:
+            result = figures_step(args.store, load_config(args.config), dry_run=args.dry_run)
+        except (ValueError, StepError) as exc:
+            print(json.dumps({"error": str(exc)}))
+            return 1
+        if session.meter is not None and not args.dry_run:
+            result = {**result, "spent_usd": round(session.meter.spent_usd, 4)}
+        print(json.dumps(result))
+        return 0
+
+    if args.command == "code":
+        try:
+            result = code_step(args.store, load_config(args.config), args.config,
+                                profile_name=args.profile, workers=args.workers,
+                                dry_run=args.dry_run)
+        except (ValueError, StepError) as exc:
+            print(json.dumps({"error": str(exc)}))
+            return 1
+        if session.meter is not None and not args.dry_run:
+            result = {**result, "spent_usd": round(session.meter.spent_usd, 4)}
+        print(json.dumps(result))
+        return 0
+
+    if args.command == "label":
+        try:
+            result = label_step(args.store, load_config(args.config), workers=args.workers,
+                                 dry_run=args.dry_run)
+        except (ValueError, StepError) as exc:
+            print(json.dumps({"error": str(exc)}))
+            return 1
+        if session.meter is not None and not args.dry_run:
             result = {**result, "spent_usd": round(session.meter.spent_usd, 4)}
         print(json.dumps(result))
         return 0
@@ -1069,19 +1383,10 @@ def _main(argv: list[str] | None, session) -> int:
         verifier = None
         if key:
             from living_evidence.agent.dual_verifier import DualVerifier
-            ex = cfg.get("extract", {})
-            vf = cfg.get("verify", {})
-            verifier = DualVerifier(
-                api_key=key,
-                verifier_a_model=vf.get(
-                    "verifier_a_model",
-                    ex.get("extractor_a_model", "anthropic/claude-haiku-4.5")),
-                verifier_b_model=vf.get(
-                    "verifier_b_model",
-                    ex.get("extractor_b_model", "google/gemini-3-flash-preview")),
-                judge_model=vf.get(
-                    "judge_model", ex.get("judge_model", "anthropic/claude-sonnet-4.6")),
-            )
+            models, _ = extraction_models(cfg)
+            verifier = DualVerifier(api_key=key, verifier_a_model=models["verifier_a"],
+                                    verifier_b_model=models["verifier_b"],
+                                    judge_model=models["verify_judge"])
         result = run_claim_remediation(
             args.store, verifier=verifier,
             finalize_unresolved=args.finalize_unresolved,
@@ -1215,29 +1520,38 @@ def _main(argv: list[str] | None, session) -> int:
             except json.JSONDecodeError as exc:
                 print(json.dumps({"error": f"{args.config} is not valid JSON: {exc}"}))
                 return 1
+        only = args.study_id or None
+        missing = [s for s in only or () if not (Path(args.store) / "studies" / f"{s}.json").is_file()]
+        if missing:
+            print(json.dumps({"error": f"no such study in this project: {', '.join(missing)}"}))
+            return 1
+        if args.dry_run:
+            print(json.dumps({"dry_run": True, **fidelity_estimate(args.store, cfg, study_ids=only),
+                              "model": fidelity_model(cfg)}))
+            return 0
         or_key = cfg.get("openrouter_api_key")
         judge_state = "on"
-        fidelity_model = None
+        judge_model = None
         if or_key:
             from living_evidence.agent.openrouter_fidelity import OpenRouterFidelityJudge
-            fc = cfg.get("fidelity_judge", {})
-            fidelity_model = fc.get("model") or "anthropic/claude-sonnet-4.6"
-            judge = OpenRouterFidelityJudge(or_key, fidelity_model)
+            judge_model = fidelity_model(cfg)
+            judge = OpenRouterFidelityJudge(or_key, judge_model)
         else:
             judge = FakeFidelityJudge()      # all-unjudged; warn the judge is off
             judge_state = "off"
         from living_evidence.tools.progress import make_emitter, finalize_progress
         on_progress = make_emitter(args.store, quiet=args.quiet)
-        result = run_fidelity(args.store, judge, now=_now(), on_progress=on_progress)
+        result = run_fidelity(args.store, judge, now=_now(), on_progress=on_progress, study_ids=only)
         finalize_progress(args.store, "fidelity")
         if state_path(args.store).exists():
             state = load_state(args.store)
             record_fidelity(state, result, now=_now())
             save_state(state, args.store)
-            checkpoint_after(state, args.store, "fidelity",
-                             config={"judge": judge_state,
-                                     "model": fidelity_model},
-                             counts=result, now=_now())
+            if only is None:          # one study again: see fidelity_step
+                checkpoint_after(state, args.store, "fidelity",
+                                 config={"judge": judge_state,
+                                         "model": judge_model},
+                                 counts=result, now=_now())
         result["judge"] = judge_state
         print(json.dumps(result))
         return 0
@@ -1248,28 +1562,153 @@ def _main(argv: list[str] | None, session) -> int:
         print(json.dumps(result))
         return 0
 
+    if args.command == "repeats":
+        from living_evidence.tools.claims.repeats_store import (
+            decide, pair_key, plan_repeats, restore_repeats, review_rows, set_aside_by_hand,
+            set_repeats_aside)
+        named = args.finding or []
+        try:
+            if args.same_as or args.mark:
+                pair = args.mark is not None and len(named) == 2
+                if not (pair or len(named) == 1):
+                    raise ValueError("name the finding with --finding (twice for a possible pair)")
+                if args.same_as:
+                    result = set_aside_by_hand(args.store, named[0], args.same_as, note=args.note,
+                                               conflict=args.mark == "conflict", place=args.other_place)
+                else:
+                    decide(args.store, pair_key(*named) if pair else named[0], args.mark, note=args.note,
+                           other={"result": args.other, "place": args.other_place} if args.other else None)
+                    result = {"marked": args.mark}
+            elif args.undo:
+                result = restore_repeats(args.store, args.finding)
+            elif args.dry_run:
+                result = plan_repeats(args.store)
+                if not args.list:
+                    result = {k: v for k, v in result.items() if k not in ("groups", "possible_pairs")}
+            elif args.list:
+                result = review_rows(args.store)
+            else:
+                result = set_repeats_aside(args.store)
+        except (ValueError, OSError) as exc:
+            print(json.dumps({"error": str(exc)}))
+            return 1
+        print(json.dumps(result, ensure_ascii=False))
+        return 0
+
+    if args.command == "term-decision":
+        from living_evidence.tools.review.terms import decide_term, read_term_decisions
+        from living_evidence.tools.schema import steps as shared
+        try:
+            if args.means is None:
+                result = {"decisions": list(read_term_decisions(args.store).values())}
+            elif not (args.facet and args.term):
+                raise ValueError("name the term with --facet and --term")
+            else:
+                vocabulary = shared.open_vocabulary(load_config(args.config), args.config) if args.concept else None
+                result = {"decision": decide_term(args.store, args.facet, args.term, args.means, note=args.note,
+                                                  concept_ids=args.concept, vocabulary=vocabulary)}
+        except (ValueError, OSError, shared.StepError) as exc:
+            print(json.dumps({"error": str(exc)}))
+            return 1
+        print(json.dumps(result, ensure_ascii=False))
+        return 0
+
+    if args.command == "summary":
+        from living_evidence.tools.step_summary import as_text, step_summary
+        more = {}
+        try:
+            if args.step == "code":
+                from living_evidence.agent.term_readings import term_effects_and_readings
+                more = term_effects_and_readings(args.store, load_config(args.config), args.config)
+            said = step_summary(args.store, args.step, **more)
+        except (ValueError, OSError) as exc:
+            print(json.dumps({"error": str(exc)}))
+            return 1
+        print(as_text(said) if args.format == "text" else json.dumps(said, ensure_ascii=False))
+        return 0
+
+    if args.command == "first-authors":
+        from living_evidence.tools.sources.first_authors import look_up_first_authors
+        try:
+            result = look_up_first_authors(args.store, api_key=load_config(args.config).get("ncbi_api_key"))
+        except (OSError, ValueError, SyntaxError) as exc:
+            print(json.dumps({"error": f"PubMed could not be asked: {exc}"}))
+            return 1
+        print(json.dumps(result, ensure_ascii=False))
+        return 0
+
+    if args.command == "results":
+        from living_evidence.tools.extract.results import extract_results
+        from living_evidence.tools.find.results import screening_results
+        from living_evidence.tools.synthesis.results import estimate_results, term_results
+        read, rows = {"find": (screening_results, "records"), "extract": (extract_results, "studies"),
+                      "code": (term_results, "terms"), "label": (estimate_results, "estimates")}[
+                          internal_key(args.step)]
+        found = read(args.store)
+        if args.needs_look:
+            found[rows] = [row for row in found[rows] if row.get("needs_look")]
+        print(json.dumps(found, ensure_ascii=False))
+        return 0
+
+    if args.command == "screening":
+        from living_evidence.tools.find.results import flow, flow_text
+        from living_evidence.tools.review.screening import change_decision, record_hand_counts, undo_decision
+        from living_evidence.tools.schema import steps
+        try:
+            if args.exclude:
+                result = change_decision(args.store, args.exclude, "exclude", note=args.note)
+            elif args.include:
+                path = Path(args.config)
+                cfg = load_config(path) if path.is_file() else {}
+                result = change_decision(args.store, args.include, "include", note=args.note,
+                                         gate=steps.citation_gate(cfg, path))
+            elif args.undo:
+                result = undo_decision(args.store, args.undo)
+            elif args.counts or args.clear_counts:
+                screened, included, excluded = args.counts or (0, 0, 0)
+                result = record_hand_counts(args.store, screened=screened, included=included, excluded=excluded,
+                                            search_date=args.search_date, sources=args.sources,
+                                            clear=args.clear_counts)
+            else:
+                result = flow(args.store)
+                result["text"] = flow_text(result)
+        except (ValueError, OSError, steps.StepError) as exc:
+            print(json.dumps({"error": str(exc)}))
+            return 1
+        print(json.dumps(result, ensure_ascii=False))
+        return 0
+
+    if args.command == "abstract-results":
+        from living_evidence.tools.fidelity.results import abstract_results
+        results = abstract_results(args.store)
+        if args.verdict:
+            results["studies"] = [s for s in results["studies"] if s["verdict"] == args.verdict]
+        print(json.dumps(results, ensure_ascii=False))
+        return 0
+
+    if args.command == "abstract-review":
+        from living_evidence.tools.review.abstract import record_abstract_review
+        change = ({"reviewed": False, "flagged": False} if args.undo else
+                  {"flagged": False} if args.unflag else
+                  {"reviewed": True, "flagged": True if args.flag else None, "note": args.note})
+        try:
+            print(json.dumps(record_abstract_review(args.store, args.study_id, **change)))
+        except (ValueError, OSError) as exc:
+            print(json.dumps({"error": str(exc)}))
+            return 1
+        return 0
+
     if args.command == "refresh":
         from living_evidence.tools.pipeline.refresh import run_refresh
-        from living_evidence.tools.pipeline import find_digest as _find_digest
-        from living_evidence.tools.pipeline.extract_run import run_extract
-        from living_evidence.tools.pipeline.normalize_run import run_normalize
-        from living_evidence.tools.canonical.rollup import build_canonical_questions
         from living_evidence.tools.fidelity.run import run_fidelity
         from living_evidence.tools.fidelity.judge import FakeFidelityJudge
-        from living_evidence.tools.mismatch.compute import build_distance_map
-        from living_evidence.tools.mismatch.cluster import build_clusters
         from living_evidence.tools.dashboard.build import build_dashboard
-        from living_evidence.tools.config import load_config
-        from living_evidence.tools.sources import pubmed, clinicaltrials
         from living_evidence.tools.digest.gate import (
-            GateUnreachable, SubprocessGate, preflight_gate, resolve_gate)
-        from living_evidence.tools.find.relevance import ScreeningProtocol
-        from living_evidence.tools.sources.design import (
-            resolve_excluded_tiers, resolve_focus_name)
+            GateUnreachable, preflight_gate, resolve_gate)
+        from living_evidence.tools.sources.design import resolve_excluded_tiers
         from living_evidence.tools.state.io import state_path, load_state, save_state
         from living_evidence.tools.state.ledger import (
-            record_run, record_extract, record_fidelity, record_normalize,
-            record_aggregate, record_mismatch)
+            record_fidelity)
 
         cfg_path = Path(args.config)
         try:
@@ -1289,7 +1728,6 @@ def _main(argv: list[str] | None, session) -> int:
                 f"citation gate cannot start: {exc}. "
                 "Nothing was searched or screened.")}))
             return 1
-        ncbi_key = cfg.get("ncbi_api_key")
         or_key = cfg.get("openrouter_api_key")
         from living_evidence.tools.progress import make_emitter, finalize_progress
         on_progress = make_emitter(args.store, quiet=args.quiet)
@@ -1297,160 +1735,44 @@ def _main(argv: list[str] | None, session) -> int:
         def _state():
             return load_state(args.store)
 
+        # Find, extract and fidelity as the web app runs them (tools/schema/steps.py).
+        from living_evidence.tools.schema.steps import extract_step, fidelity_step, find_step
+
         def find_fn(mindate):
-            state = _state()
-            if state.protocol is None:
-                raise RuntimeError("no protocol; run `intent` first")
-            p = state.protocol
-            scope = ScreeningProtocol(
-                research_question=p.research_question, population=p.picos.population,
-                intervention=p.picos.intervention, comparator=p.picos.comparator,
-                outcome=p.picos.outcome, study_design=p.picos.study_design,
-                inclusion=list(p.inclusion), exclusion=list(p.exclusion),
-                scope_string=p.scope_string)
-            ds = cfg.get("design_screen", {})
-            explicit = set(ds["excluded_tiers"]) if "excluded_tiers" in ds else None
-            focus = ds.get("focus")
-            excluded = resolve_excluded_tiers(focus, explicit)
-            fetch_trials = resolve_focus_name(focus, explicit) != "rwd"
-            query = state.query or p.scope_string
-            retrieval_audit = {}
-            records = pubmed.search_pubmed(query, retmax=args.retmax, api_key=ncbi_key,
-                                           mindate=mindate, audit=retrieval_audit)
-            trials = (clinicaltrials.search_clinicaltrials(query, page_size=args.retmax)
-                      if fetch_trials else [])
-            gate = SubprocessGate(gate_setup.cmd, env=gate_setup.env)
-            judge = None
-            if or_key:
-                from living_evidence.agent.dual_reviewer_judge import DualReviewerRelevanceJudge
-                rj = cfg.get("relevance_judge", {})
-                judge = DualReviewerRelevanceJudge(
-                    api_key=or_key,
-                    reviewer_a_model=rj.get("reviewer_a_model", "anthropic/claude-haiku-4.5"),
-                    reviewer_b_model=rj.get("reviewer_b_model", "google/gemini-3-flash-preview"),
-                    tiebreaker_model=rj.get("tiebreaker_model", "anthropic/claude-sonnet-4.6"),
-                    tiebreaker_enabled=rj.get("tiebreaker_enabled", True))
-            rf = cfg.get("review_flag", {})
-            result = _find_digest.run_find_digest(
-                records, trials, gate=gate, store_dir=args.store, judge=judge,
-                query=query, scope=scope, excluded_tiers=excluded,
-                review_min_confidence=rf.get("min_confidence",
-                                             _find_digest.DEFAULT_REVIEW_MIN_CONFIDENCE),
-                retrieval_audit=retrieval_audit)
-            st = _state(); record_run(st, result, now=_now()); save_state(st, args.store)
-            checkpoint_after(st, args.store, "find",
-                             config={"retmax": args.retmax, "focus": ds.get("focus"),
-                                     "relevance_judge": cfg.get("relevance_judge") if or_key else None},
-                             counts=result, now=_now())
-            return result
+            retmax = args.retmax or max(1, records_to_screen(args.store, cfg, mindate=mindate))
+            return find_step(args.store, cfg, cfg_path, retmax=retmax, mindate=mindate,
+                             on_progress=on_progress)
 
         def _extract():
             if not or_key:
                 return {"skipped_all": "no openrouter_api_key"}
-            from living_evidence.agent.dual_extractor import DualExtractorReconciler
-            from living_evidence.agent.dual_verifier import DualVerifier
-            ex = cfg.get("extract", {})
-            extractor = DualExtractorReconciler(
-                api_key=or_key,
-                a_model=ex.get("extractor_a_model", "anthropic/claude-haiku-4.5"),
-                b_model=ex.get("extractor_b_model", "google/gemini-3-flash-preview"),
-                judge_model=ex.get("judge_model", "anthropic/claude-sonnet-4.6"),
-                max_attempts=int(ex.get("max_attempts", 2)))
-            vf = cfg.get("verify", {})
-            verifier = None if vf.get("enabled") is False else DualVerifier(
-                api_key=or_key,
-                verifier_a_model=vf.get("verifier_a_model", ex.get("extractor_a_model", "anthropic/claude-haiku-4.5")),
-                verifier_b_model=vf.get("verifier_b_model", ex.get("extractor_b_model", "google/gemini-3-flash-preview")),
-                judge_model=vf.get("judge_model", ex.get("judge_model", "anthropic/claude-sonnet-4.6")))
-            from living_evidence.tools.sources import doi_oa, pmc_cloud
-            current = _state()
-            extraction_scope = current.protocol.scope_string if current.protocol else None
-            res = run_extract(args.store, extractor, scope=extraction_scope, fetch=pubmed._default_fetch,
-                              api_key=ncbi_key, verifier=verifier,
-                              openalex_fetch=doi_oa._default_fetch,
-                              pmc_cloud_fetch=pmc_cloud._default_fetch,
-                              unpaywall_email=cfg.get("unpaywall_email"),
-                              force_extract=args.force_extract, on_progress=on_progress)
-            st = _state(); record_extract(st, res, now=_now()); save_state(st, args.store)
-            checkpoint_after(st, args.store, "extract",
-                             config={"extractor_a_model": ex.get("extractor_a_model", "anthropic/claude-haiku-4.5"),
-                                     "extractor_b_model": ex.get("extractor_b_model", "google/gemini-3-flash-preview"),
-                                     "judge_model": ex.get("judge_model", "anthropic/claude-sonnet-4.6"),
-                                     "verify_enabled": vf.get("enabled") is not False},
-                             counts=res, now=_now())
-            return res
+            return extract_step(args.store, cfg, force_extract=args.force_extract,
+                                on_progress=on_progress)
 
         def _fidelity():
-            fidelity_model = None
             if or_key:
-                from living_evidence.agent.openrouter_fidelity import OpenRouterFidelityJudge
-                fc = cfg.get("fidelity_judge", {})
-                fidelity_model = fc.get("model") or "anthropic/claude-sonnet-4.6"
-                judge = OpenRouterFidelityJudge(or_key, fidelity_model)
-            else:
-                judge = FakeFidelityJudge()
-            res = run_fidelity(args.store, judge, now=_now(), on_progress=on_progress)
+                return fidelity_step(args.store, cfg, on_progress=on_progress)
+            # Without a key the check records every study as unjudged, as before.
+            res = run_fidelity(args.store, FakeFidelityJudge(), now=_now(), on_progress=on_progress)
             st = _state(); record_fidelity(st, res, now=_now()); save_state(st, args.store)
-            checkpoint_after(st, args.store, "fidelity",
-                             config={"model": fidelity_model},
+            checkpoint_after(st, args.store, "fidelity", config={"model": None},
                              counts=res, now=_now())
             return res
 
-        def _normalize():
-            backend, nz_key = _llm_backend_key(cfg)
-            if not nz_key:
-                key_field = _LLM_BACKEND_KEY_FIELD.get(backend, "openrouter_api_key")
-                from living_evidence.tools.normalize.resilience import NormalizationGateError
-                raise NormalizationGateError(
-                    f"normalization cannot run: no {key_field}; downstream stages are blocked")
-            normalizer = _build_normalizer(cfg, nz_key)
-            res = run_normalize(args.store, normalizer, on_progress=on_progress,
-                                run_config=cfg.get("normalize", {}))
-            st = _state(); record_normalize(st, res, now=_now()); save_state(st, args.store)
-            nz = cfg.get("normalize", {})
-            checkpoint_after(st, args.store, "normalize",
-                             config={"dual": bool(nz.get("dual")), "model": nz.get("model"),
-                                     "a_model": nz.get("a_model"), "b_model": nz.get("b_model"),
-                                     "bioportal_first": bool(nz.get("bioportal_first")),
-                                     "resilience": nz.get("resilience", {})},
-                             counts=res, now=_now())
-            if not res.get("completion_gate_passed", False):
-                from living_evidence.tools.normalize.resilience import NormalizationGateError
-                raise NormalizationGateError("; ".join(
-                    res.get("completion_gate_reasons", []) or
-                    ["normalization completion gate did not pass"]))
-            return res
+        # The steps after extraction, as their own commands run them.
+        # Without a model key the two paid steps are skipped, as extraction is.
+        def _code():
+            if not or_key:
+                return {"skipped_all": "no openrouter_api_key"}
+            return code_step(args.store, cfg, cfg_path)
 
-        def _canonicalize():
-            res = build_canonical_questions(args.store)
-            st = _state(); record_aggregate(st, res, now=_now()); save_state(st, args.store)
-            checkpoint_after(st, args.store, "canonicalize", config={}, counts=res, now=_now())
-            return res
+        def _label():
+            if not or_key:
+                return {"skipped_all": "no openrouter_api_key"}
+            return label_step(args.store, cfg)
 
-        def _mismatch():
-            dmap = build_distance_map(args.store, formal_only=True)
-            clus = build_clusters(args.store)
-            out = {"pairs": dmap["pairs"], "clusters": clus["clusters"],
-                   "threshold": clus["threshold"],
-                   "eligible_questions": clus["eligible_questions"],
-                   "excluded_questions": clus["excluded_questions"],
-                   "comparable_pairs": dmap["comparable_pairs"],
-                   "incomparable_pairs": dmap["incomparable_pairs"]}
-            mm_dir = Path(args.store) / "mismatch"; mm_dir.mkdir(parents=True, exist_ok=True)
-            (mm_dir / "map.json").write_text(json.dumps(out, indent=2, ensure_ascii=False) + "\n",
-                                             encoding="utf-8")
-            conflicting = sum(1 for c in clus["clusters"]
-                              if c.get("agreement", {}).get("verdict") == "conflicting")
-            res = {"pairs": len(dmap["pairs"]), "clusters": len(clus["clusters"]),
-                   "conflicting_clusters": conflicting,
-                   "eligible_questions": clus["eligible_questions"],
-                   "excluded_questions": len(clus["excluded_questions"]),
-                   "comparable_pairs": dmap["comparable_pairs"],
-                   "incomparable_pairs": dmap["incomparable_pairs"]}
-            st = _state(); record_mismatch(st, res, now=_now()); save_state(st, args.store)
-            checkpoint_after(st, args.store, "mismatch",
-                             config={"threshold": clus["threshold"]}, counts=res, now=_now())
-            return res
+        def _synthesize():
+            return synthesize_step(args.store, cfg, cfg_path)
 
         def _dashboard():
             return build_dashboard(args.store)
@@ -1470,8 +1792,8 @@ def _main(argv: list[str] | None, session) -> int:
 
         tail = [("rescreen", _rescreen, False),
                 ("extract", _extract, True), ("fidelity", _fidelity, False),
-                ("normalize", _normalize, True), ("canonicalize", _canonicalize, False),
-                ("mismatch", _mismatch, False), ("dashboard", _dashboard, False)]
+                ("code", _code, True), ("label", _label, True),
+                ("synthesize", _synthesize, False), ("dashboard", _dashboard, False)]
         result = run_refresh(args.store, now=_now(), find_fn=find_fn, tail_stages=tail,
                              since=args.since, full=args.full, on_progress=on_progress)
         finalize_progress(args.store, "refresh")
@@ -1559,6 +1881,24 @@ def _main(argv: list[str] | None, session) -> int:
         print(json.dumps(result))
         return 0
 
+    if args.command == "vocab" and args.vocab_cmd == "clear-ids":
+        from living_evidence.tools.normalize.crosswalk_corrections import (
+            apply_crosswalk_corrections)
+        try:
+            package = json.loads(Path(args.file).read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            print(json.dumps({"error": f"cannot read check file: {exc}"}))
+            return 1
+        vroot = Path(args.vocab_root) if args.vocab_root else None
+        try:
+            result = apply_crosswalk_corrections(
+                package, vocab_root=vroot, apply=args.apply, now=_now())
+        except ValueError as exc:
+            print(json.dumps({"error": str(exc)}))
+            return 1
+        print(json.dumps(result))
+        return 0
+
     if args.command == "claims-view":
         from living_evidence.tools.claims.curation import active_claim_paths
         from living_evidence.tools.claims.hierarchy import view_projection
@@ -1624,6 +1964,23 @@ def _main(argv: list[str] | None, session) -> int:
         print(json.dumps({"imported": counts, "rollup": rollup}))
         return 0
 
+    if args.command == "reviews" and args.reviews_cmd == "apply":
+        from living_evidence.tools.review.project import apply_corrections
+        print(json.dumps(apply_corrections(args.store)))
+        return 0
+
+    if args.command == "reviews" and args.reviews_cmd == "label":
+        from living_evidence.tools.synthesis.labels import correct_label
+        try:
+            label = correct_label(args.store, args.finding, analysis_type=args.analysis_type,
+                                  adjustment=args.adjustment)
+        except ValueError as exc:
+            print(json.dumps({"error": str(exc)}))
+            return 1
+        print(json.dumps({"finding": label.claim_id, "analysis_type": label.analysis_type,
+                          "adjustment": label.adjustment}))
+        return 0
+
     if args.command == "reviews" and args.reviews_cmd == "record":
         from living_evidence.tools.review.reviews_io import record_verdict, reviews_path
         from living_evidence.tools.review.overlay import Overlay
@@ -1650,6 +2007,35 @@ def _main(argv: list[str] | None, session) -> int:
             record_review(state, rollup, now=_now())
             save_state(state, args.store)
         print(json.dumps({"recorded": args.content_key, "rollup": rollup}))
+        return 0
+
+    if args.command in ("share", "backup"):
+        from living_evidence.tools.state import saved
+        try:
+            if args.command == "share":
+                result = saved.share_project(args.store, args.output, name=args.name)
+            elif args.list:
+                result = saved.list_backups(args.store)
+            elif args.edit:
+                result = saved.describe_backup(args.store, args.edit, name=args.name, note=args.note)
+            else:
+                result = saved.save_backup(args.store, name=args.name, note=args.note)
+        except (RuntimeError, OSError, ValueError) as exc:
+            print(json.dumps({"error": str(exc)}, ensure_ascii=False))
+            return 1
+        print(json.dumps(result, ensure_ascii=False))
+        return 0
+
+    if args.command == "checkpoint-create":
+        from living_evidence.tools.schema.steps import create_dashboard_checkpoint
+        try:
+            version = create_dashboard_checkpoint(args.store)
+        except StepError as exc:
+            print(json.dumps({"error": str(exc)}))
+            return 1
+        print(json.dumps({"phase": "dashboard", "version": version,
+                          "checkpoint": str(Path(args.store) / "_checkpoints" / "dashboard"
+                                            / f"v{version}")}))
         return 0
 
     if args.command == "checkpoints":
@@ -1701,8 +2087,7 @@ def _main(argv: list[str] | None, session) -> int:
             if manifest.instruction:
                 print(f"Instruction: {manifest.instruction.path}")
             print(f"Files: {manifest.file_count}; bytes: {manifest.total_bytes}")
-            print(f"Next stage: {manifest.next_stage or 'complete'}")
-            _print_completion_gate(manifest.checkpoint_counts)
+            print(f"Next step: {command_name(current_step(manifest.next_stage)) or 'complete'}")
         return 0
 
     if args.command == "checkpoint-bundles":
@@ -1733,13 +2118,11 @@ def _main(argv: list[str] | None, session) -> int:
             if manifest is not None and hasattr(manifest, "source_phase"):
                 print(f"Checkpoint: {manifest.source_phase} v{manifest.source_version}")
                 print(f"Files: {manifest.file_count}; bytes: {manifest.total_bytes}")
-                print(f"Next stage: {manifest.next_stage or 'complete'}")
-                _print_completion_gate(manifest.checkpoint_counts)
+                print(f"Next step: {command_name(current_step(manifest.next_stage)) or 'complete'}")
             elif getattr(report, "source_phase", None):
                 print(f"Checkpoint: {report.source_phase} v{report.source_version}")
                 print(f"Files: {report.file_count}; bytes: {report.total_bytes}")
-                print(f"Next stage: {report.next_stage or 'complete'}")
-                _print_completion_gate(report.checkpoint_counts)
+                print(f"Next step: {command_name(current_step(report.next_stage)) or 'complete'}")
             for issue in report.issues:
                 print(f"{issue.severity.upper()} {issue.code}: {issue.message}")
         return 0 if report.compatible else 1
@@ -1768,8 +2151,7 @@ def _main(argv: list[str] | None, session) -> int:
             print(f"Target: {report.inspection.target_store}")
             print(f"Checkpoint: {report.inspection.source_phase} "
                   f"v{report.inspection.source_version}")
-            print(f"Next stage: {report.inspection.next_stage or 'complete'}")
-            _print_completion_gate(report.inspection.checkpoint_counts)
+            print(f"Next step: {command_name(current_step(report.inspection.next_stage)) or 'complete'}")
             if report.audit_report:
                 print(f"Audit: {report.audit_report}")
         return 0

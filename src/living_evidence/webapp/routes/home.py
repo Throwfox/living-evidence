@@ -16,6 +16,7 @@ from living_evidence.tools.state.io import load_state, save_state, state_path
 from living_evidence.tools.state.ledger import new_state
 from living_evidence.tools.state.materialized import effective_phase, materialized_facts
 from living_evidence.tools.state.resume import imported_resume_stage
+from living_evidence.webapp.first_look import page_or_checking
 
 router = APIRouter()
 
@@ -35,30 +36,16 @@ def _slug_base(project_name: str) -> str:
 def _project_status(state, store: Path | None = None) -> str:
     if state is None or state.protocol is None:
         return "Protocol not set up"
-    resume = imported_resume_stage(state)
     facts = materialized_facts(store) if store is not None else None
-    recorded_downstream_done = bool(facts and (
-        facts.get("mismatch") or facts.get("fidelity") or facts.get("dashboard")))
-    if resume in {"normalize", "normalize_review"} and recorded_downstream_done:
-        resume = None
-    resume_phase = {
-        "find": "find", "extract": "extract", "normalize": "normalize",
-        "normalize_review": "normalize", "canonicalize": "aggregate",
-        "aggregate": "aggregate", "mismatch": "mismatch", "fidelity": "fidelity",
-    }.get(resume or "")
-    if resume not in {"normalize", "normalize_review"} and resume_phase and store is not None and effective_phase(
+    resume = imported_resume_stage(state)
+    resume_phase = {"find": "find", "extract": "extract", "fidelity": "fidelity",
+                    "code": "normalize", "synthesize": "aggregate"}.get(resume or "")
+    if resume_phase and store is not None and effective_phase(
             state, store, resume_phase, facts).status.value == "done":
         resume = None
     if resume:
-        labels = {
-            "find": "Find studies", "extract": "Extract claims",
-            "normalize": "Normalize claims", "normalize_review": "Review normalization results",
-            "canonicalize": "Organize evidence",
-            "aggregate": "Organize evidence", "mismatch": "Compare evidence",
-            "fidelity": "Complete the fidelity quality check",
-            "dashboard": "Open the Evidence Dashboard",
-        }
-        return f"Next: {labels[resume]}"
+        from living_evidence.webapp.pipeline import run_title
+        return f"Next: {run_title(resume)}"
     phase_status = {
         name: effective_phase(state, store, name, facts).status.value
         if store is not None else phase.status.value
@@ -88,6 +75,25 @@ def _project_status(state, store: Path | None = None) -> str:
     return "Synthesis complete"
 
 
+def _pipeline_status(state, store: Path) -> str:
+    """The project's next step on the current pipeline, and what it has spent."""
+    if state is None:
+        return "No ledger"
+    if state.protocol is None:
+        return "Protocol not set up"
+    from living_evidence.tools.cost.session import total_spent
+    from living_evidence.webapp import pipeline
+    next_key = pipeline.next_step(store, state, pipeline.project_statuses(store))
+    step = pipeline.STEP_BY_KEY.get(next_key) if next_key else None
+    text = f"Next: {step.title}" if step else "Up to date"
+    spent = total_spent(state)
+    if state.budget_usd is not None:
+        text += f" · ${spent:.2f} of ${state.budget_usd:.2f} spent"
+    elif spent:
+        text += f" · ${spent:.2f} spent"
+    return text
+
+
 def _projects(root: Path) -> list[dict]:
     projects = []
     for directory in sorted((p for p in root.iterdir() if p.is_dir()), key=lambda p: p.name):
@@ -96,7 +102,7 @@ def _projects(root: Path) -> list[dict]:
         projects.append({
             "slug": directory.name,
             "name": state.project_name if state and state.project_name else directory.name,
-            "status": _project_status(state, directory),
+            "status": _pipeline_status(state, directory),
             "demo_mode": bool(state and state.demo_mode),
             "demo_kind": state.demo_kind if state else None,
         })
@@ -111,6 +117,19 @@ def _projects(root: Path) -> list[dict]:
 
 @router.get("/")
 def home(request: Request, deleted: str | None = None):
+    def frame():
+        found = [p for p in sorted(stores_root(request).iterdir()) if p.is_dir()]
+        return {"title": "Living Evidence Synthesis", "text": "Your projects.", "rows": [
+            {"href": f"/store/{p.name}", "name": _name(p)} for p in found]}
+    return page_or_checking(request, lambda: _home_page(request, deleted), frame)
+
+
+def _name(store: Path) -> str:
+    state = load_state(store) if state_path(store).exists() else None
+    return state.project_name if state and state.project_name else store.name
+
+
+def _home_page(request: Request, deleted: str | None):
     root = stores_root(request)
     from living_evidence.tools.state.bundle import list_bundle_paths
     from living_evidence.tools.demo import find_replay_source

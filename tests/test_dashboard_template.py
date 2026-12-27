@@ -1,13 +1,14 @@
 from living_evidence.tools.dashboard.build import _TEMPLATE
 
 
-def test_template_has_four_tabs_and_markers_and_no_external_refs():
+def test_template_has_its_tabs_and_markers_and_no_external_refs():
     html = _TEMPLATE.read_text(encoding="utf-8")
     assert "__DATA__" in html
     assert "__DATA_START__" in html and "__DATA_END__" in html
-    for tab in ("Overview", "Evidence comparisons", "Canonical Questions",
-                "Advanced distance"):
+    for tab in ("Overview", "Questions", "Evidence comparisons", "Canonical Questions"):
         assert tab in html
+    # The distance tab is hidden in this release.
+    assert "Advanced distance" not in html
     assert "Study fidelity" not in html
     assert "tabFidelity" not in html
     assert "Eligible questions without comparison rows" in html

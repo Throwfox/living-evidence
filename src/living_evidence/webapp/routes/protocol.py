@@ -16,9 +16,11 @@ from pydantic import ValidationError
 
 from living_evidence.agent.openrouter_intent import OpenRouterIntentRefiner
 from living_evidence.tools.intent.refine import refine_picos
+from living_evidence.tools.schema.steps import project_query, refine_model
 from living_evidence.tools.state.io import load_state, save_state, state_path
 from living_evidence.tools.state.ledger import Picos, Protocol, set_protocol
 from living_evidence.tools.config import strip_placeholders
+from living_evidence.webapp.view_mode import keep_view, view_of
 from living_evidence.webapp.drafting import (
     DraftingUnreachable, OpenRouterProtocolDrafter, fallback_criteria, fallback_query,
 )
@@ -103,9 +105,7 @@ def _refiner(request: Request) -> tuple[OpenRouterIntentRefiner | None, dict]:
     api_key = cfg.get("openrouter_api_key")
     if not api_key:
         return None, cfg
-    models_cfg = cfg.get("models", {})
-    model = models_cfg.get("intent") or models_cfg.get("classify") or "anthropic/claude-sonnet-4.6"
-    return OpenRouterIntentRefiner(api_key, model), cfg
+    return OpenRouterIntentRefiner(api_key, refine_model(cfg)), cfg
 
 
 def _refine(request: Request, picos: dict, research_question: str) -> dict:
@@ -152,8 +152,11 @@ def protocol_start(request: Request, slug: str, edit: bool = False):
         p = state.protocol
         if not edit:
             saved_events = [event for event in state.lineage if event.kind == "intent-bump"]
-            return request.app.state.templates.TemplateResponse(
+            from living_evidence.tools.step_summary import step_summary
+            said = step_summary(store, "protocol") if view_of(request) == "simple" else None
+            return keep_view(request, request.app.state.templates.TemplateResponse(
                 request, "protocol/review.html", {
+                    "said": said,
                     "slug": slug,
                     "active": "protocol",
                     "project_name": state.project_name,
@@ -167,14 +170,14 @@ def protocol_start(request: Request, slug: str, edit: bool = False):
                         "exclusion": version.exclusion,
                         "scope_string": version.scope_string,
                     } for version in p.history],
-                    "query_text": state.query,
+                    "query_text": project_query(store, state),
                     "saved_at": saved_events[-1].date if saved_events else None,
                     "pico_fields": PICO_FIELDS,
                     "field_meta": FIELD_META,
-                })
+                }))
         answers = {"research_question": p.research_question, **p.picos.model_dump(),
                    "inclusion": "\n".join(p.inclusion), "exclusion": "\n".join(p.exclusion),
-                   "scope_string": p.scope_string, "query_text": state.query or ""}
+                   "scope_string": p.scope_string, "query_text": project_query(store, state) or ""}
     else:
         answers = {}
     if state.protocol:
@@ -346,7 +349,7 @@ async def protocol_confirm(request: Request, slug: str):
     fields = ("research_question", "picos", "inclusion", "exclusion", "scope_string")
     query_text = answers.get("query_text", "").strip() or None
     changed = state.protocol and (any(getattr(state.protocol, key) != getattr(protocol, key)
-                                     for key in fields) or state.query != query_text)
+                                     for key in fields) or project_query(store, state) != query_text)
     if state.protocol and not changed:
         return RedirectResponse(f"/store/{slug}", status_code=303)
     if changed:

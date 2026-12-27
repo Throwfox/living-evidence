@@ -10,7 +10,6 @@ import json
 import re
 from collections import Counter
 from datetime import datetime, timezone
-from functools import lru_cache
 from pathlib import Path
 from urllib.parse import quote, urlencode
 
@@ -31,6 +30,7 @@ from living_evidence.tools.review.workload import (
 )
 from living_evidence.tools.claims.curation import active_claim_paths
 from living_evidence.tools.schema.cli import _build_normalizer, checkpoint_after
+from living_evidence.tools.file_memory import shared_node
 from living_evidence.tools.schema.mdio import read_node
 from living_evidence.tools.sources.fulltext_identity import normalize_doi, normalize_pmid
 from living_evidence.tools.state.io import load_state, save_state, state_path
@@ -38,6 +38,8 @@ from living_evidence.tools.state.materialized import effective_phase, materializ
 from living_evidence.tools.state.resume import imported_checkpoint_context
 from living_evidence.webapp.versioning import version_rows as _version_rows
 from living_evidence.tools.config import strip_placeholders
+from living_evidence.webapp.answers import answer
+from living_evidence.webapp.budget import project_budget
 
 router = APIRouter()
 
@@ -107,23 +109,6 @@ def _save_unique_upload(directory: Path, filename: str, raw: bytes) -> Path:
             counter += 1
 
 
-def _store_revision(store: Path) -> tuple[int, ...]:
-    """Cheap cache key for ledger and artifact changes made inside or outside the UI."""
-    paths = (
-        state_path(store), store / "claim-curation.json", store / "claims",
-        store / "curated_claims", store / "studies", store / "_queue",
-        store / "_rejected", store / "reviews", store / "canonical_question",
-        store / "mismatch" / "map.json", store / "fidelity" / "map.json",
-    )
-    values = []
-    for path in paths:
-        try:
-            values.append(path.stat().st_mtime_ns)
-        except OSError:
-            values.append(0)
-    return tuple(values)
-
-
 def _screening_reason_display(reason: str) -> tuple[str, str]:
     """Classify a stored screening flag for user-facing workflow semantics.
 
@@ -149,20 +134,17 @@ def _screening_reason_display(reason: str) -> tuple[str, str]:
     return "pending", reason
 
 
-@lru_cache(maxsize=48)
-def _papers_cached(store_name: str, dirname: str,
-                   revision: tuple[int, ...]) -> tuple[dict, ...]:
+def _read_papers(store: Path, dirname: str) -> tuple[dict, ...]:
     """List every study under `<store>/<dirname>/` for display: id, title,
     abstract text (`body`), and verification note -- lets a human see with
     their own eyes whether what was found is an abstract or a full paper."""
-    store = Path(store_name)
     out = []
     d = store / dirname
     if not d.is_dir():
         return tuple(out)
     for f in sorted(d.glob("*.json")):
         try:
-            study = read_node(f)
+            study = shared_node(f)
         except (ValueError, OSError):
             continue
         identifiers = dict(study.identifiers or {})
@@ -212,26 +194,22 @@ def _papers_cached(store_name: str, dirname: str,
 
 
 def _papers(store: Path, dirname: str) -> list[dict]:
-    return list(_papers_cached(str(store.resolve()), dirname, _store_revision(store)))
+    return list(answer(store, f"papers:{dirname}", lambda: _read_papers(store, dirname)))
 
 
-@lru_cache(maxsize=24)
-def _claim_inventory_cached(store_name: str,
-                            revision: tuple[int, ...]) -> tuple[tuple, int]:
-    store = Path(store_name)
+def _read_claims(store: Path) -> tuple[tuple, int]:
     claims = []
     read_errors = 0
     for path in active_claim_paths(store):
         try:
-            claims.append(read_node(path))
+            claims.append(shared_node(path))
         except (OSError, ValueError):
             read_errors += 1
     return tuple(claims), read_errors
 
 
 def _claim_inventory(store: Path) -> tuple[list, int]:
-    claims, read_errors = _claim_inventory_cached(
-        str(store.resolve()), _store_revision(store))
+    claims, read_errors = answer(store, "claims", lambda: _read_claims(store))
     return list(claims), read_errors
 
 
@@ -789,8 +767,11 @@ def find_page(request: Request, slug: str, warning: str | None = None):
     store = _store_dir(request, slug)
     state = load_state(store)
     display_inputs = _replay_find_inputs(store, state)
+    from living_evidence.tools.schema.steps import is_cohort_label
     default_query = (display_inputs.get("query") or state.query
                      or (state.protocol.scope_string if state.protocol else ""))
+    if is_cohort_label(default_query):
+        default_query = ""
     return _render(request, slug, "find", "stages/find.html",
                    _find_context(request, store, state, default_query, None, warning,
                                  retmax=display_inputs.get("retmax"),
@@ -891,11 +872,12 @@ def find_run(request: Request, slug: str, query: str = Form(...), retmax: int = 
 
     rf = cfg.get("review_flag", {})
     try:
-        result = _find_digest.run_find_digest(records, trials, gate=gate, store_dir=str(store), judge=judge,
-                                              query=query, scope=scope, excluded_tiers=excluded_tiers,
-                                              review_min_confidence=rf.get("min_confidence",
-                                                                           _find_digest.DEFAULT_REVIEW_MIN_CONFIDENCE),
-                                              retrieval_audit=retrieval_audit)
+        with project_budget(store, cfg, "find", state=state):
+            result = _find_digest.run_find_digest(records, trials, gate=gate, store_dir=str(store), judge=judge,
+                                                  query=query, scope=scope, excluded_tiers=excluded_tiers,
+                                                  review_min_confidence=rf.get("min_confidence",
+                                                                               _find_digest.DEFAULT_REVIEW_MIN_CONFIDENCE),
+                                                  retrieval_audit=retrieval_audit)
     except GateUnreachable as exc:
         # Raised by the test lookup made before any screening call.
         raise HTTPException(
@@ -966,11 +948,24 @@ _SOURCE_DISPOSITION_LABELS = {
     "not_checked": "No saved source check",
     "source_file_missing": "Previously recorded source file is missing",
     "index_unreadable": "Saved source index could not be read",
+    "upload_unusable": "Uploaded file changed, or does not match this study",
+}
+
+_FULLTEXT_SOURCE_LABELS = {
+    "pmc": "PubMed Central", "pmc_cloud": "PubMed Central",
+    "doi_oa": "Open-access PDF (by DOI)", "openalex_oa": "Open-access PDF (OpenAlex)",
+    "local": "File in the project",
 }
 
 
 def _fulltext_inventory(store: Path, *, receipt_override: dict | None = None) -> dict:
-    """Summarize saved source checks without fetching or parsing documents."""
+    """Summarize saved source checks without fetching documents.
+
+    Studies with full text are told apart: found by the automatic search, or
+    uploaded. An uploaded file is matched to its study when it is filed, with no
+    saved check of its own, so it counts when extraction can read it."""
+    from living_evidence.tools.pipeline.extract_run import local_fulltext
+    from living_evidence.tools.schema.mdio import read_node
     fulltext_dir = store / "fulltext"
     warnings = []
 
@@ -1024,8 +1019,8 @@ def _fulltext_inventory(store: Path, *, receipt_override: dict | None = None) ->
     else:
         receipt = receipt_override if receipt_override is not None else read_object("acquisition.json")
         records = receipt_records(receipt)
-    available = pending = 0
-    missing = []
+    pending = 0
+    missing, automatic, uploaded = [], [], []
     studies = _papers(store, "studies")
     root = fulltext_dir.resolve()
 
@@ -1051,11 +1046,21 @@ def _fulltext_inventory(store: Path, *, receipt_override: dict | None = None) ->
         recorded_available = (record.get("extraction_allowed") is True
                               and source_exists(record.get("source_path")))
         checked_unavailable = record.get("extraction_allowed") is False
-        usable = not index_unreadable and not checked_unavailable and (
-            indexed_available or recorded_available)
+        is_upload = entry.get("source") == "manual_pdf_ingest"
+        if is_upload:
+            usable = not index_unreadable and local_fulltext(
+                fulltext_dir, sid, study=read_node(store / "studies" / f"{sid}.json")) is not None
+        else:
+            usable = not index_unreadable and not checked_unavailable and (
+                indexed_available or recorded_available)
         if usable:
-            available += 1
-            pending += int(bool(entry.get("extraction_pending", record.get("requires_reextract"))))
+            waiting = bool(entry.get("extraction_pending", record.get("requires_reextract")))
+            pending += waiting
+            by_hand = is_upload or record.get("disposition") == "local_user_attested"
+            source = entry.get("source") or record.get("source") or "local"
+            (uploaded if by_hand else automatic).append({
+                **study, "pending": waiting, "filename": entry.get("source_filename"),
+                "source_label": _FULLTEXT_SOURCE_LABELS.get(source, source.replace("_", " "))})
             continue
         observed = {value for value in record.get("observed_dispositions", []) if isinstance(value, str)}
         sources = record.get("source_dispositions") or {}
@@ -1072,6 +1077,9 @@ def _fulltext_inventory(store: Path, *, receipt_override: dict | None = None) ->
             observed.add(record["disposition"])
         if index_unreadable:
             observed.add("index_unreadable")
+        elif is_upload:
+            observed = {"upload_unusable" if source_exists(entry.get("active_path"))
+                        else "source_file_missing"}
         elif record.get("extraction_allowed") is True or entry:
             if not source_exists(entry.get("active_path") or record.get("source_path")):
                 observed.add("source_file_missing")
@@ -1084,7 +1092,8 @@ def _fulltext_inventory(store: Path, *, receipt_override: dict | None = None) ->
                         "source_outcomes": source_outcomes,
                         "checked_at": (checked_at.astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
                                        if checked_at else None)})
-    return {"studies": len(studies), "available": available,
+    return {"studies": len(studies), "available": len(automatic) + len(uploaded),
+            "automatic_studies": automatic, "uploaded_studies": uploaded,
             "missing": len(missing), "pending_extraction": pending,
             "missing_studies": missing, "warnings": warnings,
             "run_id": receipt.get("run_id"),
@@ -1127,7 +1136,7 @@ def _extract_context(store: Path, state, slug: str, *, q: str = "", status: str 
             store, q=q, status=status, page=page, page_size=page_size, slug=slug),
         "version_rows": _versions(state, [
             ("Extract", "extract"), ("Human review", "review"),
-            ("Fidelity quality check", "fidelity"), ("Find (upstream)", "find")]),
+            ("Abstract check", "fidelity"), ("Find (upstream)", "find")]),
         **extra,
     }
 
@@ -1156,38 +1165,30 @@ def _run_extract(request: Request, store: Path):
     state = load_state(store)
     scope = state.protocol.scope_string if state.protocol else None
 
-    from living_evidence.agent.dual_extractor import DualExtractorReconciler
-    ex = cfg.get("extract", {})
-    chunking = ex.get("chunking", {})
-    extractor = DualExtractorReconciler(
-        api_key=or_key, a_model=ex.get("extractor_a_model", "anthropic/claude-haiku-4.5"),
-        b_model=ex.get("extractor_b_model", "google/gemini-3-flash-preview"),
-        judge_model=ex.get("judge_model", "anthropic/claude-sonnet-4.6"),
-        max_chunk_chars=int(chunking.get("max_chars", 12000)),
-        overlap_chars=int(chunking.get("overlap_chars", 1200)),
-        max_chunks=int(chunking.get("max_chunks", 64)))
-
     from living_evidence.agent.dual_verifier import DualVerifier
-    vf = cfg.get("verify", {})
-    verifier = None if vf.get("enabled") is False else DualVerifier(
-        api_key=or_key,
-        verifier_a_model=vf.get("verifier_a_model", ex.get("extractor_a_model", "anthropic/claude-haiku-4.5")),
-        verifier_b_model=vf.get("verifier_b_model", ex.get("extractor_b_model", "google/gemini-3-flash-preview")),
-        judge_model=vf.get("judge_model", ex.get("judge_model", "anthropic/claude-sonnet-4.6")))
+    from living_evidence.tools.schema.steps import build_extractor, extraction_models
+    ex = cfg.get("extract", {})
+    models, verify_enabled = extraction_models(cfg)
+    extractor = build_extractor(cfg, or_key, models)
+    verifier = None if not verify_enabled else DualVerifier(
+        api_key=or_key, verifier_a_model=models["verifier_a"],
+        verifier_b_model=models["verifier_b"], judge_model=models["verify_judge"])
 
-    result = run_extract(str(store), extractor, scope=scope, fetch=pubmed._default_fetch,
-                         api_key=api_key, verifier=verifier,
-                         openalex_fetch=doi_oa._default_fetch,
-                         pmc_cloud_fetch=pmc_cloud._default_fetch,
-                         unpaywall_email=cfg.get("unpaywall_email"))
+    with project_budget(store, cfg, "extract", state=state):
+        result = run_extract(str(store), extractor, scope=scope, fetch=pubmed._default_fetch,
+                             api_key=api_key, verifier=verifier,
+                             openalex_fetch=doi_oa._default_fetch,
+                             pmc_cloud_fetch=pmc_cloud._default_fetch,
+                             unpaywall_email=cfg.get("unpaywall_email"),
+                             numeric_claims_only=ex.get("numeric_claims_only") is True)
     record_extract(state, result, now=_now())
     save_state(state, store)
     checkpoint_after(state, store, "extract",
-                     config={"extractor_a_model": ex.get("extractor_a_model", "anthropic/claude-haiku-4.5"),
-                             "extractor_b_model": ex.get("extractor_b_model", "google/gemini-3-flash-preview"),
-                             "judge_model": ex.get("judge_model", "anthropic/claude-sonnet-4.6"),
-                             "chunking": chunking,
-                             "verify_enabled": vf.get("enabled") is not False},
+                     config={"extractor_a_model": models["extractor_a"],
+                             "extractor_b_model": models["extractor_b"],
+                             "judge_model": models["judge"],
+                             "chunking": ex.get("chunking", {}),
+                             "verify_enabled": verify_enabled},
                      counts=result, now=_now())
     return state, result
 
@@ -1222,12 +1223,12 @@ def _extract_next_stage(slug: str, result: dict) -> dict:
     if result.get("needs_fulltext"):
         return {"message": (f"{len(result['needs_fulltext'])} studies still need a usable source. "
                             "Review source outcomes, retry Find full text, or upload an available copy. "
-                            "Fidelity has run on the available extracted evidence."),
+                            "The abstract check has run on the available extracted evidence."),
                 "links": [("Review available claims", f"/store/{slug}/extract#review"),
-                         ("View fidelity results", f"/store/{slug}/extract#fidelity")]}
-    return {"message": "Extraction and its automatic fidelity check are complete. Resolve any scientific-review items, then continue to Normalize.",
+                         ("View abstract check results", f"/store/{slug}/extract#fidelity")]}
+    return {"message": "Extraction and its automatic abstract check are complete. Resolve any scientific-review items, then continue to Normalize.",
            "links": [("Review claims", f"/store/{slug}/extract#review"),
-                     ("View fidelity results", f"/store/{slug}/extract#fidelity"),
+                     ("View abstract check results", f"/store/{slug}/extract#fidelity"),
                      ("Normalize", f"/store/{slug}/normalize")]}
 
 
@@ -1242,7 +1243,7 @@ def _run_fidelity_after_extract(request: Request, store: Path) -> tuple[object, 
         return state, result, None
     except Exception as exc:  # the configured remote judge can raise backend-specific errors
         return load_state(store), None, (
-            "Extraction completed. The automatic fidelity check needs a retry: "
+            "Extraction completed. The automatic abstract check needs a retry: "
             f"{type(exc).__name__}: {exc}"
         )
 
@@ -1256,8 +1257,8 @@ def extract_run(request: Request, slug: str):
         state = load_state(store)
         return _render(request, slug, "extract", "stages/extract.html", _extract_context(
             store, state, slug, result=replay, fidelity_result=fidelity_replay,
-            next_stage={"message": "Saved extraction and fidelity results are loaded. Continue to Normalize.",
-                        "links": [("View fidelity results", f"/store/{slug}/extract#fidelity"),
+            next_stage={"message": "Saved extraction and abstract check results are loaded. Continue to Normalize.",
+                        "links": [("View abstract check results", f"/store/{slug}/extract#fidelity"),
                                   ("Normalize", f"/store/{slug}/normalize")]},
         ))
     state, result = _run_extract(request, store)
@@ -1412,7 +1413,8 @@ def _run_normalize(request: Request, store: Path, bioportal: bool = False):
         key_field = _LLM_BACKEND_KEY_FIELD.get(backend, "openrouter_api_key")
         raise HTTPException(400, f"{key_field} not set; normalization needs an LLM backend")
     normalizer = _build_normalizer(cfg, api_key)
-    result = run_normalize(str(store), normalizer, run_config=cfg.get("normalize", {}))
+    with project_budget(store, cfg, "normalize"):
+        result = run_normalize(str(store), normalizer, run_config=cfg.get("normalize", {}))
 
     state = load_state(store)
     record_normalize(state, result, now=_now())
@@ -2188,9 +2190,8 @@ def mismatch_run(request: Request, slug: str, threshold: float = Form(0.25), mod
                    ))
 
 
-FIDELITY_DESCRIPTION = ("Compares each paper's headline (title + abstract) against what the full-text "
-                       "claims actually support, and flags overclaiming, unsupported assertions, or "
-                       "dropped caveats.")
+FIDELITY_DESCRIPTION = ("Compares the results stated in each paper's title and abstract with its extracted "
+                       "findings, and flags overclaiming, dropped caveats, and results no finding backs.")
 
 
 @router.get("/store/{slug}/fidelity")
@@ -2216,7 +2217,8 @@ def _run_fidelity(request: Request, store: Path):
         judge = FakeFidelityJudge()
         judge_state = "off"
 
-    result = run_fidelity(str(store), judge, now=_now())
+    with project_budget(store, cfg, "fidelity"):
+        result = run_fidelity(str(store), judge, now=_now())
     state = load_state(store)
     record_fidelity(state, result, now=_now())
     save_state(state, store)
@@ -2235,13 +2237,13 @@ def fidelity_run(request: Request, slug: str):
         state = load_state(store)
         return _render(request, slug, "extract", "stages/extract.html", _extract_context(
             store, state, slug, fidelity_result=replay,
-            next_stage={"message": "Saved fidelity results are loaded. Continue to Normalize.",
+            next_stage={"message": "Saved abstract check results are loaded. Continue to Normalize.",
                         "links": [("Normalize", f"/store/{slug}/normalize")]},
         ))
     state, result = _run_fidelity(request, store)
     return _render(request, slug, "extract", "stages/extract.html", _extract_context(
         store, state, slug, fidelity_result=result,
-        next_stage={"message": "Fidelity is complete. Continue to Normalize.",
+        next_stage={"message": "The abstract check is complete. Continue to Normalize.",
                     "links": [("Normalize", f"/store/{slug}/normalize")]},
     ))
 

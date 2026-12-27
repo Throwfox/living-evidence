@@ -1,0 +1,413 @@
+[
+  {
+    "code": "cedars-sinai-ehr",
+    "label": "Cedars-Sinai Medical Center",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "Cedars-Sinai",
+      "Cedars-Sinai Health System",
+      "Cedars-Sinai Medical Center EHR",
+      "Cedars-Sinai electronic health records"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "clalit-health-services",
+    "label": "Clalit Health Services (Israel)",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "Clalit Health Services",
+      "CHS",
+      "Clalit",
+      "Clalit Health Services database",
+      "Israeli Clalit Health Services"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "cprd",
+    "label": "Clinical Practice Research Datalink (UK)",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "cprd",
+      "clinical practice research datalink",
+      "cprd aurum",
+      "cprd gold"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "danish-registries",
+    "label": "Danish national health registries",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "danish national registries",
+      "danish registers",
+      "danish national patient registry",
+      "danish prescription registry"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "eudravigilance",
+    "label": "EudraVigilance (EMA pharmacovigilance)",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "eudravigilance",
+      "ema pharmacovigilance database",
+      "european pharmacovigilance database"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "faers",
+    "label": "FDA Adverse Event Reporting System",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "faers",
+      "fda faers",
+      "fda adverse event reporting system"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "k-nhis",
+    "label": "Korean National Health Insurance Service (K-NHIS) database",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "K-NHIS",
+      "Korean NHIS",
+      "Korean National Health Insurance Service",
+      "NHIS Korea",
+      "Korean National Health Insurance database",
+      "South Korea National Health Insurance Service"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "legend-t2dm",
+    "label": "LEGEND-T2DM (Large-Scale Evidence Generation and Evaluation Across a Network of Databases for Type 2 Diabetes Mellitus)",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "LEGEND-T2DM",
+      "Large-Scale Evidence Generation and Evaluation Across a Network of Databases for Type 2 Diabetes Mellitus",
+      "LEGEND T2DM study",
+      "OHDSI LEGEND-T2DM"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "marketscan",
+    "label": "Merative MarketScan",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "marketscan",
+      "ibm marketscan",
+      "truven marketscan"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "medicare",
+    "label": "US Medicare claims",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "medicare",
+      "cms medicare",
+      "medicare fee-for-service",
+      "seer-medicare"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "national-dialysis-cohort",
+    "label": "National dialysis cohort",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "national dialysis cohort",
+      "dialysis cohort",
+      "ESRD dialysis cohort",
+      "end-stage renal disease dialysis registry"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "northwell-health-biobank",
+    "label": "Northwell Health patient tumor specimens",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "Northwell Health biobank",
+      "Northwell Health tumor biorepository",
+      "Northwell Health tissue specimens",
+      "Northwell Health cancer specimens"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "optum-clinformatics",
+    "label": "Optum Clinformatics Data Mart",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "optum",
+      "clinformatics",
+      "optum clinformatics",
+      "optum dod"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "optum-ehr",
+    "label": "Optum de-identified EHR",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "optum ehr",
+      "optum electronic health record"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "pharmetrics",
+    "label": "IQVIA PharMetrics Plus",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "pharmetrics",
+      "iqvia pharmetrics",
+      "pharmetrics plus"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "tcga",
+    "label": "The Cancer Genome Atlas (TCGA)",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "TCGA",
+      "The Cancer Genome Atlas",
+      "NCI TCGA",
+      "cancer genome atlas"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "timer2",
+    "label": "TIMER2.0 database",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "TIMER2.0",
+      "Tumor IMmune Estimation Resource 2.0",
+      "TIMER2"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "trinetx",
+    "label": "TriNetX",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "trinetx network",
+      "trinetx research network",
+      "trinetx global"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "uk-biobank",
+    "label": "UK Biobank",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "uk biobank",
+      "ukb"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "upenn-ehr",
+    "label": "University of Pennsylvania Health System EHR",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "Penn Medicine EHR",
+      "UPHS EHR",
+      "University of Pennsylvania Health System electronic health records",
+      "Penn Medicine electronic health records"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "va-cdw",
+    "label": "US Veterans Affairs Corporate Data Warehouse",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "va",
+      "veterans affairs",
+      "vha",
+      "va cdw",
+      "corporate data warehouse"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "vigibase",
+    "label": "WHO VigiBase",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "vigibase",
+      "who vigibase",
+      "who global pharmacovigilance database"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  }
+]

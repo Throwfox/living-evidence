@@ -1,0 +1,2823 @@
+[
+  {
+    "code": "acute-myocardial-infarction",
+    "label": "acute myocardial infarction",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [],
+    "crosswalk": {
+      "ICD10CM": "I21",
+      "SNOMEDCT": "57054005"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "acute-pancreatitis",
+    "label": "acute pancreatitis",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [],
+    "crosswalk": {
+      "ICD10CM": "K85",
+      "SNOMEDCT": "197456007"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "adjuvant-therapy",
+    "label": "adjuvant therapy",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "adjuvant treatment",
+      "adjuvant chemotherapy",
+      "adjuvant radiotherapy",
+      "adjuvant hormonal therapy",
+      "adjuvant systemic therapy",
+      "post-operative adjuvant therapy",
+      "adjuvant cancer therapy",
+      "baseline adjuvant therapy",
+      "prior adjuvant therapy",
+      "adjuvant therapy history"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "age",
+    "label": "age",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "age at index",
+      "baseline age",
+      "patient age"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "albumin",
+    "label": "serum albumin",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "albumin"
+    ],
+    "crosswalk": {
+      "SNOMEDCT": "52454007"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "alcohol-induced-chronic-pancreatitis",
+    "label": "alcohol-induced chronic pancreatitis",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [],
+    "crosswalk": {
+      "ICD10CM": "K86.0",
+      "SNOMEDCT": "235952002"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "alcohol-use",
+    "label": "alcohol use / alcohol-related disorders",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "alcohol use",
+      "alcohol consumption",
+      "alcohol-related disorders",
+      "alcoholism",
+      "alcohol use disorder",
+      "AUD",
+      "alcohol abuse",
+      "heavy drinking",
+      "alcohol dependence"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "alpha-glucosidase-inhibitor-use",
+    "label": "alpha-glucosidase inhibitor use",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "alpha-glucosidase inhibitors"
+    ],
+    "crosswalk": {
+      "ATC": "A10BF"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "anticoagulant-use",
+    "label": "anticoagulant use",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "anticoagulants",
+      "anticoagulant therapy",
+      "anticoagulant medication",
+      "baseline anticoagulant use",
+      "warfarin use",
+      "direct oral anticoagulants",
+      "DOAC use",
+      "heparin use",
+      "anticoagulation therapy",
+      "blood thinner use",
+      "anticoagulant history"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "aspirin-use",
+    "label": "aspirin use",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "aspirin",
+      "Aspirin"
+    ],
+    "crosswalk": {
+      "RXNORM": "1191",
+      "SNOMEDCT": "387458008"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "asthma",
+    "label": "asthma",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "asthma diagnosis",
+      "bronchial asthma",
+      "reactive airway disease",
+      "asthma history",
+      "baseline asthma",
+      "asthma comorbidity"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "atrial-fibrillation",
+    "label": "atrial fibrillation",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [],
+    "crosswalk": {
+      "SNOMEDCT": "49436004"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "autoimmune-disease",
+    "label": "autoimmune disease",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [],
+    "crosswalk": {
+      "SNOMEDCT": "85828009"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "azathioprine-use",
+    "label": "azathioprine use",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "azathioprine"
+    ],
+    "crosswalk": {
+      "ATC": "L04AX01",
+      "RXNORM": "1256",
+      "SNOMEDCT": "372574004"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "bariatric-surgery-history",
+    "label": "history of bariatric surgery",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "bariatric surgery history",
+      "prior bariatric surgery",
+      "weight loss surgery",
+      "gastric bypass history",
+      "sleeve gastrectomy history",
+      "metabolic surgery",
+      "prior obesity surgery",
+      "baseline bariatric surgery",
+      "bariatric procedure history"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "benign-liver-neoplasm",
+    "label": "benign neoplasm of liver",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [],
+    "crosswalk": {
+      "ICD10CM": "D13.4",
+      "SNOMEDCT": "92186001"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "bile-duct-obstruction",
+    "label": "obstruction of bile duct",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [],
+    "crosswalk": {
+      "ICD10CM": "K83.1",
+      "SNOMEDCT": "30144000"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "bmi",
+    "label": "body mass index",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "bmi",
+      "body-mass index",
+      "baseline bmi",
+      "obesity"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "breast-density",
+    "label": "breast density",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "mammographic density",
+      "breast tissue density",
+      "BI-RADS density",
+      "fibroglandular density",
+      "dense breasts",
+      "baseline breast density"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "breast-surgery-type",
+    "label": "type of breast surgery",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "breast surgery type",
+      "mastectomy vs lumpectomy",
+      "breast-conserving surgery",
+      "mastectomy type",
+      "surgical procedure for breast cancer",
+      "breast cancer surgery type",
+      "type of breast cancer surgery",
+      "breast surgical procedure",
+      "lumpectomy",
+      "mastectomy",
+      "breast surgery history",
+      "breast operative procedure"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "calendar-time",
+    "label": "calendar time",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "calendar year",
+      "index year",
+      "secular trend"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "cancer-screening-history",
+    "label": "history of cancer screening",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "cancer screening history",
+      "prior cancer screening",
+      "baseline cancer screening",
+      "history of screening for cancer",
+      "cancer screening utilization",
+      "prior screening mammography",
+      "prior colonoscopy",
+      "prior PSA screening",
+      "screening history",
+      "cancer surveillance history"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "cancer-type",
+    "label": "types of malignancies / cancer type",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "types of malignancies",
+      "cancer type",
+      "malignancy type",
+      "tumor type",
+      "cancer site",
+      "type of cancer",
+      "cancer diagnosis type",
+      "baseline cancer type",
+      "prior cancer type",
+      "cancer histology",
+      "cancer subtype"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "cardiac-troponin-i",
+    "label": "cardiac troponin I (cTnI)",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "cardiac troponin I",
+      "cTnI",
+      "troponin I",
+      "high-sensitivity troponin I",
+      "hs-cTnI",
+      "baseline troponin I",
+      "serum troponin I",
+      "cardiac biomarker troponin I",
+      "myocardial injury marker troponin I"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "cardiovascular-risk-factors",
+    "label": "pre-existing cardiovascular risk factors",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "cardiovascular risk",
+      "pre-existing CVD",
+      "baseline cardiovascular disease",
+      "history of cardiovascular disease",
+      "CVD history",
+      "cardiac history",
+      "atherosclerotic cardiovascular disease",
+      "ASCVD"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "cerebral-infarction",
+    "label": "cerebral infarction",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [],
+    "crosswalk": {
+      "ICD10CM": "I63",
+      "SNOMEDCT": "432504007"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "chemotherapy",
+    "label": "chemotherapy",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [],
+    "crosswalk": {
+      "SNOMEDCT": "367336001"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "cholangitis",
+    "label": "cholangitis",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [],
+    "crosswalk": {
+      "ICD10CM": "K83.0",
+      "SNOMEDCT": "82403002"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "cholecystitis",
+    "label": "cholecystitis / gallbladder disease",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "cholecystitis"
+    ],
+    "crosswalk": {
+      "ICD10CM": "K81",
+      "SNOMEDCT": "76581006"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "cholelithiasis",
+    "label": "cholelithiasis / gallstone disease",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "cholelithiasis"
+    ],
+    "crosswalk": {
+      "ICD10CM": "K80",
+      "SNOMEDCT": "266474003"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "chronic-hepatitis",
+    "label": "chronic hepatitis",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [],
+    "crosswalk": {
+      "SNOMEDCT": "76783007"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "chronic-pancreatitis",
+    "label": "chronic pancreatitis",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [],
+    "crosswalk": {
+      "SNOMEDCT": "235494005"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "chronic-viral-hepatitis",
+    "label": "chronic viral hepatitis",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "Chronic viral hepatitis (hepatitis B and C)"
+    ],
+    "crosswalk": {
+      "ICD10CM": "B18",
+      "SNOMEDCT": "10295004"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "cirrhosis",
+    "label": "cirrhosis",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "cirrhosis of liver",
+      "hepatic cirrhosis",
+      "Hepatic cirrhosis"
+    ],
+    "crosswalk": {
+      "SNOMEDCT": "19943007"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "colitis",
+    "label": "colitis",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [],
+    "crosswalk": {
+      "SNOMEDCT": "64226004"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "comorbidity-index",
+    "label": "comorbidity index",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "charlson comorbidity index",
+      "cci",
+      "comorbidity burden",
+      "elixhauser"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "concomitant-antidiabetics",
+    "label": "concomitant antidiabetic medication",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "metformin use",
+      "insulin use",
+      "sglt2i use",
+      "other glucose-lowering drugs",
+      "baseline medications"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "constipation",
+    "label": "constipation",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [],
+    "crosswalk": {
+      "ICD10CM": "K59.0",
+      "SNOMEDCT": "14760008"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "copd",
+    "label": "chronic obstructive pulmonary disease",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "COPD",
+      "chronic obstructive pulmonary disease",
+      "chronic obstructive lung disease",
+      "COLD",
+      "emphysema",
+      "chronic bronchitis",
+      "obstructive airway disease",
+      "baseline COPD",
+      "COPD history",
+      "COPD comorbidity"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "country",
+    "label": "country / geographic region",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "country"
+    ],
+    "crosswalk": {
+      "SNOMEDCT": "223369002"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "crohns-disease",
+    "label": "Crohn's disease",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "Crohn disease"
+    ],
+    "crosswalk": {
+      "SNOMEDCT": "34000006"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "crp",
+    "label": "C-reactive protein (CRP)",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "CRP",
+      "C-reactive protein",
+      "high-sensitivity CRP",
+      "hsCRP",
+      "baseline CRP",
+      "inflammatory marker CRP",
+      "serum CRP",
+      "CRP level",
+      "baseline inflammatory marker"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "cushings-syndrome",
+    "label": "Cushing's syndrome",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [],
+    "crosswalk": {
+      "ICD10CM": "E24",
+      "SNOMEDCT": "47270006"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "cystic-fibrosis",
+    "label": "cystic fibrosis",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [],
+    "crosswalk": {
+      "ICD10CM": "E84",
+      "SNOMEDCT": "190905008"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "dcis",
+    "label": "ductal carcinoma in situ (DCIS)",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "ductal carcinoma in situ"
+    ],
+    "crosswalk": {
+      "SNOMEDCT": "1162814007"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "demographics",
+    "label": "Demographics",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "demographic characteristics",
+      "baseline demographics",
+      "sociodemographic factors",
+      "demographic variables",
+      "patient demographics",
+      "demographic covariates"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "depression",
+    "label": "depression / depressive disorders",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "depression",
+      "depressive disorder",
+      "major depressive disorder",
+      "MDD",
+      "depressive symptoms",
+      "baseline depression",
+      "depression history",
+      "depression comorbidity",
+      "mood disorder",
+      "affective disorder",
+      "antidepressant use"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "diabetes-duration",
+    "label": "diabetes duration",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "duration of diabetes",
+      "t2d duration",
+      "time since diabetes diagnosis"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "diabetes-status",
+    "label": "diabetes mellitus status",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "diabetes mellitus",
+      "T2D status",
+      "type 2 diabetes",
+      "diabetic status",
+      "presence of diabetes",
+      "diabetes diagnosis"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "diabetic-nephropathy",
+    "label": "diabetic nephropathy",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "T2DM kidney complications",
+      "type 2 diabetes with kidney complications"
+    ],
+    "crosswalk": {
+      "SNOMEDCT": "127013003"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "diabetic-neuropathy",
+    "label": "diabetic neuropathy",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [],
+    "crosswalk": {
+      "SNOMEDCT": "230572002"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "diabetic-retinopathy",
+    "label": "diabetic retinopathy",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [],
+    "crosswalk": {
+      "SNOMEDCT": "4855003"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "diagnosis",
+    "label": "diagnosis / clinical diagnosis",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "diagnosis"
+    ],
+    "crosswalk": {
+      "SNOMEDCT": "439401001"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "didanosine-use",
+    "label": "didanosine use",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "didanosine"
+    ],
+    "crosswalk": {
+      "ATC": "J05AF02",
+      "RXNORM": "3364",
+      "SNOMEDCT": "387105006"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "diuretic-use",
+    "label": "diuretic use",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "diuretics",
+      "diuretic therapy",
+      "diuretic medication",
+      "baseline diuretic use",
+      "loop diuretics",
+      "thiazide diuretics",
+      "potassium-sparing diuretics",
+      "furosemide use",
+      "hydrochlorothiazide use",
+      "diuretic history",
+      "diuretic drug use"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "dpp4i-linagliptin",
+    "label": "linagliptin (specific DPP-4 inhibitor agent)",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "linagliptin"
+    ],
+    "crosswalk": {
+      "ATC": "A10BH05",
+      "RXNORM": "1100699",
+      "SNOMEDCT": "702798009"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "dpp4i-sitagliptin",
+    "label": "sitagliptin (DPP-4 inhibitor)",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "sitagliptin"
+    ],
+    "crosswalk": {
+      "ATC": "A10BH01",
+      "RXNORM": "593411",
+      "SNOMEDCT": "423307000"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "dyslipidemia",
+    "label": "dyslipidemia / disorders of lipoprotein metabolism",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "dyslipidemia",
+      "hyperlipidemia",
+      "hypercholesterolemia",
+      "disorders of lipoprotein metabolism",
+      "lipid disorders",
+      "hypertriglyceridemia",
+      "baseline lipid profile"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "egfr",
+    "label": "baseline renal function (eGFR)",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "egfr",
+      "renal function",
+      "kidney function",
+      "ckd stage"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "family-history-colorectal-polyps",
+    "label": "family history of colorectal polyps",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "Family history of colonic polyps"
+    ],
+    "crosswalk": {
+      "ICD10CM": "Z83.71"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "fatty-liver",
+    "label": "fatty liver disease",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "fatty liver",
+      "non-alcoholic fatty liver disease",
+      "NAFLD",
+      "NASH",
+      "non-alcoholic steatohepatitis",
+      "hepatic steatosis",
+      "steatotic liver disease",
+      "metabolic-associated fatty liver disease",
+      "MAFLD"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "fibrate-use",
+    "label": "fibrate use",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "fibrates"
+    ],
+    "crosswalk": {
+      "ATC": "C10AB"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "gallbladder-disease-history",
+    "label": "history of gallbladder disease",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [],
+    "crosswalk": {
+      "SNOMEDCT": "275550008"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "gastric-ulcer",
+    "label": "gastric ulcer",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [],
+    "crosswalk": {
+      "ICD10CM": "K25",
+      "SNOMEDCT": "397825006"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "gastrointestinal-bleeding",
+    "label": "gastrointestinal bleeding",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [],
+    "crosswalk": {
+      "SNOMEDCT": "74474003"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "genetic-carrier-status",
+    "label": "genetic carrier status",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "carrier status",
+      "genetic carrier",
+      "BRCA carrier",
+      "hereditary mutation carrier",
+      "germline carrier status",
+      "pathogenic variant carrier",
+      "carrier of genetic mutation",
+      "genetic variant carrier status",
+      "hereditary cancer gene carrier",
+      "carrier testing result"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "genetic-susceptibility-cancer",
+    "label": "genetic susceptibility to cancer",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "genetic predisposition to cancer",
+      "cancer genetic risk",
+      "hereditary cancer risk",
+      "germline mutation",
+      "BRCA mutation",
+      "familial cancer syndrome",
+      "genetic cancer susceptibility",
+      "polygenic risk score for cancer",
+      "hereditary cancer predisposition",
+      "cancer susceptibility genes",
+      "genetic risk factors for cancer"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "geographic-region",
+    "label": "geographic region",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "region",
+      "Region"
+    ],
+    "crosswalk": {
+      "SNOMEDCT": "410673009"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "gerd",
+    "label": "gastroesophageal reflux disease",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "GERD",
+      "gastro-oesophageal reflux disease",
+      "GORD",
+      "acid reflux disease",
+      "reflux esophagitis",
+      "gastroesophageal reflux"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "glomerular-disease",
+    "label": "glomerular disease",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [],
+    "crosswalk": {
+      "SNOMEDCT": "197679002"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "glp1ra-duration",
+    "label": "GLP-1 RA treatment duration",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "duration of GLP-1 RA use",
+      "GLP-1 RA exposure duration",
+      "time on GLP-1 RA",
+      "length of GLP-1 RA therapy"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "glp1ra-type-dulaglutide",
+    "label": "dulaglutide (specific GLP-1 RA agent)",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "dulaglutide",
+      "Trulicity",
+      "specific GLP-1 RA type",
+      "GLP-1 RA agent type",
+      "type of GLP-1 RA"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "glp1ra-type-exenatide",
+    "label": "exenatide (specific GLP-1 RA agent)",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "exenatide",
+      "Byetta",
+      "Bydureon",
+      "exenatide extended-release",
+      "specific GLP-1 RA type",
+      "GLP-1 RA agent type",
+      "type of GLP-1 RA"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "glp1ra-type-liraglutide",
+    "label": "liraglutide (specific GLP-1 RA agent)",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "Liraglutide"
+    ],
+    "crosswalk": {
+      "ATC": "A10BJ02",
+      "RXNORM": "475968",
+      "SNOMEDCT": "444828003"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "glp1ra-type-lixisenatide",
+    "label": "lixisenatide (specific GLP-1 RA agent)",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "lixisenatide",
+      "Adlyxin",
+      "Lyxumia",
+      "specific GLP-1 RA type",
+      "GLP-1 RA agent type",
+      "type of GLP-1 RA"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "glp1ra-type-semaglutide",
+    "label": "semaglutide (specific GLP-1 RA agent)",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "semaglutide",
+      "Ozempic",
+      "Wegovy",
+      "Rybelsus",
+      "specific GLP-1 RA type",
+      "GLP-1 RA agent type",
+      "type of GLP-1 RA"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "glp1ra-type-tirzepatide",
+    "label": "tirzepatide (specific GLP-1 RA / GIP-GLP-1 dual agonist agent)",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "tirzepatide",
+      "Mounjaro",
+      "Zepbound",
+      "GIP/GLP-1 receptor agonist",
+      "dual GIP and GLP-1 receptor agonist",
+      "specific GLP-1 RA type",
+      "GLP-1 RA agent type",
+      "type of GLP-1 RA"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "goitre",
+    "label": "goitre / thyroid enlargement",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "Baseline presence of goitre",
+      "Goitre"
+    ],
+    "crosswalk": {
+      "SNOMEDCT": "3716002"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "hba1c",
+    "label": "baseline HbA1c",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "hba1c",
+      "glycated hemoglobin",
+      "a1c",
+      "baseline glycemic control"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "hdl-cholesterol",
+    "label": "HDL cholesterol",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "HDL"
+    ],
+    "crosswalk": {
+      "SNOMEDCT": "9422000"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "healthcare-utilization",
+    "label": "baseline healthcare utilization",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "number of visits",
+      "prior hospitalizations",
+      "healthcare use"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "hepatic-failure",
+    "label": "hepatic failure / liver failure",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "Hepatic failure",
+      "hepatic_failure"
+    ],
+    "crosswalk": {
+      "SNOMEDCT": "59927004"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "hepatic-fibrosis",
+    "label": "hepatic fibrosis",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [],
+    "crosswalk": {
+      "ICD10CM": "K74.0",
+      "SNOMEDCT": "62484002"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "hiv-status",
+    "label": "HIV status / HIV infection",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "HIV",
+      "human immunodeficiency virus",
+      "HIV infection",
+      "HIV-positive",
+      "HIV-negative",
+      "HIV status",
+      "HIV diagnosis",
+      "HIV comorbidity",
+      "AIDS",
+      "acquired immunodeficiency syndrome",
+      "HIV/AIDS",
+      "baseline HIV status"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "hypertension",
+    "label": "hypertension",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "hypertension",
+      "high blood pressure",
+      "arterial hypertension",
+      "baseline hypertension",
+      "hypertension history",
+      "hypertension comorbidity",
+      "elevated blood pressure",
+      "HTN"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "hyperthyroidism",
+    "label": "hyperthyroidism",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [],
+    "crosswalk": {
+      "SNOMEDCT": "34486009"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "hypoglycemia",
+    "label": "hypoglycemia",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [],
+    "crosswalk": {
+      "SNOMEDCT": "302866003"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "hypogonadism",
+    "label": "hypogonadism",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [],
+    "crosswalk": {
+      "SNOMEDCT": "48130008"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "hypothyroidism",
+    "label": "hypothyroidism",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [],
+    "crosswalk": {
+      "SNOMEDCT": "40930008"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "illicit-drug-use",
+    "label": "illicit drug use",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [],
+    "crosswalk": {
+      "SNOMEDCT": "307052004"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "immunotherapy",
+    "label": "immunotherapy",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [],
+    "crosswalk": {
+      "SNOMEDCT": "76334006"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "inflammatory-bowel-disease",
+    "label": "inflammatory bowel disease",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [],
+    "crosswalk": {
+      "SNOMEDCT": "24526004"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "ketoacidosis",
+    "label": "ketoacidosis",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [],
+    "crosswalk": {
+      "SNOMEDCT": "56051008"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "laboratory-metrics",
+    "label": "laboratory metrics",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "lab values",
+      "baseline laboratory values",
+      "laboratory parameters",
+      "lab metrics",
+      "clinical laboratory tests",
+      "baseline lab results",
+      "laboratory measurements",
+      "biochemical markers",
+      "laboratory data",
+      "baseline laboratory findings",
+      "lab tests",
+      "clinical lab values"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "lifestyle-factors",
+    "label": "lifestyle factors",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "lifestyle factors",
+      "lifestyle variables",
+      "lifestyle covariates",
+      "health behaviors",
+      "behavioral risk factors",
+      "lifestyle habits",
+      "physical activity",
+      "diet",
+      "dietary habits",
+      "exercise habits",
+      "sedentary behavior",
+      "lifestyle confounders",
+      "behavioral lifestyle factors",
+      "lifestyle and behavioral factors"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "liver-cancer",
+    "label": "liver cancer",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "hepatocellular carcinoma",
+      "HCC",
+      "hepatic cancer",
+      "liver malignancy",
+      "intrahepatic cholangiocarcinoma",
+      "primary liver cancer",
+      "liver tumor",
+      "hepatic malignancy"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "liver-disease",
+    "label": "liver disease",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "Liver diseases",
+      "liver diseases"
+    ],
+    "crosswalk": {
+      "SNOMEDCT": "235856003"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "liver-disease-etiology",
+    "label": "liver disease etiology",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "etiology of liver disease",
+      "cause of liver disease",
+      "liver disease cause",
+      "hepatic disease etiology",
+      "underlying liver disease",
+      "liver disease aetiology",
+      "viral hepatitis etiology",
+      "alcoholic liver disease etiology",
+      "NAFLD etiology",
+      "cirrhosis etiology",
+      "liver disease underlying cause"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "liver-fibrosis-cirrhosis",
+    "label": "liver fibrosis and cirrhosis",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "Fibrosis and cirrhosis of liver"
+    ],
+    "crosswalk": {
+      "ICD10CM": "K74"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "long-term-drug-use",
+    "label": "history of long-term drug use",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "long-term drug use",
+      "chronic medication use",
+      "polypharmacy",
+      "long-term medication history",
+      "chronic drug exposure",
+      "baseline long-term drug use",
+      "history of chronic medication use",
+      "long-term pharmacotherapy"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "marital-status",
+    "label": "marital status",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [],
+    "crosswalk": {
+      "SNOMEDCT": "125680007"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "meld-percent-change",
+    "label": "MELD score percent change",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "MELD percent change",
+      "percent change in MELD score",
+      "MELD score change",
+      "change in MELD",
+      "delta MELD",
+      "MELD score improvement",
+      "MELD score worsening",
+      "relative change in MELD score",
+      "MELD score variation"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "meld-score",
+    "label": "MELD score",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "Model for End-Stage Liver Disease score",
+      "MELD",
+      "MELD-Na",
+      "liver disease severity score",
+      "hepatic function score",
+      "end-stage liver disease score"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "mercaptopurine-use",
+    "label": "mercaptopurine use",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "mercaptopurine"
+    ],
+    "crosswalk": {
+      "ATC": "L01BB02",
+      "RXNORM": "103",
+      "SNOMEDCT": "386835005"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "metabolic-syndrome",
+    "label": "metabolic syndrome",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "metabolic syndrome",
+      "MetS",
+      "insulin resistance syndrome",
+      "syndrome X",
+      "cardiometabolic syndrome",
+      "baseline metabolic syndrome"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "myocardial-infarction",
+    "label": "myocardial infarction",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [],
+    "crosswalk": {
+      "SNOMEDCT": "22298006"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "neuropathy",
+    "label": "neuropathy",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [],
+    "crosswalk": {
+      "SNOMEDCT": "386033004"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "opioid-use",
+    "label": "opioid / opiate use",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "opiates",
+      "opioids"
+    ],
+    "crosswalk": {
+      "ATC": "N02A"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "osteoporosis",
+    "label": "osteoporosis",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [],
+    "crosswalk": {
+      "SNOMEDCT": "64859006"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "pancreatic-cyst",
+    "label": "pancreatic cyst",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "cyst of pancreas"
+    ],
+    "crosswalk": {
+      "ICD10CM": "K86.2",
+      "SNOMEDCT": "31258000"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "pancreatitis-history",
+    "label": "history of pancreatitis",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "History of pancreatitis (excluded)",
+      "history of pancreatitis (time-dependent)"
+    ],
+    "crosswalk": {
+      "SNOMEDCT": "85921000119107"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "physical-environment",
+    "label": "Physical environment",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [],
+    "crosswalk": {
+      "SNOMEDCT": "224777007"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "pioglitazone-use",
+    "label": "pioglitazone use",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [],
+    "crosswalk": {
+      "ATC": "A10BG03",
+      "RXNORM": "33738",
+      "SNOMEDCT": "395828009"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "place-of-birth",
+    "label": "place of birth",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [],
+    "crosswalk": {
+      "SNOMEDCT": "169812000"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "polycystic-ovary-syndrome",
+    "label": "polycystic ovary syndrome",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [],
+    "crosswalk": {
+      "SNOMEDCT": "237055002"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "portal-hypertension",
+    "label": "portal hypertension",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "portal_hypertension"
+    ],
+    "crosswalk": {
+      "ICD10CM": "K76.6",
+      "SNOMEDCT": "34742003"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "prior-adt-use",
+    "label": "prior androgen deprivation therapy use",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "pre-ARPI ADT use",
+      "prior ADT",
+      "baseline androgen deprivation therapy",
+      "prior hormonal therapy",
+      "prior castration therapy",
+      "prior LHRH agonist use"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "prior-cancer",
+    "label": "prior cancer history",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "history of cancer",
+      "prior malignancy",
+      "baseline cancer"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "prior-radiation-therapy",
+    "label": "history of radiation therapy",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "History of irradiation"
+    ],
+    "crosswalk": {
+      "SNOMEDCT": "161633009"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "procedure-utilization",
+    "label": "procedure utilization (top procedures)",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "250 most frequently performed procedures",
+      "most common procedures",
+      "procedure frequency",
+      "baseline procedure utilization",
+      "healthcare procedure count",
+      "number of procedures performed"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "prothrombin-time",
+    "label": "prothrombin time",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [],
+    "crosswalk": {
+      "SNOMEDCT": "396451008"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "proton-pump-inhibitor-use",
+    "label": "proton pump inhibitor use",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "PPI use",
+      "omeprazole",
+      "pantoprazole",
+      "lansoprazole",
+      "esomeprazole",
+      "rabeprazole",
+      "proton pump inhibitors",
+      "acid suppression therapy",
+      "baseline PPI use"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "psychosocial-circumstances",
+    "label": "psychosocial circumstances",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "psychosocial factors",
+      "psychosocial status",
+      "social circumstances",
+      "psychosocial conditions",
+      "social determinants",
+      "psychosocial history",
+      "psychosocial comorbidities",
+      "social factors",
+      "psychological and social circumstances",
+      "psychosocial covariates"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "race-ethnicity",
+    "label": "race/ethnicity",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "race",
+      "ethnicity",
+      "race and ethnicity"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "radiation-therapy",
+    "label": "radiation therapy",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "radiation"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "radioactive-iodine-therapy",
+    "label": "radioactive iodine (RAI) administration",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "radioactive iodine therapy",
+      "RAI administration"
+    ],
+    "crosswalk": {
+      "SNOMEDCT": "64291000052106"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "receptor-status",
+    "label": "receptor status",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "hormone receptor status",
+      "ER status",
+      "PR status",
+      "HER2 status",
+      "estrogen receptor status",
+      "progesterone receptor status",
+      "HER2/neu status",
+      "ER/PR/HER2 status",
+      "tumor receptor status",
+      "hormone receptor positivity",
+      "triple-negative status",
+      "luminal subtype",
+      "receptor expression status"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "retinopathy",
+    "label": "retinopathy",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [],
+    "crosswalk": {
+      "SNOMEDCT": "29555009"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "sarcopenia-nutritional-deficiency",
+    "label": "sarcopenia or nutritional deficiency",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "sarcopenia",
+      "muscle wasting",
+      "cachexia",
+      "malnutrition",
+      "nutritional deficiency",
+      "undernutrition",
+      "protein-energy malnutrition",
+      "frailty",
+      "low muscle mass",
+      "nutritional status"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "sex",
+    "label": "sex",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "gender",
+      "sex/gender"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "sglt2i-empagliflozin",
+    "label": "empagliflozin (specific SGLT2 inhibitor agent)",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "empagliflozin"
+    ],
+    "crosswalk": {
+      "ATC": "A10BK03",
+      "RXNORM": "1545653",
+      "SNOMEDCT": "703894008"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "sglt2i-type-canagliflozin",
+    "label": "canagliflozin (specific SGLT2 inhibitor agent)",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "canagliflozin"
+    ],
+    "crosswalk": {
+      "ATC": "A10BK02",
+      "RXNORM": "1373458",
+      "SNOMEDCT": "703676004"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "sglt2i-type-dapagliflozin",
+    "label": "dapagliflozin (specific SGLT2 inhibitor agent)",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "dapagliflozin"
+    ],
+    "crosswalk": {
+      "ATC": "A10BK01",
+      "RXNORM": "1488564",
+      "SNOMEDCT": "703674001"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "sleep-apnea",
+    "label": "sleep apnea",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "obstructive sleep apnea",
+      "OSA",
+      "sleep-disordered breathing",
+      "sleep apnoea"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "smoking",
+    "label": "smoking status",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "smoking",
+      "tobacco use",
+      "smoking history"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "smoking-alcohol-use",
+    "label": "smoking and alcohol use",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "smoking/alcohol use",
+      "tobacco and alcohol use",
+      "smoking and drinking",
+      "tobacco use and alcohol consumption",
+      "smoking and alcohol consumption",
+      "cigarette and alcohol use",
+      "tobacco and alcohol history",
+      "smoking status and alcohol use"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "socioeconomic-status",
+    "label": "socioeconomic status",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "ses",
+      "income",
+      "deprivation index",
+      "insurance type"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "stroke-history",
+    "label": "history of stroke",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "stroke",
+      "Stroke"
+    ],
+    "crosswalk": {
+      "SNOMEDCT": "230690007"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "sulfonylurea-use",
+    "label": "sulfonylurea use",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "thyroid-hormone-replacement-therapy",
+    "label": "thyroid hormone replacement therapy",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [],
+    "crosswalk": {
+      "SNOMEDCT": "724166004"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "tumor-size",
+    "label": "tumor size",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [],
+    "crosswalk": {
+      "SNOMEDCT": "263605001"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "tumor-stage",
+    "label": "tumor stage",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "cancer stage",
+      "tumor staging",
+      "disease stage",
+      "clinical stage",
+      "pathological stage",
+      "TNM stage",
+      "AJCC stage",
+      "baseline tumor stage",
+      "cancer staging",
+      "stage at diagnosis",
+      "tumor stage at baseline"
+    ],
+    "crosswalk": {},
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "provisional",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "ulcerative-colitis",
+    "label": "ulcerative colitis",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [],
+    "crosswalk": {
+      "ICD10CM": "K51",
+      "SNOMEDCT": "64766004"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  },
+  {
+    "code": "valproic-acid-use",
+    "label": "valproic acid use",
+    "concept_id": null,
+    "definition": null,
+    "synonyms": [
+      "valproic acid"
+    ],
+    "crosswalk": {
+      "ATC": "N03AG01",
+      "RXNORM": "11118",
+      "SNOMEDCT": "387080000"
+    },
+    "composite": [],
+    "broader": [],
+    "narrower": [],
+    "status": "validated",
+    "allowed_roles": [],
+    "context_qualifiers": {}
+  }
+]

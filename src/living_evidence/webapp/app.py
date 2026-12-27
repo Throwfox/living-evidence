@@ -9,16 +9,59 @@ from __future__ import annotations
 
 import argparse
 import os
+import sys
 from pathlib import Path
 from urllib.parse import quote
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
+from living_evidence.tools.logo import LOGO_DIR
 from living_evidence.webapp.auth import AuthStore
 
 TEMPLATES_DIR = Path(__file__).parent / "templates"
+
+
+_LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1", "[::1]"}
+
+
+def is_local_host(host: str) -> bool:
+    """True for addresses that only this computer can reach."""
+    return (host or "").strip().lower() in _LOCAL_HOSTS
+
+
+def auth_for_host(host: str, explicit: bool | None = None) -> bool:
+    """Sign-in is needed unless the app is bound to this computer only; an
+    explicit --auth/--no-auth wins."""
+    return explicit if explicit is not None else not is_local_host(host)
+
+
+def _show_in_finder(path: Path) -> None:
+    import subprocess
+    subprocess.run(["open", "-R", str(path)], check=False, timeout=10)
+
+
+def free_port(host: str, start: int = 8000, attempts: int = 50) -> int:
+    """The first port from `start` that nothing is listening on."""
+    import socket
+    family = socket.AF_INET6 if ":" in host else socket.AF_INET
+    for port in range(start, start + attempts):
+        with socket.socket(family, socket.SOCK_STREAM) as probe:
+            try:
+                probe.bind((host.strip("[]"), port))
+            except OSError:
+                continue
+            return port
+    raise OSError(f"no free port between {start} and {start + attempts - 1}")
+
+
+def _open_browser_later(url: str) -> None:
+    """Open the app in the browser once the server has had a moment to start."""
+    import threading
+    import webbrowser
+    threading.Timer(1.0, webbrowser.open, args=[url]).start()
 
 
 def _env_bool(name: str, default: bool) -> bool:
@@ -29,10 +72,12 @@ def _env_bool(name: str, default: bool) -> bool:
 def create_app(stores_root: str = "stores", config_path: str = "config.json",
                bundles_root: str = "checkpoint-bundles", *,
                auth_enabled: bool | None = None, auth_db_path: str | None = None,
-               auth_cookie_secure: bool | None = None) -> FastAPI:
+               auth_cookie_secure: bool | None = None, local_only: bool = False,
+               pubmed_fetch=None) -> FastAPI:
     app = FastAPI(title="Living Evidence")
     app.state.stores_root = Path(stores_root)
     app.state.config_path = Path(config_path)
+    app.state.pubmed_fetch = pubmed_fetch   # looks up first authors; None: never asks PubMed
     app.state.bundles_root = Path(bundles_root)
     app.state.auth_enabled = (_env_bool("LE_AUTH_ENABLED", False)
                               if auth_enabled is None else auth_enabled)
@@ -42,24 +87,40 @@ def create_app(stores_root: str = "stores", config_path: str = "config.json",
     app.state.auth_cookie_secure = (_env_bool("LE_COOKIE_SECURE", True)
                                     if auth_cookie_secure is None else auth_cookie_secure)
     app.state.auth_store = AuthStore(app.state.auth_db_path) if app.state.auth_enabled else None
+    from living_evidence.webapp.jobs import JobRegistry
+    app.state.jobs = JobRegistry()          # background runs, one per project
+
+    app.state.local_only = local_only
+    app.state.show_file = _show_in_finder if local_only and sys.platform == "darwin" else None
 
     @app.middleware("http")
     async def account_gate(request: Request, call_next):
         request.state.user = None
-        if not app.state.auth_enabled:
-            return await call_next(request)
-        path = request.url.path.rstrip("/") or "/"
+        if app.state.local_only:
+            # Bound to this computer: refuse a request addressed to another host
+            # name, so a web page cannot reach the app through a DNS trick.
+            host_header = request.headers.get("host") or ""
+            name = (host_header.split("]")[0] + "]" if host_header.startswith("[")
+                    else host_header.rsplit(":", 1)[0])          # drop the port
+            if not is_local_host(name):
+                return JSONResponse({"detail": "This app only answers on this computer."},
+                                    status_code=400)
         if request.method not in {"GET", "HEAD", "OPTIONS"}:
+            # With or without sign-in: another site's page may not submit a form
+            # here (it could start a paid run).
             fetch_site = request.headers.get("sec-fetch-site", "")
             origin = request.headers.get("origin")
             expected = f"{request.url.scheme}://{request.url.netloc}"
             if fetch_site == "cross-site" or (origin and origin.rstrip("/") != expected.rstrip("/")):
                 return JSONResponse({"detail": "Cross-site form submission was refused."}, status_code=403)
+        if not app.state.auth_enabled:
+            return await call_next(request)
+        path = request.url.path.rstrip("/") or "/"
         token = request.cookies.get(app.state.auth_cookie_name)
         if token:
             request.state.user = app.state.auth_store.session_user(token)
-        public_paths = {"/login", "/healthz"}
-        if path in public_paths:
+        public_paths = {"/login", "/healthz", "/favicon.ico"}
+        if path in public_paths or path.startswith("/static/logo/"):
             return await call_next(request)
         if request.state.user is None:
             if request.method in {"GET", "HEAD"}:
@@ -72,9 +133,26 @@ def create_app(stores_root: str = "stores", config_path: str = "config.json",
             return RedirectResponse("/account/password", status_code=303)
         return await call_next(request)
 
+    @app.middleware("http")
+    async def no_framing_by_other_sites(request: Request, call_next):
+        # Without sign-in, a page framed by another site could be clicked into
+        # "Confirm and run"; only the app itself may frame its pages (the
+        # Dashboard step frames the project's dashboard).
+        response = await call_next(request)
+        response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+        response.headers.setdefault("Content-Security-Policy", "frame-ancestors 'self'")
+        return response
+
     @app.get("/healthz", include_in_schema=False)
     def healthz():
         return {"status": "ok"}
+
+    @app.get("/favicon.ico", include_in_schema=False)
+    def favicon():
+        from fastapi.responses import FileResponse
+        return FileResponse(LOGO_DIR / "favicon.ico")
+
+    app.mount("/static/logo", StaticFiles(directory=LOGO_DIR), name="logo")
 
     def freshness_context(request):
         slug = request.path_params.get("slug")
@@ -100,44 +178,65 @@ def create_app(stores_root: str = "stores", config_path: str = "config.json",
         return {"current_user": getattr(request.state, "user", None),
                 "auth_enabled": app.state.auth_enabled}
 
+    from living_evidence.webapp.view_mode import view_context
     app.state.templates = Jinja2Templates(directory=str(TEMPLATES_DIR),
-                                          context_processors=[freshness_context, account_context])
+                                          context_processors=[freshness_context, account_context, view_context])
+    from living_evidence.webapp.pipeline import STEPS
+    app.state.templates.env.globals["pipeline_steps"] = STEPS      # the side menu
 
     from living_evidence.webapp.routes import (
-        auth, checkpoint_transfer, checkpoints, home, overview, protocol, stages,
+        auth, home, overview, pipeline, protocol, saved, setup, stages,
     )
     app.include_router(auth.router)
     app.include_router(home.router)
     app.include_router(overview.router)
     app.include_router(protocol.router)
     app.include_router(stages.router)
-    app.include_router(checkpoints.router)
-    app.include_router(checkpoint_transfer.router)
+    app.include_router(pipeline.router)
+    app.include_router(setup.router)
+    app.include_router(saved.router)
+    app.state.templates.env.filters.update(
+        size=saved.size, local_time=saved.local_time, local_date=saved.local_date)
     return app
 
 
 app = create_app()
 
 
-def run() -> None:
+def run(argv: list[str] | None = None) -> None:
+    """Start the app: on this computer by default (no sign-in, browser opens)."""
     import uvicorn
     parser = argparse.ArgumentParser(prog="living-evidence-ui")
     parser.add_argument("--stores-root", default="stores")
     parser.add_argument("--config", default="config.json")
     parser.add_argument("--bundles-root", default="checkpoint-bundles")
+    parser.add_argument("--host", default="127.0.0.1",
+                        help="127.0.0.1 (default) keeps the app on this computer, with no sign-in")
+    parser.add_argument("--port", type=int, default=None,
+                        help="default: 8000, or the next free port")
     parser.add_argument("--auth", action=argparse.BooleanOptionalAction, default=None,
-                        help="enable application sign-in (default: LE_AUTH_ENABLED)")
+                        help="require sign-in (default: only when the host is not this computer)")
     parser.add_argument("--auth-db", default=None,
                         help="SQLite account database (default: sibling of stores root)")
     parser.add_argument("--cookie-secure", action=argparse.BooleanOptionalAction, default=None,
                         help="send the session cookie over HTTPS only (default: true)")
-    parser.add_argument("--host", default="127.0.0.1")
-    parser.add_argument("--port", type=int, default=8000)
-    args = parser.parse_args()
-    uvicorn.run(create_app(args.stores_root, args.config, args.bundles_root,
-                           auth_enabled=args.auth, auth_db_path=args.auth_db,
-                           auth_cookie_secure=args.cookie_secure),
-                host=args.host, port=args.port)
+    parser.add_argument("--open", action=argparse.BooleanOptionalAction, default=True,
+                        help="open the browser (default: yes, when on this computer)")
+    args = parser.parse_args(argv)
+    local = is_local_host(args.host)
+    port = args.port if args.port is not None else free_port(args.host, 8000)
+    from living_evidence.tools.sources.pubmed import _default_fetch
+    app_instance = create_app(args.stores_root, args.config, args.bundles_root,
+                              auth_enabled=auth_for_host(args.host, args.auth),
+                              auth_db_path=args.auth_db, auth_cookie_secure=args.cookie_secure,
+                              local_only=local,
+                              pubmed_fetch=_default_fetch)
+    shown = f"[{args.host}]" if ":" in args.host and not args.host.startswith("[") else args.host
+    url = f"http://{shown}:{port}/"
+    print(f"Living Evidence: {url}  (Ctrl+C to stop)")
+    if args.open and local:
+        _open_browser_later(url)
+    uvicorn.run(app_instance, host=args.host, port=port)
 
 
 if __name__ == "__main__":

@@ -18,12 +18,9 @@ from typing import Callable, Literal
 
 from pydantic import BaseModel, Field
 
-from living_evidence.tools.normalize.resilience import (
-    NormalizationGateError,
-    require_normalization_completion,
-)
 from living_evidence.tools.state.checkpoint import checkpoint_dir, snapshot_store
 from living_evidence.tools.state.io import load_state, save_state
+from living_evidence.tools.step_names import OLDER_STEPS, current_step
 from living_evidence.tools.state.ledger import (
     Checkpoint,
     LineageEvent,
@@ -50,8 +47,12 @@ _PHASE_TO_STATE: dict[str, str | None] = {
     "aggregate": "aggregate",
     "mismatch": "mismatch",
     "fidelity": "fidelity",
+    # The synthesis path: coded, labelled and synthesised, with its dashboard.
+    "dashboard": "aggregate",
 }
 
+# The step of the present pipeline that comes next. A project saved by the older
+# pipeline (normalize to mismatch) goes on at Standardize terms.
 _NEXT_STAGE = {
     "protocol": "find",
     "find": "extract",
@@ -59,11 +60,12 @@ _NEXT_STAGE = {
     "ingest": "fidelity",
     "review": "fidelity",
     "reviews-import": "fidelity",
-    "normalize": "canonicalize",
-    "canonicalize": "mismatch",
-    "aggregate": "mismatch",
-    "mismatch": "dashboard",
-    "fidelity": "normalize",
+    "fidelity": "code",
+    "normalize": "code",
+    "canonicalize": "code",
+    "aggregate": "code",
+    "mismatch": "code",
+    "dashboard": "refresh",
 }
 
 _STATE_STAGE_ORDER = {
@@ -451,8 +453,7 @@ def inspect_checkpoint(source_store: str | Path, phase: str, version: int,
             selected_complete = ledger_phase.status == PhaseStatus.done
         if not selected_complete:
             _add_issue(issues, "warning", "selected_phase_incomplete",
-                       f"The selected {state_phase} phase is {phase_state or 'missing'}; "
-                       "the imported store will resume from that phase.")
+                       "The last step had not finished when this copy was saved.")
 
     stage_order = _STATE_STAGE_ORDER.get(state_phase or "", 0)
     claim_count = _positive_count(state, "extract", ("claims",))
@@ -463,26 +464,22 @@ def inspect_checkpoint(source_store: str | Path, phase: str, version: int,
                    f"{missing_schema_versions} study records have no extraction schema version; "
                    "resume at Extract before downstream processing.")
 
-    normalization_gate_passed = True
-    if stage_order >= _STATE_STAGE_ORDER["normalize"]:
-        try:
-            require_normalization_completion(source_checkpoint)
-        except NormalizationGateError as exc:
-            normalization_gate_passed = False
-            _add_issue(issues, "warning", "normalization_gate_incomplete",
-                       f"Normalization is not ready for downstream use: {exc}. Resume at Normalize.",
-                       source_checkpoint / "normalization-completion.json")
+    grouped = (source_checkpoint / "synthesis" / "synthesis.json").is_file()
+    if phase == "dashboard" and not grouped:
+        _add_issue(issues, "error", "dashboard_synthesis_missing",
+                   "A dashboard checkpoint must hold synthesis/synthesis.json.",
+                   source_checkpoint / "synthesis")
 
     if requires_reextract:
         next_stage = "extract"
+    elif grouped and phase in OLDER_STEPS:
+        next_stage = "refresh"             # the older name of a full copy of a finished project
     elif not selected_complete:
-        next_stage = state_phase or phase
-    elif not normalization_gate_passed:
-        next_stage = "normalize"
+        next_stage = "synthesize" if phase == "dashboard" else current_step(state_phase or phase)
     else:
         next_stage = _NEXT_STAGE.get(phase)
 
-    downstream_ready = selected_complete and not requires_reextract and normalization_gate_passed
+    downstream_ready = selected_complete and not requires_reextract
     compatible = not any(issue.severity == "error" for issue in issues)
     return CheckpointInspection(
         source_store=str(source), source_checkpoint=str(source_checkpoint),
@@ -661,8 +658,13 @@ def _inspection_from_bundle(validation, target_store: str | Path) -> CheckpointI
         )
 
     requires_reextract = manifest.requires_reextract
-    next_stage = manifest.next_stage
-    downstream_ready = manifest.downstream_ready
+    # Packages made by earlier versions name the older pipeline's steps.
+    next_stage = (_NEXT_STAGE["dashboard"] if manifest.source_phase in OLDER_STEPS and any(
+        item.path == "synthesis/synthesis.json" for item in manifest.files)
+        else "code" if manifest.source_phase in OLDER_STEPS else current_step(manifest.next_stage))
+    downstream_ready = manifest.downstream_ready or (
+        "normalization_gate_incomplete" in manifest.validation_issue_codes
+        and manifest.selected_phase_complete and not requires_reextract)
     if manifest.extraction_schema_versions and (
             manifest.exporter_extraction_schema_version < SCHEMA_VERSION or
             any(item < SCHEMA_VERSION for item in manifest.extraction_schema_versions)):

@@ -1,0 +1,18 @@
+{# Where the search shown on a page comes from (steps.search_on_record). #}
+{% macro search_source(search, slug) -%}
+{%- if search.source == "last_run" -%}
+the search last run in this project{% if search.date %}, on {{ search.date }}{% endif %}.
+{%- elif search.source == "saved_file" -%}
+the original PubMed search, from the query file saved with this project.
+{%- elif search.source == "project" -%}
+the query this project was created with; no search run is on record here, so check on
+<a href="/store/{{ slug }}/step/find">Find &amp; screen</a> that it is a PubMed search before you count.
+{%- else -%}
+the protocol's scope; no search run is on record here, so write a PubMed search on
+<a href="/store/{{ slug }}/step/find">Find &amp; screen</a> before you count.
+{%- endif -%}
+{%- endmacro %}
+{% macro not_recorded() -%}
+The original search is not on record: this project was made from a fixed set of papers, and its
+search was not saved with it.
+{%- endmacro %}

@@ -15,26 +15,56 @@ from typing import Any
 from living_evidence.agent.openrouter_extractor import _ENDPOINT
 from living_evidence.agent.openrouter_judge import _default_post, _strip_fences
 from living_evidence.tools.extract.chunks import claim_evidence_context
+from living_evidence.tools.extract.claims import source_disagreement
 from living_evidence.tools.extract.verifier import VerifierUnreachable
 from living_evidence.tools.schema.models import Claim
 
+# "Prose first" (2026-12-18, the team's decision). Until then a table number
+# beat the prose and the prose number was a mismatch. Now two different printed
+# numbers for one result are a disagreement inside the paper: neither claim is
+# rejected for it, the prose number is the reference, and both numbers are
+# reported so they can be kept on the claim (Finding.source_disagreement).
+DISAGREEMENT_RULE = (
+    "When the source itself prints two different numbers for this very same result, "
+    "one in the prose and one in a table or figure (a \"Table read from the image\" "
+    "block counts as a figure), that is a disagreement inside the paper, not an "
+    "extraction error, and the prose number is the reference. A claim that carries "
+    "either of the two printed numbers is then \"verified\" with cause "
+    "\"supported\" (never \"source_conflict\": that cause is only for a mismatch), "
+    "and you report both numbers: \"text_value\" = the prose estimate and interval "
+    "as printed, \"other_value\" = the table or figure estimate and interval as "
+    "printed, \"other_source\" = where they are (e.g. \"Table 2\"). Report them only "
+    "when one of the two is the claim's own number: a disagreement about another "
+    "result in the source is not reported here. Numbers that differ only "
+    "because one is printed with fewer decimals (0.67 and 0.665) are the same number, "
+    "not a disagreement. In every other case these three are null."
+)
 _SYSTEM = (
     "You are an adversarial verifier for an evidence-synthesis extraction. Given a "
     "CLAIM extracted from a paper and the paper's SOURCE TEXT, decide whether the "
     "claim is supported by the source. Check: (1) every field quote is a verbatim "
-    "(or near-verbatim) span of the source; (2) the finding (effect/value/CI) "
-    "matches what the source reports — PREFER numbers in results tables and the "
-    "GRADE summary-of-findings table over prose; if a table gives a different "
-    "value for this exact intervention/outcome, that is a MISMATCH; (3) the claim "
-    "is coherent — a real, specific intervention and outcome from THIS study, not "
-    "an estimate the paper merely cites from other work. Actively try to find a "
-    "number in the source that contradicts the claim's finding. Respond with ONLY "
+    "(or near-verbatim) span of the source; (2) the finding (effect/value/CI) is "
+    "what the source reports for the result the claim's labels describe: this exact "
+    "intervention, comparator, outcome, population or subgroup, time point and "
+    "analysis. A number that the source gives for a different result (another "
+    "subgroup, time point, outcome or analysis than the labels say) is a MISMATCH; "
+    "The claim's population names the study cohort; when the result is for a subgroup "
+    "or an analysis set (for example men, age 65 or older, the propensity-matched "
+    "cohort, a sensitivity analysis) the claim says so in analysis_population, and it "
+    "gives the time window in time_frame. Read the labels together with these two "
+    "when you decide which result of the source the claim describes; "
+    "(3) the claim is coherent — a real, specific intervention and outcome from THIS "
+    "study, not an estimate the paper merely cites from other work. Actively try to "
+    "find a number in the source that contradicts the claim's finding. "
+    + DISAGREEMENT_RULE + " Respond with ONLY "
     "a JSON object: {\"status\": \"verified\"|\"mismatch\"|\"unsupported\", "
     "\"cause\": \"supported\"|\"source_conflict\"|\"model_error\"|"
     "\"missing_supplement\"|\"qualitative_evidence\"|"
     "\"insufficient_claim_content\"|\"source_not_found\", "
     "\"reason\": \"<short>\", \"source_value\": \"<the value the source actually "
-    "supports, or null>\"}. mismatch = source contradicts; unsupported = not "
+    "supports, or null>\", \"text_value\": \"<str or null>\", \"other_value\": "
+    "\"<str or null>\", \"other_source\": \"<str or null>\"}. mismatch = source "
+    "contradicts; unsupported = not "
     "findable in the source; verified = grounded. A grounded qualitative finding "
     "is verified with cause qualitative_evidence; it does not require a numeric "
     "effect estimate."
@@ -42,7 +72,7 @@ _SYSTEM = (
 
 _VALID_STATUSES = ("verified", "mismatch", "unsupported")
 _MAX_RAW_RESPONSE_CHARS = 2_000
-PROMPT_VERSION = "claim-verification-v2-cause"
+PROMPT_VERSION = "claim-verification-v5-analysis-in-brief"
 _RESPONSE_FORMAT = {
     "type": "json_schema", "json_schema": {
         "name": "claim_verification", "strict": True,
@@ -57,8 +87,12 @@ _RESPONSE_FORMAT = {
                 ]},
                 "reason": {"type": "string"},
                 "source_value": {"type": ["string", "null"]},
+                "text_value": {"type": ["string", "null"]},
+                "other_value": {"type": ["string", "null"]},
+                "other_source": {"type": ["string", "null"]},
             },
-            "required": ["status", "cause", "reason", "source_value"],
+            "required": ["status", "cause", "reason", "source_value",
+                         "text_value", "other_value", "other_source"],
         },
     },
 }
@@ -104,9 +138,23 @@ def _parse_verdict_response(raw: bytes) -> dict[str, Any]:
         raise ValueError(f"bad cause: {cause!r}")
     if cause == "qualitative_evidence" and status == "unsupported":
         status = "verified"
+    if status == "verified" and cause == "source_conflict":
+        # A model's way of saying "verified, but the paper disagrees with itself".
+        # The verdict is the status; a verified claim's cause is "supported".
+        cause = "supported"
     return {"status": status, "cause": cause, "reason": verdict["reason"],
             "source_value": source_value,
+            "disagreement": _disagreement(verdict),
             "_usage": data.get("usage") if isinstance(data, dict) else None}
+
+
+def _disagreement(verdict: dict[str, Any]) -> dict[str, Any] | None:
+    """The two printed numbers a verifier reported, as plain data, or None.
+    Absent keys (an older reply) and rounding-only differences give None."""
+    mark = source_disagreement(
+        {name: verdict.get(name) for name in ("text_value", "other_value", "other_source")},
+        noted_by="verifier")
+    return mark.model_dump() if mark else None
 
 
 def _raw_response_snippet(raw: bytes) -> str:
@@ -182,6 +230,20 @@ def _claim_brief(c: Claim) -> str:
                if fn else "null")
     brief = (f"intervention={f(c.intervention)}\ncomparator={f(c.comparator)}\n"
              f"outcome={f(c.outcome)}\npopulation={f(c.population)}\nfinding={finding}")
+    # The extractor keeps the subgroup or analysis set and the time window out of the
+    # four labels (label rule 6) and writes them here. Without these two lines the
+    # verifier could not tell a subgroup's result from the whole cohort's and called
+    # correctly labelled subgroup results a mismatch (2026-12-19).
+    attributes = c.estimate_attributes
+    if attributes is not None and (attributes.analysis_population or attributes.time_frame):
+        brief += (f"\nanalysis_population={attributes.analysis_population!r}"
+                  f"\ntime_frame={attributes.time_frame!r}")
+    # Which analysis the number is from, when the extractor named it (primary,
+    # sensitivity, a named model). With the two lines above and not this one, the
+    # verifier read "propensity score matched cohort" as the primary analysis and
+    # rejected a correctly named complementary-model result (dev W2-03, 2026-12-19).
+    if attributes is not None and attributes.analysis_id:
+        brief += f"\nanalysis_id={attributes.analysis_id!r}"
     if c.grade is not None:
         g = c.grade
         brief += (f"\nGRADE: certainty={g.overall_certainty}; "

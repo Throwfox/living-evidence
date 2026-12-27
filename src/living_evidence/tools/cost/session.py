@@ -13,6 +13,7 @@ from typing import Any
 from living_evidence.tools.config import load_config
 from living_evidence.tools.cost.meter import CostMeter, activate, deactivate
 from living_evidence.tools.cost.prices import price_table
+from living_evidence.tools.step_names import command_name
 
 
 def total_spent(state) -> float:
@@ -68,7 +69,7 @@ class CostSession:
         if meter is None or meter.spent_usd <= 0:
             return
         label = self.command or "other"
-        print(f"cost: ${meter.spent_usd:.2f} for this run ({label}, "
+        print(f"cost: ${meter.spent_usd:.2f} for this run ({command_name(label)}, "
               f"{meter.calls} model calls)", file=sys.stderr)
         if self._store is None or not state_path(self._store).exists():
             return

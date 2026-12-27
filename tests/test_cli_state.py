@@ -155,7 +155,7 @@ def test_find_updates_ledger_and_uses_protocol_scope(tmp_path, monkeypatch):
     monkeypatch.setattr(fd, "run_find_digest", spy)
 
     from living_evidence.tools.schema.cli import main
-    rc = main(["find", "glp-1 cancer", "--store", str(store), "--config", str(cfg)])
+    rc = main(["find", "glp-1 cancer", "--retmax", "5", "--store", str(store), "--config", str(cfg)])
     assert rc == 0
     # find now passes the WHOLE protocol (not just the scope string) to the judge.
     from living_evidence.tools.find.relevance import ScreeningProtocol

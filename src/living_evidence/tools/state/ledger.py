@@ -103,6 +103,9 @@ class ProjectState(BaseModel):
     # what command-line runs have spent so far, by command (USD).
     budget_usd: float | None = None
     spend_usd: dict[str, float] = Field(default_factory=dict)
+    # The grouping profile this project's synthesis uses: a shipped name or a
+    # path, remembered from the last `code` or `synthesize` that named one.
+    synthesis_profile: str | None = None
     demo_mode: bool = False
     demo_description: str | None = None
     demo_kind: str | None = None
@@ -203,9 +206,12 @@ def record_fulltext_acquisition(state: ProjectState, result: dict, now: str) -> 
     state.updated = now
 
 
-def record_extract(state: ProjectState, result: dict, now: str) -> None:
-    """Map a run_extract result onto the extract phase (unblocks it)."""
+def record_extract(state: ProjectState, result: dict, now: str, *,
+                   one_study: bool = False) -> None:
+    """Map a run_extract result onto the extract phase (unblocks it). A run of chosen
+    studies (`one_study`) is only added to the history: its counts are not the project's."""
     dispositions = result.get("fulltext_disposition_counts", {})
+    previous = state.phases.get("extract")
     state.phases["extract"] = PhaseState(
         status=(PhaseStatus.blocked if result.get("fulltext_errors")
                 else PhaseStatus.done),
@@ -235,8 +241,12 @@ def record_extract(state: ProjectState, result: dict, now: str) -> None:
                 "fulltext_access_denied": dispositions.get("access_denied", 0),
                 "fulltext_oa_landing_only": dispositions.get("oa_landing_only", 0),
                 "fulltext_closed_access": dispositions.get("closed_access", 0),
-                "fulltext_invalid": dispositions.get("invalid_fulltext", 0)},
+                "fulltext_invalid": dispositions.get("invalid_fulltext", 0),
+                # This run read only stored full text: it was no search for more.
+                **({"fulltext_not_sought": 1} if result.get("looked_online") is False else {})},
         last_run=now)
+    if one_study and previous is not None:
+        state.phases["extract"] = previous
     state.lineage.append(LineageEvent(date=now, kind="extract", detail=json.dumps(
         {k: v for k, v in result.items()
          if k not in ("needs_fulltext", "pmc_errors", "fulltext_errors",
@@ -249,8 +259,8 @@ def record_fidelity(state: ProjectState, result: dict, now: str) -> None:
     state.phases["fidelity"] = PhaseState(
         status=PhaseStatus.done,
         counts={k: int(result.get(k, 0)) for k in
-                ("studies", "supported", "overclaim", "unsupported",
-                 "caveat_omitted", "unjudged")},
+                ("studies", "supported", "overclaim", "unsupported", "caveat_omitted",
+                 "not_extracted", "words_only", "not_in_paper", "unjudged")},
         last_run=now)
     state.lineage.append(LineageEvent(date=now, kind="fidelity", detail=json.dumps(result)))
     state.updated = now
@@ -356,10 +366,46 @@ def record_checkpoint(state: ProjectState, phase: str, config: dict, counts: dic
     return checkpoint
 
 
-def next_action(state: ProjectState) -> str:
-    """The single recommended next step, from the current ledger."""
+_NEXT_AFTER_EXTRACTION = {
+    "find": "Run `find` using the protocol scope.",
+    "fulltext": ("Some accepted studies have not been searched for full text. "
+                 "Next, run `acquire-fulltext` (no model cost)."),
+    "extract": ("Some studies have full text that has not been extracted: "
+                "run `extract` with --dry-run to see the cost, then `extract`."),
+    "fidelity": ("Findings are extracted. Next, check that each study's abstract matches them: "
+                 "run `abstract-check` with --dry-run to see the cost, then `abstract-check`."),
+    "code": ("Next, map the findings' populations, drugs and outcomes to standard terms: "
+             "run `standardize-terms` with --dry-run to see the cost, then `standardize-terms`."),
+    "label": ("Next, record each estimate's analysis type, adjustment and direction: "
+              "run `classify-estimates` with --dry-run to see the cost, then "
+              "`classify-estimates`."),
+    "synthesize": "Next, run `group-by-question` (no cost).",
+    "dashboard": "The findings are grouped by question. Run `dashboard` to see them.",
+    None: ("Every step is up to date. Run `dashboard` to see the results, or `refresh` to look "
+           "for new papers."),
+}
+
+
+def _after_extraction(state: ProjectState, store_dir) -> str:
+    """The next step for a store whose extraction ran: the one the web app shows."""
+    from pathlib import Path
+    from living_evidence.tools.state.step_status import next_step, step_statuses
+    statuses = step_statuses(Path(store_dir), state)
+    key = next_step(Path(store_dir), state, statuses)
+    if key is None and statuses["code"] == "waiting":
+        return ("Extraction ran but the store holds no findings. Add full text "
+                "(`acquire-fulltext`, or PDFs in fulltext/) and run `extract` again.")
+    return _NEXT_AFTER_EXTRACTION[key]
+
+
+def next_action(state: ProjectState, store_dir=None) -> str:
+    """The single recommended next step, from the current ledger and, when the
+    store's location is given, from what the store already holds."""
     if state.protocol is None:
         return "Define intent (Phase 0): set a protocol with `intent`."
+    extracted = state.phases.get("extract")
+    if store_dir is not None and extracted and extracted.status == PhaseStatus.done:
+        return _after_extraction(state, store_dir)
     from living_evidence.tools.state.resume import imported_resume_action
     resume_action = imported_resume_action(state)
     if resume_action:

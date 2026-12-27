@@ -45,7 +45,7 @@ def test_focus_rwd_skips_trials_and_excludes_rct(tmp_path, monkeypatch):
         return {"accepted": 0, "queued": 0, "rejected": 0, "total": 0, "trials": 0}
     monkeypatch.setattr(fd, "run_find_digest", _fake_digest)
 
-    rc = cli.main(["find", "glp1", "--store", str(store),
+    rc = cli.main(["find", "glp1", "--retmax", "5", "--store", str(store),
                    "--config", str(cfg), "--focus", "rwd"])
 
     assert rc == 0
@@ -68,7 +68,7 @@ def test_focus_all_fetches_trials(tmp_path, monkeypatch):
         lambda records, trials, *a, **k: {"accepted": 0, "queued": 0,
                                           "rejected": 0, "total": 0, "trials": 0})
 
-    rc = cli.main(["find", "glp1", "--store", str(store),
+    rc = cli.main(["find", "glp1", "--retmax", "5", "--store", str(store),
                    "--config", str(cfg), "--focus", "all"])
     assert rc == 0
     assert captured.get("ct_called") is True
@@ -92,7 +92,7 @@ def test_explicit_excluded_tiers_treated_as_all_and_fetches_trials(tmp_path, mon
         return {"accepted": 0, "queued": 0, "rejected": 0, "total": 0, "trials": 0}
     monkeypatch.setattr(fd, "run_find_digest", _fake_digest)
 
-    rc = cli.main(["find", "glp1", "--store", str(store), "--config", str(cfg)])
+    rc = cli.main(["find", "glp1", "--retmax", "5", "--store", str(store), "--config", str(cfg)])
     assert rc == 0
     assert captured["excluded_tiers"] == {SYNTHESIS}
     assert captured.get("ct_called") is True
@@ -113,7 +113,7 @@ def test_flag_overrides_config_focus(tmp_path, monkeypatch):
         lambda records, trials, *a, **k: {"accepted": 0, "queued": 0,
                                           "rejected": 0, "total": 0, "trials": 0})
 
-    rc = cli.main(["find", "glp1", "--store", str(store),
+    rc = cli.main(["find", "glp1", "--retmax", "5", "--store", str(store),
                    "--config", str(cfg), "--focus", "all"])
     assert rc == 0
     assert captured.get("ct_called") is True

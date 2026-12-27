@@ -14,7 +14,7 @@ This skill is the **front door** to the GLP-1 Living Evidence Synthesis system. 
 
 It is the current incarnation of the system's `agent/` layer. A standalone agent can later replace this skill by driving the same CLI commands and the same `state.json`.
 
-**Phases (full pipeline, all built):** Phase 0 Intent → Phase 1 Find+Screen → Phase 2 Extract → Phase 3 Review → Phase 4 Synthesize (normalize → canonicalize → mismatch → fidelity → dashboard) → Phase 5 Refresh (living/incremental). At any point, report **where we are / what's next** from the ledger (`status`). The user usually drives one phase per turn; never run the whole chain unprompted — confirm before each costly phase (find/extract make live API calls).
+**Phases (full pipeline, all built):** Phase 0 Intent → Phase 1 Find+Screen → Phase 2 Extract → Phase 3 Review → Phase 4 Check, standardize, classify, group (abstract-check → standardize-terms → classify-estimates → group-by-question → dashboard) → Phase 5 Refresh (living/incremental). At any point, report **where we are / what's next** from the ledger (`status`). The user usually drives one phase per turn; never run the whole chain unprompted — confirm before each costly phase (find/extract make live API calls).
 
 ## Setup (run once per session, before any command)
 
@@ -27,7 +27,7 @@ CFG="$REPO/config.json"
 LE() { "$PY" -m living_evidence.tools.schema.cli "$@"; }
 ```
 
-- Verify availability: `LE --help` should list `init intent intent-refine status decide find extract normalize canonicalize mismatch fidelity dashboard refresh review-ui review-queue reviews crosswalk`.
+- Verify availability: `LE --help` should list `init intent intent-refine status decide find extract abstract-check standardize-terms classify-estimates group-by-question dashboard refresh review-ui review-queue reviews crosswalk`.
 - A **store** is one project's data directory: `STORE="$REPO/stores/<slug>"` where `<slug>` is a hyphenated topic name (e.g. `glp1-cancer`). All commands take `--store "$STORE"`.
 - Always pass `--config "$CFG"` to `find` (it carries the NCBI key, the citation gate, and the OpenRouter judge model). The state commands (`init`/`intent`/`status`/`decide`) do not need `--config`.
 - Every command prints one JSON object (status also supports `--format text`). Parse it; surface errors to the user verbatim.
@@ -89,13 +89,13 @@ Mirror the `tte-paper-search` protocol gate (show the query + a PICO block, let 
 
 3. **Other parts — retrieval + screening knobs (not PICO).**
    - **Design focus** — `--focus rwd` (default) vs `--focus all` (re-admits RCTs/synthesis, fetches CT.gov).
-   - **Batch size** — `--retmax`.
+   - **How many records** — every record PubMed has for the search. Run `--dry-run` first and show the user the count and cost; `--retmax N` screens at most N and reports how many it left out.
    - **Date window** — none on the first `find`; `refresh` adds a per-source watermark (`mindate`).
    - **Sources** — PubMed (+ ClinicalTrials.gov when focus = all).
    - **Screening criteria** — the protocol `inclusion`/`exclusion` rules (applied by the judge, fail-open), distinct from the retrieval string above.
 
 ```bash
-LE find "<query>" --store "$STORE" --config "$CFG" --retmax 25 --focus rwd
+LE find "<query>" --store "$STORE" --config "$CFG" --focus rwd --dry-run   # count + cost; confirm, then run without --dry-run
 # "<query>" is the literal PubMed esearch term (part 1 above), NOT the PICOS scope.
 ```
 
@@ -159,24 +159,28 @@ The user drives by intent; map keywords to CLI calls and ALWAYS open with the cu
 
 Corrections write `field_corrections` (parsed by the same `parse_correction` as the browser export); `overlay.py` applies them at read time. The browser `review-ui` path regenerates the HTML from a committed static template (deterministic — never hand-author it) and its export→`reviews import` still works against the same overlay. Both paths mark verdicts (approve/reject/flag) and inline corrections that override the extracted value on every subsequent read.
 
-## Phase 4 — Synthesize (code, roll up, compare, audit, render)
+## Phase 4 — Check, standardize, classify, group
 
-Turns reviewed claims into the navigable synthesis. Run in order; each is one CLI call delegating to the tested backend. Confirm before `normalize` (LLM calls for unmatched labels).
+Turns the findings into clinical questions with one estimate per study. Run in order. The first three call models: run each with `--dry-run`, show the user the cost, and confirm before the paid run.
 
 ```bash
-LE normalize     --store "$STORE" --config "$CFG" --bioportal   # canonical codes on claim facets
-LE canonicalize  --store "$STORE"                                # roll coded claims into CanonicalQuestions
-LE mismatch      --store "$STORE"                                # cross-study distance map + same-question clusters
-LE fidelity      --store "$STORE" --config "$CFG"                # headline (title+abstract) vs full-text overclaim audit
-LE dashboard     --store "$STORE"                                # build the self-contained dashboard.html
+LE abstract-check     --store "$STORE" --config "$CFG" --dry-run   # each study's abstract vs its extracted findings
+LE standardize-terms  --store "$STORE" --config "$CFG" --dry-run   # SNOMED CT, RxNorm and ATC for every finding
+LE classify-estimates --store "$STORE" --config "$CFG" --dry-run   # analysis type, adjustment, direction
+LE group-by-question  --store "$STORE" --config "$CFG"             # no model, no cost
+LE dashboard          --store "$STORE"                             # the self-contained dashboard.html
 ```
 
-- **`normalize`** assigns canonical codes to the 4 PICO facets (+ confounders/data-source lists). `--bioportal` grounds codes in verified BioPortal ontology ids (crosswalk overlap) BEFORE the LLM fallback — deterministic, never invents ids; needs `bioportal_api_key` in config (without it, `--bioportal` degrades to LLM-only with a warning). Prints counts incl. `bioportal_grounded`/`crosswalk_backfilled`. Unmatched labels get LLM-proposed **provisional** vocab entries — promote them in the review UI. (One-time/bulk crosswalk backfill of the whole vocab: `LE crosswalk --config "$CFG"`.)
-- **`canonicalize`** groups coded claims into `CanonicalQuestion` nodes keyed on codes (label-based claim grain is unchanged). `--hierarchical` adds the broader/narrower roll-up view.
-  - **Outcome focus (`--outcomes`).** Pass `--outcomes main` (= `primary,secondary`) to synthesize only the study-designated primary/secondary outcomes and **drop subgroup and sensitivity sub-results**; the accepted tokens are `primary,secondary,subgroup,sensitivity`, `main`, or `all` (default = all). The role is *derived at read time* from stored extractor signals (`outcome.is_primary`; a claim whose outcome/population names a declared `rwe.subgroup_analyses`/`sensitivity_analyses` stratum) — no re-extraction. Because `mismatch` and `dashboard` read the questions `canonicalize` writes, the focus **propagates to them automatically**; re-running `canonicalize` without `--outcomes` restores the full set. Tell the user when a focus is active (the dashboard reflects the filtered set, not all claims).
-- **`mismatch`** writes `mismatch/map.json`: pairwise translational-distance across questions + connected-component clusters of same-question studies + per-cluster finding comparison with a numbers-derived agreement verdict (concordant/conflicting/mixed). This is the "crux" surface. `--threshold` tunes clustering (default 0.25).
-- **`fidelity`** decomposes each study's title+abstract headline and maps each assertion to its full-text claims, verdict per assertion (supported / overclaim / unsupported / caveat_omitted); study rollup = worst. Surfaces "read the abstract, miss the caveats."
-- **`dashboard`** emits a single self-contained `$STORE/dashboard.html` (inline CSS/JS, no network) — 4 tabs (Clusters / Questions / Distance matrix / Fidelity). **Auto-open it:** `open "$STORE/dashboard.html"`.
+- **`repeats`** is free. `extract` runs it on the studies it just read; for an older project, show `repeats --dry-run` and run `repeats` once the user agrees, before `classify-estimates`, which is paid per finding. `repeats --list` names the conflicts, the matches with a time window on one side only and the possible pairs: show them, and let the user decide (`--mark`, `--same-as`, `--undo --finding`). Never merge a possible pair yourself. When a finding notes another number, check the paper and record what it is with `--mark conflict` (one result, two values) or `--mark different`. Corrected wording reaches the later steps only after `reviews apply`.
+- **`abstract-check`** gives each study the worst verdict of the results in its abstract (supported / caveat_omitted / overclaim; when no finding backs a result: not_extracted / words_only / not_in_paper, or unsupported if the paper could not settle it). It does not resume: a rerun checks and pays for every study again; `--study-id s_...` checks one study again. Show the results with `abstract-results` (free; `--verdict overclaim` filters); record what the user decides with `abstract-review s_... --note "..." [--flag]`. To read one study again, run `extract --study-id s_... --dry-run`, show the estimate, and run it only after the user agrees.
+- **`standardize-terms`** and **`group-by-question`** need the Athena index (`LE vocab-index info`; the README says how to build it). Pass `--profile <name or path>` once if the topic is not diabetes drugs and cancer; the project remembers it.
+- **`classify-estimates`** reads the extracted fields and the quoted sentence, not the article. Like `standardize-terms`, it saves every answer, so a rerun pays only for what is new.
+- **`group-by-question`** picks one estimate per study and question by fixed rules. Nothing is pooled; never describe the result as a pooled or meta-analytic estimate.
+- **`results <step>`** is free and prints what `find`, `extract`, `standardize-terms` or `classify-estimates` saved (`--needs-look` for the rows worth checking); the web app shows the same on each step's page.
+- **`screening`** is free. Alone it prints the flow of records (PRISMA style). `--exclude`, `--include` and `--undo <study_id>` (with `--note`) change a screening decision, only when the user says so; an included study must still pass the citation check. Run `group-by-question` and `dashboard` again afterwards. `--counts` takes counts the user gives; never fill them in yourself.
+- **`dashboard`** writes `$STORE/dashboard.html` (one file, no network). **Auto-open it:** `open "$STORE/dashboard.html"`.
+
+The older names (`fidelity`, `code`, `label`, `synthesize`) still work. The earlier `normalize` → `canonicalize` → `mismatch` route also still exists but is off the default path; use it only if the user asks for it by name.
 
 Each phase prints one JSON summary and records a ledger phase; surface the counts. `status` shows the chain progress.
 
@@ -189,7 +193,7 @@ LE refresh --store "$STORE" --config "$CFG"            # incremental: find new �
 LE refresh --store "$STORE" --config "$CFG" --full     # force a full re-run of every phase
 ```
 
-- Incremental `find` uses per-source watermarks (only papers newer than the last run). Re-extraction triggers on no-claims / stale-schema / abstract→full-text upgrade / `--force`. Analysis stages (normalize→…→dashboard) re-run after.
+- Incremental `find` uses per-source watermarks (only papers newer than the last run). Re-extraction triggers on no-claims / stale-schema / abstract→full-text upgrade / `--force`. The later steps (abstract-check→…→dashboard) re-run after.
 - The orchestrator hard-stops on a find/extract failure (the chain can't proceed) and soft-collects analysis-stage failures (reported, non-fatal). Reviews re-attach by content key — only `stale` entries need attention.
 - Present the per-phase summary + the new dashboard. This is the steady-state command once a project is established.
 
@@ -201,4 +205,4 @@ LE refresh --store "$STORE" --config "$CFG" --full     # force a full re-run of 
 
 ## Delegation & layering (why this skill is thin)
 
-This skill is the orchestrator only. Search adapters, dedup, the relevance judge, the extractor + verification judge, the field normalizer (+ BioPortal grounding), the canonical-question rollup, the mismatch map, the headline-fidelity audit, the dashboard builder, the citation gate, and the state ledger all live in the tested repo (`tools/` + the swappable OpenRouter `agent/` backend). The skill's job is intent, sequencing, presentation, and state — nothing it does should require logic the CLI doesn't already own. This is what makes it swappable for a standalone agent later: that agent drives the same `init`/`intent`/`status`/`decide`/`find`/`extract`/`normalize`/`canonicalize`/`mismatch`/`fidelity`/`dashboard`/`refresh`/`review-ui` commands against the same `state.json`.
+This skill is the orchestrator only. Search adapters, dedup, the relevance judge, the extractor + verification judge, the abstract check, term standardization, estimate classification, grouping by question, the dashboard builder, the citation gate, and the state ledger all live in the tested repo (`tools/` + the swappable OpenRouter `agent/` backend). The skill's job is intent, sequencing, presentation, and state — nothing it does should require logic the CLI doesn't already own. This is what makes it swappable for a standalone agent later: that agent drives the same `init`/`intent`/`status`/`decide`/`find`/`extract`/`normalize`/`canonicalize`/`mismatch`/`fidelity`/`dashboard`/`refresh`/`review-ui` commands against the same `state.json`.

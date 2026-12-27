@@ -109,7 +109,8 @@ def test_build_writes_self_contained_html(tmp_path):
     assert "--bg:#F7F7F4" in html
     assert "Evidence Dashboard" in html
     assert "formally eligible questions contribute to clusters" in html
-    assert res["tabs"] == ["overview", "comparisons", "questions", "distance"]
+    # No synthesis in this store: the older tabs, without the hidden distance tab.
+    assert res["tabs"] == ["overview", "comparisons", "questions"]
 
 
 def test_build_escapes_script_break_out(tmp_path):

@@ -44,7 +44,7 @@ def test_find_does_not_send_placeholder_keys(tmp_path, monkeypatch):
     monkeypatch.setattr(judge_module, "DualReviewerRelevanceJudge", forbidden)
 
     from living_evidence.tools.schema.cli import main
-    rc = main(["find", "glp-1 cancer", "--scope", "GLP-1 AND cancer",
+    rc = main(["find", "glp-1 cancer", "--scope", "GLP-1 AND cancer", "--retmax", "5",
                "--store", str(tmp_path / "store"), "--config", str(cfg)])
     assert rc == 0
     assert seen["api_key"] is None

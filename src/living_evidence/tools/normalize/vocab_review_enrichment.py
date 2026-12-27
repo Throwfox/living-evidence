@@ -336,8 +336,8 @@ def enrich(*, proposal_pool: Path, lookup_audit: Path, output: Path,
 
 
 def _configured_key(config_path: Path) -> str:
-    config = _load(config_path)
-    return str(config.get("bioportal_api_key") or "")
+    from living_evidence.tools.config import load_config
+    return str(load_config(config_path).get("bioportal_api_key") or "")
 
 
 def main(argv: list[str] | None = None) -> int:

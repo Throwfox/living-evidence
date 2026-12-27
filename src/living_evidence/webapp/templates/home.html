@@ -2,10 +2,11 @@
 {% block content %}
 <header class="home-header">
   <div class="home-title-row">
-    <span class="home-logo" aria-hidden="true">LE</span>
+    <img class="home-logo" src="/static/logo/logo-mark.svg" alt="" width="42" height="42">
     <h1>Living Evidence Synthesis</h1>
   </div>
-  <p class="muted">A workspace for finding, reviewing, and synthesizing research evidence.</p>
+  <p class="muted">A workspace for finding, reviewing, and synthesizing research evidence.
+    <a href="/setup">Setup</a> checks the model key, the citation gate and the vocabulary index.</p>
 </header>
 
 {% if deleted_project %}
@@ -62,10 +63,10 @@
   </section>
 
     <section class="card import-project">
-      <h2>Import checkpoint</h2>
-      <p class="muted small">Create a project from a validated checkpoint bundle and continue from its recorded stage.</p>
-      <p class="bundle-availability"><strong>{{ bundle_count }}</strong> bundle{% if bundle_count != 1 %}s{% endif %} available</p>
-      <div class="actions"><a class="btn secondary" href="/checkpoint-bundles/import">Open bundle import</a></div>
+      <h2>Open a shared project</h2>
+      <p class="muted small">Open a package someone sent you as a new project, with its dashboard and results.</p>
+      <p class="bundle-availability"><strong>{{ bundle_count }}</strong> package{% if bundle_count != 1 %}s{% endif %} in checkpoint-bundles/</p>
+      <div class="actions"><a class="btn secondary" href="/checkpoint-bundles/import">Choose a package</a></div>
     </section>
   </div>
 

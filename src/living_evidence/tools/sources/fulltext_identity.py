@@ -10,10 +10,13 @@ from __future__ import annotations
 
 import difflib
 import re
+from functools import lru_cache
 import xml.etree.ElementTree as ET
 from typing import Any
 
-from living_evidence.tools.ingest.match import extract_dois, extract_pmids
+from living_evidence.tools.ingest.match import (
+    extract_dois, extract_pmids, identifier_header,
+)
 
 
 def normalize_doi(value: str | None) -> str | None:
@@ -47,6 +50,7 @@ def _norm_title(value: str | None) -> str:
     return re.sub(r"[^a-z0-9]+", " ", str(value or "").lower()).strip()
 
 
+@lru_cache(maxsize=4096)                 # slow, and always the same for the same two texts
 def title_similarity(expected: str | None, candidate: str | None) -> float | None:
     a, b = _norm_title(expected), _norm_title(candidate)
     if not a or not b:
@@ -54,6 +58,7 @@ def title_similarity(expected: str | None, candidate: str | None) -> float | Non
     return round(difflib.SequenceMatcher(None, a, b, autojunk=False).ratio(), 4)
 
 
+@lru_cache(maxsize=4096)
 def title_header_coverage(expected: str | None, header: str | None) -> float | None:
     """Fraction of the expected title recoverable in first-page text."""
     title, page = _norm_title(expected), _norm_title(header)
@@ -101,10 +106,13 @@ def text_metadata(text: str, *, title: str | None = None) -> dict[str, Any]:
     """Read identifiers from the document header, not its reference list.
 
     A wrong paper can cite the requested DOI deep in its references. Restricting
-    automated PDF identity evidence to the first page (and 5,000 characters)
-    prevents that citation from becoming a false exact match.
+    automated PDF identity evidence to the header prevents that citation from
+    becoming a false exact match. The header is the one the PDF filing step
+    uses (`identifier_header`: the first two pages, at most 8,000 characters,
+    never past a reference list), so a PDF that was filed for a study is also
+    accepted when it is read.
     """
-    first_page = (text or "").split("\f", 1)[0][:5000]
+    first_page = identifier_header(text)
     return {"pmids": sorted(set(extract_pmids(first_page))),
             "dois": sorted(set(extract_dois(first_page))),
             "pmcids": [], "title": title, "header_text": first_page,

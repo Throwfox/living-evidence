@@ -16,6 +16,10 @@ dependencies = [
     "python-frontmatter>=1.1",
     "PyYAML>=6.0",
     "pymupdf",
+    # PDF text with headings and table rows (tools/ingest/pdf_structure.py). Without
+    # these two the pipeline still runs and reads PDFs as plain text.
+    "pymupdf4llm",
+    "pymupdf-layout",
 ]
 
 [project.optional-dependencies]
@@ -33,11 +37,14 @@ where = ["src"]
 [tool.setuptools.package-data]
 "living_evidence.webapp" = [
     "templates/*.html",
+    "templates/pipeline/*.html",
     "templates/protocol/*.html",
     "templates/stages/*.html",
 ]
+"living_evidence.tools" = ["logo_files/*"]
 "living_evidence.tools.review" = ["template.html"]
 "living_evidence.tools.dashboard" = ["template.html"]
+"living_evidence.tools.synthesis" = ["profiles/*.json"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

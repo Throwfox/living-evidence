@@ -9,16 +9,16 @@
 <header class="stage-header">
   <div><span class="muted small">STEP 3 · EVIDENCE EXTRACTION AND REVIEW</span>
     <h1>Extract &amp; review evidence</h1><p class="muted">{{ description }}</p></div>
-  <div class="stage-status-group" aria-label="Extract, review, and fidelity status">
+  <div class="stage-status-group" aria-label="Extract, review, and abstract check status">
     <span class="stage-phase-status"><span>Extract</span><strong class="badge b-{{ extract_status }}">{% if extract_status == 'done' %}Complete{% elif extract_status == 'running' %}In progress{% elif extract_status == 'blocked' %}Blocked{% else %}Not started{% endif %}</strong></span>
     <span class="stage-phase-status"><span>Review</span><strong class="badge {% if review_work_status == 'done' %}b-done{% elif review_work_status == 'current' %}b-running{% else %}b-pending{% endif %}">{% if review_work_status == 'done' %}Complete{% elif review_work_status == 'current' %}Current{% else %}Not started{% endif %}</strong></span>
-    <span class="stage-phase-status"><span>Fidelity</span><strong class="badge b-{{ fidelity_status }}">{% if fidelity_status == 'done' %}Complete{% elif fidelity_status == 'running' %}Current{% elif fidelity_status == 'blocked' %}Blocked{% else %}Not started{% endif %}</strong></span>
+    <span class="stage-phase-status"><span>Abstract check</span><strong class="badge b-{{ fidelity_status }}">{% if fidelity_status == 'done' %}Complete{% elif fidelity_status == 'running' %}Current{% elif fidelity_status == 'blocked' %}Blocked{% else %}Not started{% endif %}</strong></span>
   </div>
 </header>
 <nav class="stage-workspace-tabs" role="tablist" aria-label="Extraction workspace">
   <button type="button" role="tab" id="extract-tab" aria-controls="extract" aria-selected="true" data-stage-tab="extract"><span>Extract evidence</span><span class="badge b-{{ extract_status }}">{% if extract_status == 'done' %}Complete{% elif extract_status == 'running' %}In progress{% elif extract_status == 'blocked' %}Blocked{% else %}Not started{% endif %}</span></button>
   <button type="button" role="tab" id="review-tab" aria-controls="review" aria-selected="false" data-stage-tab="review"><span>Review evidence</span><span class="badge {% if review_work_status == 'done' %}b-done{% elif review_work_status == 'current' %}b-running{% else %}b-pending{% endif %}">{% if review_work_status == 'done' %}Complete{% elif review_work_status == 'current' %}Current{% else %}Not started{% endif %}</span></button>
-  <button type="button" role="tab" id="fidelity-tab" aria-controls="fidelity" aria-selected="false" data-stage-tab="fidelity"><span>Fidelity</span><span class="badge b-{{ fidelity_status }}">{% if fidelity_status == 'done' %}Complete{% elif fidelity_status == 'running' %}Current{% elif fidelity_status == 'blocked' %}Blocked{% else %}Not started{% endif %}</span></button>
+  <button type="button" role="tab" id="fidelity-tab" aria-controls="fidelity" aria-selected="false" data-stage-tab="fidelity"><span>Abstract check</span><span class="badge b-{{ fidelity_status }}">{% if fidelity_status == 'done' %}Complete{% elif fidelity_status == 'running' %}Current{% elif fidelity_status == 'blocked' %}Blocked{% else %}Not started{% endif %}</span></button>
 </nav>
 <div class="stage-layout" data-stage-workspace>
 <div class="stage-main">
@@ -64,7 +64,7 @@
       <a><strong>{{ summary.studies_with_claims }} / {{ summary.studies }}</strong><span>Studies have claims</span></a>
       <a><strong>{{ summary.claims }}</strong><span>Active claims extracted</span></a>
       <a href="#review"><strong>{{ review_summary.human_review_required }}</strong><span>Human decisions</span></a>
-      <a href="#fidelity"><strong>{{ fidelity.studies|length }}</strong><span>Fidelity records</span></a>
+      <a href="#fidelity"><strong>{{ fidelity.studies|length }}</strong><span>Abstract checks</span></a>
     </div>
     {% if summary.read_errors %}<p class="find-warning">{{ summary.read_errors }} claim files could not be read.</p>{% endif %}
     <form method="get" action="/store/{{ slug }}/extract">
@@ -131,17 +131,17 @@
   </div>
 
   <div id="fidelity" class="stage-tab-panel" role="tabpanel" aria-labelledby="fidelity-tab" data-stage-tab-panel="fidelity" hidden>
-  {% if extract_status == "done" %}<section class="card"><div class="find-section-heading"><div><h2>Headline-to-full-text fidelity</h2><p class="muted small">{{ fidelity_description }}</p></div>
+  {% if extract_status == "done" %}<section class="card"><div class="find-section-heading"><div><h2>Abstract check</h2><p class="muted small">{{ fidelity_description }}</p></div>
     <span class="badge b-{{ fidelity_status }}">{% if fidelity_status == 'done' %}Complete{% elif fidelity_status == 'running' %}In progress{% elif fidelity_status == 'blocked' %}Blocked{% else %}Not started{% endif %}</span></div>
-    <form method="post" action="/store/{{ slug }}/fidelity"><div class="actions"><button type="submit" {% if not replay_fidelity_ready %}disabled{% endif %}>Rerun fidelity check</button></div>
-      {% if demo_kind == "checkpoint_replay" %}<p class="find-demo-action-note">Fidelity loads automatically with the saved extraction results. This button reloads the saved check.</p>{% else %}<p class="field-help">Fidelity runs automatically after extraction. Use this button to retry or refresh the quality check; it can invoke the configured model and incur usage cost.</p>{% endif %}</form>
-    {% if not replay_fidelity_ready %}<div class="find-warning"><strong>Required first: Extract evidence.</strong> Fidelity unlocks as soon as the saved extraction results are loaded. <a href="/store/{{ slug }}/extract#extract">Go to Extract evidence</a>.</div>{% endif %}
+    <form method="post" action="/store/{{ slug }}/fidelity"><div class="actions"><button type="submit" {% if not replay_fidelity_ready %}disabled{% endif %}>Rerun the abstract check</button></div>
+      {% if demo_kind == "checkpoint_replay" %}<p class="find-demo-action-note">The abstract check loads automatically with the saved extraction results. This button reloads the saved check.</p>{% else %}<p class="field-help">The abstract check runs automatically after extraction. Use this button to retry or refresh the quality check; it can invoke the configured model and incur usage cost.</p>{% endif %}</form>
+    {% if not replay_fidelity_ready %}<div class="find-warning"><strong>Required first: Extract evidence.</strong> The abstract check unlocks as soon as the saved extraction results are loaded. <a href="/store/{{ slug }}/extract#extract">Go to Extract evidence</a>.</div>{% endif %}
     {% if fidelity.available %}<div class="fidelity-counts">{% for verdict, count in fidelity.counts.items() %}<span class="badge">{{ verdict|replace('_',' ') }}: {{ count }}</span>{% endfor %}</div>{% endif %}
     {% if fidelity.available %}<div class="find-study-list">{% for study in fidelity.studies %}<details class="find-study-card"><summary><strong>{{ study.title or study.study_id }}</strong> · {{ study.verdict or 'unjudged' }}</summary>
       <div class="study-identifiers">{% if study.pmid %}<a href="https://pubmed.ncbi.nlm.nih.gov/{{ study.pmid }}/" target="_blank" rel="noopener">PMID {{ study.pmid }}</a>{% endif %}{% if study.doi %}<a href="https://doi.org/{{ study.doi }}" target="_blank" rel="noopener">DOI</a>{% endif %}</div>
-      {% for headline in study.headline_claims or [] %}<div class="claim-preview"><p class="small"><strong>{{ headline.verdict or 'unjudged' }}</strong> · {{ headline.text }}</p><p class="muted small">{{ headline.rationale or 'No rationale recorded.' }}</p>{% if headline.mapped_claim_ids %}<p class="small">Mapped claims: {{ headline.mapped_claim_ids|join(', ') }}</p>{% endif %}</div>{% endfor %}
+      {% for headline in study.headline_claims or [] %}<div class="claim-preview"><p class="small"><strong>{{ (headline.verdict or 'unjudged')|replace('_', ' ') if (headline.kind or 'result') == 'result' else 'not a result' }}</strong> · {{ headline.text }}</p><p class="muted small">{{ headline.rationale or 'No rationale recorded.' }}</p>{% if headline.mapped_claim_ids %}<p class="small">Mapped claims: {{ headline.mapped_claim_ids|join(', ') }}</p>{% endif %}</div>{% endfor %}
     </details>{% endfor %}</div>{% endif %}
-    {% if fidelity_result %}<details><summary class="small">Latest fidelity receipt</summary><pre>{{ fidelity_result|tojson(indent=2) }}</pre></details>{% endif %}
+    {% if fidelity_result %}<details><summary class="small">Latest abstract check receipt</summary><pre>{{ fidelity_result|tojson(indent=2) }}</pre></details>{% endif %}
   </section>{% endif %}
 
   {% if next_stage %}{% include "_next_stage.html" %}{% endif %}
@@ -150,7 +150,7 @@
 <aside class="stage-rail">
   {% set allow_version_switching = false %}
   {% include "_version_panel.html" %}
-  <div class="stage-tab-rail-panel" data-stage-tab-panel="extract">{% if demo_kind != "checkpoint_replay" %}<section class="card rail-card"><h3>Upload an available PDF</h3><p class="muted small">Use a copy you have when automatic retrieval cannot find usable full text. Ingest &amp; rerun also starts claim extraction and its fidelity check.</p>
+  <div class="stage-tab-rail-panel" data-stage-tab-panel="extract">{% if demo_kind != "checkpoint_replay" %}<section class="card rail-card"><h3>Upload an available PDF</h3><p class="muted small">Use a copy you have when automatic retrieval cannot find usable full text. Ingest &amp; rerun also starts claim extraction and its abstract check.</p>
     <form method="post" action="/store/{{ slug }}/extract/ingest" enctype="multipart/form-data"><input type="file" name="files" multiple accept="application/pdf" required><div class="actions"><button type="submit">Ingest &amp; rerun</button></div></form></section>{% endif %}
   </div>
   <div class="stage-tab-rail-panel" data-stage-tab-panel="review" hidden><section class="card rail-card" id="imported-review"><h3>Import human decisions</h3><form method="post" action="/store/{{ slug }}/review/import" enctype="multipart/form-data"><input type="file" name="file" accept="application/json" required><div class="actions"><button type="submit">Import decisions</button></div></form></section></div>

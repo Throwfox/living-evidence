@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Setup · Living Evidence{% endblock %}
+{% block content %}
+{% if build and build.running %}<meta http-equiv="refresh" content="3">{% endif %}
+<div class="stage-header"><div><h1>Setup</h1>
+  <p>What this computer needs to run the pipeline. Settings live in {{ config_path }}{% if not config_exists %} (not created yet: run ./scripts/install.sh){% endif %}.</p></div></div>
+{% if build %}<div class="notice-bar">{{ build.text }}</div>{% endif %}
+<section class="card">
+  <table>
+    {% for check in checks %}
+    <tr>
+      <td><strong>{{ check.name }}</strong></td>
+      <td><span class="badge {{ 'step-done' if check.ok else 'step-out-of-date' }}">{{ 'ok' if check.ok else 'needs attention' }}</span></td>
+      <td>{{ check.text }}{% if check.fix %}<br><span class="muted small">Fix: {{ check.fix }}</span>{% endif %}
+        {% if check.can_build and not (build and build.running) %}
+        <form method="post" action="/setup/athena/build" class="inline-form"><button type="submit" class="secondary">Build the index</button></form>
+        {% endif %}</td>
+    </tr>
+    {% endfor %}
+  </table>
+</section>
+<p><a href="/">Back to projects</a></p>
+{% endblock %}

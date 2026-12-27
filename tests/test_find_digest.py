@@ -312,3 +312,16 @@ def test_find_digest_flags_low_confidence_accepted(tmp_path):
     s = read_md(list((tmp_path / "studies").glob("s_*.json"))[0])
     assert s.needs_review is True
     assert any("low confidence" in x for x in s.review_reasons)
+
+
+def test_find_reports_progress_for_each_record_it_screens(tmp_path):
+    records = [SourceRecord(source="pubmed", venue_type="peer-reviewed-journal",
+                            pmid=f"4100000{i}", title=f"T{i}", year=2026, abstract="a")
+               for i in range(3)]
+    gate = FakeGate({f"pmid:4100000{i}": {"status": "verified"} for i in range(3)})
+    frames = []
+    run_find_digest(records, [], gate=gate, store_dir=tmp_path, judge=FakeJudge({}),
+                    on_progress=frames.append)
+    screened = [frame for frame in frames if frame.get("i")]
+    assert [frame["i"] for frame in screened] == [1, 2, 3]
+    assert all(frame["n"] == 3 for frame in screened)

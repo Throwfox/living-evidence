@@ -122,7 +122,7 @@ def test_find_stops_before_search_and_screening_when_the_gate_cannot_start(
 
     from living_evidence.tools.schema.cli import main
     store = tmp_path / "store"
-    rc = main(["find", "glp-1 cancer", "--store", str(store), "--config", str(cfg)])
+    rc = main(["find", "glp-1 cancer", "--retmax", "5", "--store", str(store), "--config", str(cfg)])
 
     assert rc != 0
     out = json.loads(capsys.readouterr().out)
@@ -209,7 +209,7 @@ def test_find_reports_a_gate_that_cannot_verify_and_exits_nonzero(tmp_path, monk
     monkeypatch.setattr(ct, "search_clinicaltrials", lambda *a, **k: [])
 
     from living_evidence.tools.schema.cli import main
-    rc = main(["find", "glp-1 cancer", "--scope", "GLP-1 and cancer",
+    rc = main(["find", "glp-1 cancer", "--retmax", "5", "--scope", "GLP-1 and cancer",
                "--store", str(tmp_path / "store"), "--config", str(cfg)])
 
     assert rc != 0

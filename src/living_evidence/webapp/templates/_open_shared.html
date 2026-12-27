@@ -1,0 +1,24 @@
+{# The "Open a shared project" form, on the project's page and in the project library. #}
+{% if open_problem %}<div class="form-error" role="alert">{{ open_problem }}</div>{% endif %}
+<form method="post" action="/checkpoint-bundles/open" enctype="multipart/form-data" class="bs-form" data-working="Checking and opening. This can take a minute.">
+  {% if slug %}<input type="hidden" name="slug" value="{{ slug }}">{% endif %}
+  {% if packages %}<label for="open-package">Package in {{ folder.name }}/</label>
+  <select id="open-package" name="bundle_name">
+    {% for p in packages %}<option value="{{ p.file }}" data-name="{{ p.free_name }}"{% if chosen == p.file %} selected{% endif %}>{{ p.name }}{% if p.saved_at|local_date not in p.name %} · {{ p.saved_at|local_date }}{% endif %} ({{ p.bytes|size }})</option>
+    {% endfor %}
+  </select>{% endif %}
+  <label for="open-file">{% if packages %}or upload a file{% else %}Upload a file{% endif %}</label>
+  <input id="open-file" type="file" name="file" accept=".zip">
+  <label for="open-name">New project name</label>
+  <input id="open-name" type="text" name="project_name" maxlength="120" value="{{ new_name or (packages[0].free_name if packages else "") }}" placeholder="Taken from the package if left empty">
+  <div class="actions"><button type="submit" class="secondary">Check and open</button></div>
+</form>
+<script>
+(function(){
+  const pick=document.getElementById("open-package"),file=document.getElementById("open-file"),name=document.getElementById("open-name");
+  let own={{ "true" if new_name else "false" }};
+  name.addEventListener("input",()=>{own=name.value!==""});
+  if(pick)pick.addEventListener("change",()=>{if(!own)name.value=pick.selectedOptions[0].dataset.name});
+  file.addEventListener("change",()=>{if(!own)name.value=file.files.length?"":(pick?pick.selectedOptions[0].dataset.name:"")});
+})();
+</script>

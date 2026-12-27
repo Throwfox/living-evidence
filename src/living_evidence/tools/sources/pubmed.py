@@ -35,6 +35,15 @@ def _esearch_url(query: str, retmax: int, api_key: str | None,
     return f"{_EUTILS}/esearch.fcgi?{urllib.parse.urlencode(params)}"
 
 
+def count_pubmed(query: str, *, api_key: str | None = None, fetch: Callable[[str], bytes] = None,
+                 mindate: str | None = None) -> int:
+    """How many records a search would return, without fetching any (free)."""
+    fetch = fetch or _default_fetch
+    url = _esearch_url(query, 0, api_key, mindate=mindate) + "&rettype=count"
+    data = json.loads(fetch(url))
+    return int(data.get("esearchresult", {}).get("count") or 0)
+
+
 def _efetch_url(ids: list[str], api_key: str | None) -> str:
     params = {"db": "pubmed", "id": ",".join(ids), "retmode": "xml"}
     if api_key:
@@ -332,6 +341,9 @@ def search_pubmed(query: str, retmax: int = 50,
             "records": {pmid: {"attempts": 0, "final_disposition": "pending"}
                         for pmid in idlist},
         })
+        count = es.get("esearchresult", {}).get("count")
+        if count is not None:            # every record the search has, not only those asked for
+            audit["records_found"] = int(count)
     if not idlist:
         if audit is not None:
             audit["retrieved_ids"] = []

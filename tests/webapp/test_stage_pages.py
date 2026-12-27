@@ -197,6 +197,8 @@ def test_extract_page_get_and_post(app_client, monkeypatch):
     import living_evidence.tools.pipeline.extract_run as er
     fake = {"studies_extracted": 1, "claims": 2, "flagged_claims": 0, "needs_fulltext": []}
     monkeypatch.setattr(er, "run_extract", lambda *a, **k: fake)
+    import living_evidence.tools.fidelity.run as fr          # it runs by itself after extract
+    monkeypatch.setattr(fr, "run_fidelity", lambda *a, **k: {"studies": 1, "unjudged": 1})
 
     r = client.get("/store/demo/extract")
     assert r.status_code == 200
@@ -205,7 +207,7 @@ def test_extract_page_get_and_post(app_client, monkeypatch):
     assert r.status_code == 200
     assert _state(store)["phases"]["extract"]["counts"]["claims"] == 2
     assert _state(store)["phases"]["fidelity"]["status"] == "done"
-    assert "automatic fidelity check" in r.text
+    assert "automatic abstract check" in r.text
 
 
 def test_normalize_page_get_and_post(app_client, monkeypatch):
@@ -365,10 +367,8 @@ def test_imported_extract_and_normalize_results_are_browseable(app_client):
     normalize = client.get("/store/demo/normalize")
 
     assert overview.status_code == extract.status_code == normalize.status_code == 200
-    # The fixture already contains materialized Canonical Questions, so the
-    # imported normalized store resumes at evidence comparison.
-    assert "Compare evidence across studies" in overview.text
-    assert "Studies in imported checkpoint" in overview.text
+    # The project page follows the current pipeline and says where the project came from.
+    assert "Next step" in overview.text and "Opened from a shared package" in overview.text
     assert "Imported extraction results" in extract.text
     assert "1 stored claims" not in extract.text
     assert "Normalization results" in normalize.text

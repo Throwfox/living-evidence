@@ -42,3 +42,11 @@ def seed_store(store: Path):
             label=qid, status="provisional", answered_by=["c_1"]),
             store / "canonical_question" / f"{qid}.json")
     save_state(new_state(str(store), now=NOW), store)
+
+
+def restore(client, phase, version, slug="demo"):
+    """Restore a backup from the page and wait for it."""
+    done = client.post(f"/store/{slug}/saved/{phase}.{version}/restore", data={"confirm": "yes"},
+                       follow_redirects=False)
+    client.app.state.jobs.wait(slug)
+    return done

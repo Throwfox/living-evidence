@@ -1,0 +1,22 @@
+{# The frame of a page whose answers are still being worked out (first_look.py). #}
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="stage-header"><div><h1>{{ title }}</h1><p>{{ text }}</p></div></div>
+<section class="card" aria-live="polite">
+  <p id="checking"><strong>checking…</strong> Reading the project's files. This is only needed after the app starts or many files change, and takes a few seconds.</p>
+  <noscript><p><a href="?full=1">Show the page</a></p></noscript>
+</section>
+{% if rows %}
+<section class="card"><table>
+  {% for row in rows %}<tr><td><a href="{{ row.href }}">{{ row.name }}</a></td><td><span class="badge">checking…</span></td></tr>{% endfor %}
+</table></section>
+{% endif %}
+<script>
+fetch(location.href,{headers:{Accept:"*/*"},credentials:"same-origin"}).then(r=>r.text()).then(page=>{
+  const place=location.hash;
+  document.open();document.write(page);document.close();
+  if(place)setTimeout(()=>{const there=document.getElementById(place.slice(1));if(there)there.scrollIntoView();},0);
+}).catch(()=>{document.getElementById("checking").textContent="The page could not be loaded. Is the app still running? Reload the page to try again.";});
+</script>
+{% endblock %}

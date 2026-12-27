@@ -218,7 +218,7 @@ def test_unextracted_study_without_schema_does_not_force_extract_resume(tmp_path
 
     assert inspection.compatible is True
     assert inspection.requires_reextract is False
-    assert inspection.next_stage == "normalize"
+    assert inspection.next_stage == "code"
     assert "extraction_schema_missing" not in _issue_codes(inspection)
 
 
@@ -277,41 +277,6 @@ def test_failure_during_import_leaves_no_target_or_temporary_store(tmp_path, mon
 
     assert not target.exists()
     assert not list(tmp_path.glob(".imported.importing-*"))
-
-
-def test_normalization_gate_failure_resumes_at_normalize(tmp_path):
-    source = _seed_checkpoint(tmp_path, phase="normalize")
-    snapshot = checkpoint_dir(source, "normalize", 3)
-    completion = json.loads((snapshot / "normalization-completion.json").read_text(
-        encoding="utf-8"))
-    completion["completion_gate"]["passed"] = False
-    (snapshot / "normalization-completion.json").write_text(
-        json.dumps(completion), encoding="utf-8")
-
-    inspection = inspect_checkpoint(source, "normalize", 3, tmp_path / "imported")
-    assert inspection.compatible is True
-    assert inspection.selected_phase_complete is True
-    assert inspection.downstream_ready is False
-    assert inspection.next_stage == "normalize"
-    assert "normalization_gate_incomplete" in _issue_codes(inspection)
-
-
-def test_normalization_claim_fingerprint_mismatch_resumes_at_normalize(tmp_path):
-    source = _seed_checkpoint(tmp_path, phase="normalize")
-    snapshot = checkpoint_dir(source, "normalize", 3)
-    claim_path = snapshot / "claims" / "c_1.json"
-    claim = json.loads(claim_path.read_text(encoding="utf-8"))
-    claim["population"] = {"label": "changed after normalization"}
-    claim_path.write_text(json.dumps(claim), encoding="utf-8")
-
-    inspection = inspect_checkpoint(source, "normalize", 3, tmp_path / "imported")
-
-    assert inspection.compatible is True
-    assert inspection.downstream_ready is False
-    assert inspection.next_stage == "normalize"
-    issue = next(item for item in inspection.issues
-                 if item.code == "normalization_gate_incomplete")
-    assert "claims changed after Normalize" in issue.message
 
 
 def test_target_inside_source_store_is_rejected(tmp_path):

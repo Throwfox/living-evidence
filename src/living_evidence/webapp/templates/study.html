@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "pipeline/_lists.html" import styles, tabs %}
+{% block title %}{{ study.title or study.study_id }}{% endblock %}
+{% block content %}
+{{ styles() }}
+<div class="stage-header"><div><h1>{{ study.title or study.study_id }}</h1>
+  <p>{% if first_author %}{{ first_author }} {% endif %}{% if study.year %}{{ study.year }} · {% endif %}{% if pmid %}<a href="https://pubmed.ncbi.nlm.nih.gov/{{ pmid }}/" target="_blank" rel="noopener">PMID {{ pmid }}</a>{% endif %}
+  {% if doi %} · <a href="https://doi.org/{{ doi }}" target="_blank" rel="noopener">DOI {{ doi }}</a>{% endif %}
+  · full text: {{ "yes" if has_fulltext else "no" }}</p></div></div>
+{% if abstract %}<section class="card"><h3>Abstract</h3><p>{{ abstract }}</p></section>{% endif %}
+<section class="card" id="findings">
+  <h3>Findings ({{ total }})</h3>
+  {% if filters|length > 1 %}<nav class="list-tabs" aria-label="Filter findings">
+    {% for key, name, n in filters %}<a href="?show={{ key }}#findings"{% if key == show %} class="on" aria-current="true"{% endif %}>{{ name }} {{ n }}</a>{% endfor %}
+  </nav>{% endif %}
+  {% for f in findings %}
+  <div id="{{ f.claim_id }}" class="list-row">
+    <div><strong>{{ f.outcome }}</strong> · {{ f.population }}</div>
+    <div class="muted small">{{ f.intervention }}{% if f.comparator %} vs {{ f.comparator }}{% endif %}{% if f.analysis %} · {{ f.analysis }}{% endif %}</div>
+    <div>{{ f.result }}</div>
+    {% if f.quote %}<blockquote class="small">“{{ f.quote }}”</blockquote>{% endif %}
+    <div class="muted small">{% if f.place %}Read in: {{ f.place }}{% else %}Place not recorded{% endif %}</div>
+    {% if f.disagreement %}{% set d = f.disagreement %}
+    <p class="small{% if d.kind == "differs" %} find-warning{% endif %}">{% if d.kind == "same" %}{{ d.source or "Another place" }} prints the same numbers: {{ d.other }}.
+      {%- elif d.kind == "rounding" %}Rounding: {{ d.source or "another place" }} prints {{ d.other }}, which differs only in the last digit.
+      {%- else %}{% if d.kind == "conflict" %}The paper prints two values for this result: {% elif d.kind == "different" %}Noted beside it, a different result: {% endif %}{{ d.source or "another place" }} prints {{ d.other or "another result" }}{% if d.text %}, while the text prints {{ d.text }}{% endif %}.{% endif %}
+      {% if d.note %}<strong>Note:</strong> {{ d.note }}{% endif %}</p>
+    {% if d.kind in ("differs", "conflict", "different") %}<form method="post" action="/store/{{ slug }}/repeats" class="list-actions">
+      <input type="hidden" name="key" value="{{ f.claim_id }}"><input type="hidden" name="study" value="{{ study.study_id }}">
+      <input type="text" name="note" value="{{ d.note or "" }}" placeholder="Note (optional)" aria-label="Note">
+      {% if d.kind != "conflict" %}<button type="submit" class="secondary" name="action" value="conflict">One result, two values</button>{% endif %}
+      {% if d.kind != "different" %}<button type="submit" class="secondary" name="action" value="different">A different result</button>{% endif %}
+      {% if d.kind != "differs" %}<button type="submit" class="secondary" name="action" value="undo">Clear decision</button>{% endif %}
+    </form>{% endif %}{% endif %}
+    {% if f.written_value %}<p class="small">The paper also prints {{ f.written_value.result }} for this result ({{ f.written_value.place }}).
+      {% if f.written_value.note %}<strong>Note:</strong> {{ f.written_value.note }}{% endif %}</p>{% endif %}
+    {% if f.check %}<p class="small find-warning">Not confirmed when it was checked against the paper: {{ f.check }}</p>{% endif %}
+    {% if f.repeats %}<details class="small"><summary>Also printed in {{ f.repeats|length }} other place{{ "" if f.repeats|length == 1 else "s" }}</summary>
+      <ul>{% for r in f.repeats %}<li>{{ r.place or "place not recorded" }}: {{ r.result }}{% if r.kind == "conflict" %} (the numbers disagree){% endif %}</li>{% endfor %}</ul></details>{% endif %}
+  </div>
+  {% else %}<p class="muted">No findings.</p>{% endfor %}
+</section>
+<p><a href="/store/{{ slug }}/step/extract#studies">All studies in Extract</a> · <a href="/store/{{ slug }}/step/dashboard">Back to the dashboard</a></p>
+{% endblock %}
