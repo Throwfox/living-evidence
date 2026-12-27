@@ -319,11 +319,12 @@ def _abstract_check_counts(result: dict) -> str:
 
 # Runs that are not steps: what the "Back up & share" page does.
 SAVING = {"share": "Sharing", "backup": "Backup", "restore": "Restore"}
+PUBLIC_SITE = "public-site"          # the Dashboard step's button
 
 
 def run_title(key: str) -> str:
     step = STEP_BY_KEY.get(key)
-    return step.title if step else SAVING.get(key, key)
+    return step.title if step else "Building the public site" if key == PUBLIC_SITE else SAVING.get(key, key)
 
 
 def summary(key: str, job) -> str:
@@ -378,4 +379,7 @@ def summary(key: str, job) -> str:
                 " with comparable ratios from several studies. The dashboard was rebuilt.")
     if key == "dashboard":
         return "The dashboard was rebuilt."
+    if key == PUBLIC_SITE:
+        return (f"The public site was written: {r.get('files', 0):,} files, {r.get('bytes', 0) / 1e6:.1f} MB. "
+                "The privacy check passed.")
     return "Finished."

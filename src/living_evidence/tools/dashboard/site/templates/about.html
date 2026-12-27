@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}About and methods · Living Evidence: {{ project.topic }}{% endblock %}
+{% block description %}How the questions about {{ project.topic }} are made, what each number is, and what this site does not do.{% endblock %}
+{% block page %}
+<div data-page="about">
+<main id="main" class="wrap" tabindex="-1"><div class="doc">
+  <h1>About and methods</h1>
+  <p class="lead">Living Evidence lays out what published studies report about {{ project.topic }}. It groups results that answer the same question and shows the studies side by side, each with its own number and its source.</p>
+  <p>It covers {{ "{:,}".format(counts.studies) }} studies and {{ "{:,}".format(counts.questions) }} questions. In {{ "{:,}".format(several) }} of them, at least two studies report the same kind of ratio for {{ project.index.short }}, so their results can be read next to each other. The page is for research use. It is not medical advice, and it does not say whether a drug causes or prevents cancer.</p>
+
+  <h2 id="methods">What a question is</h2>
+  <p>A question has five parts: the people studied, the drug, what it is compared with, the cancer, and the kind of outcome (a new cancer, death from cancer, or what happens after a diagnosis). Two results are listed under one question only when all five match. Fixed rules do the grouping, using standard medical terms for conditions and drugs, so the same data always gives the same questions.</p>
+  <p>Studies in one question can still differ, for example in the age of the people or in other illnesses they have. Each row therefore shows the study’s own population and data source.</p>
+
+  <h2>Where the numbers come from</h2>
+  <p>Results are read from the {{ "full text" if counts.full_text == counts.studies else "full text, or the abstract where no full text was available," }} of each paper, including its tables and figures. Two language models read each paper and a third settles where they differ. Every number is kept with the passage it was read from. Models also match terms to standard vocabularies and sort each estimate as a main, subgroup or sensitivity analysis. They do not decide which studies answer the same question.</p>
+
+  <h2>One estimate per study</h2>
+  <p>A paper often gives several estimates for one question. For each question and each kind of ratio, one estimate per study is shown. It is chosen by these rules, in this order:</p>
+  <ol>
+    <li>an estimate that answers the question itself, over a narrower one (a single drug or a single cancer type within the group)</li>
+    <li>the main analysis, then one whose type is not clear, then a subgroup, then a sensitivity analysis</li>
+    <li>the whole study population over a part of it</li>
+    <li>the more fully adjusted estimate</li>
+    <li>one the authors call primary</li>
+    <li>one given in the abstract</li>
+    <li>the one that comes first in the paper</li>
+  </ol>
+  <p>On a question’s page, <strong>Analysis</strong> shows the study’s other estimates.</p>
+
+  <h2>Kinds of ratio are kept apart</h2>
+  <p>Hazard ratios, risk ratios, odds ratios and incidence rate ratios measure different things. Each has its own list and its own scale. “Several studies” means at least two studies with the same kind of ratio. Studies that report something else, such as a risk difference, are named without being drawn.</p>
+
+  <h2>Direction</h2>
+  <p>Every ratio is shown as {{ project.index.arm }} compared with the other group. Below 1, the outcome was less frequent with {{ project.index.arm }}; above 1, more frequent. When a paper gives the ratio the other way round, it is turned over here and the page says so. When a paper does not say beside a number which group comes first, the direction is taken from how the study describes its groups or from its other results for the same comparison, and only if those all agree. Such a value is labelled “Direction inferred” when it rests on the study’s other results. If the direction stays unknown, the value is not drawn.</p>
+
+  <h2>Combined outcomes</h2>
+  <p>Some studies count a cancer together with other events, for example liver cancer together with cirrhosis. That is not a result for the cancer alone, so it is never listed under the cancer’s own questions. It has questions of its own, which say what each study counted.</p>
+
+  <h2>When a paper prints two values</h2>
+  <p>A few papers print one result with two different values, for example in the text and in a table. The value printed in most places is shown. If both are printed equally often, the one in the table is shown. The other value is named beside it, with the label “Values differ in paper”.</p>
+
+  <h2>Nothing is combined</h2>
+  <p>There is no overall estimate, no weighting and no count of studies for or against. The bars on the list of questions run from the lowest to the highest estimate and say nothing about certainty. Some studies use the same database, so they can include some of the same people; the question’s page names those databases.</p>
+
+  <h2>The abstract check</h2>
+  <p>For each value, the page says whether the paper’s abstract gives the same number, a different one, or none. This is a pointer for readers who start from abstracts.</p>
+
+  {% if project.searched or project.sources %}
+  <h2>The literature search</h2>
+  <p>{% if project.searched %}Last search: {{ project.searched_long }}.{% endif %}{% if project.sources %} Sources: {{ project.sources }}.{% endif %}</p>
+  {% endif %}
+
+  <h2>Limitations</h2>
+  <ul>
+    <li>Most of the studies are observational. Differences between the groups other than the drug may explain a result, even after adjustment.</li>
+    <li>The studies are not rated for quality here.</li>
+    <li>Numbers were read by language models. They were checked against the passages they came from, and some were corrected by hand, but not every value was checked by a person. Go to the paper before relying on a number.</li>
+    <li>Studies in one question can differ in who was included, how long people were followed and how the outcome was recorded.</li>
+    <li>Results that a paper gives only in words cannot be drawn.</li>
+    <li>The questions were last grouped on {{ project.grouped_long }}. Later papers are not included.</li>
+  </ul>
+
+  <h2 id="cite">How to cite</h2>
+  <p id="citation">{{ citation }}</p>
+  <p><button class="btn" type="button" data-copy="cite">Copy citation</button></p>
+  {% if mode == "public" %}
+  <h2>Data</h2>
+  <p>The questions, estimates and studies can be <a href="{{ links.data() }}">downloaded as tables</a>. They hold no text from the papers beyond short excerpts.</p>
+  {% endif %}
+  {% if report_url %}
+  <h2>Contact</h2>
+  <p>To report a problem or suggest a study, <a href="{{ report_url }}">write to us</a>.</p>
+  {% endif %}
+</div></main>
+</div>
+{% endblock %}

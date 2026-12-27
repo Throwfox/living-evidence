@@ -443,7 +443,7 @@ def _dashboard(store: Path, get: Callable) -> dict | None:
     return _said("The dashboard is up to date." if status == "done" else "The dashboard is out of date.",
                  [f"It shows {count(counts['questions'], 'question')} from {_studies(counts['studies'])}, "
                   f"{sum(map(compares_studies, built.get('questions') or [])):,} of them with several studies." if counts else "",
-                  "Readers see each question with what to mind before its numbers. Detailed adds every filter and mark."],
+                  "Each question has its own page, with its studies side by side and the source of every number."],
                  _waiting(get, before="dashboard"))
 
 

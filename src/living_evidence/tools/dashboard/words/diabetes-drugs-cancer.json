@@ -1,0 +1,71 @@
+{
+  "topic": "GLP-1 receptor agonists and cancer",
+  "index": {"full": "GLP-1 receptor agonists", "one": "GLP-1 receptor agonist", "short": "GLP-1 RAs", "arm": "GLP-1 RA"},
+  "drug": {
+    "semaglutide": ["ozempic", "wegovy", "rybelsus"],
+    "liraglutide": ["victoza", "saxenda"],
+    "dulaglutide": ["trulicity"],
+    "exenatide": ["byetta", "bydureon"],
+    "lixisenatide": ["adlyxin", "lyxumia"],
+    "albiglutide": ["tanzeum", "eperzan"],
+    "tirzepatide": ["mounjaro", "zepbound"]
+  },
+  "comparison": {
+    "A10BH": ["dpp-4", "dpp4", "dpp-4 inhibitor", "dpp-4i", "dpp4i", "gliptin", "sitagliptin", "januvia", "linagliptin", "saxagliptin", "alogliptin", "vildagliptin"],
+    "A10BK": ["sglt2", "sglt-2", "sglt2 inhibitor", "sglt-2 inhibitor", "sglt2i", "gliflozin", "empagliflozin", "jardiance", "dapagliflozin", "farxiga", "canagliflozin"],
+    "A10A": ["insulin", "insulins", "basal insulin", "insulin glargine", "long-acting insulin"],
+    "A10BA": ["metformin", "biguanide"],
+    "A10BB": ["sulfonylurea", "sulphonylurea", "glipizide", "glimepiride", "glyburide", "gliclazide"],
+    "A10BG": ["thiazolidinedione", "tzd", "glitazone", "pioglitazone", "rosiglitazone"],
+    "A10BF": ["alpha-glucosidase inhibitor", "acarbose"],
+    "non_use": ["non-use", "nonuse", "non-user", "no use", "never use", "untreated", "unexposed", "no treatment"],
+    "placebo_usual_care": ["placebo", "usual care", "standard care"],
+    "bariatric_surgery": ["bariatric surgery", "bariatric", "weight-loss surgery", "metabolic surgery", "gastric bypass", "sleeve gastrectomy"]
+  },
+  "outcome": {
+    "liver": ["liver", "hcc", "hepatocellular carcinoma", "hepatocellular cancer", "hepatocellular", "hepatic cancer"],
+    "thyroid": ["thyroid"],
+    "pancreas": ["pancreas", "pancreatic"],
+    "colorectal": ["colorectal", "colon", "colon cancer", "rectal", "bowel", "bowel cancer", "crc"],
+    "breast": ["breast"],
+    "lung": ["lung"],
+    "uterus": ["uterine", "uterus", "endometrial", "endometrium", "womb"],
+    "ovary": ["ovarian", "ovary"],
+    "prostate": ["prostate"],
+    "stomach": ["stomach", "gastric"],
+    "esophagus": ["esophageal", "oesophageal", "esophagus", "oesophagus"],
+    "kidney": ["kidney", "renal", "renal cell"],
+    "bladder": ["bladder"],
+    "biliary": ["biliary", "biliary tract", "gallbladder", "bile duct", "cholangiocarcinoma"],
+    "myeloma": ["myeloma"],
+    "leukemia": ["leukemia", "leukaemia"],
+    "lymphoma": ["lymphoma"],
+    "melanoma": ["melanoma"],
+    "skin": ["skin"],
+    "non_melanoma_skin_cancer": ["non-melanoma", "non-melanoma skin", "nmsc"],
+    "cervix": ["cervical", "cervix"],
+    "head_neck": ["head and neck"],
+    "brain": ["brain", "glioma", "meningioma"],
+    "any_cancer": ["any cancer", "all cancer", "overall cancer", "total cancer", "cancer overall"],
+    "obesity_associated_cancers": ["obesity-associated", "obesity-related cancer", "obesity-associated cancer"]
+  },
+  "outcome_type": {
+    "new": ["new cancer", "incidence", "incident", "new-onset"],
+    "cancer_death": ["cancer death", "cancer mortality"],
+    "after_diagnosis:recurrence": ["recurrence", "relapse", "progression"],
+    "after_diagnosis:all_cause_death": ["survival", "overall survival", "all-cause mortality", "all-cause death", "death from any cause"]
+  },
+  "population": {
+    "t2d": ["type 2 diabetes", "t2d", "t2dm", "diabetes", "diabetic"],
+    "obesity": ["obesity", "obese", "overweight"],
+    "prediabetes": ["prediabetes", "pre-diabetes"]
+  },
+  "together": [
+    [["mortality", "death", "deaths"], "outcome_type",
+     ["cancer_death", "after_diagnosis:cancer_death", "after_diagnosis:all_cause_death"]],
+    [["after diagnosis", "prognosis"], "outcome_type",
+     ["after_diagnosis:cancer_death", "after_diagnosis:all_cause_death", "after_diagnosis:recurrence",
+      "after_diagnosis:progression_or_death", "after_diagnosis:other"]]
+  ],
+  "filler": ["cancer", "cancers", "carcinoma", "tumor", "tumour", "tumors", "tumours", "vs", "versus", "compared", "compare", "with", "to", "and", "or", "of", "the", "in", "on", "for", "a", "an", "risk", "people", "patients", "users", "user", "use", "drug", "drugs", "inhibitor", "inhibitors", "glp", "glp 1", "glp1", "glp 1 ra", "glp 1 ras", "glp1 ra", "glp1 ras", "glp 1 receptor agonist", "glp 1 receptor agonists", "receptor", "agonist", "agonists", "ra", "ras", "study", "studies", "effect"]
+}

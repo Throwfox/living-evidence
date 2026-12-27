@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Questions · Living Evidence: {{ project.topic }}{% endblock %}
+{% block description %}{{ several }} questions about {{ project.topic }} with comparable results from several studies, side by side.{% endblock %}
+{% block skip %}Skip to questions{% endblock %}
+{% block page %}
+<div data-page="index">
+<section class="le-hero" aria-labelledby="page-title">
+  <h1 id="page-title">{{ "{:,}".format(several) }} question{{ "" if several == 1 else "s" }} with comparable results from several studies</h1>
+  <p class="lead">{{ "{:,}".format(counts.studies) }} studies on {{ project.topic }}. Each question lists its studies side by side. Results are never combined into one number.</p>
+  <form class="search" role="search" id="search-form">
+    {{ ui.icon("search", "#5B6F7D") }}
+    <label class="vh" for="q">Search the questions</label>
+    <input id="q" type="search" autocomplete="off" placeholder="{{ placeholder }}">
+    <button class="btn btn-primary" type="submit">Search</button>
+  </form>
+  <div class="readas" id="readas" aria-live="polite" hidden></div>
+  <p class="try" id="try">Try {% for words in suggestions %}<a href="?{{ words.query }}" data-try="{{ words.text }}">{{ words.text }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>
+</section>
+
+<main id="main" class="wrap" style="padding-top: 40px;" tabindex="-1">
+  <button class="btn filters-mobile" type="button" id="open-filters" aria-expanded="false" aria-controls="filters">{{ ui.icon("lines", "#112E45") }}Filters and options</button>
+  <div class="filters" id="filters">
+    <div class="sheet-head"><span>Filters and options</span><button class="btn btn-quiet" type="button" data-close-sheet>Close</button></div>
+    <div class="toolbar" role="group" aria-label="Filters">
+      {% call ui.choice("population", "All") %}Population{% endcall %}
+      {% call ui.choice("drug", "Any " + project.index.arm) %}Drug{% endcall %}
+      {% call ui.choice("comparison", "All") %}Comparison{% endcall %}
+      {% call ui.choice("outcome", "All") %}Outcome{% endcall %}
+      {% call ui.choice("ratio", "HR, RR, OR, IRR") %}Ratio{% endcall %}
+      <div class="menu-wrap" data-menu="more">
+        <button class="btn btn-dashed filter" type="button" aria-expanded="false" aria-controls="menu-more">{{ ui.icon("lines", "#3E5667") }}<span class="k">More filters</span><span class="v"></span></button>
+        <div class="menu" id="menu-more" hidden></div>
+      </div>
+    </div>
+    <div class="toggles" role="group" aria-label="Also show">
+      <span class="lbl">Also show</span>
+      <label data-toggle="single" title="Questions in which no two studies give the same kind of ratio"><input type="checkbox"> <span><b class="count" style="font-weight: inherit">{{ also.single }}</b> single-study questions</span></label>
+      <label data-toggle="noratio" title="Questions in which no study gives a hazard, risk, odds or rate ratio with a known direction"><input type="checkbox"> <span><b class="count" style="font-weight: inherit">{{ also.no_ratio }}</b> without a comparable ratio</span></label>
+      <label data-toggle="mixed" title="Questions in which {{ project.index.short }} are counted together with other drugs"><input type="checkbox"> <span><b class="count" style="font-weight: inherit">{{ also.mixed }}</b> with {{ project.index.short }} mixed with other drugs</span></label>
+    </div>
+    <div class="sheet-foot"><button class="btn btn-primary" type="button" data-close-sheet>Show {{ rows | length }} questions</button></div>
+  </div>
+
+  <div class="results-head">
+    <div>
+      <h2 id="results-title">{{ "{:,}".format(rows | length) }} question{{ "" if rows | length == 1 else "s" }}</h2>
+      <p id="results-note">Most studies first. Bars run from the lowest to the highest estimate; 1 = no difference.</p>
+    </div>
+    <div class="actions">
+      {% call ui.choice("sort", "Most studies", True) %}Sort{% endcall %}
+      <button class="btn" type="button" id="export">{{ ui.icon("export", "#112E45") }}Export</button>
+    </div>
+  </div>
+
+  <div class="scroll-x">
+    <table class="qt" role="table">
+      <caption class="vh">Questions, their studies and the range of their estimates</caption>
+      <thead role="rowgroup">
+        <tr role="row">
+          <th scope="col" role="columnheader" style="width: 44%;">Question</th>
+          <th scope="col" role="columnheader" style="width: 8%; text-align: right;">Studies</th>
+          <th scope="col" role="columnheader" style="width: 16%;">Estimates</th>
+          <th scope="col" role="columnheader" class="axis" style="width: 29%;"><svg class="le-axis" data-le-axis></svg></th>
+          <th scope="col" role="columnheader" style="width: 3%;"><span class="vh">Open</span></th>
+        </tr>
+      </thead>
+      <tbody id="rows" role="rowgroup">
+{% for row in rows[:page_size] %}{{ ui.index_row(row) }}{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="empty" id="empty" hidden>
+    <strong>No questions match these terms.</strong>
+    <span id="empty-hint">Remove a term above, or</span> <a href="{{ links.index() }}" id="clear-all">clear the search</a> to see every question.
+  </div>
+  <div class="more" id="more"{% if rows | length <= page_size %} hidden{% endif %}><button class="btn" type="button">Show {{ [rows | length - page_size, page_size] | min }} more questions</button></div>
+
+  <div class="band">
+    <div><div class="big">{{ "{:,}".format(counts.studies) }} studies</div><div class="small">{% if counts.full_text == counts.studies %}All read in full text{% elif counts.full_text %}{{ "{:,}".format(counts.full_text) }} read in full text, the others from their abstract{% else %}Each with its own page of results{% endif %}</div></div>
+    <div><div class="big">{{ "{:,}".format(counts.findings) }} findings</div><div class="small">In use after checks and de-duplication</div></div>
+    <div><div class="big">Fixed rules</div><div class="small">No model decides how questions are grouped</div></div>
+    <div><div class="big">Never pooled</div><div class="small">Studies stay side by side, with their sources</div></div>
+  </div>
+</main>
+<template id="row">{{ ui.index_row({"slug": "", "href": "", "outcome": "", "versus": "", "about": "", "studies": "", "main": "", "sub": "", "kind": "HR", "values": "1"}) }}</template>
+<template id="chip"><span class="chip"><span class="k"></span><span class="v"></span><button type="button">{{ ui.icon("close", "currentColor", 2.2) }}</button></span></template>
+<script type="application/json" id="index-data">{{ index_data | safe }}</script>
+</div>
+{% endblock %}

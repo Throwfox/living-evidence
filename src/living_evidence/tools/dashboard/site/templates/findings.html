@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}All findings · Living Evidence{% endblock %}
+{% block page %}
+<div data-page="findings">
+<main id="main" class="wrap" tabindex="-1" style="padding-top: 32px;">
+  <div class="q-head"><div class="t">
+    <h1 style="font-size: 30px;">All findings</h1>
+    <p class="sub">Every finding in use, also those on no question’s page: finer questions, analyses of unclear type, results in words, and findings outside the questions.</p>
+  </div></div>
+  <div class="facts" style="margin-top: 20px;">
+    <div><div class="big">{{ "{:,}".format(counts.findings) }}</div><div class="small">findings in use, from {{ counts.studies }} studies</div></div>
+    <div><div class="big">{{ "{:,}".format(counts.in_questions) }}</div><div class="small">in {{ "{:,}".format(counts.questions) }} questions, {{ "{:,}".format(counts.several) }} with several studies</div></div>
+    <div><div class="big">{{ "{:,}".format(counts.findings - counts.in_questions) }}</div><div class="small">in no question{% if directions %}. Direction: {{ directions }}{% endif %}</div></div>
+  </div>
+  <form class="form-row" method="get">
+    <label>Search<input type="search" name="q" value="{{ chosen.q }}" placeholder="Study, PMID, drug or cancer"></label>
+    <label>Where it is<select name="where"><option value="">Everywhere</option>{% for key, text, n in places %}<option value="{{ key }}"{% if chosen.where == key %} selected{% endif %}>{{ text }} ({{ "{:,}".format(n) }})</option>{% endfor %}</select></label>
+    <label>Analysis<select name="analysis"><option value="">All</option>{% for key in ["main", "sensitivity", "subgroup", "unclear"] %}<option value="{{ key }}"{% if chosen.analysis == key %} selected{% endif %}>{{ {"main": "Main", "sensitivity": "Sensitivity", "subgroup": "Subgroup", "unclear": "Type unclear"}[key] }}</option>{% endfor %}</select></label>
+    <label>Finer questions<select name="level"><option value="">Do not list</option>{% for key, text in levels %}<option value="{{ key }}"{% if chosen.level == key %} selected{% endif %}>{{ text }}</option>{% endfor %}</select></label>
+    <button class="btn btn-primary" type="submit">Show</button>
+    {% if chosen.any %}<a class="btn btn-quiet" href="?">Clear</a>{% endif %}
+  </form>
+
+  {% if finer is not none %}
+  <h2 class="section-title">{{ "{:,}".format(finer | length) }} finer questions</h2>
+  <div class="scroll-x"><table class="plain">
+    <thead><tr><th scope="col">Question</th><th scope="col">Outcome type · people</th><th scope="col" class="r">Studies</th><th scope="col">Ratios</th></tr></thead>
+    <tbody>{% for item in finer[:300] %}<tr><th scope="row"><a href="{{ item.link }}">{{ item.title }}</a></th><td>{{ item.type }} · {{ item.people }}</td><td class="r">{{ item.n_studies }}</td><td>{{ item.ratios }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% if finer | length > 300 %}<p class="legend">The first 300 are listed. Search to narrow the list.</p>{% endif %}
+  {% endif %}
+
+  <h2 class="section-title">{% if one %}{{ one }}: {% endif %}{{ "{:,}".format(total) }} finding{{ "" if total == 1 else "s" }}</h2>
+  <div class="scroll-x"><table class="plain">
+    <thead><tr><th scope="col">Study</th><th scope="col">Result in the paper</th><th scope="col">Comparison and outcome</th><th scope="col">Analysis</th><th scope="col">Where it is</th></tr></thead>
+    <tbody>{% for item in rows %}<tr>
+      <th scope="row"><a href="{{ item.link }}">{{ item.study.name }}</a><div class="meta">PMID {{ item.study.pmid }}</div></th>
+      <td>{{ item.result }}{% if item.here %}<div class="meta">Shown as {{ item.here }}</div>{% endif %}</td>
+      <td>{{ item.comparison }}<div class="meta">{{ item.outcome }} · {{ item.population }}</div></td>
+      <td>{{ item.analysis }}{% if item.which %}<div class="meta">{{ item.which }}</div>{% endif %}<div class="meta">{{ item.direction }}</div></td>
+      <td>{% if item.question %}<a href="{{ links.question(item.question.slug) }}">{{ item.question.title }}</a>{% else %}{{ item.where }}{% endif %}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% if pages > 1 %}<div class="more"><span class="meta" style="align-self: center;">Page {{ at }} of {{ pages }}</span>{% if at > 1 %}<a class="btn" style="margin-left: 12px;" href="{{ page_link(at - 1) }}">‹ Previous</a>{% endif %}{% if at < pages %}<a class="btn" style="margin-left: 12px;" href="{{ page_link(at + 1) }}">Next ›</a>{% endif %}</div>{% endif %}
+</main>
+</div>
+{% endblock %}

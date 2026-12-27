@@ -1,5 +1,5 @@
 """Simple or Detailed: how much a step's page shows. Simple is shown until a person
-chooses; the choice is remembered by the browser and shared with the dashboard."""
+chooses; the choice is remembered by the browser."""
 from __future__ import annotations
 
 from urllib.parse import urlencode
@@ -19,8 +19,7 @@ def view_of(request: Request) -> str:
 
 
 def keep_view(request: Request, response):
-    """Remember a view chosen with this page's switch. The dashboard's own script reads the
-    cookie too, so it is open to scripts; it holds nothing else."""
+    """Remember a view chosen with this page's switch."""
     if request.query_params.get("view") in VIEWS:
         response.set_cookie(COOKIE, request.query_params["view"], max_age=_YEAR_S, path="/", samesite="lax")
     return response

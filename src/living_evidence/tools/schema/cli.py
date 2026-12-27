@@ -486,6 +486,17 @@ def _main(argv: list[str] | None, session) -> int:
     p_dash.add_argument("--store", required=True)
     p_dash.add_argument("--out", default=None)
 
+    p_site = sub.add_parser(
+        "export-site", help="write the public website of a project to a folder (free; nothing is put online)",
+        description="Writes the questions as a static website: an index, one page per question, how it is made, and "
+                    "tables to download. Internal notes, IDs, costs and paths are left out, passages are cut to "
+                    "public_site.passage_words, and the finished folder is checked before it replaces the last one.")
+    where = p_site.add_mutually_exclusive_group(required=True)
+    where.add_argument("--store", help="the project's folder, such as stores/my-project")
+    where.add_argument("--project", help="the project's name in the stores folder, instead of --store")
+    p_site.add_argument("--out", default=None, help="the folder to write (default: public-site/<project>)")
+    p_site.add_argument("--config", default="config.json")
+
     p_refresh = sub.add_parser("refresh", help="incremental living refresh: find->...->dashboard (P5)")
     p_refresh.add_argument("--store", required=True)
     p_refresh.add_argument("--config", default="config.json")
@@ -1559,6 +1570,26 @@ def _main(argv: list[str] | None, session) -> int:
     if args.command == "dashboard":
         from living_evidence.tools.dashboard.build import build_dashboard
         result = build_dashboard(args.store, out_path=args.out)
+        print(json.dumps(result))
+        return 0
+
+    if args.command == "export-site":
+        from living_evidence.tools.dashboard.public import ExportRefused, export_site
+        store = Path(args.store) if args.store else Path("stores") / args.project
+        if not store.is_dir():
+            print(f"no project at {store}", file=sys.stderr)
+            return 1
+        cfg = (strip_placeholders(json.loads(Path(args.config).read_text(encoding="utf-8")))
+               if Path(args.config).exists() else {})
+        try:
+            result = export_site(store, args.out, config=cfg)
+        except ExportRefused as exc:
+            print("The public site was not written:", file=sys.stderr)
+            for problem in exc.problems[:20]:
+                print(f"- {problem}", file=sys.stderr)
+            if len(exc.problems) > 20:
+                print(f"- and {len(exc.problems) - 20} more", file=sys.stderr)
+            return 1
         print(json.dumps(result))
         return 0
 

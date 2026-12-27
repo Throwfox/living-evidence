@@ -20,6 +20,8 @@ dependencies = [
     # these two the pipeline still runs and reads PDFs as plain text.
     "pymupdf4llm",
     "pymupdf-layout",
+    # The dashboard's pages (tools/dashboard/render.py).
+    "jinja2",
 ]
 
 [project.optional-dependencies]
@@ -43,7 +45,13 @@ where = ["src"]
 ]
 "living_evidence.tools" = ["logo_files/*"]
 "living_evidence.tools.review" = ["template.html"]
-"living_evidence.tools.dashboard" = ["template.html"]
+"living_evidence.tools.dashboard" = [
+    "template.html",
+    "words/*.json",
+    "site/templates/*.html",
+    "site/assets/*",
+    "site/assets/fonts/*",
+]
 "living_evidence.tools.synthesis" = ["profiles/*.json"]
 
 [tool.pytest.ini_options]

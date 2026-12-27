@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Download data · Living Evidence: {{ project.topic }}{% endblock %}
+{% block description %}The questions, estimates and studies about {{ project.topic }} as tables.{% endblock %}
+{% block page %}
+<div data-page="data">
+<main id="main" class="wrap" tabindex="-1"><div class="doc">
+  <h1>Download data</h1>
+  <p class="lead">Three tables in CSV format (UTF-8). They open in any spreadsheet program.</p>
+  <div class="scroll-x" style="margin-top: 24px;"><table class="plain">
+    <thead><tr><th scope="col">Table</th><th scope="col">What it holds</th><th scope="col" class="r">Rows</th></tr></thead>
+    <tbody>
+      {% for file in files %}<tr><th scope="row"><a href="{{ file.name }}" download>{{ file.name }}</a></th><td>{{ file.text }}</td><td class="r">{{ "{:,}".format(file.rows) }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+  <p>The column <strong>question</strong> has the same value in the first two tables. The column <strong>pmid</strong> links the estimates to the studies.</p>
+  <h2>How to cite</h2>
+  <p id="citation">{{ citation }}</p>
+  <p><button class="btn" type="button" data-copy="cite">Copy citation</button></p>
+</div></main>
+</div>
+{% endblock %}

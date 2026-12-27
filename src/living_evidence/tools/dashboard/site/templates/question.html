@@ -1,0 +1,190 @@
+{% extends "base.html" %}
+{% block title %}{{ q.title }} · Living Evidence{% endblock %}
+{% block description %}{{ q.subtitle }} {{ q.n_studies }} {{ "study" if q.n_studies == 1 else "studies" }}, side by side and never combined into one number.{% endblock %}
+{% block skip %}Skip to the studies{% endblock %}
+{% macro panel(row) %}
+<article class="source" id="source-{{ row.n }}" data-row="{{ row.n }}" hidden>
+  <div class="overline">Selected study</div>
+  <h2>{{ row.study.name }}</h2>
+  {% if row.study.title %}<p class="ptitle" data-paper data-f="title">{{ row.study.title }}</p>{% endif %}
+  <div class="links">
+    {% if row.study.pmid %}<a href="https://pubmed.ncbi.nlm.nih.gov/{{ row.study.pmid }}/" data-f="pmid" data-v="{{ row.study.pmid }}">PMID {{ row.study.pmid }}</a>{% endif %}
+    {% if row.study.doi %}<a href="https://doi.org/{{ row.study.doi }}" data-f="doi" data-v="{{ row.study.doi }}">Open paper {{ ui.icon("open") }}</a>{% endif %}
+  </div>
+  <div class="value">
+    <div class="meta">Value used on this page</div>
+    <div class="big">{{ row.kind }} {{ row.value }} <span class="ci2">{% if row.low %}({{ row.low }}–{{ row.high }}){% else %}(CI not reported){% endif %}</span></div>
+    <div class="meta">{{ q.outcome }} · {{ q.versus_line }}</div>
+    {% if row.labels %}<div class="labels">{% for label in row.labels %}<span class="label">{{ label }}</span>{% endfor %}</div>{% endif %}
+  </div>
+  <dl class="dl">
+    {% for name, text, paper in row.details %}<dt>{{ name }}</dt><dd data-f="{{ name | lower }}"{% if paper %} data-paper{% endif %}>{{ text }}</dd>
+    {% endfor %}
+  </dl>
+  <div class="sec">Where the number comes from</div>
+  <p class="passage">{% if row.passage %}<span data-passage data-paper>{{ row.passage }}</span> {% endif %}<span class="loc"><span data-f="where">{{ row.where }}</span>{% if row.reader %} · <a href="{{ row.reader }}">Open in reader view</a>{% endif %}</span></p>
+  {% if row.abstract %}
+  <div class="sec">Abstract check</div>
+  <div class="check" data-f="abstract" data-v="{{ row.abstract.text }}">{% if row.abstract.status == "same" %}{{ ui.icon("check", "#1F7A53", 2.5) }}{% elif row.abstract.status == "different" %}{{ ui.icon("differs", "#5B6F7D", 2) }}{% else %}{{ ui.icon("dash", "#5B6F7D", 2.5) }}{% endif %}<span>{{ row.abstract.text }}{% if row.abstract.quote %}: <q data-passage data-paper>{{ row.abstract.quote }}</q>{% else %}.{% endif %}</span></div>
+  {% endif %}
+  {% if row.notes %}
+  <div class="sec">Note{{ "s" if row.notes | length > 1 else "" }}</div>
+  {% for note in row.notes %}<p class="note" data-f="note">{{ note }}</p>{% endfor %}
+  {% endif %}
+  {% if mode == "internal" %}
+  {% if row.internal_notes %}
+  <div class="sec">Internal notes</div>
+  {% for note in row.internal_notes %}<p class="note internal">{{ note }}</p>{% endfor %}
+  {% endif %}
+  {% if row.actions %}
+  <div class="reviewer">
+    <div class="overline">Reviewer actions · internal only</div>
+    <div class="row">
+      <form method="post" action="{{ row.actions.review }}"><input type="hidden" name="back" value="{{ row.actions.back }}"><input type="hidden" name="action" value="{{ "unreview" if row.actions.reviewed else "review" }}"><button class="btn" type="submit">{{ "Reviewed: undo" if row.actions.reviewed else "Mark reviewed" }}</button></form>
+      <form method="post" action="{{ row.actions.review }}"><input type="hidden" name="back" value="{{ row.actions.back }}"><input type="hidden" name="action" value="{{ "unflag" if row.actions.flagged else "flag" }}"><button class="btn" type="submit">{{ "Remove flag" if row.actions.flagged else "Flag on dashboard" }}</button></form>
+      <a class="btn" href="{{ row.actions.check }}">Check again</a>
+      <a class="btn" href="{{ row.actions.extract }}">Extract again</a>
+    </div>
+    <p class="note">Checking and extracting again call a model: the next page shows the cost and asks first. <a href="{{ row.actions.notes }}">Write a note on this study</a></p>
+  </div>
+  {% endif %}
+  {% elif row.report %}
+  <a class="linkbtn" href="{{ row.report }}">Report a problem with this value</a>
+  {% endif %}
+</article>
+{% endmacro %}
+{% block page %}
+<div data-page="question" data-slug="{{ q.slug }}">
+<div class="wrap">
+  <div class="crumbs">
+    <a class="back" id="back" href="{{ links.index() }}">{{ ui.icon("left") }}All questions</a>
+    <nav class="path" aria-label="Breadcrumb"><a href="{{ links.index(q.outcome_query) }}">{{ q.outcome }}</a> / <span aria-current="page">{{ q.versus_words }}</span></nav>
+    <div class="pager" id="pager"{% if not pager %} hidden{% endif %}>
+      <span class="pos">{% if pager %}{{ pager.at }} of {{ pager.of }}{% endif %}</span>
+      <a class="btn btn-quiet" id="previous"{% if pager and pager.previous %} href="{{ links.question(pager.previous.slug) }}" aria-label="Previous question: {{ pager.previous.title }}"{% else %} aria-disabled="true"{% endif %}>‹ Previous</a>
+      <a class="btn btn-quiet" id="next"{% if pager and pager.next %} href="{{ links.question(pager.next.slug) }}" aria-label="Next question: {{ pager.next.title }}"{% else %} aria-disabled="true"{% endif %}>Next ›</a>
+    </div>
+  </div>
+
+  <div class="q-head">
+    <div class="t">
+      <h1>{{ q.title }}</h1>
+      <p class="sub">{{ q.subtitle }}</p>
+    </div>
+    <div class="actions">
+      <button class="btn" type="button" data-copy="cite">{{ ui.icon("cite", "#112E45") }}Cite</button>
+      {% if q.tabs %}<div class="menu-wrap" data-menu="export">
+        <button class="btn" type="button" aria-expanded="false" aria-controls="menu-export">{{ ui.icon("export", "#112E45") }}Export</button>
+        <div class="menu right" id="menu-export" style="width: 240px;" hidden>
+          <button class="btn" type="button" data-export="csv">Table (CSV)</button>
+          <button class="btn" type="button" data-export="svg">Plot (SVG)</button>
+          <button class="btn" type="button" data-export="png">Plot (PNG)</button>
+        </div>
+      </div>{% endif %}
+      <button class="btn btn-primary" type="button" data-copy="link">{{ ui.icon("link", "#FFFFFF") }}Copy link</button>
+    </div>
+  </div>
+
+  <div class="facts">
+    <div><div class="big">{{ q.n_studies }} {{ "study" if q.n_studies == 1 else "studies" }}</div><div class="small">{{ q.reports }}</div></div>
+    {% for tab in q.tabs %}<div data-fact="{{ tab.kind }}"{% if not loop.first %} hidden{% endif %}><div class="big">{{ tab.range }}</div><div class="small">{{ tab.range_text }}</div></div>{% endfor %}
+    <div><div class="big">Not pooled</div><div class="small">Studies stay side by side, by design</div></div>
+    {% if project.updated %}<div><div class="big">{{ project.updated }}</div><div class="small">Last literature update</div></div>{% endif %}
+  </div>
+
+  {% for message in q.messages %}<div class="message">{% if message.strong %}<strong>{{ message.strong }}</strong> {% endif %}{{ message.text }}</div>{% endfor %}
+
+  <div class="q-body">
+    <main id="main" class="q-main" tabindex="-1">
+      {% if q.tabs %}
+      <div class="tabsbar">
+        <div class="tabs" role="tablist" aria-label="Kind of ratio">
+          {% for tab in q.tabs %}<button class="tab" type="button" role="tab" id="tab-{{ tab.kind }}" aria-selected="{{ "true" if loop.first else "false" }}" aria-controls="panel-{{ tab.kind }}"{% if not loop.first %} tabindex="-1"{% endif %}>{{ tab.name }} · {{ tab.count }}</button>{% endfor %}
+        </div>
+        <div class="controls">
+          <div class="menu-wrap" data-menu="rows-sort"><button class="btn btn-quiet filter" type="button" aria-expanded="false" aria-controls="menu-rows-sort"><span class="k">Sort</span><span class="v">Estimate</span>{{ ui.icon("down", "#5B6F7D") }}</button><div class="menu right" id="menu-rows-sort" style="width: 220px;" hidden></div></div>
+          <div class="menu-wrap" data-menu="rows-analysis"><button class="btn btn-quiet filter" type="button" aria-expanded="false" aria-controls="menu-rows-analysis"><span class="k">Analysis</span><span class="v">Main results</span>{{ ui.icon("down", "#5B6F7D") }}</button><div class="menu right" id="menu-rows-analysis" hidden></div></div>
+          <label><input type="checkbox" id="adjusted"> Adjusted only</label>
+        </div>
+      </div>
+      {% for tab in q.tabs %}
+      <div id="panel-{{ tab.kind }}" role="tabpanel" aria-labelledby="tab-{{ tab.kind }}" data-kind="{{ tab.kind }}" data-kind-name="{{ tab.name }}"{% if not loop.first %} hidden{% endif %}>
+        <div class="ft-axis-mobile" aria-hidden="true"><svg class="le-axis" data-le-axis{% if q.arm %} data-arm="{{ q.arm }}"{% endif %}></svg></div>
+        <div class="scroll-x">
+          <table class="ft" role="table">
+            <caption class="vh">{{ tab.name }}s for {{ q.title }}, with the study each one comes from</caption>
+            <thead role="rowgroup">
+              <tr role="row">
+                <th scope="col" role="columnheader" style="width: 28%;">Study</th>
+                <th scope="col" role="columnheader" class="col-pop" style="width: 24%;">Population · data</th>
+                <th scope="col" role="columnheader" class="r" style="width: 14%;">{{ tab.kind }} (95% CI)</th>
+                <th scope="col" role="columnheader" class="axis" style="width: 34%;"><svg class="le-axis" data-le-axis{% if q.arm %} data-arm="{{ q.arm }}"{% endif %}></svg></th>
+              </tr>
+            </thead>
+            <tbody role="rowgroup">
+              {% for row in tab.rows %}
+              <tr role="row" data-row="{{ row.n }}" data-pmid="{{ row.study.pmid }}" data-picked="{{ 1 if row.picked else 0 }}" data-analysis="{{ row.analysis }}" data-adjusted="{{ 1 if row.adjusted else 0 }}" data-est="{{ row.est }}" data-year="{{ row.study.year or "" }}" data-size="{{ row.size or "" }}"{% if not row.picked %} hidden{% endif %}>
+                <th scope="row" role="rowheader"><button class="study" type="button" aria-pressed="false" aria-controls="source-{{ row.n }}">{{ row.study.name }}</button><div class="meta">{% if row.study.pmid %}PMID {{ row.study.pmid }}{% endif %}</div>{% if row.labels %}<div class="labels">{% for label in row.labels %}<span class="label">{{ label }}</span>{% endfor %}</div>{% endif %}{% if row.which %}<div class="which" data-paper>{{ row.which }}</div>{% endif %}</th>
+                <td class="col-pop" role="cell"><div class="pop" data-paper>{{ row.population }}</div><div class="meta data" data-paper>{{ row.data }}</div></td>
+                <td class="r" role="cell"><div class="val">{{ row.value }}</div><div class="ci">{% if row.low %}{{ row.low }}–{{ row.high }}{% else %}CI not reported{% endif %}</div></td>
+                <td class="plot" role="cell"><svg class="le-forest" data-le-forest data-kind="{{ row.kind }}" data-est="{{ row.est }}"{% if row.lo is not none %} data-lo="{{ row.lo }}" data-hi="{{ row.hi }}"{% endif %}></svg></td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <p class="message none-left" hidden>No {{ tab.name | lower }} matches these choices.</p>
+      </div>
+      {% endfor %}
+      <p class="legend">Dot: the study’s estimate. Line: its 95% interval; an arrow means the interval runs past the scale, a triangle that the estimate does. Every dot is the same size, because studies are not weighted or pooled.</p>
+      {% for text in q.overlap %}<p class="overlap">{{ text }}</p>{% endfor %}
+      {% endif %}
+
+      {% if q.without %}
+      <h2 class="section-title">{{ q.without | length }} {{ "study" if q.without | length == 1 else "studies" }} without a comparable ratio</h2>
+      <ul class="without">
+        {% for item in q.without %}<li><strong>{{ item.study.name }}</strong>{% if item.study.pmid %} <a class="meta" href="https://pubmed.ncbi.nlm.nih.gov/{{ item.study.pmid }}/">PMID {{ item.study.pmid }}</a>{% endif %}{% for line in item.lines %}<div class="meta">{{ line }}</div>{% endfor %}{% if item.link %}<div class="meta"><a href="{{ item.link }}">Open the study’s findings</a></div>{% endif %}</li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+
+      {% if q.tabs %}
+      <h2 class="section-title">Labels you may see</h2>
+      <div class="label-key">
+        <div><span class="label">Single drug</span>only one {{ project.index.arm }} was studied</div>
+        <div><span class="label">Subgroup</span>result for part of the population</div>
+        <div><span class="label">Duration only</span>result for one length of use</div>
+        <div><span class="label">Unadjusted</span>crude estimate, no adjustment</div>
+        <div><span class="label">Direction inferred</span>which group comes first is taken from the study’s other results</div>
+        <div><span class="label">Corrected by hand</span>a reviewer checked and fixed it</div>
+        <div><span class="label">Values differ in paper</span>table and text disagree</div>
+      </div>
+      {% endif %}
+
+      <h2 class="section-title">Other questions about {{ q.outcome_lower }}</h2>
+      <ul class="pills">
+        {% for other in q.others %}<li><a href="{{ links.question(other.slug) }}">{{ other.text }} <span class="n">{{ other.n }}<span class="vh"> {{ "study" if other.n == 1 else "studies" }}</span></span></a></li>
+        {% endfor %}
+        <li><a href="{{ links.index(q.outcome_query) }}">All questions about {{ q.outcome_lower }} ›</a></li>
+      </ul>
+
+      <div class="cite">
+        <div class="txt">
+          <div class="overline">Cite this question</div>
+          <p id="citation">{{ q.citation }}</p>
+        </div>
+        <button class="btn" type="button" data-copy="cite">Copy citation</button>
+      </div>
+    </main>
+
+    {% if q.tabs %}
+    <aside class="q-side" aria-label="Selected study">
+      <div class="panel" id="panel" aria-live="polite">
+        {% for tab in q.tabs %}{% for row in tab.rows %}{{ panel(row) }}{% endfor %}{% endfor %}
+      </div>
+    </aside>
+    {% endif %}
+  </div>
+</div>
+</div>
+{% endblock %}

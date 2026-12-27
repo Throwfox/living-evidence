@@ -1,0 +1,60 @@
+{% import "_parts.html" as ui with context %}
+<!doctype html>
+<html lang="en" data-arm="{{ project.index.arm }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{% endblock %}</title>
+{% if mode == "public" %}<meta name="description" content="{% block description %}{% endblock %}">
+{% else %}<meta name="robots" content="noindex">
+{% endif %}
+{% if links.inline %}
+<link rel="icon" href="{{ links.inline.favicon }}" type="image/svg+xml">
+<style>{{ links.inline.css | safe }}</style>
+{% else %}
+<link rel="icon" href="{{ links.asset('favicon.svg') }}" type="image/svg+xml">
+<link rel="preload" href="{{ links.asset('fonts/HankenGrotesk-Variable.woff2') }}" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{{ links.asset('styles.css') }}">
+{% endif %}
+</head>
+<body data-mode="{{ mode }}" data-index="{{ links.index() }}" data-question="{{ links.question('{slug}') }}" data-memory="le:{{ project.memory }}">
+<a class="skip" href="#main">{% block skip %}Skip to the page{% endblock %}</a>
+<header class="le-header">
+  <div class="wrap">
+    <a class="le-brand" href="{{ links.index() }}">{{ logo | safe }}Living Evidence</a>
+    <span class="le-topic">{{ project.topic }}</span>
+    <nav class="le-nav" aria-label="Main">
+      <a href="{{ links.index() }}"{% if page == "questions" %} aria-current="page"{% endif %}>Questions</a>
+      <a href="{{ links.about('methods') }}"{% if page == "methods" %} aria-current="page"{% endif %}>Methods</a>
+      <a href="{{ links.about() }}"{% if page == "about" %} aria-current="page"{% endif %}>About</a>
+      {% if mode == "internal" and links.app %}
+      <a href="{{ links.findings() }}"{% if page == "findings" %} aria-current="page"{% endif %}>All findings</a>
+      <a href="{{ links.app }}">Project steps</a>
+      {% endif %}
+    </nav>
+    {% if mode == "internal" %}<span class="le-internal-badge">Internal view</span>{% endif %}
+    <span class="le-status">{% if project.updated %}Updated {{ project.updated }} · {% endif %}v{{ project.version }}</span>
+  </div>
+</header>
+{% if links.app %}
+<div class="wrap" id="notices" data-src="{{ links.app }}/dashboard/notices"></div>
+{% endif %}
+{% if mode == "internal" %}{% for notice in notices %}<div class="wrap"><p class="notice" role="status">{{ notice.text }}{% if notice.link %} <a href="{{ notice.link }}">{{ notice.name }}</a>{% endif %}</p></div>
+{% endfor %}{% endif %}
+<div id="page">{% block page %}{% endblock %}</div>
+<footer class="le-footer">
+  <div class="wrap">
+    <span>For research use. Not medical advice.</span>
+    <span class="links"><a href="{{ links.about('methods') }}">Methods</a>{% if mode == "public" %}<a href="{{ links.data() }}">Download data</a>{% endif %}<a href="{{ links.about('cite') }}">How to cite</a>{% if report_url %}<a href="{{ report_url }}">Report an issue</a>{% endif %}</span>
+  </div>
+</footer>
+{% if links.inline %}
+{% block islands %}{% endblock %}
+<script>{{ links.inline.plot | safe }}</script>
+<script>{{ links.inline.app | safe }}</script>
+{% else %}
+<script src="{{ links.asset('plot.js') }}"></script>
+<script src="{{ links.asset('app.js') }}"></script>
+{% endif %}
+</body>
+</html>

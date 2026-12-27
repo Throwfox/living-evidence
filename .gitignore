@@ -13,6 +13,8 @@ config.json
 stores/*
 !stores/.gitkeep
 checkpoint-bundles/
+# The public website written by export-site
+/public-site/
 # Web app sign-in accounts and sessions (created when the app runs with sign-in)
 auth.sqlite3*
 
