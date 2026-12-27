@@ -40,13 +40,13 @@ def test_the_page_offers_to_look_then_lists_what_it_found(project):
     assert "Look for repeats (free)" in client.get(PAGE).text
     assert act(client, action="find").status_code == 303
     page = client.get(PAGE).text
-    assert "Intervals that disagree 1" in page and "HR 0.52 (0.03 to 0.74)" in page and "PMID 77" in page
+    assert "Numbers that disagree 1" in page and "HR 0.52 (0.03 to 0.74)" in page and "PMID 77" in page
     window = client.get(PAGE + "?show=time_window").text
     assert "time window on one side only" in window and "15 years" in window and "Primary &lt;b&gt;" in window
     possible = client.get(PAGE + "?show=possible").text
     assert "Possible repeats, kept 26" in possible and "In doubt: population." in possible
     assert "Page 1 of 2" in possible and "Page 2 of 2" in client.get(PAGE + "?show=possible&page=99").text
-    assert "Intervals that disagree 1" in client.get(PAGE + "?show=nonsense&page=-3").text
+    assert "Numbers that disagree 1" in client.get(PAGE + "?show=nonsense&page=-3").text
 
 
 def test_deciding(project):

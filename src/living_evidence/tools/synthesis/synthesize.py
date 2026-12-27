@@ -22,13 +22,13 @@ from living_evidence.tools.claims.curation import active_claim_paths
 from living_evidence.tools.schema.mdio import read_node
 from living_evidence.tools.synthesis.codes import CODES_DIR, read_codes
 from living_evidence.tools.synthesis.direction import (
-    DirectionInput, decide_direction, express_as_index, stated_orientation,
+    DirectionInput, decide_direction, express_as_index, stated_orientation, wording_orientation,
 )
 from living_evidence.tools.synthesis.grouping import BINS, Grouper, Placement
 from living_evidence.tools.synthesis.label_run import label_is_current
 from living_evidence.tools.synthesis.labels import LABELS_DIR, read_label, read_study_label
 from living_evidence.tools.synthesis.measures import (
-    RATIO_FAMILIES, invert_ratio, is_subdistribution, measure_family,
+    RATIO_FAMILIES, invert_ratio, is_subdistribution, is_unadjusted, measure_family,
 )
 from living_evidence.tools.synthesis.primary import Candidate, choose_primary
 from living_evidence.tools.synthesis.profile import Profile
@@ -105,6 +105,26 @@ def _study_reference_class(store: Path, study_id: str,
     return classes.pop() if len(classes) == 1 and None not in classes else None
 
 
+def _clear_references(claims: list, placements: dict[str, Placement],
+                      labels: dict[str, Any]) -> dict[tuple[str, frozenset], set[str]]:
+    """(study, comparison) -> the reference groups of its ratios whose own wording is clear."""
+    found: dict[tuple[str, frozenset], set[str]] = defaultdict(set)
+    for claim in claims:
+        placement, label = placements[claim.claim_id], labels.get(claim.claim_id)
+        pair = _arm_pair(placement)
+        if (pair is None or len(pair) != 2 or claim.finding is None or claim.finding.value is None
+                or measure_family(claim.finding.effect) == "other"):
+            continue
+        orientation, _ = wording_orientation(
+            stated_orientation(claim.estimate_attributes.comparison_direction,
+                               claim.intervention.label, claim.comparator.label),
+            label.orientation if label else None)
+        if orientation:
+            found[claim.study_id, pair].add(
+                (placement.comparator if orientation == "as_listed" else placement.intervention).key)
+    return found
+
+
 def input_fingerprints(store_dir: str | Path) -> dict[str, str]:
     """One digest per kind of input the synthesis is built from: the active
     findings, their codes and their labels. Content only, so copying or
@@ -168,22 +188,28 @@ def run_synthesis(store_dir: str | Path, profile: Profile,
     reference_class = {study_id: _study_reference_class(store, study_id, label_to_class[study_id])
                        for study_id in pairs}
 
+    fresh: dict[str, Any] = {}
+    stale_labels = 0
+    for claim in claims:
+        label = read_label(store, claim.claim_id)
+        if label is not None and not label_is_current(label, claim):
+            stale_labels += 1             # made for an earlier version of this finding
+            label = None
+        if label is not None and claim.finding is not None and is_unadjusted(claim.finding.effect):
+            label = label.model_copy(update={"adjustment": "unadjusted"})     # its name says so
+        fresh[claim.claim_id] = label
+    clear = _clear_references(claims, placements, fresh)
+
     estimates: dict[str, dict[str, Any]] = {}
     bins: dict[str, list[str]] = {name: [] for name in (*BINS, "direction_unknown",
                                                         "invalid_value")}
     placed: list[tuple[str, str, Placement]] = []
-    fresh: dict[str, Any] = {}
-    stale_labels = 0
     for claim in claims:
         placement = placements[claim.claim_id]
         finding = claim.finding
         numeric = finding is not None and finding.value is not None
         family = measure_family(finding.effect) if numeric else None
-        label = read_label(store, claim.claim_id)
-        if label is not None and not label_is_current(label, claim):
-            stale_labels += 1             # made for an earlier version of this finding
-            label = None
-        fresh[claim.claim_id] = label
+        label = fresh[claim.claim_id]
         record: dict[str, Any] = {
             "claim_id": claim.claim_id, "study_id": claim.study_id,
             "numeric": numeric, "family": family,
@@ -230,6 +256,7 @@ def run_synthesis(store_dir: str | Path, profile: Profile,
         elif numeric and family in RATIO_FAMILIES:
             statement = claim.estimate_attributes.comparison_direction
             reference = reference_class.get(claim.study_id)
+            others = clear.get((claim.study_id, _arm_pair(placement)), set())
             direction = decide_direction(DirectionInput(
                 stated=stated_orientation(statement, claim.intervention.label,
                                           claim.comparator.label),
@@ -242,7 +269,9 @@ def run_synthesis(store_dir: str | Path, profile: Profile,
                 study_reference_is_comparator=(
                     None if reference is None or reference not in (
                         placement.intervention.key, placement.comparator.key)
-                    else reference == placement.comparator.key)))
+                    else reference == placement.comparator.key),
+                others_reference_is_comparator=(
+                    placement.comparator.key in others if len(others) == 1 else None)))
             record["direction_source"], record["direction_reason"] = (
                 direction.source, direction.reason)
             if direction.invert is None:

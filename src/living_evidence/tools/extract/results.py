@@ -133,6 +133,49 @@ def other_place(finding) -> str | None:
     return "rounding" if all(abs(x - y) <= step for x, y, step in pairs) else "differs"
 
 
+def printed_note(finding) -> list[str | None]:
+    """The two results a person decided about: a decision holds only for these numbers."""
+    noted = finding.source_disagreement
+    return [noted.text_value, noted.other_value]
+
+
+def noted_kind(claim, decided: dict[str, dict]) -> str | None:
+    """`other_place`, or what a person said about a number that differs: "conflict" (one
+    result printed with two values) or "different" (the note is about another result)."""
+    kind, said = other_place(claim.finding), decided.get(claim.claim_id) or {}
+    if kind == "differs" and said.get("printed") == printed_note(claim.finding):
+        return said["decision"]
+    return kind
+
+
+def second_value(finding) -> dict[str, str]:
+    """Of the two results noted, the one the finding does not use, and where it is printed."""
+    noted = finding.source_disagreement
+    uses_other = finding.value in {float(n) for n in _numbers(noted.other_value or "")}
+    in_text = finding.value in {float(n) for n in _numbers(noted.text_value or "")}
+    if noted.text_value and uses_other and not in_text:
+        return {"result": noted.text_value, "place": "text"}
+    return {"result": noted.other_value or "", "place": noted.other_source or "another place"}
+
+
+def two_values(store_dir, claims: list | None = None) -> dict[str, list[dict[str, str]]]:
+    """The findings in use whose result the paper prints with two values, each with the other
+    one: conflicts set aside, and notes a person marked as one result."""
+    from living_evidence.tools.claims.repeats_store import read_record
+    record, found = read_record(store_dir), {}
+    for claim in _claims(Path(store_dir)) if claims is None else claims:
+        others = [{"result": o.get("result") or "", "place": o.get("place") or "another place"}
+                  for o in record["kept"].get(claim.claim_id, []) if o["kind"] == "conflict"
+                  # An extraction error is ours: the paper itself prints one value.
+                  and (record["decided"].get(o["claim_id"]) or {}).get("decision") != "extraction_error"]
+        if noted_kind(claim, record["decided"]) == "conflict":
+            others.append(second_value(claim.finding))
+        seen = {tuple(_numbers(o["result"])): o for o in reversed(others)}
+        if seen:
+            found[claim.claim_id] = list(seen.values())[::-1]
+    return found
+
+
 def place_text(claim) -> str | None:
     """Where the finding was read, or None when that was not recorded."""
     span = next((s for s in claim.evidence or [] if s.field == "finding"), None)
@@ -164,12 +207,14 @@ def study_identities(store_dir) -> dict[str, dict[str, Any]]:
     return found
 
 
-def _disagreement(finding) -> dict[str, Any] | None:
-    noted = finding.source_disagreement if finding is not None else None
+def _disagreement(claim, decided: dict[str, dict]) -> dict[str, Any] | None:
+    noted = claim.finding.source_disagreement if claim.finding is not None else None
     if noted is None:
         return None
+    kind = noted_kind(claim, decided)
     return {"other": noted.other_value, "text": noted.text_value, "source": noted.other_source,
-            "quote": noted.other_quote, "kind": other_place(finding)}
+            "quote": noted.other_quote, "kind": kind,
+            "note": decided[claim.claim_id].get("note") if kind in ("conflict", "different") else None}
 
 
 def finding_rows(store_dir, study_id: str, claims: list | None = None) -> list[dict[str, Any]]:
@@ -177,11 +222,11 @@ def finding_rows(store_dir, study_id: str, claims: list | None = None) -> list[d
     from living_evidence.tools.claims.repeats_store import read_record
     from living_evidence.tools.fidelity.results import finding_text
     store = Path(store_dir)
-    also = read_record(store)["kept"]
-    rows = []
-    for claim in _claims(store) if claims is None else claims:
-        if claim.study_id != study_id:
-            continue
+    record = read_record(store)
+    also, rows = record["kept"], []
+    claims = [c for c in (_claims(store) if claims is None else claims) if c.study_id == study_id]
+    twice = two_values(store, claims)
+    for claim in claims:
         check = claim.extraction_check
         rows.append({
             "claim_id": claim.claim_id, "result": finding_text(claim.finding),
@@ -191,7 +236,8 @@ def finding_rows(store_dir, study_id: str, claims: list | None = None) -> list[d
             "comparator": claim.comparator.label if claim.comparator else None,
             "analysis": claim.estimate_attributes.analysis_id if claim.estimate_attributes else None,
             "quote": claim.finding.quote if claim.finding else None, "place": place_text(claim),
-            "disagreement": _disagreement(claim.finding),
+            "two_values": twice.get(claim.claim_id, []),
+            "disagreement": _disagreement(claim, record["decided"]),
             "check": (check.note if check and str(getattr(check.status, "value", check.status))
                       in ("mismatch", "unsupported") else None),
             "repeats": [{"result": o.get("result"), "place": o.get("place"), "kind": o.get("kind")}
@@ -214,7 +260,8 @@ def extract_results(store_dir, claims: list | None = None) -> dict[str, Any]:
     for claim in claims:
         by_study[claim.study_id].append(claim)
         study_of[claim.claim_id] = claim.study_id
-    kept = read_record(store)["kept"]
+    record = read_record(store)
+    kept, twice = record["kept"], two_values(store, claims)
     for keep, others in kept.items():
         aside[study_of.get(keep)] += len(others)
         study_of.update({o["claim_id"]: study_of[keep] for o in others if keep in study_of})
@@ -228,18 +275,19 @@ def extract_results(store_dir, claims: list | None = None) -> dict[str, Any]:
             continue
         mine = by_study.get(study.study_id, [])
         numeric = sum(c.finding is not None and c.finding.value is not None for c in mine)
-        noted = Counter(other_place(c.finding) for c in mine)
+        noted = Counter(noted_kind(c, record["decided"]) for c in mine)
         local = local_fulltext_path(store / "fulltext", study.study_id, study=study)
         entry = index.get(study.study_id) if isinstance(index, dict) else None
         source = SOURCE_TEXT.get((entry or {}).get("source"), "file in the project") if local else None
         cost = costs["studies"].get(study.study_id, {"here": 0.0, "before": 0.0, "runs": []})
         rows.append({**_identity(study), "fulltext": source, "findings": len(mine), "with_number": numeric,
                      "in_words": len(mine) - numeric, "set_aside": aside[study.study_id],
-                     "disagree": noted["differs"], "rounding": noted["rounding"],
+                     "disagree": sum(c.claim_id in twice for c in mine),
+                     "to_check": noted["differs"], "rounding": noted["rounding"],
                      "no_place": sum(place_text(c) is None for c in mine),
                      "cost_here": cost["here"], "cost_before": cost["before"], "runs": cost["runs"]})
     totals = {name: sum(row[name] for row in rows) for name in
-              ("findings", "with_number", "in_words", "set_aside", "disagree", "rounding", "no_place")}
+              ("findings", "with_number", "in_words", "set_aside", "disagree", "to_check", "rounding", "no_place")}
     return {"studies": rows, "totals": {
         **totals, "studies": len(rows), "no_fulltext": sum(not row["fulltext"] for row in rows),
         "again": sum(len(row["runs"]) > 1 for row in rows), "imported": bool(imported_at),

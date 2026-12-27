@@ -272,7 +272,7 @@ def _abstract_results(store: Path, show: str) -> dict:
             "filters": filters, "show": show, "verdict_text": VERDICT_TEXT}
 
 
-REPEAT_LISTS = (("conflicts", "Intervals that disagree"), ("time_window", "Time window on one side only"),
+REPEAT_LISTS = (("conflicts", "Numbers that disagree"), ("time_window", "Time window on one side only"),
                 ("possible", "Possible repeats, kept"), ("all", "Everything set aside"))
 REPEATS_PER_PAGE = 20
 
@@ -298,7 +298,7 @@ def _repeats(store: Path, show: str, page: int) -> dict:
 @router.post("/store/{slug}/repeats")
 def repeats_action(request: Request, slug: str, action: str = Form(""), key: str = Form(""),
                    keep: str = Form(""), note: str = Form(""), show: str = Form("conflicts"),
-                   page: int = Form(1)):
+                   page: int = Form(1), study: str = Form("")):
     """Look for repeats, or record what a person decided about one. Free."""
     from living_evidence.tools.claims import repeats_store
     store = _store(request, slug)
@@ -323,6 +323,8 @@ def repeats_action(request: Request, slug: str, action: str = Form(""), key: str
             notice = "Saved."
     except ValueError as exc:
         raise HTTPException(400, str(exc)) from exc
+    if study:
+        return RedirectResponse(f"/store/{slug}/studies/{quote(study, safe='')}#{quote(key)}", status_code=303)
     return RedirectResponse(f"/store/{slug}/step/extract?show={quote(show)}&page={page}"
                             f"&notice={quote(notice)}#repeats", status_code=303)
 
@@ -437,7 +439,8 @@ def study_page(request: Request, slug: str, study_id: str, show: str = "all"):
     study = _study(store, study_id)
     findings = finding_rows(store, study_id, _claim_inventory(store)[0])
     kind = lambda f: (f["disagreement"] or {}).get("kind")        # noqa: E731
-    tests = [("all", "All", lambda f: True), ("disagree", "Text and figure disagree", lambda f: kind(f) == "differs"),
+    tests = [("all", "All", lambda f: True), ("disagree", "One result, two values", lambda f: bool(f["two_values"])),
+             ("to_check", "Another number to check", lambda f: kind(f) == "differs"),
              ("rounding", "Rounding only", lambda f: kind(f) == "rounding"),
              ("check", "Not confirmed in the paper", lambda f: bool(f["check"])),
              ("repeated", "Printed more than once", lambda f: bool(f["repeats"])),

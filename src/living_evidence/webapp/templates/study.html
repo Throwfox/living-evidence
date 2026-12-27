@@ -23,10 +23,18 @@
     {% if f.disagreement %}{% set d = f.disagreement %}
     <p class="small{% if d.kind == "differs" %} find-warning{% endif %}">{% if d.kind == "same" %}{{ d.source or "Another place" }} prints the same numbers: {{ d.other }}.
       {%- elif d.kind == "rounding" %}Rounding: {{ d.source or "another place" }} prints {{ d.other }}, which differs only in the last digit.
-      {%- else %}{{ d.source or "Another place" }} prints {{ d.other or "another result" }}{% if d.text %}, while the text prints {{ d.text }}{% endif %}.{% endif %}</p>{% endif %}
+      {%- else %}{% if d.kind == "conflict" %}The paper prints two values for this result: {% elif d.kind == "different" %}Noted beside it, a different result: {% endif %}{{ d.source or "another place" }} prints {{ d.other or "another result" }}{% if d.text %}, while the text prints {{ d.text }}{% endif %}.{% endif %}
+      {% if d.note %}<strong>Note:</strong> {{ d.note }}{% endif %}</p>
+    {% if d.kind in ("differs", "conflict", "different") %}<form method="post" action="/store/{{ slug }}/repeats" class="list-actions">
+      <input type="hidden" name="key" value="{{ f.claim_id }}"><input type="hidden" name="study" value="{{ study.study_id }}">
+      <input type="text" name="note" value="{{ d.note or "" }}" placeholder="Note (optional)" aria-label="Note">
+      {% if d.kind != "conflict" %}<button type="submit" class="secondary" name="action" value="conflict">One result, two values</button>{% endif %}
+      {% if d.kind != "different" %}<button type="submit" class="secondary" name="action" value="different">A different result</button>{% endif %}
+      {% if d.kind != "differs" %}<button type="submit" class="secondary" name="action" value="undo">Clear decision</button>{% endif %}
+    </form>{% endif %}{% endif %}
     {% if f.check %}<p class="small find-warning">Not confirmed when it was checked against the paper: {{ f.check }}</p>{% endif %}
     {% if f.repeats %}<details class="small"><summary>Also printed in {{ f.repeats|length }} other place{{ "" if f.repeats|length == 1 else "s" }}</summary>
-      <ul>{% for r in f.repeats %}<li>{{ r.place or "place not recorded" }}: {{ r.result }}{% if r.kind == "conflict" %} (the intervals disagree){% endif %}</li>{% endfor %}</ul></details>{% endif %}
+      <ul>{% for r in f.repeats %}<li>{{ r.place or "place not recorded" }}: {{ r.result }}{% if r.kind == "conflict" %} (the numbers disagree){% endif %}</li>{% endfor %}</ul></details>{% endif %}
   </div>
   {% else %}<p class="muted">No findings.</p>{% endfor %}
 </section>

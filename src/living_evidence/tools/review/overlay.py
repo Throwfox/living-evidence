@@ -98,7 +98,7 @@ def _strip_optional(ann):
 
 
 def _field_is_text(model_cls, dotted: str) -> bool:
-    """True iff pydantic annotation at `dotted` (one level deep) is str or str | None.
+    """True iff pydantic annotation at `dotted` (one level deep) is str, str | None or list[str].
     False for float/float | None, any path that does not resolve to a field
     (unknown/typo -> note-only, never crash)."""
     head, _, tail = dotted.partition(".")
@@ -115,7 +115,13 @@ def _field_is_text(model_cls, dotted: str) -> bool:
         if f2 is None:
             return False
         ann = f2.annotation
-    return _strip_optional(ann) is str
+    return _strip_optional(ann) in (str, list[str])
+
+
+def text_value(obj, dotted: str, text: str):
+    """The corrected text as the field holds it: a list of names is written "a; b"."""
+    return ([part.strip() for part in text.split(";") if part.strip()]
+            if isinstance(_get_path(obj, dotted), list) else text)
 
 
 def apply_to_study(study: Study, ov: Overlay) -> tuple[Study, str | None]:
@@ -162,7 +168,7 @@ def apply_to_claim(claim: Claim, ov: Overlay) -> tuple[Claim, str | None]:
             reasons.append(f"human-corrected {path} — {corr.get('note', '')}".strip())
             continue
         if "text" in corr and _field_is_text(Claim, path):
-            _set_path(updated, path, corr["text"])
+            _set_path(updated, path, text_value(updated, path, corr["text"]))
             if path.endswith(".label"):
                 facet = getattr(updated, path.split(".", 1)[0], None)
                 if facet is not None and getattr(facet, "code", None) is not None:

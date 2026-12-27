@@ -23,7 +23,8 @@ from collections import defaultdict
 from dataclasses import dataclass
 from typing import Any, Iterable
 
-from living_evidence.tools.synthesis.measures import is_subdistribution, measure_family
+from living_evidence.tools.synthesis.measures import (
+    is_subdistribution, is_unadjusted, measure_family)
 
 SAME, UNSURE, DIFFERENT = 0, 1, 2
 IMAGE_SECTION = "read from images"
@@ -295,10 +296,11 @@ def _time_text(claim) -> str:
 
 def _measure(effect) -> str:
     family = measure_family(effect)
+    crude = "unadjusted " if is_unadjusted(effect) else ""
     if is_subdistribution(effect):
-        return "subdistribution"
+        return crude + "subdistribution"
     # Measures with no family of their own are the same only when named the same.
-    return family if family in ("HR", "OR", "RR", "IRR") else re.sub(
+    return crude + family if family in ("HR", "OR", "RR", "IRR") else re.sub(
         r"\brd\b", "risk difference", re.sub(r"absolute|adjusted|\W+", " ", _text(effect))).strip()
 
 

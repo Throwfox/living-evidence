@@ -118,3 +118,25 @@ def test_a_store_without_analysis_types_still_opens(tmp_path):
     out = _page_harness(tmp_path, (store / "dashboard.html").read_text(), OPEN + """
 choose("analysis","unclear");console.log(JSON.stringify(heads()));""")
     assert out[0].startswith("Hazard ratios:")
+
+
+def test_the_primary_pick_is_per_comparison_when_comparators_are_combined(tmp_path, html):
+    out = _page_harness(tmp_path, html, OPEN + """
+const before=text(byId.main);choose("comparator","*");
+console.log(JSON.stringify([before,text(byId.main)]));""")
+    assert "Primary pick (one per study)" in out[0]
+    assert "Primary pick (one per study and comparison)" in out[1] and "Primary pick (one per study)" not in out[1]
+
+
+def test_an_unadjusted_pick_says_so(tmp_path):
+    from living_evidence.tools.synthesis.profile import load_profile
+    from living_evidence.tools.synthesis.synthesize import run_synthesis
+    from tests.test_synthesis_run import VOCAB
+    s = _Store(tmp_path / "store")
+    s.study("s_1")
+    s.finding("c_crude", "s_1", effect="uOR", label={})
+    run_synthesis(s.root, load_profile(), VOCAB)
+    build_dashboard(s.root)
+    out = _page_harness(tmp_path, (s.root / "dashboard.html").read_text(encoding="utf-8"), OPEN + """
+console.log(JSON.stringify(walk(byId.main,[]).filter(n=>n.className==="pill").map(n=>n.textContent)));""")
+    assert out == ["unadjusted"]

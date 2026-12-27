@@ -66,3 +66,42 @@ def test_project_no_overlay_is_noop(tmp_path):
                tmp_path / "claims" / "c_3.json")
     out = project_corrections(tmp_path)          # no reviews file at all
     assert out == {"claims_projected": 0, "fields_relabeled": 0, "codes_cleared": 0}
+
+
+def test_corrections_are_applied_to_the_findings_the_later_steps_read(tmp_path, capsys):
+    """Two findings whose comparators were swapped: each keeps its own review key, so the
+    corrections cannot be taken for each other's, and applying them twice changes nothing."""
+    from living_evidence.tools.claims.hierarchy import attach_hierarchy, hierarchy_integrity
+    from living_evidence.tools.schema.cli import main
+    from living_evidence.tools.schema.models import EstimateAttributes, Study
+    from tests.test_repeats import claim
+    store = tmp_path / "demo"
+    for name in ("claims", "studies"):
+        (store / name).mkdir(parents=True)
+    rows = []
+    for cid, versus, value in (("c_a", "GLP-1 RA alone", 0.222), ("c_b", "SGLT2i alone", 0.193)):
+        row = claim(cid, versus=versus, value=value, ci=(0.05, 0.6))
+        row.estimate_attributes = EstimateAttributes(comparison_direction=f"Both vs {versus}", arm_ids=["both", versus])
+        rows.append(attach_hierarchy(row))
+        write_node(rows[-1], store / "claims" / f"{cid}.json")
+    write_node(Study(study_id="s_1", venue_type="peer-reviewed-journal", title="T", claims=["c_a", "c_b"]),
+               store / "studies" / "s_1.json")
+    for row, versus in ((rows[0], "SGLT2i alone"), (rows[1], "GLP-1 RA alone")):
+        assert main(["reviews", "record", row.review_keys["estimate"], "approve", "--kind", "estimate",
+                     "--store", str(store), "--correct", f"comparator.label={versus}",
+                     "--correct", f"estimate_attributes.comparison_direction=Both vs {versus}",
+                     "--correct", f"estimate_attributes.arm_ids=both; {versus}"]) == 0
+    capsys.readouterr()
+    assert main(["reviews", "apply", "--store", str(store)]) == 0
+    assert json.loads(capsys.readouterr().out)["claims_projected"] == 2
+    a, b = (read_node(store / "claims" / f"{cid}.json") for cid in ("c_a", "c_b"))
+    assert (a.comparator.label, a.finding.value) == ("SGLT2i alone", 0.222)
+    assert (b.comparator.label, b.finding.value) == ("GLP-1 RA alone", 0.193)
+    assert a.estimate_attributes.arm_ids == ["both", "SGLT2i alone"]
+    assert a.review_keys == rows[0].review_keys and a.estimand_id != rows[0].estimand_id
+    assert hierarchy_integrity(store)["failures"] == []
+    main(["reviews", "apply", "--store", str(store)])
+    assert json.loads(capsys.readouterr().out)["claims_projected"] == 0
+    assert read_node(store / "claims" / "c_a.json") == a
+    saved = json.loads((store / "reviews" / "demo.json").read_text())["claims"][rows[0].review_keys["estimate"]]
+    assert saved["field_corrections"]["comparator.label"]["was"] == "GLP-1 RA alone"

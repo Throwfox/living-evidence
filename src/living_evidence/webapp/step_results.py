@@ -86,7 +86,8 @@ def extract_view(store: Path, query, spent: float | None) -> dict[str, Any]:
     if not found["studies"] or not (found["totals"]["findings"] or found["totals"]["cost_here"]):
         return {"extracted": None}
     studies = listed(found["studies"], [
-        ("all", "All", _everything), ("disagree", "Text and figure disagree", lambda s: s["disagree"] > 0),
+        ("all", "All", _everything), ("disagree", "One result, two values", lambda s: s["disagree"] > 0),
+        ("to_check", "Another number to check", lambda s: s["to_check"] > 0),
         ("rounding", "Rounding only", lambda s: s["rounding"] > 0),
         ("no_fulltext", "No full text", lambda s: not s["fulltext"]),
         ("no_place", "Place not recorded", lambda s: s["no_place"] > 0),

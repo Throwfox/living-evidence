@@ -422,3 +422,44 @@ const marks=walk(byId.main,[]).map(n=>n.textContent).filter(t=>t&&t.startsWith("
 console.log(JSON.stringify(marks));
 """)
     assert out and set(out) == {"Flagged: abstract no verdict — see <the> paper"}
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_an_estimate_the_paper_prints_with_two_values_names_the_other(tmp_path):
+    from living_evidence.tools.claims.repeats_store import decide
+    from living_evidence.tools.schema.mdio import read_node, write_node
+    from living_evidence.tools.schema.models import SourceDisagreement
+    store = _real_store(tmp_path)
+    path = sorted((store / "claims").glob("c_*.json"))[0]
+    claim = read_node(path)
+    claim.finding.source_disagreement = SourceDisagreement(
+        text_value="1.86 <b>", other_value=str(claim.finding.value), other_source="Table 2")
+    write_node(claim, path)
+    script = """
+byId.nav.children[1].onclick();
+console.log(JSON.stringify(walk(byId.main,[]).map(n=>n.textContent).filter(t=>t&&t.startsWith("Two values in the paper"))));
+"""
+    build_dashboard(store)
+    assert _page_harness(tmp_path, (store / "dashboard.html").read_text(encoding="utf-8"), script) == []
+    decide(store, claim.claim_id, "conflict")
+    build_dashboard(store)
+    out = _page_harness(tmp_path, (store / "dashboard.html").read_text(encoding="utf-8"), script)
+    assert set(out) == {"Two values in the paper: also 1.86 <b> (text)"}
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_a_direction_inferred_from_other_findings_says_so(tmp_path):
+    store = _store(tmp_path, with_synthesis=True)
+    data = _rich_synthesis()
+    for claim_id in ("c_2", "c_3"):
+        data["estimates"][claim_id]["direction_source"] = "from_other_findings"
+    data["counts"]["direction"] = {"from_other_findings": 7}
+    (store / "synthesis" / "synthesis.json").write_text(json.dumps(data), encoding="utf-8")
+    build_dashboard(store)
+    out = _page_harness(tmp_path, (store / "dashboard.html").read_text(encoding="utf-8"), """
+const seen=[text(byId.main)];byId.nav.children[1].onclick();
+walk(byId.main,[]).filter(n=>n.tag==="tr"&&n.onclick).forEach((r,i)=>{
+  walk(byId.main,[]).filter(n=>n.tag==="tr"&&n.onclick)[i].onclick();seen.push(text(byId.main));});
+console.log(JSON.stringify(seen));""")
+    assert "7 inferred from the study's other findings" in " ".join(out[0].split())
+    assert any("direction inferred from the study's other findings" in page for page in out[1:])

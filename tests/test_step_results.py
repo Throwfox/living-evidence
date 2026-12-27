@@ -7,7 +7,8 @@ from living_evidence.agent.saved_answers import SavedAnswers, estimate_answers, 
 from living_evidence.agent.concept_coder import ConceptCoder
 from living_evidence.agent.estimate_labeler import EstimateLabeler
 from living_evidence.agent.json_chat import JsonChat
-from living_evidence.tools.extract.results import extract_results, finding_rows, other_place, study_costs
+from living_evidence.tools.extract.results import (
+    extract_results, finding_rows, other_place, study_costs, two_values)
 from living_evidence.tools.schema.mdio import write_node
 from living_evidence.tools.schema.models import Finding, SourceDisagreement, Study, VenueType
 from living_evidence.tools.synthesis.codes import CodedFacet, StandardCodes, write_codes
@@ -106,7 +107,7 @@ def test_the_findings_of_a_study_say_where_they_were_read(store):
     assert rows["c_1"]["result"] == "HR 0.52 (0.37 to 0.74)" and rows["c_1"]["place"] == "text, Results"
     assert rows["c_nowhere"]["place"] is None
     assert rows["c_fig"]["disagreement"] == {
-        "other": "0.75 (0.37, 0.74)", "text": None, "source": "Figure 2", "quote": None, "kind": "rounding"}
+        "other": "0.75 (0.37, 0.74)", "text": None, "source": "Figure 2", "quote": None, "kind": "rounding", "note": None}
 
 
 # --- terms -------------------------------------------------------------------------------
@@ -116,6 +117,38 @@ def _codes(store, cid, **facets):
             for name in ("population", "intervention", "outcome")}
     write_codes(store, StandardCodes(claim_id=cid, study_id="s_1", **{**base, **facets},
                                      coder={"model_a": "m/a", "model_b": "m/b", "judge_model": "m/judge"}))
+
+
+def _noted(store, cid, value=0.82, text="0.86 (0.80-0.94)", other="0.82 (0.76-0.89)", source="Table 2"):
+    c = claim(cid, value=value, ci=(0.76, 0.89), outcome=f"Outcome {cid}")
+    c.finding.source_disagreement = SourceDisagreement(text_value=text, other_value=other, other_source=source)
+    write_node(c, store / "claims" / f"{cid}.json")
+    return c
+
+
+def test_another_number_is_one_to_check_until_a_person_says_what_it_is(store):
+    from living_evidence.tools.claims.repeats_store import decide
+    for cid in ("c_two", "c_diff", "c_open"):
+        _noted(store, cid)
+    decide(store, "c_two", "conflict")
+    decide(store, "c_diff", "different", note="another subgroup")
+    first = extract_results(store)["studies"][0]
+    assert (first["disagree"], first["to_check"]) == (1, 1)
+    rows = {row["claim_id"]: row["disagreement"] for row in finding_rows(store, "s_1") if row["disagreement"]}
+    assert [rows[c]["kind"] for c in ("c_two", "c_diff", "c_open")] == ["conflict", "different", "differs"]
+    assert rows["c_diff"]["note"] == "another subgroup"
+    # The value the finding does not use, with where it is printed.
+    assert two_values(store) == {"c_two": [{"result": "0.86 (0.80-0.94)", "place": "text"}]}
+    decide(store, "c_two", "undo")
+    assert two_values(store) == {}
+
+
+def test_a_decision_is_about_the_numbers_it_was_made_for(store):
+    from living_evidence.tools.claims.repeats_store import decide
+    _noted(store, "c_two")
+    decide(store, "c_two", "different")
+    _noted(store, "c_two", text="0.99 (0.90-1.10)")                 # read again, with another number noted
+    assert extract_results(store)["studies"][0]["to_check"] == 1
 
 
 def test_one_row_per_term_with_how_it_was_decided(store):

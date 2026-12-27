@@ -46,7 +46,8 @@ _ALIASES = {
     "irr": "IRR", "incidence rate ratio": "IRR", "rate ratio": "IRR",
     "airr": "IRR", "adjusted irr": "IRR", "adjusted rate ratio": "IRR",
     "adjusted incidence rate ratio": "IRR",
-    "shr": "SHR", "subdistribution hazard ratio": "SHR",
+    "shr": "SHR", "sdhr": "SHR", "subdistribution hazard ratio": "SHR",
+    "uhr": "HR", "urr": "RR", "uor": "OR", "uirr": "IRR", "ushr": "SHR",
     "pr": "PR", "prevalence ratio": "PR",
     "rd": "RD", "risk difference": "RD", "absolute risk difference": "RD",
     "rate difference": "RATE_DIFFERENCE", "incidence rate difference": "RATE_DIFFERENCE",
@@ -58,6 +59,16 @@ _ALIASES = {
     # _arr_by_capitals reads before case is folded.
     "absolute risk reduction": "ARR",
 }
+
+
+# Words that say which model a ratio comes from, not what it measures: "Crude HR",
+# "Multivariable-adjusted OR", "IPTW-weighted HR".
+_MODEL_WORDS = re.compile(
+    r"^(?:(?:crude|unadjusted|univaria(?:ble|te)|multivaria(?:ble|te)|(?:fully |partially |partly )?adjusted|"
+    r"(?:iptw |iptw|ipw |sipt?w )?weighted)\s+)+")
+_UNADJUSTED = re.compile(r"\b(?:crude|unadjusted|univaria(?:ble|te)|uhr|urr|uor|uirr|ushr)\b")
+# A table's footnote mark read as part of the name: "aHR4".
+_FOOTNOTE = re.compile(r"^(a?(?:hr|rr|or|irr|shr))\d$")
 
 
 def _normalize_name(value: str | None) -> str:
@@ -100,9 +111,18 @@ def resolve_effect_measure(effect: str | None) -> EffectMeasureSpec | None:
     if code is None:
         # Accept common labels with a parenthetical qualifier, such as
         # "HR (adjusted)", only when the leading token is itself controlled.
-        leading = re.split(r"\s*[\[(]", normalized, maxsplit=1)[0].strip()
+        leading = re.split(r"\s*[\[(,]", normalized, maxsplit=1)[0].strip()
         code = _ALIASES.get(leading)
+    if code is None:
+        bare = _ALIASES.get(_FOOTNOTE.sub(r"\1", _MODEL_WORDS.sub("", leading)))
+        code = bare if bare and _SPECS[bare].scale == "ratio" else None
     return _SPECS.get(code) if code else None
+
+
+def is_unadjusted(effect: str | None) -> bool:
+    """True for a ratio whose own name says it is unadjusted: "Crude HR", "uOR"."""
+    spec = resolve_effect_measure(effect)
+    return bool(spec and spec.scale == "ratio" and _UNADJUSTED.search(_normalize_name(effect)))
 
 
 def assess_effect_direction(effect: str | None, value: Any, ci: Any) -> dict[str, Any]:

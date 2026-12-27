@@ -41,6 +41,24 @@ def test_several_comparisons_in_the_study_leave_direction_unknown():
     assert (d.source, d.reason) == ("unknown", "several_comparisons")
 
 
+def test_the_studys_other_findings_for_the_same_comparison_name_the_reference():
+    # Which arm is the reference, whatever the effect: nothing here looks at the value.
+    d = decide_direction(_input(others_reference_is_comparator=True))
+    assert (d.orientation, d.source, d.invert) == ("as_listed", "from_other_findings", False)
+    d = decide_direction(_input(others_reference_is_comparator=False))
+    assert (d.orientation, d.source, d.invert) == ("reversed", "from_other_findings", True)
+
+
+@pytest.mark.parametrize("given,reason", [
+    (dict(stated="as_listed", label="reversed", states_comparison=True), "conflict"),
+    (dict(states_comparison=True), "stated_comparison_unread")])
+def test_other_findings_never_override_the_findings_own_wording(given, reason):
+    d = decide_direction(_input(others_reference_is_comparator=True, **given))
+    assert (d.source, d.reason) == ("unknown", reason)
+    clear = decide_direction(_input(label="reversed", others_reference_is_comparator=True))
+    assert (clear.orientation, clear.source) == ("reversed", "wording")
+
+
 def test_no_study_level_answer_leaves_direction_unknown():
     d = decide_direction(_input(study_single_comparison=True, study_reference_is_comparator=None))
     assert (d.source, d.reason) == ("unknown", "not_stated")

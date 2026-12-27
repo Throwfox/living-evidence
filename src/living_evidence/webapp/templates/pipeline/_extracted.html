@@ -17,7 +17,8 @@
       <td>{{ s.fulltext or "none" }}</td>
       <td><a href="/store/{{ slug }}/studies/{{ s.study_id }}#findings">{{ s.findings }} findings</a>{% if s.in_words %}<br><span class="muted small">{{ s.with_number }} with a number, {{ s.in_words }} in words</span>{% endif %}{% if s.set_aside %}<br><span class="muted small">+ {{ s.set_aside }} repeated, set aside</span>{% endif %}</td>
       <td class="small">{% if not s.fulltext %}<span class="badge look">no full text</span> {% endif %}
-        {% if s.disagree %}<a class="badge look" href="/store/{{ slug }}/studies/{{ s.study_id }}?show=disagree#findings">text and figure disagree: {{ s.disagree }}</a> {% endif %}
+        {% if s.disagree %}<a class="badge look" href="/store/{{ slug }}/studies/{{ s.study_id }}?show=disagree#findings">one result, two values: {{ s.disagree }}</a> {% endif %}
+        {% if s.to_check %}<a class="badge look" href="/store/{{ slug }}/studies/{{ s.study_id }}?show=to_check#findings">another number noted, to check: {{ s.to_check }}</a> {% endif %}
         {% if s.rounding %}<a class="badge" href="/store/{{ slug }}/studies/{{ s.study_id }}?show=rounding#findings">rounding only: {{ s.rounding }}</a> {% endif %}
         {% if s.no_place %}<a class="badge" href="/store/{{ slug }}/studies/{{ s.study_id }}?show=no_place#findings">place not recorded: {{ s.no_place }}</a> {% endif %}
         {% if s.runs|length > 1 %}<span class="badge">extracted again {{ s.runs[-1] }}</span>{% endif %}</td>

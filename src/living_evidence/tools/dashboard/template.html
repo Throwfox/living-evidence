@@ -164,6 +164,7 @@ function tabOverview(root){
     root.appendChild(card);
     const how=el("div","card");how.appendChild(el("h3",null,"How direction was decided"));
     [["wording","from the finding's own wording"],["from_study_design","from the study design"],
+     ["from_other_findings","inferred from the study's other findings"],
      ["unknown","could not be determined (left out of comparisons)"]].forEach(([k,label])=>{
        const row=el("div","row");row.appendChild(el("strong",null,String((c.direction||{})[k]||0)));
        row.appendChild(el("span","muted",label));how.appendChild(row);});
@@ -406,7 +407,7 @@ function traceView(claimId,row){
   box.appendChild(el("div","kv","Finding: "+[L.population,
     (L.intervention||"")+(L.comparator?" vs "+L.comparator:""),L.outcome].filter(Boolean).join(" · ")));
   const how={wording:"from the finding's own wording",from_study_design:"from the study design",
-    unknown:"unknown"}[e.direction_source];
+    from_other_findings:"inferred from the study's other findings",unknown:"unknown"}[e.direction_source];
   if(how) box.appendChild(el("div","kv","Direction: "+how));
   const a=e.analysis;
   if(a) box.appendChild(el("div","kv","Analysis: "+a.analysis_type+", "+String(a.adjustment).replace("_"," ")));
@@ -525,7 +526,8 @@ function readingGuide(open){
    ["Nothing is pooled. ","There is no combined estimate: the studies are listed side by side, and studies that "+
      "used the same data source can share patients."],
    ["One estimate per study. ","For each question and kind of ratio, one estimate per study is picked by the "+
-     "rules below, in this order. Each row says which rule decided. The Analysis control shows the others."]]
+     "rules below, in this order. Each row says which rule decided. The Analysis control shows the others."],
+   ["Two values. ","When a paper prints one result with two different values, one is shown and the row names the other."]]
     .forEach(([head,body])=>{const p=el("p");p.appendChild(el("strong",null,head));
       p.appendChild(el("span",null,body));box.appendChild(p);});
   const rules=el("ol");
@@ -564,6 +566,7 @@ function estimateLine(claimId,note){
   if(a) row.appendChild(el("span","pill",a.analysis_type+" · "+a.adjustment.replace("_"," ")));
   if(e.index_drug) row.appendChild(el("span","pill",e.index_drug));
   if(e.specific_outcome) row.appendChild(el("span","pill",e.specific_outcome));
+  twoValues(row,claimId);
   if(SV.trace===claimId){const wrap=el("div");wrap.appendChild(row);wrap.appendChild(traceView(claimId));return wrap;}
   return row;
 }
@@ -571,6 +574,11 @@ function estimateLine(claimId,note){
 function flagMark(box,studyId){
   const f=(D.study_flags||{})[studyId];
   if(f) box.appendChild(el("span","chip-mix","Flagged: abstract "+f.verdict+(f.note?" — "+f.note:"")));
+}
+// Where the paper prints two values for one result, the one that is not shown.
+function twoValues(box,claimId){
+  ((D.two_values||{})[claimId]||[]).forEach(o=>
+    box.appendChild(el("span","chip-mix","Two values in the paper: also "+o.result+" ("+o.place+")")));
 }
 function studyMeta(r,composite){
   const meta=[];
@@ -609,11 +617,16 @@ function questionCard(m){
         mid.appendChild(el("div","kv","picked by: "+(RULE_TEXT[pick.decided_by]||pick.decided_by)));
       else mid.appendChild(analysisMarks(id));
       const marks=el("div");
+      twoValues(marks,id);
+      if(SV.analysis==="pick" && (e.analysis||{}).adjustment==="unadjusted")
+        marks.appendChild(el("span","pill","unadjusted"));
       if(SV.analysis!=="pick" && picked) marks.appendChild(el("span","chip-mix","primary pick"));
       if(picked && pick.single_drug_estimate) marks.appendChild(el("span","chip-mix","single-drug estimate"));
       const narrower=picked ? pick.narrower_outcome : e.specific_outcome;
       if(narrower) marks.appendChild(el("span","chip-mix","narrower outcome: "+narrower));
       if(e.direction_source==="from_study_design") marks.appendChild(el("span","pill","direction from study design"));
+      if(e.direction_source==="from_other_findings")
+        marks.appendChild(el("span","pill","direction inferred from the study's other findings"));
       if(e.inverted) marks.appendChild(el("span","pill","reported the other way round; inverted"));
       if(e.subdistribution) marks.appendChild(el("span","pill","subdistribution HR"));
       if(SV.detail && e.index_drug) marks.appendChild(el("span","pill",e.index_drug));
@@ -683,7 +696,7 @@ function tabSynthesis(root){
     SV.type,v=>{SV.type=v;SV.open=null;});
   add("analysis","Analysis","Which estimates of a study to show. The primary pick is the one chosen by fixed rules. "+
     "The other choices show every estimate that Classify estimates put in that group, so a study can appear more than once.",
-    [["pick","Primary pick (one per study)"],["main","Main analyses"],["sensitivity","Sensitivity analyses"],
+    [["pick","Primary pick (one per study"+(SV.comparator==="*"?" and comparison":"")+")"],["main","Main analyses"],["sensitivity","Sensitivity analyses"],
      ["subgroup","Subgroup analyses"],["unclear","Unclear"],["all","All"]],
     SV.analysis,v=>{SV.analysis=v;});
   add("family","Measure","The kind of ratio. Each kind has its own list; they are never compared with each other.",

@@ -4,7 +4,7 @@ import math
 import pytest
 
 from living_evidence.tools.synthesis.measures import (
-    invert_ratio, is_subdistribution, measure_family,
+    invert_ratio, is_subdistribution, is_unadjusted, measure_family,
 )
 
 
@@ -50,3 +50,22 @@ def test_an_unusable_interval_is_dropped_not_invented(interval):
 @pytest.mark.parametrize("value", [0, 0.0, -1.2, None, "0.5", math.inf, math.nan, True])
 def test_a_value_that_is_not_a_positive_number_is_never_inverted(value):
     assert invert_ratio(value, [0.25, 0.8]) == (None, None)
+
+
+@pytest.mark.parametrize("label,family,unadjusted", [
+    ("Crude HR", "HR", True), ("crude hazard ratio", "HR", True), ("uOR", "OR", True), ("uHR", "HR", True),
+    ("Unadjusted RR", "RR", True), ("Univariable HR", "HR", True), ("HR (crude)", "HR", True),
+    ("OR, unadjusted", "OR", True),
+    ("Multivariable HR", "HR", False), ("Multivariate-adjusted OR", "OR", False), ("Weighted HR", "HR", False),
+    ("IPTW-weighted HR", "HR", False), ("Fully adjusted HR", "HR", False), ("HR", "HR", False),
+    ("aHR4", "HR", False), ("SDHR", "HR", False),                    # a footnote mark; subdistribution
+    # Still not ratios the comparison view shows, whatever word stands in front.
+    ("Crude rate", "other", False), ("Weighted mean difference", "other", False), ("uROR", "other", False),
+    ("Reporting odds ratio", "other", False), ("Crude risk difference", "other", False),
+    ("Relative risk reduction", "other", False), ("Absolute risk", "other", False)])
+def test_a_ratio_is_recognised_with_the_word_for_its_model_in_front(label, family, unadjusted):
+    assert measure_family(label) == family and is_unadjusted(label) is unadjusted
+
+
+def test_sdhr_is_a_subdistribution_hazard_ratio():
+    assert is_subdistribution("SDHR") and not is_subdistribution("aHR4")

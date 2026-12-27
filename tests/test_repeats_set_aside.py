@@ -188,3 +188,25 @@ def test_the_command_records_decisions(store, capsys):
     assert listed["conflicts"][0]["decided"]["note"] == "other row" and listed["possible"][0]["decided"]
     assert run("--finding", "c_women", "--same-as", "c_txt")[1] == {"set_aside": 1}
     assert run("--mark", "checked")[0] == 1
+
+
+def test_two_values_for_one_result_keep_one_and_name_the_other(store, capsys):
+    from living_evidence.tools.extract.results import two_values
+    from living_evidence.tools.schema.models import SourceDisagreement
+    table = claim("c_table", outcome="Melanoma", value=0.97, ci=(0.54, 1.73))
+    table.finding.source_disagreement = SourceDisagreement(
+        text_value="0.96 (0.53-1.75)", other_value="0.97 (0.54-1.73)", other_source="Table 3")
+    for row in (claim("c_text", outcome="Melanoma", value=0.96, ci=(0.53, 1.75)), table):
+        write_node(row, store / "claims" / f"{row.claim_id}.json")
+    set_repeats_aside(store)
+    run = ["repeats", "--store", str(store), "--mark", "conflict", "--finding"]
+    assert main([*run, "c_table", "--same-as", "c_text", "--note", "abstract and results against Table 3"]) == 0
+    capsys.readouterr()
+    assert "c_table" not in ids(store) and "c_table" in {r["key"] for r in review_rows(store)["conflicts"]}
+    found = two_values(store)
+    assert found["c_text"] == [{"result": "HR 0.97 (0.54 to 1.73)", "place": "Table 3"}]
+    assert found["c_txt"] == [{"result": "HR 0.52 (0.03 to 0.74)", "place": "figure or table image"}]
+    decide(store, "c_img", "extraction_error")                      # the paper prints only one value
+    assert "c_txt" not in two_values(store)
+    # A finding with no second number noted has nothing to mark.
+    assert main([*run, "c_other"]) == 1 and "error" in capsys.readouterr().out

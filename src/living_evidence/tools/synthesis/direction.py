@@ -159,12 +159,15 @@ class DirectionInput:
     # The study's reference group, placed on this claim's arms: True when it is
     # the claim's comparator, False when it is its intervention, None if unknown.
     study_reference_is_comparator: bool | None
+    # The same, from the study's other findings on this very comparison whose own
+    # wording is clear: None unless they all have the same reference group.
+    others_reference_is_comparator: bool | None = None
 
 
 @dataclass(frozen=True)
 class Direction:
     orientation: str | None    # as_listed | reversed | None
-    source: str                # wording | from_study_design | unknown
+    source: str                # wording | from_study_design | from_other_findings | unknown
     reason: str | None         # why it is unknown
     invert: bool | None        # turn the ratio round to show index versus comparator;
                                # None when unknown, or when there is no single index arm
@@ -174,7 +177,10 @@ def decide_direction(given: DirectionInput) -> Direction:
     """Decide which way round a ratio is, in this order: the finding's own
     wording; failing that, for a finding that states no comparison in a study
     with a single comparison, the study's reference group ("from study design");
-    otherwise unknown. Readings that disagree are never overridden."""
+    failing that, the reference group of the study's other findings on the same
+    comparison ("from other findings"); otherwise unknown. This is about which arm
+    the ratio is relative to, never about whether the effect goes up or down.
+    Readings that disagree are never overridden."""
     if not given.has_comparator:
         return Direction(None, "unknown", "no_comparator", None)
     orientation, conflict = wording_orientation(given.stated, given.label)
@@ -184,12 +190,14 @@ def decide_direction(given: DirectionInput) -> Direction:
     if orientation is None:
         if given.states_comparison:
             return Direction(None, "unknown", "stated_comparison_unread", None)
-        if not given.study_single_comparison:
-            return Direction(None, "unknown", "several_comparisons", None)
-        if given.study_reference_is_comparator is None:
-            return Direction(None, "unknown", "not_stated", None)
-        orientation = "as_listed" if given.study_reference_is_comparator else "reversed"
-        source = "from_study_design"
+        if given.study_single_comparison and given.study_reference_is_comparator is not None:
+            reference, source = given.study_reference_is_comparator, "from_study_design"
+        elif given.others_reference_is_comparator is not None:
+            reference, source = given.others_reference_is_comparator, "from_other_findings"
+        else:
+            return Direction(None, "unknown", "not_stated" if given.study_single_comparison
+                             else "several_comparisons", None)
+        orientation = "as_listed" if reference else "reversed"
     if given.intervention_is_index == given.comparator_is_index:
         # Both arms, or neither, are the index drug: nothing to turn round.
         return Direction(orientation, source, None, None)

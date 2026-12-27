@@ -167,8 +167,10 @@ def _entry(record: dict, claim_id: str) -> dict:
     raise ValueError(f"not set aside in this project: {claim_id}")
 
 
-def set_aside_by_hand(store_dir, claim_id: str, keep: str, *, note: str | None = None) -> dict[str, Any]:
-    """A person says two findings of one study are the same estimate: keep one of them."""
+def set_aside_by_hand(store_dir, claim_id: str, keep: str, *, note: str | None = None,
+                      conflict: bool = False) -> dict[str, Any]:
+    """A person says two findings of one study are the same estimate: keep one of them.
+    `conflict`: the paper prints it with two values, so the other one stays named."""
     store = Path(store_dir)
     if active_claims_dir(store) != store / "claims":
         raise ValueError("this project works from a curated set of findings; repeats are not set aside in it")
@@ -180,7 +182,8 @@ def set_aside_by_hand(store_dir, claim_id: str, keep: str, *, note: str | None =
         raise ValueError("the two findings are from different studies")
     record, now = read_record(store), _now()
     record["kept"].setdefault(keep, []).extend(
-        [{**_describe(claim), "kind": "by_hand", "at": now, "one_time_window": False},
+        [{**_describe(claim), **(_noted_place(claim) if conflict else {}),
+          "kind": "conflict" if conflict else "by_hand", "at": now, "one_time_window": False},
          *record["kept"].pop(claim_id, [])])
     record["separate"] = [cid for cid in record["separate"] if cid != claim_id]
     record["decided"][pair_key(claim_id, keep)] = {"decision": "same", "note": note, "at": now}
@@ -190,6 +193,15 @@ def set_aside_by_hand(store_dir, claim_id: str, keep: str, *, note: str | None =
     return {"set_aside": 1}
 
 
+def _noted_place(claim) -> dict[str, str]:
+    """Where the note about a second number says this finding's own number is printed."""
+    from living_evidence.tools.extract.results import second_value
+    noted = claim.finding.source_disagreement
+    if noted is None or not noted.other_source or second_value(claim.finding)["place"] != "text":
+        return {}
+    return {"place": noted.other_source}
+
+
 def _plain(claim_id: str) -> bool:
     return claim_id.startswith("c_") and claim_id.replace("_", "").isalnum()
 
@@ -197,13 +209,20 @@ def _plain(claim_id: str) -> bool:
 def decide(store_dir, key: str, decision: str, *, note: str | None = None) -> None:
     """Record a person's view, moving nothing: "different" for a possible pair, "checked"
     for a finding set aside, "extraction_error" for one whose number is not the paper's
-    for that result, or "undo"."""
+    for that result, "conflict" or "different" for a finding in use that notes another
+    number (one result printed with two values, or a note about another result), or "undo"."""
     store = Path(store_dir)
-    record = read_record(store)
+    record, about = read_record(store), {}
     if "|" in key:
         if decision not in ("different", "undo") or key not in {
                 pair_key(*p["claim_ids"]) for p in record["possible"]}:
             raise ValueError(f"no possible pair {key} to mark as {decision!r}")
+    elif _plain(key) and (path := active_claims_dir(store) / f"{key}.json").is_file():
+        from living_evidence.tools.extract.results import other_place, printed_note
+        finding = read_node(path).finding
+        if decision not in ("conflict", "different", "undo") or other_place(finding) != "differs":
+            raise ValueError(f"{key} notes no other number to mark as {decision!r}")
+        about = {"printed": printed_note(finding)}
     else:
         if decision not in ("checked", "extraction_error", "undo"):
             raise ValueError(f"no decision named {decision!r}")
@@ -211,7 +230,7 @@ def decide(store_dir, key: str, decision: str, *, note: str | None = None) -> No
     if decision == "undo":
         record["decided"].pop(key, None)
     else:
-        record["decided"][key] = {"decision": decision, "note": note, "at": _now()}
+        record["decided"][key] = {"decision": decision, "note": note, "at": _now(), **about}
     _write_record(store, record)
 
 

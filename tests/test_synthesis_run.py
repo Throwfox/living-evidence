@@ -306,3 +306,51 @@ def test_nothing_coded_stops_the_synthesis_with_a_clear_message(tmp_path):
     with pytest.raises(NothingCoded, match="run `standardize-terms` first"):
         run_synthesis(s.root, load_profile(), VOCAB)
     assert not (s.root / "synthesis" / "synthesis.json").exists()
+
+
+def _several(tmp_path, *others):
+    """One study with two comparisons; `c_quiet` (GLP-1 RA vs DPP-4) does not say which way round it is."""
+    s = _Store(tmp_path / "store")
+    s.study("s_1")
+    s.finding("c_quiet", "s_1", value=0.9, ci=(0.8, 1.1), label={"orientation": "unclear"})
+    for n, given in enumerate(others):
+        s.finding(f"c_{n}", "s_1", outcome=(HF,), outcome_label=f"heart failure {n}", **given)
+    return run_synthesis(s.root, load_profile(), VOCAB)["estimates"]["c_quiet"]
+
+
+INSULIN_ARM = dict(comparator=(204, "insulin glargine"), label={})          # another comparison of the study
+DPP4_FIRST = dict(intervention=(DPP4, "DPP-4 inhibitor users"), comparator=(GLP1, "GLP-1 RA use"))
+
+
+def test_an_unclear_direction_is_inferred_from_the_same_comparison_only(tmp_path):
+    same = dict(value=1.6, ci=(1.2, 2.0), label={})                    # harm: the size of the effect is irrelevant
+    found = _several(tmp_path / "a", same, INSULIN_ARM)
+    assert found["direction_source"] == "from_other_findings"
+    assert found["value"] == 0.9 and found["inverted"] is False
+    alone = _several(tmp_path / "b", INSULIN_ARM)                         # clear, but another comparison
+    assert alone["direction_source"] == "unknown" and alone["value"] is None
+
+
+def test_the_reference_arm_counts_not_the_order_the_arms_are_listed_in(tmp_path):
+    # Listed DPP-4 first and reported "reversed": the ratio is still relative to DPP-4.
+    found = _several(tmp_path, dict(DPP4_FIRST, label={"orientation": "reversed"}), INSULIN_ARM)
+    assert found["direction_source"] == "from_other_findings" and found["inverted"] is False
+    found = _several(tmp_path / "c", dict(DPP4_FIRST, label={}), INSULIN_ARM)     # relative to GLP-1 RA
+    assert found["direction_source"] == "from_other_findings" and found["inverted"] is True
+
+
+def test_one_finding_the_other_way_round_leaves_it_unknown(tmp_path):
+    found = _several(tmp_path, dict(label={}), dict(label={}), dict(label={"orientation": "reversed"}), INSULIN_ARM)
+    assert found["direction_source"] == "unknown" and found["direction_reason"] == "several_comparisons"
+
+
+def test_a_crude_ratio_is_unadjusted_whatever_the_models_said(tmp_path):
+    s = _Store(tmp_path / "store")
+    s.study("s_1")
+    s.finding("c_crude", "s_1", effect="crude HR", value=1.05, ci=(0.75, 1.47), label={"author_primary": True})
+    s.finding("c_model", "s_1", effect="Multivariable HR", value=0.9, ci=(0.7, 1.2),
+              label={"adjustment": "partly_adjusted"})
+    result = run_synthesis(s.root, load_profile(), VOCAB)
+    pick = _pick(_question(result)["studies"][0])
+    assert (pick["primary"], pick["secondary"], pick["decided_by"]) == ("c_model", ["c_crude"], "adjustment")
+    assert result["estimates"]["c_crude"]["analysis"]["adjustment"] == "unadjusted"

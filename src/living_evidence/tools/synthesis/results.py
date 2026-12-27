@@ -11,6 +11,7 @@ from living_evidence.tools.claims.curation import active_claim_paths
 from living_evidence.tools.schema.mdio import read_node
 from living_evidence.tools.synthesis.codes import read_codes
 from living_evidence.tools.synthesis.labels import read_label
+from living_evidence.tools.synthesis.measures import is_unadjusted
 
 FACETS = ("population", "intervention", "comparator", "outcome")
 HOW_TEXT = {
@@ -104,7 +105,8 @@ def estimate_results(store_dir, claims: list | None = None) -> dict[str, Any]:
             "intervention": claim.intervention.label,
             "comparator": claim.comparator.label if claim.comparator else None,
             "analysis_type": label.analysis_type if label else None,
-            "adjustment": label.adjustment.replace("_", " ") if label else None,
+            "adjustment": (None if label is None else "unadjusted" if is_unadjusted(claim.finding.effect)
+                           else label.adjustment.replace("_", " ")),
             "direction": DIRECTION_TEXT[label.orientation] if label else None,
             "authors_primary": label.author_primary if label else None,
             "in_abstract": label.in_abstract if label else None,

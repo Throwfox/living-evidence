@@ -390,7 +390,7 @@ def _main(argv: list[str] | None, session) -> int:
 
     p_repeats = sub.add_parser(
         "repeats", help="set aside findings that repeat an estimate already recorded for the same "
-                        "study, and flag intervals that disagree (free; runs after extract by itself)")
+                        "study, and flag numbers that disagree (free; runs after extract by itself)")
     p_repeats.add_argument("--store", required=True)
     p_repeats.add_argument("--dry-run", action="store_true", help="count them and change nothing")
     p_repeats.add_argument("--list", action="store_true",
@@ -402,8 +402,10 @@ def _main(argv: list[str] | None, session) -> int:
                                 "--same-as or --mark: the finding meant")
     p_repeats.add_argument("--same-as", default=None, metavar="CLAIM_ID",
                            help="set --finding aside by hand as a repeat of this one")
-    p_repeats.add_argument("--mark", default=None, choices=["checked", "extraction_error", "different", "undo"],
-                           help="record a decision about --finding; 'different' takes the two of a possible pair")
+    p_repeats.add_argument("--mark", default=None, choices=["checked", "extraction_error", "different", "conflict", "undo"],
+                           help="record a decision about --finding; 'different' takes the two of a possible "
+                                "pair, or a finding that notes another number; 'conflict' says the paper prints "
+                                "that result with two values (with --same-as: and sets --finding aside)")
     p_repeats.add_argument("--note", default=None, help="a note kept with --same-as or --mark")
 
     p_saved = sub.add_parser(
@@ -531,6 +533,10 @@ def _main(argv: list[str] | None, session) -> int:
     p_rimport = reviews_sub.add_parser("import", help="merge an exported reviews file")
     p_rimport.add_argument("file")
     p_rimport.add_argument("--store", required=True)
+
+    p_rapply = reviews_sub.add_parser(
+        "apply", help="write the recorded text corrections to the findings, so the later steps read them (free)")
+    p_rapply.add_argument("--store", required=True)
 
     p_rrecord = reviews_sub.add_parser("record", help="record one human verdict into the overlay")
     p_rrecord.add_argument("content_key")
@@ -1521,7 +1527,8 @@ def _main(argv: list[str] | None, session) -> int:
                 if not (pair or len(named) == 1):
                     raise ValueError("name the finding with --finding (twice for a possible pair)")
                 if args.same_as:
-                    result = set_aside_by_hand(args.store, named[0], args.same_as, note=args.note)
+                    result = set_aside_by_hand(args.store, named[0], args.same_as, note=args.note,
+                                               conflict=args.mark == "conflict")
                 else:
                     decide(args.store, pair_key(*named) if pair else named[0], args.mark, note=args.note)
                     result = {"marked": args.mark}
@@ -1866,6 +1873,11 @@ def _main(argv: list[str] | None, session) -> int:
             checkpoint_after(state, args.store, "reviews-import",
                              config={"file": args.file}, counts=rollup, now=_now())
         print(json.dumps({"imported": counts, "rollup": rollup}))
+        return 0
+
+    if args.command == "reviews" and args.reviews_cmd == "apply":
+        from living_evidence.tools.review.project import apply_corrections
+        print(json.dumps(apply_corrections(args.store)))
         return 0
 
     if args.command == "reviews" and args.reviews_cmd == "record":

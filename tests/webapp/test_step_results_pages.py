@@ -111,13 +111,32 @@ def test_extract_shows_each_study_and_its_findings(project):
     page = client.get(step("extract")).text
     assert "Results by study" in page and "Paper &lt;s_1&gt;" in page and "$1.25" in page
     assert "no full text" in page and "30 findings" in page and "Extract again" in page
-    assert "Paper &lt;s_1&gt;" in client.get(step("extract", "?studies=disagree")).text
+    assert "Paper &lt;s_1&gt;" in client.get(step("extract", "?studies=to_check")).text
     assert "Nothing here" in client.get(step("extract", "?studies=again")).text
     study = client.get("/store/demo/studies/s_1").text
     assert "Figure 3" in study and "9.9 (1, 90)" in study and "text, Results" in study
     assert "Findings (30)" in study
-    one = client.get("/store/demo/studies/s_1?show=disagree").text
+    one = client.get("/store/demo/studies/s_1?show=to_check").text
     assert "Cancer &lt;0&gt;" in one and "Cancer &lt;1&gt;" not in one
+
+
+def test_a_person_says_what_a_second_number_is(project):
+    client, store, _ = project
+    def say(action):
+        return client.post("/store/demo/repeats", follow_redirects=False,
+                           data={"action": action, "key": "c_0", "note": "see <the> table", "study": "s_1"})
+    page = client.get(step("extract")).text
+    assert "another number noted, to check: 1" in page and "text and figure disagree" not in page.lower()
+    done = say("conflict")
+    assert done.status_code == 303 and done.headers["location"] == "/store/demo/studies/s_1#c_0"
+    assert "one result, two values: 1" in client.get(step("extract")).text
+    assert "The paper prints two values for this result" in client.get("/store/demo/studies/s_1?show=disagree").text
+    say("different")
+    page = client.get(step("extract")).text
+    assert "two values: 1" not in page and "to check: 1" not in page
+    study = client.get("/store/demo/studies/s_1").text
+    assert "a different result" in study and "see &lt;the&gt; table" in study
+    assert client.post("/store/demo/repeats", data={"action": "conflict", "key": "c_1"}).status_code == 400
 
 
 def test_terms_are_listed_with_what_the_models_said(project, monkeypatch):
