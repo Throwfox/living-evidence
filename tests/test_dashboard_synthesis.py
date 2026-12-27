@@ -360,6 +360,80 @@ console.log(JSON.stringify({classes,one,reset,options,drug,several,unspecified,o
     assert out["other"] == ["Biguanides (metformin) + GLP-1 RA"]
 
 
+def _no_ratio_page(tmp_path):
+    """Thyroid cancer from two studies with a ratio; breast cancer from two studies and
+    adrenal cancer from one, both only with risk differences."""
+    from living_evidence.tools.synthesis.profile import load_profile
+    from living_evidence.tools.synthesis.synthesize import run_synthesis
+    from tests.test_synthesis_run import VOCAB, _Store
+    s = _Store(tmp_path / "store")
+    for study_id in ("s_1", "s_2"):
+        s.study(study_id)
+        s.finding(f"c_hr{study_id}", study_id, label={})
+        s.finding(f"c_rd{study_id}", study_id, effect="RD", value=-0.4, ci=None, label={},
+                  outcome=(306,), outcome_label="breast cancer")
+    s.finding("c_one", "s_1", effect="RD", value=-0.1, ci=None, label={},
+              outcome=(304,), outcome_label="adrenal cancer")
+    run_synthesis(s.root, load_profile(), VOCAB)
+    build_dashboard(s.root)
+    return (s.root / "dashboard.html").read_text(encoding="utf-8")
+
+
+_NO_RATIO = """
+const box=()=>walk(byId.main,[]).find(n=>n.tag==="label"&&/Show questions without a comparable ratio/.test(text(n)));
+const input=()=>box().children.find(n=>n.tag==="input");
+const look=()=>({head:walk(byId.main,[]).filter(n=>n.tag==="h2"||n.tag==="h3").map(text)[0],box:text(box()).trim(),
+  checked:!!input().checked,disabled:!!input().disabled,line:byId.hsub.textContent,page:text(byId.main)});
+const press=v=>{const i=input();i.checked=v;i.onchange();};
+byId.nav.children[1].onclick();
+"""
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_detailed_leaves_out_questions_without_a_ratio_until_asked(tmp_path):
+    out = _page_harness(tmp_path, _no_ratio_page(tmp_path), _NO_RATIO + """
+const off=look();press(true);const on=look();press(false);const again=look();
+console.log(JSON.stringify({off,on,again}));
+""")
+    off, on = out["off"], out["on"]
+    assert "(2)" in off["box"] and off["checked"] is False and off["head"] == "1 question"
+    assert "Breast cancer" not in off["page"] and "Thyroid cancer" in off["page"]
+    assert "1 question, 1 with findings from 2 or more studies" in off["line"]
+    assert on["head"] == "3 questions" and "(2)" in on["box"] and on["checked"] is True
+    assert "Breast cancer" in on["page"] and "adrenal" in on["page"]
+    assert "3 questions, 2 with findings from 2 or more studies" in on["line"]
+    assert out["again"] == off
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_simple_leaves_out_questions_without_a_ratio_until_asked(tmp_path):
+    out = _page_harness(tmp_path, _no_ratio_page(tmp_path), _NO_RATIO + """
+const off=look();press(true);const on=look();
+const one=()=>walk(byId.main,[]).find(n=>n.tag==="label"&&/with one study/.test(text(n))).children.find(n=>n.tag==="input");
+one().checked=true;one().onchange();const every=look();
+setView("detailed");const other=look();
+console.log(JSON.stringify({off,on,every,other}));
+""", view="simple")
+    off, on = out["off"], out["on"]
+    # The one-study question stays behind its own checkbox, so one more is offered here.
+    assert "(1)" in off["box"] and off["checked"] is False
+    assert off["head"] == "1 question with findings from several studies"
+    assert "Breast cancer" not in off["page"] and "with one study" not in off["page"]
+    assert on["head"] == "2 questions with findings from several studies"
+    assert "Breast cancer" in on["page"] and "Also show 1 question with one study" in on["page"]
+    assert "(2)" in out["every"]["box"] and "adrenal" in out["every"]["page"].lower()
+    assert out["other"]["checked"] is True              # the choice holds in both views
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_a_link_to_a_question_without_a_ratio_still_opens(tmp_path):
+    out = _page_harness(tmp_path, _no_ratio_page(tmp_path), """
+openQuestion(readerQuestions().find(m=>m.best===0).id);
+console.log(JSON.stringify({page:text(byId.main)}));
+""", view="simple")
+    assert "with findings from several studies" not in out["page"]
+
+
 def test_a_synthesis_built_from_other_findings_is_flagged(tmp_path):
     store = _real_store(tmp_path)
     claim = store / "claims" / "c_hr1.json"
