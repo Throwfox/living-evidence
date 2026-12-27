@@ -38,13 +38,14 @@ from living_evidence.tools.extract.chunks import (
     finish_redo, interval_printed, mark_chunk_checkpoints_failed, start_redo)
 from living_evidence.tools.extract.extractor import ClaimExtractor, ExtractorUnreachable
 from living_evidence.tools.extract.verifier import ClaimVerifier, VerifierUnreachable
+from living_evidence.tools.file_memory import content_digest, made_from, remembered, shared_node
 from living_evidence.tools.ingest.pdf import IngestError, pdf_bytes_to_text
 from living_evidence.tools.ingest.pdf_structure import STRUCTURE_VERSION, pdf_structured_text
 from living_evidence.tools.progress import _noop
 from living_evidence.tools.review.identity import study_content_key
 from living_evidence.tools.review.overlay import Overlay, apply_to_claim
 from living_evidence.tools.review.reviews_io import reviews_path
-from living_evidence.tools.schema.mdio import read_node, write_node
+from living_evidence.tools.schema.mdio import node_text, read_node, write_node
 from living_evidence.tools.schema.models import Provenance, Verification
 from living_evidence.tools.sources import doi_oa, openalex_oa, pmc, pmc_cloud
 from living_evidence.tools.sources.fulltext_identity import (
@@ -197,13 +198,13 @@ def _read_fulltext(path: Path) -> str:
     raw = path.read_bytes()
     suffix = path.suffix.lower()
     if suffix == ".xml":
-        text = pmc.jats_to_text(raw)
+        text = made_from(raw, pmc.jats_to_text, "jats text")
     elif suffix == ".pdf":
         # Headings and table rows where they can be rebuilt (see pdf_structure),
         # the PDF's plain page text otherwise.
         text = _structured_pdf_text(_fulltext_root(path), raw)
         if text is None:
-            text = pdf_bytes_to_text(raw)
+            text = made_from(raw, pdf_bytes_to_text, "pdf text")
     else:
         text = raw.decode("utf-8", "replace")
         # The text made from a PDF a user uploaded: the PDF is kept beside it,
@@ -263,10 +264,14 @@ def _load_fulltext_index(fulltext_dir: Path) -> dict:
     if not path.exists():
         return {}
     try:
-        value = json.loads(path.read_text(encoding="utf-8"))
-        return value if isinstance(value, dict) else {}
+        value = _read_index(path)
+        return dict(value) if isinstance(value, dict) else {}
     except (OSError, ValueError):
         return {}
+
+
+def _read_index(path: Path):
+    return remembered(path, lambda p: json.loads(p.read_text(encoding="utf-8")), "fulltext index")
 
 
 def _fulltext_index_error(fulltext_dir: Path) -> str | None:
@@ -274,7 +279,7 @@ def _fulltext_index_error(fulltext_dir: Path) -> str | None:
     if not path.exists():
         return None
     try:
-        value = json.loads(path.read_text(encoding="utf-8"))
+        value = _read_index(path)
     except (OSError, ValueError) as exc:
         return f"fulltext_index_unreadable: {exc}"
     if not isinstance(value, dict):
@@ -321,7 +326,7 @@ def _index_hash_check(fulltext_dir: Path, study_id: str,
     entry = _indexed_entry(fulltext_dir, study_id)
     expected = entry.get("sha256")
     try:
-        actual = hashlib.sha256(path.read_bytes()).hexdigest()
+        actual = content_digest(path).hex()
     except OSError as exc:
         return {"error": f"content_hash_unreadable: {exc}",
                 "expected_sha256": expected, "actual_sha256": None}
@@ -351,7 +356,7 @@ def _index_hash_check(fulltext_dir: Path, study_id: str,
                 "expected_source_sha256": source_expected,
                 "actual_source_sha256": None}
     try:
-        source_actual = hashlib.sha256(source.read_bytes()).hexdigest()
+        source_actual = content_digest(source).hex()
     except OSError as exc:
         return {"error": f"source_content_unreadable: {exc}",
                 "expected_source_sha256": source_expected,
@@ -614,7 +619,7 @@ def _quarantine_prior_claims(study, study_path: Path, claims_dir: Path,
 
 def _metadata_for(path: Path, text: str) -> dict:
     if path.suffix.lower() == ".xml":
-        return jats_metadata(path.read_bytes())
+        return made_from(path.read_bytes(), jats_metadata, "jats identity")
     return text_metadata(_identity_text(path, text))
 
 
@@ -624,7 +629,7 @@ def _identity_text(path: Path, text: str) -> str:
     identity header is "the first two pages", and only the plain text marks pages."""
     try:
         if path.suffix.lower() == ".pdf":
-            return pdf_bytes_to_text(path.read_bytes())
+            return made_from(path.read_bytes(), pdf_bytes_to_text, "pdf text")
         return path.read_bytes().decode("utf-8", "replace")
     except (OSError, IngestError):
         return text
@@ -1509,8 +1514,9 @@ def _store_integrity(store: Path) -> dict:
 
 
 def _sync_claim_hierarchy(store: Path) -> dict[str, int]:
-    """Rebuild derived Family/Estimand indexes from authoritative Claims."""
-    claims = [read_node(path) for path in sorted((store / "claims").glob("c_*.json"))]
+    """Rebuild derived Family/Estimand indexes from authoritative Claims, writing only
+    the files whose content changes."""
+    claims = [shared_node(path) for path in sorted((store / "claims").glob("c_*.json"))]
     families, estimands = build_hierarchy_nodes(claims)
     targets = (("claim_families", families, "claim_family_id"),
                ("estimands", estimands, "estimand_id"))
@@ -1521,7 +1527,13 @@ def _sync_claim_hierarchy(store: Path) -> dict[str, int]:
         for node in nodes:
             node_id = getattr(node, id_field)
             wanted.add(node_id)
-            write_node(node, directory / f"{node_id}.json")
+            path = directory / f"{node_id}.json"
+            try:
+                same = content_digest(path) == hashlib.sha256(node_text(node).encode("utf-8")).digest()
+            except OSError:
+                same = False
+            if not same:
+                write_node(node, path)
         for stale in directory.glob("*.json"):
             if stale.stem not in wanted:
                 stale.unlink()

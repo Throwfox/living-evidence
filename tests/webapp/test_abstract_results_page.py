@@ -70,8 +70,10 @@ def test_flagging_rebuilds_an_existing_dashboard(project):
     assert not (store / "dashboard.html").exists()           # none yet: it shows once there is one
     (store / "dashboard.html").write_text("old", encoding="utf-8")
     client.post(url, data={"action": "flag", "note": "overstated"})
+    client.app.state.jobs.wait("demo")                      # rebuilt in the background
     assert "overstated" in (store / "dashboard.html").read_text(encoding="utf-8")
     client.post(url, data={"action": "unflag"})
+    client.app.state.jobs.wait("demo")
     assert "overstated" not in (store / "dashboard.html").read_text(encoding="utf-8")
 
 

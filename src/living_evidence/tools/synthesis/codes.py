@@ -11,6 +11,8 @@ from typing import Any
 
 from pydantic import BaseModel, Field, ValidationError
 
+from living_evidence.tools.file_memory import remembered
+
 CODES_DIR = "standard_codes"
 
 
@@ -51,7 +53,8 @@ def codes_dir(store_dir: str | Path) -> Path:
 def read_codes(store_dir: str | Path, claim_id: str) -> StandardCodes | None:
     path = codes_dir(store_dir) / f"{claim_id}.json"
     try:
-        return StandardCodes.model_validate_json(path.read_text(encoding="utf-8"))
+        return remembered(path, lambda p: StandardCodes.model_validate_json(
+            p.read_text(encoding="utf-8")), "codes")
     except (OSError, ValueError, ValidationError):
         return None
 

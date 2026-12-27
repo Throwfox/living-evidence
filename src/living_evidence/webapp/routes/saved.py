@@ -22,6 +22,7 @@ from living_evidence.tools.state.checkpoint import checkpoint_dir
 from living_evidence.tools.state.importer import CheckpointImportError, import_checkpoint_bundle
 from living_evidence.tools.state.io import load_state, state_path
 from living_evidence.webapp import pipeline
+from living_evidence.webapp.first_look import page_or_checking
 from living_evidence.webapp.jobs import JobBusy
 from living_evidence.webapp.routes.home import _slug_base, stores_root
 
@@ -171,7 +172,11 @@ def _render(request: Request, slug: str, *, status_code: int = 200, restore: str
 @router.get("/store/{slug}/saved")
 def saved_page(request: Request, slug: str, restore: str = "", delete: str = "",
                problem: str | None = None, notice: str | None = None):
-    return _render(request, slug, restore=restore, delete=delete, problem=problem, notice=notice)
+    store = _store(request, slug)
+    return page_or_checking(
+        request, lambda: _render(request, slug, restore=restore, delete=delete, problem=problem, notice=notice),
+        lambda: {"slug": slug, "active": "saved", "project_name": load_state(store).project_name,
+                 "title": "Back up & share", "text": "Your backups, and packages to share."})
 
 
 @router.get("/store/{slug}/checkpoints")

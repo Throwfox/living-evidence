@@ -18,6 +18,8 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field, ValidationError
 
+from living_evidence.tools.file_memory import remembered
+
 LABELS_DIR = "estimate_labels"
 
 AnalysisType = Literal["main", "sensitivity", "subgroup", "unclear"]
@@ -108,7 +110,8 @@ def read_label(store_dir: str | Path, claim_id: str) -> EstimateLabel | None:
     """The stored label, or None when there is none or the file is unreadable."""
     path = labels_dir(store_dir) / f"{claim_id}.json"
     try:
-        return EstimateLabel.model_validate_json(path.read_text(encoding="utf-8"))
+        return remembered(path, lambda p: EstimateLabel.model_validate_json(
+            p.read_text(encoding="utf-8")), "label")
     except (OSError, ValueError, ValidationError):
         return None
 

@@ -47,7 +47,7 @@ def _waiting_work(store: Path, state) -> dict[str, int]:
     from living_evidence.tools.fidelity.run import check_is_current, load_rows
     from living_evidence.tools.pipeline.extract_run import (
         extraction_decision, fulltext_extraction_pending, fulltext_source_expected)
-    from living_evidence.tools.schema.mdio import read_node
+    from living_evidence.tools.file_memory import shared_node
     from living_evidence.tools.synthesis.codes import read_codes
     from living_evidence.tools.synthesis.label_run import label_is_current
     from living_evidence.tools.synthesis.labels import read_label
@@ -74,7 +74,7 @@ def _waiting_work(store: Path, state) -> dict[str, int]:
     studies = {}
     for path in sorted((store / "studies").glob("s_*.json")):
         try:
-            study = read_node(path)
+            study = shared_node(path)
         except (OSError, ValueError):
             continue
         studies[study.study_id] = study
@@ -90,7 +90,7 @@ def _waiting_work(store: Path, state) -> dict[str, int]:
     claims = []
     for path in active_claim_paths(store):
         try:
-            claims.append(read_node(path))
+            claims.append(shared_node(path))
         except (OSError, ValueError):
             continue
     by_study: dict[str, list] = {}
@@ -120,13 +120,13 @@ def study_steps_waiting(store: Path, study_id: str) -> list[dict[str, Any]]:
     many of its findings wait there. Grouping covers the whole project at once."""
     from living_evidence.tools.claims.repeats_store import set_aside_claims
     from living_evidence.tools.fidelity.run import check_is_current, claims_by_study, load_rows
-    from living_evidence.tools.schema.mdio import read_node
+    from living_evidence.tools.file_memory import shared_node
     from living_evidence.tools.synthesis.codes import read_codes
     from living_evidence.tools.synthesis.label_run import label_is_current
     from living_evidence.tools.synthesis.labels import read_label
     from living_evidence.tools.synthesis.synthesize import _codes_match
     store = Path(store)
-    study = read_node(store / "studies" / f"{study_id}.json")
+    study = shared_node(store / "studies" / f"{study_id}.json")
     claims = claims_by_study(store).get(study_id, [])
     row = next((r for r in load_rows(store) if r.get("study_id") == study_id), None)
     unchecked = len(claims) if row is None or not check_is_current(

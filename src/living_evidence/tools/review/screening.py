@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from living_evidence.tools.digest.gate import GateUnreachable, gate_study, probe_gate
+from living_evidence.tools.file_memory import remembered
 from living_evidence.tools.review.abstract import _read, review_key
 from living_evidence.tools.review.reviews_io import reviews_path
 from living_evidence.tools.schema.mdio import read_node, write_node
@@ -80,6 +81,10 @@ def _own_repeats(record: dict, ids: set[str], study_id: str) -> tuple[dict, dict
     return part(True), part(False)
 
 
+def _study_of(path: Path) -> str | None:
+    return json.loads(path.read_text(encoding="utf-8")).get("study_id")
+
+
 def set_findings_aside(store_dir, study_id: str) -> int:
     """Move one study's findings, and what is known of its repeats, out of the way."""
     from living_evidence.tools.claims.repeats_store import REPEATS_DIR, _write_record, read_record
@@ -89,7 +94,7 @@ def set_findings_aside(store_dir, study_id: str) -> int:
     moves = []
     for folder in _FINDINGS:
         for path in sorted((store / folder).glob("c_*.json")):
-            if json.loads(path.read_text(encoding="utf-8")).get("study_id") == study_id:
+            if remembered(path, _study_of, "study of a finding") == study_id:
                 moves.append((path, aside / folder / path.name))
                 ids.add(path.stem)
     if not moves:

@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Any
 
 from living_evidence.tools.claims.curation import active_claim_paths
+from living_evidence.tools.file_memory import content_digest
 from living_evidence.tools.schema.mdio import read_node
 from living_evidence.tools.synthesis.codes import CODES_DIR, read_codes
 from living_evidence.tools.synthesis.direction import (
@@ -135,19 +136,21 @@ def input_fingerprints(store_dir: str | Path) -> dict[str, str]:
     """One digest per kind of input the synthesis is built from: the active
     findings, their codes and their labels, and the rules that group them. Content only, so copying or
     importing a store, which rewrites every file, changes none of them."""
-    store = Path(store_dir)
+    root = str(Path(store_dir))
+    start = len(root) + 1
 
     def digest(paths) -> str:
         total = hashlib.sha256()
-        for path in sorted(paths, key=lambda p: p.relative_to(store).as_posix()):
+        for path in sorted(map(str, paths)):       # all under `root`, so sorted as below it
             try:
-                data = path.read_bytes()
+                content = content_digest(path)
             except OSError:
                 continue
-            total.update(path.relative_to(store).as_posix().encode("utf-8") + b"\0")
-            total.update(hashlib.sha256(data).digest())
+            total.update(path[start:].encode("utf-8") + b"\0")
+            total.update(content)
         return total.hexdigest()
 
+    store = Path(store_dir)
     return {"findings": digest(active_claim_paths(store)),
             "codes": digest((store / CODES_DIR).glob("*.json")),
             "labels": digest((store / LABELS_DIR).rglob("*.json")),

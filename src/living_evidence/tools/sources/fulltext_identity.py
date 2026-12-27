@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import difflib
 import re
+from functools import lru_cache
 import xml.etree.ElementTree as ET
 from typing import Any
 
@@ -49,6 +50,7 @@ def _norm_title(value: str | None) -> str:
     return re.sub(r"[^a-z0-9]+", " ", str(value or "").lower()).strip()
 
 
+@lru_cache(maxsize=4096)                 # slow, and always the same for the same two texts
 def title_similarity(expected: str | None, candidate: str | None) -> float | None:
     a, b = _norm_title(expected), _norm_title(candidate)
     if not a or not b:
@@ -56,6 +58,7 @@ def title_similarity(expected: str | None, candidate: str | None) -> float | Non
     return round(difflib.SequenceMatcher(None, a, b, autojunk=False).ratio(), 4)
 
 
+@lru_cache(maxsize=4096)
 def title_header_coverage(expected: str | None, header: str | None) -> float | None:
     """Fraction of the expected title recoverable in first-page text."""
     title, page = _norm_title(expected), _norm_title(header)

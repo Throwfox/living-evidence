@@ -17,6 +17,7 @@ from typing import Any
 
 from living_evidence.tools.claims.curation import active_claims_dir
 from living_evidence.tools.claims.repeats import find_repeats, place
+from living_evidence.tools.file_memory import shared_node
 from living_evidence.tools.schema.mdio import read_node, write_node
 
 REPEATS_DIR = "repeats"
@@ -46,7 +47,7 @@ def set_aside_claims(store_dir, study_id: str | None = None) -> list:
     claims = []
     for path in sorted((Path(store_dir) / REPEATS_DIR).glob("c_*.json")):
         try:
-            claim = read_node(path)
+            claim = shared_node(path)
         except (OSError, ValueError):
             continue
         if study_id is None or claim.study_id == study_id:
@@ -106,7 +107,7 @@ def _relink(store: Path, study_ids: set[str]) -> None:
     from living_evidence.tools.pipeline.extract_run import _sync_claim_hierarchy
     present: dict[str, set[str]] = {}
     for path in (store / "claims").glob("c_*.json"):
-        claim = read_node(path)
+        claim = shared_node(path)
         present.setdefault(claim.study_id, set()).add(claim.claim_id)
     for study_id in study_ids:
         path = store / "studies" / f"{study_id}.json"

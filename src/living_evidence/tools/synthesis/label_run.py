@@ -21,7 +21,7 @@ from living_evidence.agent.estimate_labeler import (
 )
 from living_evidence.tools.claims.curation import active_claim_paths
 from living_evidence.tools.cost.prices import PriceTable, price_table, token_cost
-from living_evidence.tools.schema.mdio import read_node
+from living_evidence.tools.file_memory import shared_node
 from living_evidence.tools.synthesis.direction import stated_orientation, wording_orientation
 from living_evidence.tools.synthesis.labels import (
     EstimateLabel, LabelSource, StudyDesignLabel, inputs_sha256, label_inputs, read_label,
@@ -43,7 +43,7 @@ def numeric_claims(store_dir: str | Path) -> list:
     """Active claims that report a number: the ones an estimate label applies to."""
     claims = []
     for path in active_claim_paths(store_dir):
-        claim = read_node(path)
+        claim = shared_node(path)
         if claim.finding is not None and claim.finding.value is not None:
             claims.append(claim)
     return claims

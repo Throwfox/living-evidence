@@ -19,6 +19,7 @@ from typing import Callable
 
 from living_evidence.tools.fidelity.judge import FidelityJudge, FidelityUnreachable
 from living_evidence.tools.claims.curation import active_claim_paths
+from living_evidence.tools.file_memory import shared_node
 from living_evidence.tools.progress import _noop
 from living_evidence.tools.schema.mdio import read_node, write_node
 from living_evidence.tools.schema.models import HeadlineClaim, HeadlineFidelity
@@ -77,7 +78,7 @@ def claims_by_study(store: Path) -> dict[str, list]:
     out: dict[str, list] = defaultdict(list)
     for path in active_claim_paths(store):
         try:
-            claim = read_node(path)
+            claim = shared_node(path)
         except Exception:
             continue                      # fail-soft: skip unloadable claim files
         out[getattr(claim, "study_id", None)].append(claim)

@@ -23,6 +23,7 @@ from living_evidence.tools.state.io import load_state, state_path
 from living_evidence.tools.state.ledger import PHASES, PhaseState, PhaseStatus
 from living_evidence.tools.state.materialized import effective_phase, materialized_facts
 from living_evidence.tools.state.resume import imported_checkpoint_context, imported_resume_stage
+from living_evidence.webapp.first_look import page_or_checking
 
 router = APIRouter()
 
@@ -475,6 +476,20 @@ def _profile_choice(request: Request, state) -> tuple[str, str]:
 
 @router.get("/store/{slug}")
 def overview(request: Request, slug: str, notice: str | None = None):
+    from living_evidence.webapp import pipeline
+    store = store_dir(request, slug)
+
+    def frame():
+        state = load_state(store)
+        return {"slug": slug, "active": "overview", "project_name": state.project_name,
+                "title": state.project_name or slug,
+                "text": state.protocol.research_question if state.protocol else "",
+                "rows": [{"name": step.title, "href": f"/store/{slug}/" + (
+                    "protocol" if step.key == "protocol" else f"step/{step.key}")} for step in pipeline.STEPS]}
+    return page_or_checking(request, lambda: _overview_page(request, slug, notice), frame)
+
+
+def _overview_page(request: Request, slug: str, notice: str | None):
     from living_evidence.tools.cost.session import total_spent
     from living_evidence.tools.schema.steps import search_on_record
     from living_evidence.tools.synthesis.profile import load_profile
@@ -486,7 +501,7 @@ def overview(request: Request, slug: str, notice: str | None = None):
     def href(key):
         return f"/store/{slug}/protocol" if key == "protocol" else f"/store/{slug}/step/{key}"
 
-    statuses = pipeline.step_statuses(store, state)      # worked out once for the page
+    statuses = pipeline.project_statuses(store)      # worked out once for the page
     steps = [{"key": step.key, "title": step.title.replace("&", "&amp;"), "paid": step.paid,
               "status": statuses[step.key], "href": href(step.key),
               "description": step.description} for step in pipeline.STEPS]

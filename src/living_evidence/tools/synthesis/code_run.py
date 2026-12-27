@@ -20,6 +20,7 @@ from typing import Any
 
 from living_evidence.tools.claims.curation import active_claim_paths
 from living_evidence.tools.cost.prices import PriceTable, price_table, token_cost
+from living_evidence.tools.file_memory import shared_node
 from living_evidence.tools.schema.mdio import read_node
 from living_evidence.tools.synthesis.codes import CodedFacet, StandardCodes, write_codes
 from living_evidence.tools.synthesis.profile import Profile, resolve
@@ -66,7 +67,7 @@ def plan_codes(store_dir: str | Path, coder, profile: Profile, vocabulary: Vocab
     """Dry run: how many labels would go to the models and roughly what it costs.
     Reads only; calls no model."""
     prices = price_table(None) if prices is None else prices
-    claims = [read_node(path) for path in active_claim_paths(store_dir)]
+    claims = [shared_node(path) for path in active_claim_paths(store_dir)]
     labels = _labels(claims)
     by_rule = [key for key in labels if _rule(profile, vocabulary, *key) is not None]
     for_models = [key for key in labels if key not in set(by_rule)]

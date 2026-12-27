@@ -16,15 +16,20 @@ from pydantic import BaseModel
 from living_evidence.tools.schema.models import NODE_MODELS
 
 
+def node_text(obj: BaseModel) -> str:
+    """What the node's file holds."""
+    data = obj.model_dump(mode="json")  # enums -> values, nested -> dicts
+    return json.dumps(data, indent=2, ensure_ascii=False) + "\n"
+
+
 def write_node(obj: BaseModel, path: str | Path, body: str | None = None) -> None:
     """Serialize a schema node to a .json file. `body`, if given, is stored on
     the object's `body` field (studies) before dumping."""
     if body is not None and "body" in type(obj).model_fields:
         obj = obj.model_copy(update={"body": body})
-    data = obj.model_dump(mode="json")  # enums -> values, nested -> dicts
     target = Path(path)
     tmp = target.with_name(f".{target.name}.tmp")
-    tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    tmp.write_text(node_text(obj), encoding="utf-8")
     tmp.replace(target)
 
 

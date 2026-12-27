@@ -16,6 +16,7 @@ from living_evidence.tools.state.io import load_state, save_state, state_path
 from living_evidence.tools.state.ledger import new_state
 from living_evidence.tools.state.materialized import effective_phase, materialized_facts
 from living_evidence.tools.state.resume import imported_resume_stage
+from living_evidence.webapp.first_look import page_or_checking
 
 router = APIRouter()
 
@@ -82,7 +83,7 @@ def _pipeline_status(state, store: Path) -> str:
         return "Protocol not set up"
     from living_evidence.tools.cost.session import total_spent
     from living_evidence.webapp import pipeline
-    next_key = pipeline.next_step(store, state)
+    next_key = pipeline.next_step(store, state, pipeline.project_statuses(store))
     step = pipeline.STEP_BY_KEY.get(next_key) if next_key else None
     text = f"Next: {step.title}" if step else "Up to date"
     spent = total_spent(state)
@@ -116,6 +117,19 @@ def _projects(root: Path) -> list[dict]:
 
 @router.get("/")
 def home(request: Request, deleted: str | None = None):
+    def frame():
+        found = [p for p in sorted(stores_root(request).iterdir()) if p.is_dir()]
+        return {"title": "Living Evidence Synthesis", "text": "Your projects.", "rows": [
+            {"href": f"/store/{p.name}", "name": _name(p)} for p in found]}
+    return page_or_checking(request, lambda: _home_page(request, deleted), frame)
+
+
+def _name(store: Path) -> str:
+    state = load_state(store) if state_path(store).exists() else None
+    return state.project_name if state and state.project_name else store.name
+
+
+def _home_page(request: Request, deleted: str | None):
     root = stores_root(request)
     from living_evidence.tools.state.bundle import list_bundle_paths
     from living_evidence.tools.demo import find_replay_source

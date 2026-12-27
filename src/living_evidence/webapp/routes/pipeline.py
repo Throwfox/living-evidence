@@ -11,6 +11,8 @@ from fastapi.responses import JSONResponse, RedirectResponse
 from living_evidence.tools.config import strip_placeholders
 from living_evidence.tools.state.io import load_state, state_path
 from living_evidence.webapp import pipeline, step_results
+from living_evidence.webapp.answers import answer
+from living_evidence.webapp.first_look import page_or_checking
 from living_evidence.webapp.jobs import BudgetUsedUp, JobBusy
 
 # What can be done again for one study, from the abstract check's results.
@@ -101,8 +103,20 @@ def run_cancel(request: Request, slug: str):
 @router.get("/store/{slug}/step/{key}")
 def step_page(request: Request, slug: str, key: str, notice: str | None = None,
               query: str | None = None, estimate: int = 0, show: str = "all", page: int = 1):
-    step = _step(key)
-    store = _store(request, slug)
+    step, store = _step(key), _store(request, slug)
+
+    def build():
+        return _step_page(request, slug, step, store, notice, query, estimate, show, page)
+    if estimate:                          # asks PubMed for a count: once is enough
+        return build()
+    return page_or_checking(request, build, lambda: {
+        "slug": slug, "active": key, "project_name": load_state(store).project_name,
+        "title": step.title, "text": step.description})
+
+
+def _step_page(request: Request, slug: str, step: pipeline.Step, store: Path, notice: str | None,
+               query: str | None, estimate: int, show: str, page: int):
+    key = step.key
     state = load_state(store)
     cfg = _config(request)
     status = run_status(request, slug, store)
@@ -124,10 +138,10 @@ def step_page(request: Request, slug: str, key: str, notice: str | None = None,
     fulltext = None
     if key == "fulltext":
         from living_evidence.webapp.routes import stages as stage_pages
-        fulltext = stage_pages._fulltext_inventory(store)
+        fulltext = dict(answer(store, "fulltext", lambda: stage_pages._fulltext_inventory(store)))
         if fulltext["missing"]:
             fulltext["if_all_found"] = pipeline.cost_if_found(fulltext["missing"], cfg)
-    statuses = pipeline.step_statuses(store, state)      # worked out once for the page
+    statuses = pipeline.project_statuses(store)      # worked out once for the page
     templates = request.app.state.templates
     from living_evidence.tools.effective_settings import effective_settings
     return templates.TemplateResponse(request, "pipeline/step.html", {
@@ -251,7 +265,7 @@ def _abstract_results(store: Path, show: str) -> dict:
     """The abstract check's results for the page, filtered: a verdict, "open" (needs a
     look and not reviewed yet) or "flagged"; anything else shows every study."""
     from living_evidence.tools.fidelity.results import VERDICT_TEXT, abstract_results
-    results = abstract_results(store)
+    results = answer(store, "abstract results", lambda: abstract_results(store))
     studies = results["studies"]
     reviewed = lambda s: bool((s["review"] or {}).get("reviewed"))        # noqa: E731
     filters = [("all", "All", len(studies)),
@@ -283,7 +297,7 @@ def _repeats(store: Path, show: str, page: int) -> dict:
     from living_evidence.tools.claims.repeats_store import REPEATS_DIR, review_rows, with_findings
     if not (store / REPEATS_DIR / "record.json").is_file():
         return {"repeats": None}
-    lists = review_rows(store)
+    lists = answer(store, "repeats", lambda: review_rows(store))
     show = show if show in lists else "conflicts"
     rows = lists[show]
     pages = max(1, -(-len(rows) // REPEATS_PER_PAGE))
@@ -355,11 +369,13 @@ def abstract_review(request: Request, slug: str, study_id: str, action: str = Fo
     if action in ("flag", "unflag"):
         if not (store / "dashboard.html").is_file():
             notice = "Saved. The dashboard is not built yet; it will show the flag once it is."
-        elif request.app.state.jobs.running(slug):
-            notice = "Saved. Rebuild the dashboard after the current run to show the change."
         else:
-            build_dashboard(store)
-            notice = "Saved, and the dashboard was rebuilt."
+            try:
+                request.app.state.jobs.start(slug, "dashboard", store, lambda control: build_dashboard(store),
+                                             paid=False)
+                notice = "Saved. The dashboard is being rebuilt to show it."
+            except JobBusy:
+                notice = "Saved. Rebuild the dashboard after the current run to show the change."
     target = f"/store/{slug}/step/fidelity?show={quote(show)}"
     if notice:
         target += "&notice=" + quote(notice)

@@ -10,7 +10,6 @@ import json
 import re
 from collections import Counter
 from datetime import datetime, timezone
-from functools import lru_cache
 from pathlib import Path
 from urllib.parse import quote, urlencode
 
@@ -31,6 +30,7 @@ from living_evidence.tools.review.workload import (
 )
 from living_evidence.tools.claims.curation import active_claim_paths
 from living_evidence.tools.schema.cli import _build_normalizer, checkpoint_after
+from living_evidence.tools.file_memory import shared_node
 from living_evidence.tools.schema.mdio import read_node
 from living_evidence.tools.sources.fulltext_identity import normalize_doi, normalize_pmid
 from living_evidence.tools.state.io import load_state, save_state, state_path
@@ -38,6 +38,7 @@ from living_evidence.tools.state.materialized import effective_phase, materializ
 from living_evidence.tools.state.resume import imported_checkpoint_context
 from living_evidence.webapp.versioning import version_rows as _version_rows
 from living_evidence.tools.config import strip_placeholders
+from living_evidence.webapp.answers import answer
 from living_evidence.webapp.budget import project_budget
 
 router = APIRouter()
@@ -108,23 +109,6 @@ def _save_unique_upload(directory: Path, filename: str, raw: bytes) -> Path:
             counter += 1
 
 
-def _store_revision(store: Path) -> tuple[int, ...]:
-    """Cheap cache key for ledger and artifact changes made inside or outside the UI."""
-    paths = (
-        state_path(store), store / "claim-curation.json", store / "claims",
-        store / "curated_claims", store / "studies", store / "_queue",
-        store / "_rejected", store / "reviews", store / "canonical_question",
-        store / "mismatch" / "map.json", store / "fidelity" / "map.json",
-    )
-    values = []
-    for path in paths:
-        try:
-            values.append(path.stat().st_mtime_ns)
-        except OSError:
-            values.append(0)
-    return tuple(values)
-
-
 def _screening_reason_display(reason: str) -> tuple[str, str]:
     """Classify a stored screening flag for user-facing workflow semantics.
 
@@ -150,20 +134,17 @@ def _screening_reason_display(reason: str) -> tuple[str, str]:
     return "pending", reason
 
 
-@lru_cache(maxsize=48)
-def _papers_cached(store_name: str, dirname: str,
-                   revision: tuple[int, ...]) -> tuple[dict, ...]:
+def _read_papers(store: Path, dirname: str) -> tuple[dict, ...]:
     """List every study under `<store>/<dirname>/` for display: id, title,
     abstract text (`body`), and verification note -- lets a human see with
     their own eyes whether what was found is an abstract or a full paper."""
-    store = Path(store_name)
     out = []
     d = store / dirname
     if not d.is_dir():
         return tuple(out)
     for f in sorted(d.glob("*.json")):
         try:
-            study = read_node(f)
+            study = shared_node(f)
         except (ValueError, OSError):
             continue
         identifiers = dict(study.identifiers or {})
@@ -213,26 +194,22 @@ def _papers_cached(store_name: str, dirname: str,
 
 
 def _papers(store: Path, dirname: str) -> list[dict]:
-    return list(_papers_cached(str(store.resolve()), dirname, _store_revision(store)))
+    return list(answer(store, f"papers:{dirname}", lambda: _read_papers(store, dirname)))
 
 
-@lru_cache(maxsize=24)
-def _claim_inventory_cached(store_name: str,
-                            revision: tuple[int, ...]) -> tuple[tuple, int]:
-    store = Path(store_name)
+def _read_claims(store: Path) -> tuple[tuple, int]:
     claims = []
     read_errors = 0
     for path in active_claim_paths(store):
         try:
-            claims.append(read_node(path))
+            claims.append(shared_node(path))
         except (OSError, ValueError):
             read_errors += 1
     return tuple(claims), read_errors
 
 
 def _claim_inventory(store: Path) -> tuple[list, int]:
-    claims, read_errors = _claim_inventory_cached(
-        str(store.resolve()), _store_revision(store))
+    claims, read_errors = answer(store, "claims", lambda: _read_claims(store))
     return list(claims), read_errors
 
 

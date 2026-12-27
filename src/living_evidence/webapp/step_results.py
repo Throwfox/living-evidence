@@ -2,23 +2,13 @@
 runs a step or calls a model."""
 from __future__ import annotations
 
-from functools import lru_cache
 from pathlib import Path
 from typing import Any, Callable
 from urllib.parse import urlencode
 
+from living_evidence.webapp.answers import answer
+
 PER_PAGE = 25
-
-
-def _revision(store: Path, *names: str) -> tuple[int, ...]:
-    """Changes when a file is added to, taken from or replaced in one of the folders."""
-    found = []
-    for name in ("state.json", "claims", "curated_claims", "studies", "repeats/record.json", *names):
-        try:
-            found.append((store / name).stat().st_mtime_ns)
-        except OSError:
-            found.append(0)
-    return tuple(found)
 
 
 def _number(value: str | None) -> int:
@@ -58,10 +48,11 @@ def _everything(_row) -> bool:
 def find_view(store: Path, query) -> dict[str, Any]:
     from living_evidence.tools.find.results import flow, flow_svg, flow_text, screening_results
     from living_evidence.tools.review.screening import load_hand_counts
-    found, hand = screening_results(store), load_hand_counts(store)
+    found = answer(store, "screening", lambda: screening_results(store), audit=True)
+    hand = load_hand_counts(store)
     if not found["records"] and not found["searches"] and not hand:
         return {"screening": None}
-    stages = flow(store, found)
+    stages = answer(store, "flow", lambda: flow(store, found), audit=True)
     records = listed(found["records"], [
         ("all", "All", _everything), ("included", "Included", lambda r: r["decision"] == "included"),
         ("excluded", "Excluded", lambda r: r["decision"] == "excluded"),
@@ -74,15 +65,11 @@ def find_view(store: Path, query) -> dict[str, Any]:
 
 # --- Extract ---------------------------------------------------------------------------------
 
-@lru_cache(maxsize=4)
-def _extract(store: str, revision: tuple) -> dict:
+def extract_view(store: Path, query, spent: float | None) -> dict[str, Any]:
     from living_evidence.tools.extract.results import extract_results
     from living_evidence.webapp.routes.stages import _claim_inventory
-    return extract_results(store, _claim_inventory(Path(store))[0])
-
-
-def extract_view(store: Path, query, spent: float | None) -> dict[str, Any]:
-    found = _extract(str(store.resolve()), _revision(store, "fulltext/index.json", "_audit/runs"))
+    found = answer(store, "extract results",
+                   lambda: extract_results(store, _claim_inventory(store)[0]), audit=True)
     if not found["studies"] or not (found["totals"]["findings"] or found["totals"]["cost_here"]):
         return {"extracted": None}
     studies = listed(found["studies"], [
@@ -98,15 +85,10 @@ def extract_view(store: Path, query, spent: float | None) -> dict[str, Any]:
 
 # --- Standardize terms -----------------------------------------------------------------------
 
-@lru_cache(maxsize=4)
-def _terms(store: str, revision: tuple) -> dict:
+def _all_terms(store: Path) -> dict:
     from living_evidence.tools.synthesis.results import term_results
     from living_evidence.webapp.routes.stages import _claim_inventory
-    return term_results(store, _claim_inventory(Path(store))[0])
-
-
-def _all_terms(store: Path) -> dict:
-    return _terms(str(store.resolve()), _revision(store, "standard_codes"))
+    return answer(store, "terms", lambda: term_results(store, _claim_inventory(store)[0]))
 
 
 def _vocabulary(cfg: dict, cfg_path: Path):
@@ -140,37 +122,20 @@ def find_term(store: Path, facet: str, label: str) -> dict | None:
     return next((r for r in _all_terms(store)["terms"] if (r["facet"], r["label"]) == (facet, label)), None)
 
 
-@lru_cache(maxsize=2000)
-def _reading(store: str, revision: tuple, cfg_path: str, models: tuple, topic: str | None, facet: str, label: str):
-    from living_evidence.agent.saved_answers import term_answers
-    from living_evidence.tools.config import load_config
-    path = Path(cfg_path)
-    cfg = load_config(path) if path.is_file() else {}
-    vocabulary = _vocabulary(cfg, path)
-    if vocabulary is None:
-        return None
-    return term_answers(Path(store) / "_audit" / "model-cache" / "standard-codes.jsonl", vocabulary,
-                        dict(models), topic, facet, label)
-
-
 def term_reading(store: Path, cfg_path: Path, row: dict) -> dict | None:
     """What the models said about one term; None without the vocabulary index."""
+    from living_evidence.agent.saved_answers import term_answers
+    from living_evidence.tools.config import load_config
     from living_evidence.tools.schema.steps import coding_topic
     models = {k: v or "" for k, v in row["models"].items() if k in ("model_a", "model_b", "judge_model")}
-    if len(models) < 3:
+    vocabulary = _vocabulary(load_config(cfg_path) if cfg_path.is_file() else {}, cfg_path)
+    if len(models) < 3 or vocabulary is None:
         return None
-    return _reading(str(store.resolve()), _revision(store, "standard_codes"), str(cfg_path),
-                    tuple(sorted(models.items())), coding_topic(store), row["facet"], row["label"])
+    return term_answers(store / "_audit" / "model-cache" / "standard-codes.jsonl", vocabulary,
+                        models, coding_topic(store), row["facet"], row["label"])
 
 
 # --- Classify estimates ----------------------------------------------------------------------
-
-@lru_cache(maxsize=4)
-def _estimates(store: str, revision: tuple) -> dict:
-    from living_evidence.tools.synthesis.results import estimate_results
-    from living_evidence.webapp.routes.stages import _claim_inventory
-    return estimate_results(store, _claim_inventory(Path(store))[0])
-
 
 def estimate_view(store: Path, query) -> dict[str, Any]:
     if not any((store / "estimate_labels").glob("c_*.json")):
@@ -178,7 +143,9 @@ def estimate_view(store: Path, query) -> dict[str, Any]:
     from living_evidence.agent.saved_answers import estimate_answers
     from living_evidence.tools.schema.mdio import read_node
     from living_evidence.tools.synthesis.labels import label_inputs
-    found = _estimates(str(store.resolve()), _revision(store, "estimate_labels"))
+    from living_evidence.tools.synthesis.results import estimate_results
+    from living_evidence.webapp.routes.stages import _claim_inventory
+    found = answer(store, "estimates", lambda: estimate_results(store, _claim_inventory(store)[0]))
     words = (query.get("q") or "").strip()
     rows = [r for r in found["estimates"] if not words or words.lower() in " ".join(
         str(r[name] or "") for name in ("title", "pmid", "outcome", "population", "intervention", "comparator")).lower()]

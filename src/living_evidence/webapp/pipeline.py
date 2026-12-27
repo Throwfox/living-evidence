@@ -15,6 +15,7 @@ from living_evidence.tools.state.step_status import (  # noqa: F401  (used by th
     next_step, step_status, step_statuses, synthesis_current,
 )
 from living_evidence.tools.step_names import NAMES
+from living_evidence.webapp.answers import answer, file_signature
 
 
 @dataclass(frozen=True)
@@ -61,6 +62,16 @@ KEEP_NOTE = "Finished work is kept; running it again continues without paying ag
 def settings_key(key: str) -> str:
     """Whose settings a step runs with: Refresh here only searches and screens."""
     return "find" if key == "refresh" else key
+
+
+# ---- where the steps stand -----------------------------------------------------------
+
+def project_statuses(store: Path) -> dict[str, str]:
+    """Every step's status, by the project's files as they are now."""
+    def work():
+        from living_evidence.tools.state.io import load_state, state_path
+        return step_statuses(store, load_state(store) if state_path(store).exists() else None)
+    return dict(answer(store, "statuses", work))
 
 
 # ---- estimates ---------------------------------------------------------------------
@@ -117,9 +128,29 @@ def second_look_note(studies: int, second: int) -> str:
     return f"{_studies(studies)} + about {second} second look{'' if second == 1 else 's'}"
 
 
+def _outside(store: Path, cfg: dict, cfg_path: Path) -> tuple:
+    """What an estimate rests on besides the project's own files: the settings, the
+    vocabulary index and the grouping profile."""
+    import hashlib
+    import json
+    from living_evidence.tools.schema.steps import profile_name
+    from living_evidence.tools.synthesis.athena import vocabulary_paths
+    settings = hashlib.sha256(json.dumps(cfg, sort_keys=True, default=str).encode()).hexdigest()
+    return (settings, str(cfg_path), file_signature(vocabulary_paths(cfg, cfg_path)[1]),
+            file_signature(profile_name(store, cfg)))
+
+
 def estimate(key: str, store: Path, cfg: dict, cfg_path: Path, **params: Any) -> dict | None:
     """What a paid step would cost, from its dry run; None for a free step.
-    Calls no model. Find's estimate asks PubMed for a count (free)."""
+    Calls no model. Find's estimate asks PubMed for a count (free), so it is made anew
+    each time; the others are kept while nothing they rest on changes."""
+    if key in ("find", "refresh"):
+        return _estimate(key, store, cfg, cfg_path, **params)
+    return answer(store, f"estimate:{key}", lambda: _estimate(key, store, cfg, cfg_path, **params),
+                  depends_on=(*_outside(store, cfg, cfg_path), *sorted(params.items())), audit=True)
+
+
+def _estimate(key: str, store: Path, cfg: dict, cfg_path: Path, **params: Any) -> dict | None:
     from living_evidence.tools.schema import steps
     store = Path(store)
     extra: dict[str, Any] = {}
