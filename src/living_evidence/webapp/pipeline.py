@@ -302,8 +302,9 @@ def summary(key: str, job) -> str:
         return (f"Full text found for {r.get('fulltext_verified', 0)} of "
                 f"{r.get('studies_total', 0)} studies; {missing} still need it.")
     if key == "extract":
-        return (f"Extracted {_studies(r.get('studies_extracted', 0))}: {r.get('claims', 0)} "
-                f"findings. {_cost(job)}")
+        aside = r.get("repeats_set_aside", 0)
+        return (f"Extracted {_studies(r.get('studies_extracted', 0))}: {r.get('claims', 0)} findings"
+                f"{f', {aside} of them set aside as repeats' if aside else ''}. {_cost(job)}")
     if key == "fidelity" and job.study_id:
         return f"Checked this study again. {_cost(job)}"
     if key == "fidelity":

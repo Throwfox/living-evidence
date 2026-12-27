@@ -1,0 +1,71 @@
+{% set kinds = {"repeat": "repeat", "rounded": "repeat, fewer decimals", "no_interval": "repeat, one has no interval", "conflict": "intervals disagree", "by_hand": "set aside by hand", "possible": "possible repeat"} %}
+{% set decisions = {"checked": "checked", "extraction_error": "extraction error", "different": "different results", "same": "same estimate"} %}
+<style>
+.rep-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.rep-tabs a{padding:4px 11px;border:1px solid var(--line);border-radius:14px;font-size:12px;color:var(--ink)}
+.rep-tabs a.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.rep-row{padding:14px 0;border-top:1px solid var(--line)}
+.rep-row h4{margin:0 0 3px;font-size:14px}
+.rep-row table{width:100%;border-collapse:collapse;table-layout:fixed;margin:8px 0;font-size:12px}
+.rep-row th,.rep-row td{text-align:left;vertical-align:top;padding:4px 10px 4px 0;border-top:1px solid var(--line-soft);overflow-wrap:anywhere}
+.rep-row th:first-child{width:100px;font-weight:500;color:var(--muted)}
+.rep-row td.differs{background:var(--amber-soft)}
+.rep-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.rep-actions input[type=text]{flex:1;min-width:200px;width:auto;margin:0}
+</style>
+<section class="card" id="repeats">
+  <h3>Repeated estimates</h3>
+  {% if not repeats %}
+  <p>Repeats have not been looked for in this project yet. A paper prints one estimate in several places, and each was
+    extracted. This keeps one finding per estimate, notes where the others were printed, and can be undone. New
+    extractions do it by themselves.</p>
+  <form method="post" action="/store/{{ slug }}/repeats">
+    <div class="actions"><button type="submit" class="secondary" name="action" value="find">Look for repeats (free)</button></div>
+  </form>
+  {% else %}
+  <p class="muted small">{{ repeats.set_aside }} findings are set aside. Nothing is deleted, and any of them can be put back.
+    Possible repeats have the same number but descriptions that leave a doubt; both stay in use unless you decide otherwise.</p>
+  <nav class="rep-tabs" aria-label="Lists of repeats">
+    {% for key, name, n in repeats.tabs %}<a href="/store/{{ slug }}/step/extract?show={{ key }}#repeats"{% if key == repeats.show %} class="on" aria-current="true"{% endif %}>{{ name }} {{ n }}</a>{% endfor %}
+  </nav>
+  <p class="muted small">{{ repeats.open }} of {{ repeats.total }} not looked at yet; those come first.</p>
+  {% for r in repeats.rows %}{% set a, b = r.findings %}{% set possible = r.kind == "possible" %}
+  <article class="rep-row" id="pair-{{ loop.index }}">
+    <h4><a href="/store/{{ slug }}/studies/{{ r.study.study_id }}">{{ r.study.title }}</a></h4>
+    <div class="small"><span class="badge">{{ kinds.get(r.kind, r.kind) }}</span>
+      {% if r.one_time_window %}<span class="badge">time window on one side only</span>{% endif %}
+      {% if r.decided %}<span class="badge">{{ decisions.get(r.decided.decision, r.decided.decision) }}</span>{% endif %}
+      <span class="muted">{% if r.study.year %}{{ r.study.year }} · {% endif %}{% if r.study.pmid %}<a href="https://pubmed.ncbi.nlm.nih.gov/{{ r.study.pmid }}/" target="_blank" rel="noopener">PMID {{ r.study.pmid }}</a>{% elif r.study.doi %}<a href="https://doi.org/{{ r.study.doi }}" target="_blank" rel="noopener">DOI {{ r.study.doi }}</a>{% endif %}</span></div>
+    {% if r.doubts %}<p class="small">In doubt: {{ r.doubts|join(", ") }}.</p>{% endif %}
+    <table><tr><th></th><th>{{ "First finding" if possible else "Kept" }}</th><th>{{ "Second finding" if possible else "Set aside" }}</th></tr>
+      {% for field, name in (("result", "Result"), ("place", "Printed in"), ("intervention", "Treatment"), ("comparator", "Compared with"), ("population", "Population"), ("outcome", "Outcome"), ("time_window", "Time window"), ("analysis", "Analysis"), ("quote", "Quote")) %}
+      <tr><th>{{ name }}</th><td>{{ a[field] or "not given" }}</td><td{% if field in ("result", "time_window") and a[field] != b[field] %} class="differs"{% endif %}>{{ b[field] or "not given" }}</td></tr>{% endfor %}
+    </table>
+    {% if r.decided and r.decided.note %}<p class="small"><strong>Your note:</strong> {{ r.decided.note }}</p>{% endif %}
+    <form method="post" action="/store/{{ slug }}/repeats" class="rep-actions">
+      <input type="hidden" name="key" value="{{ r.key }}"><input type="hidden" name="show" value="{{ repeats.show }}">
+      <input type="hidden" name="page" value="{{ repeats.page }}">
+      <input type="text" name="note" value="{{ r.decided.note if r.decided and r.decided.note else '' }}" placeholder="Note (optional)" aria-label="Note">
+      {% if possible %}
+      <button type="submit" class="secondary" name="action" value="different">Different: keep both</button>
+    </form>
+    <form method="post" action="/store/{{ slug }}/repeats" class="rep-actions" style="margin-top:8px">
+      <input type="hidden" name="key" value="{{ r.key }}"><input type="hidden" name="show" value="{{ repeats.show }}">
+      <input type="hidden" name="page" value="{{ repeats.page }}"><input type="hidden" name="action" value="same">
+      <span class="small">Same estimate:</span>
+      <button type="submit" class="secondary" name="keep" value="{{ a.claim_id }}">keep the first</button>
+      <button type="submit" class="secondary" name="keep" value="{{ b.claim_id }}">keep the second</button>
+      {% else %}
+      <button type="submit" class="secondary" name="action" value="checked">Checked</button>
+      {% if r.kind == "conflict" %}<button type="submit" class="secondary" name="action" value="extraction_error">Extraction error</button>{% endif %}
+      <button type="submit" class="secondary" name="action" value="restore">Put back</button>
+      {% endif %}
+      {% if r.decided %}<button type="submit" class="secondary" name="action" value="undo">Clear decision</button>{% endif %}
+    </form>
+  </article>
+  {% else %}<p class="muted">Nothing here.</p>{% endfor %}
+  {% if repeats.pages > 1 %}<p class="small">Page {{ repeats.page }} of {{ repeats.pages }}
+    {% if repeats.page > 1 %}· <a href="/store/{{ slug }}/step/extract?show={{ repeats.show }}&amp;page={{ repeats.page - 1 }}#repeats">Previous</a>{% endif %}
+    {% if repeats.page < repeats.pages %}· <a href="/store/{{ slug }}/step/extract?show={{ repeats.show }}&amp;page={{ repeats.page + 1 }}#repeats">Next</a>{% endif %}</p>{% endif %}
+  {% endif %}
+</section>

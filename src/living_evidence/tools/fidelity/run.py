@@ -91,11 +91,14 @@ def compared_sha256(study, claims) -> str:
                                      default=str).encode()).hexdigest()
 
 
-def check_is_current(row: dict, study, claims) -> bool:
+def check_is_current(row: dict, study, claims, aside=()) -> bool:
     """False when the abstract or the findings changed since this study's check. A
-    check made before fingerprints were kept gives no evidence of a change."""
+    check made before fingerprints were kept gives no evidence of a change. Setting
+    repeats aside (`aside`) is no change: they say what the kept finding says."""
     recorded = row.get("compared_sha256")
-    return recorded is None or recorded == compared_sha256(study, claims)
+    if recorded is None or recorded == compared_sha256(study, claims):
+        return True
+    return bool(aside) and recorded == compared_sha256(study, [*claims, *aside])
 
 
 def _full_text(store: Path, study) -> str | None:

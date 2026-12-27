@@ -106,6 +106,7 @@
 </section>
 {% endif %}
 {% if fulltext %}{% include "pipeline/_fulltext.html" %}{% endif %}
+{% if step.key == "extract" and status != "waiting" %}{% include "pipeline/_repeats.html" %}{% endif %}
 {% if results and results.total %}{% include "pipeline/_abstract_results.html" %}{% endif %}
 {% if later_steps %}
 <section class="card" id="refresh-next">

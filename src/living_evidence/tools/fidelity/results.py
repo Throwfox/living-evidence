@@ -64,6 +64,8 @@ def abstract_results(store_dir) -> dict:
     if not rows:
         return {"studies": [], "counts": {}, "words_only": [], "reviewed": 0, "flagged": 0}
     by_study, reviews = claims_by_study(store), load_abstract_reviews(store)
+    from living_evidence.tools.claims.repeats_store import set_aside_claims
+    aside = {claim.claim_id: claim for claim in set_aside_claims(store)}
     rank = {verdict: i for i, verdict in enumerate((*WORST_FIRST, "unjudged"))}
     studies, counts = [], {}
     for row in rows:
@@ -72,7 +74,7 @@ def abstract_results(store_dir) -> dict:
             continue                                  # removed from the project since the check
         study = read_node(path)
         claims = by_study.get(study.study_id, [])
-        known = {claim.claim_id: claim for claim in claims}
+        known = {**aside, **{claim.claim_id: claim for claim in claims}}
         verdict = row.get("verdict") if row.get("verdict") in rank else "unjudged"
         counts[verdict] = counts.get(verdict, 0) + 1
         results, others = [], []
@@ -89,7 +91,8 @@ def abstract_results(store_dir) -> dict:
             "verdict": verdict, "verdict_text": VERDICT_TEXT[verdict],
             "reason": REASON_TEXT.get(row.get("reason")) if verdict == "unjudged" else None,
             "checked_at": row.get("checked_at"),
-            "changed": not check_is_current(row, study, claims),
+            "changed": not check_is_current(row, study, claims,
+                [c for c in aside.values() if c.study_id == study.study_id]),
             "problems": problems, "supported": [s for s in results if s["verdict"] == "supported"],
             "not_results": others, "review": reviews.get(review_key(study)),
         })

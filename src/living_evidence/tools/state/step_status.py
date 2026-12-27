@@ -43,6 +43,7 @@ def _waiting_work(store: Path, state) -> dict[str, int]:
     whose findings changed since), findings without current codes or labels."""
     import json
     from living_evidence.tools.claims.curation import active_claim_paths
+    from living_evidence.tools.claims.repeats_store import set_aside_claims
     from living_evidence.tools.fidelity.run import check_is_current, load_rows
     from living_evidence.tools.pipeline.extract_run import (
         extraction_decision, fulltext_extraction_pending, fulltext_source_expected)
@@ -95,9 +96,13 @@ def _waiting_work(store: Path, state) -> dict[str, int]:
     by_study: dict[str, list] = {}
     for claim in claims:
         by_study.setdefault(claim.study_id, []).append(claim)
+    aside: dict[str, list] = {}
+    for claim in set_aside_claims(store):
+        aside.setdefault(claim.study_id, []).append(claim)
     judged = {row.get("study_id") for row in load_rows(store)
               if row.get("study_id") not in studies or check_is_current(
-                  row, studies[row["study_id"]], by_study.get(row["study_id"], []))}
+                  row, studies[row["study_id"]], by_study.get(row["study_id"], []),
+                  aside.get(row["study_id"], []))}
     uncoded = 0
     for claim in claims:
         codes = read_codes(store, claim.claim_id)
@@ -113,6 +118,7 @@ def _waiting_work(store: Path, state) -> dict[str, int]:
 def study_steps_waiting(store: Path, study_id: str) -> list[dict[str, Any]]:
     """The steps after extraction that one study still needs, in order, each with how
     many of its findings wait there. Grouping covers the whole project at once."""
+    from living_evidence.tools.claims.repeats_store import set_aside_claims
     from living_evidence.tools.fidelity.run import check_is_current, claims_by_study, load_rows
     from living_evidence.tools.schema.mdio import read_node
     from living_evidence.tools.synthesis.codes import read_codes
@@ -123,7 +129,8 @@ def study_steps_waiting(store: Path, study_id: str) -> list[dict[str, Any]]:
     study = read_node(store / "studies" / f"{study_id}.json")
     claims = claims_by_study(store).get(study_id, [])
     row = next((r for r in load_rows(store) if r.get("study_id") == study_id), None)
-    unchecked = len(claims) if row is None or not check_is_current(row, study, claims) else 0
+    unchecked = len(claims) if row is None or not check_is_current(
+        row, study, claims, set_aside_claims(store, study_id)) else 0
     uncoded = 0
     for claim in claims:
         codes = read_codes(store, claim.claim_id)

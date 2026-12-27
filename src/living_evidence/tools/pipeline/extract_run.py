@@ -30,6 +30,8 @@ from living_evidence.tools.extract.claims import (
 from living_evidence.tools.claim_policy import (
     default_verification_cause, disposition_counts, verification_cause_valid,
 )
+from living_evidence.tools.claims.curation import active_claims_dir
+from living_evidence.tools.claims.repeats_store import forget_study, set_repeats_aside
 from living_evidence.tools.claims.hierarchy import build_hierarchy_nodes, hierarchy_integrity
 from living_evidence.tools.audit import start_run, text_reference, write_artifact
 from living_evidence.tools.extract.chunks import (
@@ -1733,6 +1735,7 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
     llm_prompt_tokens = llm_completion_tokens = llm_total_tokens = 0
     invalid_model_output: list[dict] = []
     kept_outdated = 0
+    replaced_studies: set[str] = set()
 
     on_progress({"phase": "extract", "i": 0, "n": len(study_paths)})
     for _k, study_path in enumerate(study_paths, 1):
@@ -2070,6 +2073,8 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
             study, study_path, claims_dir, old_claim_ids, completed_claims)
         if checkpoint_root is not None and coverage_status == "complete":
             finish_redo(checkpoint_root)
+        forget_study(store, study.study_id)
+        replaced_studies.add(study.study_id)
         for c in completed_claims:
             run_claims.append(c)
             claims_written += 1
@@ -2091,6 +2096,10 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
         else:
             partially_extracted += 1
 
+    # One finding per estimate, before the steps that cost money per finding.
+    repeats = {"set_aside": 0, "conflicts": 0}
+    if replaced_studies and active_claims_dir(store) == claims_dir:
+        repeats = set_repeats_aside(store, study_ids=replaced_studies)
     hierarchy = _sync_claim_hierarchy(store)
     integrity = _store_integrity(store)
     hierarchy_check = hierarchy_integrity(store)
@@ -2102,6 +2111,8 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
     result = {"studies_extracted": extracted,
             "studies_partially_extracted": partially_extracted,
             "claims": claims_written,
+            "repeats_set_aside": repeats["set_aside"],
+            "conflicts_found": repeats["conflicts"],
             "numeric_claims_only": bool(numeric_claims_only),
             "claims_without_number_dropped": claims_without_number_dropped,
             "claims_with_unnamed_number_dropped": claims_with_unnamed_number_dropped,

@@ -99,7 +99,7 @@ def run_cancel(request: Request, slug: str):
 
 @router.get("/store/{slug}/step/{key}")
 def step_page(request: Request, slug: str, key: str, notice: str | None = None,
-              query: str | None = None, estimate: int = 0, show: str = "all"):
+              query: str | None = None, estimate: int = 0, show: str = "all", page: int = 1):
     step = _step(key)
     store = _store(request, slug)
     state = load_state(store)
@@ -148,6 +148,7 @@ def step_page(request: Request, slug: str, key: str, notice: str | None = None,
         "run": this_run, "other_run": other_run,
         "query": query or (search["query"] if search else None) or "",
         **(_abstract_results(store, show) if key == "fidelity" else {}),
+        **(_repeats(store, show, page) if key == "extract" else {}),
         "restart_note": pipeline.RESTART_NOTE, "keep_note": pipeline.KEEP_NOTE,
     })
 
@@ -176,6 +177,61 @@ def _abstract_results(store: Path, show: str) -> dict:
         studies = [s for s in studies if s["verdict"] == show]
     return {"results": {**results, "studies": studies, "total": len(results["studies"])},
             "filters": filters, "show": show, "verdict_text": VERDICT_TEXT}
+
+
+REPEAT_LISTS = (("conflicts", "Intervals that disagree"), ("time_window", "Time window on one side only"),
+                ("possible", "Possible repeats, kept"), ("all", "Everything set aside"))
+REPEATS_PER_PAGE = 20
+
+
+def _repeats(store: Path, show: str, page: int) -> dict:
+    """The findings set aside as repeats, and the pairs a person should look at."""
+    from living_evidence.tools.claims.repeats_store import REPEATS_DIR, review_rows, with_findings
+    if not (store / REPEATS_DIR / "record.json").is_file():
+        return {"repeats": None}
+    lists = review_rows(store)
+    show = show if show in lists else "conflicts"
+    rows = lists[show]
+    pages = max(1, -(-len(rows) // REPEATS_PER_PAGE))
+    page = min(max(page, 1), pages)
+    first = (page - 1) * REPEATS_PER_PAGE
+    return {"repeats": {
+        "tabs": [(key, name, len(lists[key])) for key, name in REPEAT_LISTS], "show": show,
+        "open": sum(not r["decided"] for r in rows), "total": len(rows), "page": page, "pages": pages,
+        "set_aside": len(lists["all"]),
+        "rows": with_findings(store, rows[first:first + REPEATS_PER_PAGE])}}
+
+
+@router.post("/store/{slug}/repeats")
+def repeats_action(request: Request, slug: str, action: str = Form(""), key: str = Form(""),
+                   keep: str = Form(""), note: str = Form(""), show: str = Form("conflicts"),
+                   page: int = Form(1)):
+    """Look for repeats, or record what a person decided about one. Free."""
+    from living_evidence.tools.claims import repeats_store
+    store = _store(request, slug)
+    if request.app.state.jobs.running(slug):
+        return _back(slug, "extract", "Wait for the current run to finish, then try again.")
+    try:
+        if action == "find":
+            done = repeats_store.set_repeats_aside(store)
+            notice = (f"{done['set_aside']} findings set aside; {done['remaining']} in use, "
+                      f"{done['possible']} possible pairs to look at.")
+        elif action == "same":
+            pair = key.split("|")
+            if len(pair) != 2 or keep not in pair:
+                raise ValueError("choose which finding to keep")
+            repeats_store.set_aside_by_hand(store, next(c for c in pair if c != keep), keep, note=note or None)
+            notice = "One finding set aside; the other is kept."
+        elif action == "restore":
+            repeats_store.restore_repeats(store, [key])
+            notice = "Put back. It will not be set aside again."
+        else:
+            repeats_store.decide(store, key, action, note=note or None)
+            notice = "Saved."
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    return RedirectResponse(f"/store/{slug}/step/extract?show={quote(show)}&page={page}"
+                            f"&notice={quote(notice)}#repeats", status_code=303)
 
 
 def _study(store: Path, study_id: str):

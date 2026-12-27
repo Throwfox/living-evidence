@@ -388,6 +388,24 @@ def _main(argv: list[str] | None, session) -> int:
     p_mm.add_argument("--store", required=True)
     p_mm.add_argument("--threshold", type=float, default=0.25)
 
+    p_repeats = sub.add_parser(
+        "repeats", help="set aside findings that repeat an estimate already recorded for the same "
+                        "study, and flag intervals that disagree (free; runs after extract by itself)")
+    p_repeats.add_argument("--store", required=True)
+    p_repeats.add_argument("--dry-run", action="store_true", help="count them and change nothing")
+    p_repeats.add_argument("--list", action="store_true",
+                           help="show the conflicts, the matches with a time window on one side only and "
+                                "the possible pairs; with --dry-run: name every group it would make")
+    p_repeats.add_argument("--undo", action="store_true", help="put them back")
+    p_repeats.add_argument("--finding", action="append", default=None, metavar="CLAIM_ID",
+                           help="with --undo: only this finding, which is then never set aside again; with "
+                                "--same-as or --mark: the finding meant")
+    p_repeats.add_argument("--same-as", default=None, metavar="CLAIM_ID",
+                           help="set --finding aside by hand as a repeat of this one")
+    p_repeats.add_argument("--mark", default=None, choices=["checked", "extraction_error", "different", "undo"],
+                           help="record a decision about --finding; 'different' takes the two of a possible pair")
+    p_repeats.add_argument("--note", default=None, help="a note kept with --same-as or --mark")
+
     p_results = sub.add_parser(
         "abstract-results", help="list the abstract check's results, worst first, and the "
                                  "studies with a result the paper gives only in words (free)")
@@ -1467,6 +1485,37 @@ def _main(argv: list[str] | None, session) -> int:
         from living_evidence.tools.dashboard.build import build_dashboard
         result = build_dashboard(args.store, out_path=args.out)
         print(json.dumps(result))
+        return 0
+
+    if args.command == "repeats":
+        from living_evidence.tools.claims.repeats_store import (
+            decide, pair_key, plan_repeats, restore_repeats, review_rows, set_aside_by_hand,
+            set_repeats_aside)
+        named = args.finding or []
+        try:
+            if args.same_as or args.mark:
+                pair = args.mark is not None and len(named) == 2
+                if not (pair or len(named) == 1):
+                    raise ValueError("name the finding with --finding (twice for a possible pair)")
+                if args.same_as:
+                    result = set_aside_by_hand(args.store, named[0], args.same_as, note=args.note)
+                else:
+                    decide(args.store, pair_key(*named) if pair else named[0], args.mark, note=args.note)
+                    result = {"marked": args.mark}
+            elif args.undo:
+                result = restore_repeats(args.store, args.finding)
+            elif args.dry_run:
+                result = plan_repeats(args.store)
+                if not args.list:
+                    result = {k: v for k, v in result.items() if k not in ("groups", "possible_pairs")}
+            elif args.list:
+                result = review_rows(args.store)
+            else:
+                result = set_repeats_aside(args.store)
+        except (ValueError, OSError) as exc:
+            print(json.dumps({"error": str(exc)}))
+            return 1
+        print(json.dumps(result, ensure_ascii=False))
         return 0
 
     if args.command == "abstract-results":
