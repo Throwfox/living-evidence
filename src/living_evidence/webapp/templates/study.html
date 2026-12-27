@@ -32,6 +32,8 @@
       {% if d.kind != "different" %}<button type="submit" class="secondary" name="action" value="different">A different result</button>{% endif %}
       {% if d.kind != "differs" %}<button type="submit" class="secondary" name="action" value="undo">Clear decision</button>{% endif %}
     </form>{% endif %}{% endif %}
+    {% if f.written_value %}<p class="small">The paper also prints {{ f.written_value.result }} for this result ({{ f.written_value.place }}).
+      {% if f.written_value.note %}<strong>Note:</strong> {{ f.written_value.note }}{% endif %}</p>{% endif %}
     {% if f.check %}<p class="small find-warning">Not confirmed when it was checked against the paper: {{ f.check }}</p>{% endif %}
     {% if f.repeats %}<details class="small"><summary>Also printed in {{ f.repeats|length }} other place{{ "" if f.repeats|length == 1 else "s" }}</summary>
       <ul>{% for r in f.repeats %}<li>{{ r.place or "place not recorded" }}: {{ r.result }}{% if r.kind == "conflict" %} (the numbers disagree){% endif %}</li>{% endfor %}</ul></details>{% endif %}

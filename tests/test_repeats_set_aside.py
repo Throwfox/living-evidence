@@ -204,9 +204,31 @@ def test_two_values_for_one_result_keep_one_and_name_the_other(store, capsys):
     capsys.readouterr()
     assert "c_table" not in ids(store) and "c_table" in {r["key"] for r in review_rows(store)["conflicts"]}
     found = two_values(store)
-    assert found["c_text"] == [{"result": "HR 0.97 (0.54 to 1.73)", "place": "Table 3"}]
+    assert found["c_text"] == [{"result": "HR 0.97 (0.54 to 1.73)", "place": "Table 3",
+                                "note": "abstract and results against Table 3"}]
     assert found["c_txt"] == [{"result": "HR 0.52 (0.03 to 0.74)", "place": "figure or table image"}]
     decide(store, "c_img", "extraction_error")                      # the paper prints only one value
     assert "c_txt" not in two_values(store)
     # A finding with no second number noted has nothing to mark.
     assert main([*run, "c_other"]) == 1 and "error" in capsys.readouterr().out
+
+
+def test_a_second_value_with_no_finding_of_its_own_can_be_written_down(store, capsys):
+    from living_evidence.tools.extract.results import two_values
+    run = ["repeats", "--store", str(store), "--mark", "conflict", "--finding", "c_other"]
+    assert main([*run, "--other", "HR 0.91 (0.84-0.99)"]) == 1                  # where is it printed?
+    assert main([*run, "--other", "HR 0.91 (0.84-0.99)", "--other-place", "results text", "--note", "Table 2 kept"]) == 0
+    assert two_values(store)["c_other"] == [
+        {"result": "HR 0.91 (0.84-0.99)", "place": "results text", "note": "Table 2 kept"}]
+    path = store / "claims" / "c_other.json"
+    row = read_node(path)
+    row.finding.value = 0.5                                     # said about the number it had then
+    write_node(row, path)
+    assert "c_other" not in two_values(store)
+
+
+def test_the_place_of_a_conflicting_finding_can_be_named(store):
+    from living_evidence.tools.extract.results import two_values
+    set_repeats_aside(store)
+    set_aside_by_hand(store, "c_women", "c_other", conflict=True, place="abstract")
+    assert two_values(store)["c_other"][0]["place"] == "abstract"

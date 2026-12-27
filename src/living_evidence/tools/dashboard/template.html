@@ -578,7 +578,7 @@ function flagMark(box,studyId){
 // Where the paper prints two values for one result, the one that is not shown.
 function twoValues(box,claimId){
   ((D.two_values||{})[claimId]||[]).forEach(o=>
-    box.appendChild(el("span","chip-mix","Two values in the paper: also "+o.result+" ("+o.place+")")));
+    box.appendChild(el("span","chip-mix","Two values in the paper: also "+o.result+" ("+o.place+")"+(o.note?". "+o.note:""))));
 }
 function studyMeta(r,composite){
   const meta=[];

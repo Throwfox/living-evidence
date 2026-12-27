@@ -441,10 +441,10 @@ console.log(JSON.stringify(walk(byId.main,[]).map(n=>n.textContent).filter(t=>t&
 """
     build_dashboard(store)
     assert _page_harness(tmp_path, (store / "dashboard.html").read_text(encoding="utf-8"), script) == []
-    decide(store, claim.claim_id, "conflict")
+    decide(store, claim.claim_id, "conflict", note="see <p. 4>")
     build_dashboard(store)
     out = _page_harness(tmp_path, (store / "dashboard.html").read_text(encoding="utf-8"), script)
-    assert set(out) == {"Two values in the paper: also 1.86 <b> (text)"}
+    assert set(out) == {"Two values in the paper: also 1.86 <b> (text). see <p. 4>"}
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")

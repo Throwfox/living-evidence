@@ -143,3 +143,17 @@ def write_study_label(store_dir: str | Path, label: StudyDesignLabel) -> Path:
     tmp.write_text(label.model_dump_json(indent=2), encoding="utf-8")
     os.replace(tmp, path)
     return path
+
+
+def correct_label(store_dir: str | Path, claim_id: str, **corrections: str | None) -> EstimateLabel:
+    """A person's correction of an estimate's label. It lasts until the finding itself changes,
+    when the estimate is classified again."""
+    changes = {name: value for name, value in corrections.items() if value is not None}
+    if not changes:
+        raise ValueError("say what to correct")
+    label = read_label(store_dir, claim_id) if claim_id.replace("_", "").isalnum() else None
+    if label is None:
+        raise ValueError(f"{claim_id} has not been classified in this project")
+    label = EstimateLabel.model_validate({**label.model_dump(), **changes, "reviewed": True})
+    write_label(store_dir, label)
+    return label

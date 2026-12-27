@@ -190,3 +190,11 @@ def test_the_abstract_check_line_explains_its_calls(project, monkeypatch):
         **real("fidelity", *a, **k), "calls": 136, "nothing_to_do": False,
         "calls_detail": pipeline.second_look_note(109, 27)})
     assert "About 136 model calls: 109 studies + about 27 second looks." in client.get(step("fidelity")).text
+
+
+def test_a_second_value_written_down_by_a_person_is_on_the_study_page(project):
+    from living_evidence.tools.claims.repeats_store import decide
+    client, store, _ = project
+    decide(store, "c_1", "conflict", other={"result": "0.91 <b>", "place": "results text"}, note="tie: table wins")
+    page = client.get("/store/demo/studies/s_1").text
+    assert "The paper also prints 0.91 &lt;b&gt; for this result (results text)" in page and "tie: table wins" in page

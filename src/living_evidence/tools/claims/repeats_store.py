@@ -168,9 +168,9 @@ def _entry(record: dict, claim_id: str) -> dict:
 
 
 def set_aside_by_hand(store_dir, claim_id: str, keep: str, *, note: str | None = None,
-                      conflict: bool = False) -> dict[str, Any]:
+                      conflict: bool = False, place: str | None = None) -> dict[str, Any]:
     """A person says two findings of one study are the same estimate: keep one of them.
-    `conflict`: the paper prints it with two values, so the other one stays named."""
+    `conflict`: the paper prints it with two values, so the other one stays named, with `place` where it is printed."""
     store = Path(store_dir)
     if active_claims_dir(store) != store / "claims":
         raise ValueError("this project works from a curated set of findings; repeats are not set aside in it")
@@ -183,6 +183,7 @@ def set_aside_by_hand(store_dir, claim_id: str, keep: str, *, note: str | None =
     record, now = read_record(store), _now()
     record["kept"].setdefault(keep, []).extend(
         [{**_describe(claim), **(_noted_place(claim) if conflict else {}),
+          **({"place": place} if place else {}),
           "kind": "conflict" if conflict else "by_hand", "at": now, "one_time_window": False},
          *record["kept"].pop(claim_id, [])])
     record["separate"] = [cid for cid in record["separate"] if cid != claim_id]
@@ -206,11 +207,13 @@ def _plain(claim_id: str) -> bool:
     return claim_id.startswith("c_") and claim_id.replace("_", "").isalnum()
 
 
-def decide(store_dir, key: str, decision: str, *, note: str | None = None) -> None:
+def decide(store_dir, key: str, decision: str, *, note: str | None = None,
+           other: dict[str, str] | None = None) -> None:
     """Record a person's view, moving nothing: "different" for a possible pair, "checked"
     for a finding set aside, "extraction_error" for one whose number is not the paper's
     for that result, "conflict" or "different" for a finding in use that notes another
-    number (one result printed with two values, or a note about another result), or "undo"."""
+    number (one result printed with two values, or a note about another result), or "undo". `other` writes down the second value of a
+    conflict that the finding does not note itself: its `result` and the `place` it is printed."""
     store = Path(store_dir)
     record, about = read_record(store), {}
     if "|" in key:
@@ -220,9 +223,17 @@ def decide(store_dir, key: str, decision: str, *, note: str | None = None) -> No
     elif _plain(key) and (path := active_claims_dir(store) / f"{key}.json").is_file():
         from living_evidence.tools.extract.results import other_place, printed_note
         finding = read_node(path).finding
-        if decision not in ("conflict", "different", "undo") or other_place(finding) != "differs":
+        if other and decision == "conflict":
+            if not (other.get("result") and other.get("place")):
+                raise ValueError("say what the other value is and where it is printed")
+            about = {"other": {"result": other["result"], "place": other["place"]},
+                     "number": [finding.value, finding.ci]}
+        elif decision == "undo":
+            pass
+        elif decision not in ("conflict", "different") or other_place(finding) != "differs":
             raise ValueError(f"{key} notes no other number to mark as {decision!r}")
-        about = {"printed": printed_note(finding)}
+        else:
+            about = {"printed": printed_note(finding)}
     else:
         if decision not in ("checked", "extraction_error", "undo"):
             raise ValueError(f"no decision named {decision!r}")

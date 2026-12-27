@@ -105,3 +105,27 @@ def test_corrections_are_applied_to_the_findings_the_later_steps_read(tmp_path, 
     assert read_node(store / "claims" / "c_a.json") == a
     saved = json.loads((store / "reviews" / "demo.json").read_text())["claims"][rows[0].review_keys["estimate"]]
     assert saved["field_corrections"]["comparator.label"]["was"] == "GLP-1 RA alone"
+
+
+def test_a_corrected_number_is_applied_once(tmp_path, capsys):
+    from living_evidence.tools.claims.hierarchy import attach_hierarchy
+    from living_evidence.tools.schema.cli import main
+    from living_evidence.tools.schema.models import Study
+    from tests.test_repeats import claim
+    store = tmp_path / "demo"
+    for name in ("claims", "studies"):
+        (store / name).mkdir(parents=True)
+    row = attach_hierarchy(claim("c_a", value=0.91, ci=(0.84, 0.99)))
+    write_node(row, store / "claims" / "c_a.json")
+    write_node(Study(study_id="s_1", venue_type="peer-reviewed-journal", title="T", claims=["c_a"]),
+               store / "studies" / "s_1.json")
+    assert main(["reviews", "record", row.review_keys["estimate"], "approve", "--kind", "estimate", "--store", str(store),
+                 "--correct", "finding.value=0.87 CI 0.81-0.95",
+                 "--correct", "finding.quote=Bronchus | 0.87 (0.81–0.95)"]) == 0
+    capsys.readouterr()
+    main(["reviews", "apply", "--store", str(store)])
+    assert json.loads(capsys.readouterr().out)["claims_projected"] == 1
+    finding = read_node(store / "claims" / "c_a.json").finding
+    assert (finding.value, finding.ci, finding.quote) == (0.87, [0.81, 0.95], "Bronchus | 0.87 (0.81–0.95)")
+    main(["reviews", "apply", "--store", str(store)])
+    assert json.loads(capsys.readouterr().out)["claims_projected"] == 0

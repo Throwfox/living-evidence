@@ -158,18 +158,33 @@ def second_value(finding) -> dict[str, str]:
     return {"result": noted.other_value or "", "place": noted.other_source or "another place"}
 
 
+def written_value(claim, decided: dict[str, dict]) -> dict[str, str] | None:
+    """The second value a person wrote down for a finding, while its own number is the same."""
+    said = decided.get(claim.claim_id) or {}
+    if not said.get("other") or said.get("number") != [claim.finding.value, claim.finding.ci]:
+        return None
+    return {**said["other"], **({"note": said["note"]} if said.get("note") else {})}
+
+
 def two_values(store_dir, claims: list | None = None) -> dict[str, list[dict[str, str]]]:
     """The findings in use whose result the paper prints with two values, each with the other
-    one: conflicts set aside, and notes a person marked as one result."""
-    from living_evidence.tools.claims.repeats_store import read_record
+    one: conflicts set aside, and values a person marked as, or wrote down for, one result."""
+    from living_evidence.tools.claims.repeats_store import pair_key, read_record
     record, found = read_record(store_dir), {}
     for claim in _claims(Path(store_dir)) if claims is None else claims:
-        others = [{"result": o.get("result") or "", "place": o.get("place") or "another place"}
+        def noted(entry: dict, key: str) -> dict[str, str]:
+            note = (record["decided"].get(key) or {}).get("note")
+            return {**entry, **({"note": note} if note else {})}
+
+        others = [noted({"result": o.get("result") or "", "place": o.get("place") or "another place"},
+                        pair_key(o["claim_id"], claim.claim_id))
                   for o in record["kept"].get(claim.claim_id, []) if o["kind"] == "conflict"
                   # An extraction error is ours: the paper itself prints one value.
                   and (record["decided"].get(o["claim_id"]) or {}).get("decision") != "extraction_error"]
         if noted_kind(claim, record["decided"]) == "conflict":
-            others.append(second_value(claim.finding))
+            others.append(noted(second_value(claim.finding), claim.claim_id))
+        if written := written_value(claim, record["decided"]):
+            others.append(written)
         seen = {tuple(_numbers(o["result"])): o for o in reversed(others)}
         if seen:
             found[claim.claim_id] = list(seen.values())[::-1]
@@ -237,6 +252,7 @@ def finding_rows(store_dir, study_id: str, claims: list | None = None) -> list[d
             "analysis": claim.estimate_attributes.analysis_id if claim.estimate_attributes else None,
             "quote": claim.finding.quote if claim.finding else None, "place": place_text(claim),
             "two_values": twice.get(claim.claim_id, []),
+            "written_value": written_value(claim, record["decided"]),
             "disagreement": _disagreement(claim, record["decided"]),
             "check": (check.note if check and str(getattr(check.status, "value", check.status))
                       in ("mismatch", "unsupported") else None),

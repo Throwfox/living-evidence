@@ -242,3 +242,22 @@ def test_each_models_reason_for_an_estimate(tmp_path):
         ("m/a", "main", "says primary", False), ("m/b", "subgroup", "women only", False),
         ("m/judge", "main", "third", True)]
     assert estimate_answers(tmp_path / "none.jsonl", models, label_inputs(c)) == []
+
+
+def test_a_person_can_correct_what_kind_of_analysis_an_estimate_is(store, capsys):
+    from living_evidence.tools.schema.cli import main
+    from living_evidence.tools.synthesis.labels import read_label
+    from living_evidence.tools.synthesis.label_run import label_is_current
+    c = claim("c_x", value=0.75, ci=(0.54, 1.04))
+    write_node(c, store / "claims" / "c_x.json")
+    run = ["reviews", "label", "--store", str(store), "--finding", "c_x"]
+    assert main([*run, "--analysis-type", "sensitivity"]) == 1                  # not classified yet
+    _label(store, c)
+    before = read_label(store, "c_x")
+    assert main(run) == 1                                                       # nothing to correct
+    capsys.readouterr()
+    assert main([*run, "--analysis-type", "sensitivity", "--adjustment", "unadjusted"]) == 0
+    after = read_label(store, "c_x")
+    assert (after.analysis_type, after.adjustment, after.reviewed) == ("sensitivity", "unadjusted", True)
+    assert after.source == before.source and label_is_current(after, c) == label_is_current(before, c)
+    assert main(["reviews", "label", "--store", str(store), "--finding", "../c_x", "--analysis-type", "main"]) == 1

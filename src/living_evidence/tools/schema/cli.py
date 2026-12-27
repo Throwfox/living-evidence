@@ -406,6 +406,10 @@ def _main(argv: list[str] | None, session) -> int:
                            help="record a decision about --finding; 'different' takes the two of a possible "
                                 "pair, or a finding that notes another number; 'conflict' says the paper prints "
                                 "that result with two values (with --same-as: and sets --finding aside)")
+    p_repeats.add_argument("--other", default=None, metavar="RESULT",
+                           help="with --mark conflict: the second value the paper prints, when no finding holds it")
+    p_repeats.add_argument("--other-place", default=None, metavar="PLACE",
+                           help="with --mark conflict: where the second value is printed, e.g. 'Table 2'")
     p_repeats.add_argument("--note", default=None, help="a note kept with --same-as or --mark")
 
     p_saved = sub.add_parser(
@@ -535,8 +539,16 @@ def _main(argv: list[str] | None, session) -> int:
     p_rimport.add_argument("--store", required=True)
 
     p_rapply = reviews_sub.add_parser(
-        "apply", help="write the recorded text corrections to the findings, so the later steps read them (free)")
+        "apply", help="write the recorded corrections to the findings, so the later steps read them (free)")
     p_rapply.add_argument("--store", required=True)
+
+    p_rlabel = reviews_sub.add_parser(
+        "label", help="correct how an estimate was classified (free; kept until the finding changes)")
+    p_rlabel.add_argument("--store", required=True)
+    p_rlabel.add_argument("--finding", required=True, metavar="CLAIM_ID")
+    p_rlabel.add_argument("--analysis-type", default=None, choices=["main", "sensitivity", "subgroup", "unclear"])
+    p_rlabel.add_argument("--adjustment", default=None,
+                          choices=["unadjusted", "partly_adjusted", "fully_adjusted", "unclear"])
 
     p_rrecord = reviews_sub.add_parser("record", help="record one human verdict into the overlay")
     p_rrecord.add_argument("content_key")
@@ -1528,9 +1540,10 @@ def _main(argv: list[str] | None, session) -> int:
                     raise ValueError("name the finding with --finding (twice for a possible pair)")
                 if args.same_as:
                     result = set_aside_by_hand(args.store, named[0], args.same_as, note=args.note,
-                                               conflict=args.mark == "conflict")
+                                               conflict=args.mark == "conflict", place=args.other_place)
                 else:
-                    decide(args.store, pair_key(*named) if pair else named[0], args.mark, note=args.note)
+                    decide(args.store, pair_key(*named) if pair else named[0], args.mark, note=args.note,
+                           other={"result": args.other, "place": args.other_place} if args.other else None)
                     result = {"marked": args.mark}
             elif args.undo:
                 result = restore_repeats(args.store, args.finding)
@@ -1878,6 +1891,18 @@ def _main(argv: list[str] | None, session) -> int:
     if args.command == "reviews" and args.reviews_cmd == "apply":
         from living_evidence.tools.review.project import apply_corrections
         print(json.dumps(apply_corrections(args.store)))
+        return 0
+
+    if args.command == "reviews" and args.reviews_cmd == "label":
+        from living_evidence.tools.synthesis.labels import correct_label
+        try:
+            label = correct_label(args.store, args.finding, analysis_type=args.analysis_type,
+                                  adjustment=args.adjustment)
+        except ValueError as exc:
+            print(json.dumps({"error": str(exc)}))
+            return 1
+        print(json.dumps({"finding": label.claim_id, "analysis_type": label.analysis_type,
+                          "adjustment": label.adjustment}))
         return 0
 
     if args.command == "reviews" and args.reviews_cmd == "record":

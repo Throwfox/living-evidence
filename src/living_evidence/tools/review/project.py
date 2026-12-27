@@ -41,6 +41,13 @@ def project_corrections(store_dir) -> dict:
             claim.needs_review = applied.needs_review
             changed = True
         for path, corr in (d.get("field_corrections") or {}).items():
+            if path == "finding.value" and claim.finding is not None and "value" in corr:
+                wanted = (corr["value"], corr.get("ci", claim.finding.ci))
+                if (claim.finding.value, claim.finding.ci) != wanted:
+                    claim.finding.value, claim.finding.ci = wanted
+                    fields_relabeled += 1
+                    changed = True
+                continue
             if "text" not in corr or not _field_is_text(Claim, path):
                 continue
             if _get_path(claim, path) != (wanted := text_value(claim, path, corr["text"])):
@@ -67,7 +74,7 @@ def project_corrections(store_dir) -> dict:
 
 
 def apply_corrections(store_dir) -> dict:
-    """The recorded text corrections, written to the findings the later steps read, with the
+    """The recorded corrections, written to the findings the later steps read, with the
     ids and indexes derived from them. Terms and classes made for the old wording then count
     as out of date, so the steps after Extract redo only what changed."""
     from living_evidence.tools.claims.hierarchy import attach_hierarchy
