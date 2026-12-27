@@ -14,6 +14,9 @@ from living_evidence.tools.find.relevance import (
 )
 from living_evidence.tools.sources.design import DEFAULT_EXCLUDED_TIERS, _code_for as _design_code
 from living_evidence.tools.pipeline.link import link_studies_trials
+from living_evidence.tools.review.abstract import review_key
+from living_evidence.tools.review.screening import (
+    load_screening, manual_relevance, set_findings_aside)
 from living_evidence.tools.schema.mdio import write_node
 from living_evidence.tools.schema.models import Relevance
 from living_evidence.tools.sources.dedup import dedup_to_studies
@@ -131,6 +134,8 @@ def run_find_digest(records: list[SourceRecord], trials: list[TrialRecord],
 
     accepted = queued = rejected = flagged = 0
     screening_audit: list[dict] = []
+    # A person's decision about a record stands: it is not screened again (or paid for).
+    by_hand = load_screening(store)
     protocol = coerce_protocol(scope)
     frozen_protocol = protocol.render() if protocol is not None else (scope_label or query)
     for ordinal, study in enumerate(studies, start=1):
@@ -159,10 +164,23 @@ def run_find_digest(records: list[SourceRecord], trials: list[TrialRecord],
             "model_input_ref": "this frozen input",
             "decisions": [],
         }
+        made = by_hand.get(review_key(study))
+        if made is not None:
+            study = study.model_copy(update={"relevance": manual_relevance(made)})
+            screen_event["decisions"].append({
+                "reviewer": "manual", "output": study.relevance.model_dump(mode="json")})
+            if made["decision"] == "exclude":
+                screen_event["final_disposition"] = "rejected"
+                screen_event["final_decision"] = study.relevance.model_dump(mode="json")
+                screening_audit.append(screen_event)
+                set_findings_aside(store, study.study_id)
+                _place(study, rejected_dir, (studies_dir, queue_dir))
+                rejected += 1
+                continue
         # Layer-1 deterministic screen: a study whose class (or design subtype) is
         # already known AND excluded by the focus is rejected before the (costly) judge.
-        if (study.study_class is not None and study.study_class in excluded) or \
-           (study.study_design is not None and study.study_design in excluded):
+        elif (study.study_class is not None and study.study_class in excluded) or \
+             (study.study_design is not None and study.study_design in excluded):
             matched = study.study_class if (study.study_class is not None and study.study_class in excluded) \
                 else study.study_design
             study = study.model_copy(update={"relevance": Relevance(
@@ -180,7 +198,7 @@ def run_find_digest(records: list[SourceRecord], trials: list[TrialRecord],
             rejected += 1
             continue
 
-        if judge is not None:
+        if judge is not None and made is None:
             try:
                 verdict = judge.judge(query, scope, study.title, abstract)
             except JudgeUnreachable as exc:

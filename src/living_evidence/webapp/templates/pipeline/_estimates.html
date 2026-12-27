@@ -1,0 +1,29 @@
+{% from "pipeline/_lists.html" import styles, tabs, pages, ids %}
+{{ styles() }}
+<section class="card" id="estimates">
+  <h3>Results by estimate</h3>
+  <p class="muted small">One row for each finding in use that has a number{% if estimates.in_words %}; {{ estimates.in_words }} given only in words have nothing to classify{% endif %}.
+    “Needs a look” means the analysis type or the direction is unclear, a model did not answer, or the finding is new or changed. This list is for reading; nothing here changes a class.</p>
+  <form method="get" action="/store/{{ slug }}/step/label#estimates" class="list-actions">
+    <input type="hidden" name="estimates" value="{{ estimates.list.show }}">
+    <input type="search" name="q" value="{{ estimates.q }}" placeholder="Find by study, PMID, drug, population or outcome" aria-label="Find an estimate">
+    <button type="submit" class="secondary">Search</button>
+  </form>
+  {{ tabs(estimates.list, link, "estimates", "Filter estimates") }}
+  {% for r in estimates.list.rows %}
+  <article class="list-row">
+    <h4><a href="/store/{{ slug }}/studies/{{ r.study_id }}#{{ r.claim_id }}">{{ r.result }}</a> · {{ r.outcome }}</h4>
+    <div class="small">{{ r.intervention }}{% if r.comparator %} vs {{ r.comparator }}{% endif %} · {{ r.population }}</div>
+    <div class="small muted">{{ r.title }} · {{ ids(r) }}</div>
+    {% if r.analysis_type %}<div class="small"><span class="badge">{{ r.analysis_type if r.analysis_type != "unclear" else "type unclear" }}</span>
+      <span class="badge">{{ r.adjustment if r.adjustment != "unclear" else "adjustment unclear" }}</span>
+      {% if r.authors_primary %}<span class="badge">called primary by the authors</span>{% endif %}{% if r.in_abstract %}<span class="badge">in the abstract</span>{% endif %}
+      <span class="muted">Direction: {{ r.direction }}. {{ r.agreement_text|capitalize }}.</span></div>{% endif %}
+    {% if r.needs_look %}<div class="small">{% for why in r.needs_look %}<span class="badge look">{{ why }}</span> {% endfor %}</div>{% endif %}
+    {% if r.quote %}<blockquote class="small">“{{ r.quote }}”</blockquote>{% endif %}
+    {% if r.answers %}<div class="said small">{% for a in r.answers %}<p><strong>{{ a.model }}</strong>{% if a.judge %} decided{% endif %}: {{ a.analysis_type }}, {{ (a.adjustment or "")|replace("_", " ") }}, direction {{ (a.orientation or "")|replace("_", " ") }}.{% if a.reason %} {{ a.reason }}{% endif %}</p>{% endfor %}</div>
+    {% elif r.analysis_type %}<p class="muted small">What the models said is not among the saved answers.</p>{% endif %}
+  </article>
+  {% else %}<p class="muted">Nothing here.</p>{% endfor %}
+  {{ pages(estimates.list, link, "estimates") }}
+</section>

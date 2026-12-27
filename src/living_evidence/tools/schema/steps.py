@@ -70,6 +70,23 @@ def open_vocabulary(cfg: dict, cfg_path):
         raise StepError(str(exc)) from exc
 
 
+def coding_topic(store) -> str | None:
+    """What the models are told the project is about when they code a term."""
+    protocol = getattr(_state_of(store), "protocol", None)
+    return (protocol.research_question or protocol.scope_string) if protocol is not None else None
+
+
+def citation_gate(cfg: dict, cfg_path):
+    """The citation check, ready to use; StepError when it cannot start."""
+    from living_evidence.tools.digest import gate as gate_module
+    setup = gate_module.resolve_gate(cfg, Path(cfg_path))
+    try:
+        gate_module.preflight_gate(setup)
+    except gate_module.GateUnreachable as exc:
+        raise StepError(f"the citation check cannot start: {exc}") from exc
+    return gate_module.SubprocessGate(setup.cmd, env=setup.env)
+
+
 def code_step(store, cfg: dict, cfg_path, *, profile_name: str | None = None,
               workers: int = 8, dry_run: bool = False, on_progress=None) -> dict:
     """Standardize terms (`code`), shared by the command and by refresh."""
@@ -86,9 +103,7 @@ def code_step(store, cfg: dict, cfg_path, *, profile_name: str | None = None,
         raise StepError("openrouter_api_key not set; standardizing terms needs a model")
     models = synthesis_models(cfg, "code")
     state = load_state(store) if state_path(store).exists() else None
-    topic = None
-    if state is not None and state.protocol is not None:
-        topic = state.protocol.research_question or state.protocol.scope_string
+    topic = coding_topic(store)
     chat = JsonChat(or_key or "dry-run", cache_path=(
         Path(store) / "_audit" / "model-cache" / "standard-codes.jsonl"))
     coder = ConceptCoder(chat, index, topic=topic, **models)

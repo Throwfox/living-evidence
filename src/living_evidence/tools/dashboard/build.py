@@ -123,6 +123,30 @@ def _claims(store: Path, claim_nodes=None) -> list:
     return out
 
 
+def _analysis_names(synthesis: dict | None, claims: list) -> dict[str, str]:
+    """What the paper calls each subgroup or sensitivity analysis: its name and who is in it."""
+    estimates, names = (synthesis or {}).get("estimates") or {}, {}
+    for claim in claims:
+        kind = ((estimates.get(claim.claim_id) or {}).get("analysis") or {}).get("analysis_type")
+        if kind not in ("subgroup", "sensitivity"):
+            continue
+        attributes = claim.estimate_attributes
+        parts = [attributes.analysis_id, attributes.analysis_population] if attributes else []
+        names[claim.claim_id] = " · ".join(dict.fromkeys(
+            [part.strip() for part in parts if part and part.strip()] or [claim.population.label]))
+    return names
+
+
+def _active_claims(store: Path) -> list:
+    claims = []
+    for path in active_claim_paths(store):
+        try:
+            claims.append(read_node(path))
+        except Exception:
+            continue
+    return claims
+
+
 def _synthesis_staleness(store: Path, synthesis: dict | None = None) -> list[str] | None:
     """What the synthesis was built from that has changed since: findings, codes
     or labels. None when it is current or absent. A synthesis records the
@@ -156,6 +180,7 @@ def _synthesis_staleness(store: Path, synthesis: dict | None = None) -> list[str
 
 def assemble_payload(store_dir, *, claim_nodes=None) -> dict:
     store = Path(store_dir)
+    claim_nodes = _active_claims(store) if claim_nodes is None else claim_nodes
     mismatch = _load_json(store / "mismatch" / "map.json")
     fidelity = _load_json(store / "fidelity" / "map.json")
     synthesis_status = _load_json(store / "formal-synthesis-status.json") or {}
@@ -211,6 +236,7 @@ def assemble_payload(store_dir, *, claim_nodes=None) -> dict:
         "present": {"mismatch": mismatch is not None, "synthesis": synthesis is not None},
         "synthesis_status": synthesis_status,
         "synthesis": synthesis,
+        "analysis_names": _analysis_names(synthesis, claim_nodes),
         "synthesis_stale": (_synthesis_staleness(store, synthesis)
                             if synthesis is not None else None),
     }

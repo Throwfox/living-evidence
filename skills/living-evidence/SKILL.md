@@ -176,6 +176,8 @@ LE dashboard          --store "$STORE"                             # the self-co
 - **`standardize-terms`** and **`group-by-question`** need the Athena index (`LE vocab-index info`; the README says how to build it). Pass `--profile <name or path>` once if the topic is not diabetes drugs and cancer; the project remembers it.
 - **`classify-estimates`** reads the extracted fields and the quoted sentence, not the article. Like `standardize-terms`, it saves every answer, so a rerun pays only for what is new.
 - **`group-by-question`** picks one estimate per study and question by fixed rules. Nothing is pooled; never describe the result as a pooled or meta-analytic estimate.
+- **`results <step>`** is free and prints what `find`, `extract`, `standardize-terms` or `classify-estimates` saved (`--needs-look` for the rows worth checking); the web app shows the same on each step's page.
+- **`screening`** is free. Alone it prints the flow of records (PRISMA style). `--exclude`, `--include` and `--undo <study_id>` (with `--note`) change a screening decision, only when the user says so; an included study must still pass the citation check. Run `group-by-question` and `dashboard` again afterwards. `--counts` takes counts the user gives; never fill them in yourself.
 - **`dashboard`** writes `$STORE/dashboard.html` (one file, no network). **Auto-open it:** `open "$STORE/dashboard.html"`.
 
 The older names (`fidelity`, `code`, `label`, `synthesize`) still work. The earlier `normalize` → `canonicalize` → `mismatch` route also still exists but is off the default path; use it only if the user asks for it by name.

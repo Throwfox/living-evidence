@@ -10,7 +10,7 @@ from fastapi.responses import JSONResponse, RedirectResponse
 
 from living_evidence.tools.config import strip_placeholders
 from living_evidence.tools.state.io import load_state, state_path
-from living_evidence.webapp import pipeline
+from living_evidence.webapp import pipeline, step_results
 from living_evidence.webapp.jobs import BudgetUsedUp, JobBusy
 
 # What can be done again for one study, from the abstract check's results.
@@ -149,8 +149,101 @@ def step_page(request: Request, slug: str, key: str, notice: str | None = None,
         "query": query or (search["query"] if search else None) or "",
         **(_abstract_results(store, show) if key == "fidelity" else {}),
         **(_repeats(store, show, page) if key == "extract" else {}),
+        **_saved_results(request, store, key, cfg, state),
         "restart_note": pipeline.RESTART_NOTE, "keep_note": pipeline.KEEP_NOTE,
     })
+
+
+def _saved_results(request: Request, store: Path, key: str, cfg: dict, state) -> dict:
+    """What the step left in the project, for the steps with a results view of their own."""
+    query, link = request.query_params, step_results.linker(store.name, key, request.query_params)
+    if key == "find":
+        view = step_results.find_view(store, query)
+    elif key == "extract":
+        view = step_results.extract_view(store, query, state.spend_usd.get("extract"))
+    elif key == "code":
+        view = step_results.term_view(store, query, cfg, request.app.state.config_path)
+    elif key == "label":
+        view = step_results.estimate_view(store, query)
+    else:
+        return {}
+    return {**view, "link": link}
+
+
+@router.get("/store/{slug}/terms/answers")
+def term_answers(request: Request, slug: str, facet: str, label: str):
+    """What the models said about one term: a piece of the Standardize terms page."""
+    store = _store(request, slug)
+    row = step_results.find_term(store, facet, label)
+    if row is None:
+        raise HTTPException(404, "no such term in this project")
+    return request.app.state.templates.TemplateResponse(request, "pipeline/_term_answers.html", {
+        "said": step_results.term_reading(store, request.app.state.config_path, row)})
+
+
+@router.post("/store/{slug}/studies/{study_id}/screening")
+def screening_change(request: Request, slug: str, study_id: str, action: str = Form(""), note: str = Form(""),
+                     records: str = Form("all")):
+    """Change the screening decision of one record, or take the change back. Free."""
+    from living_evidence.tools.review import screening
+    from living_evidence.tools.schema import steps
+    store = _store(request, slug)
+    if action not in ("exclude", "include", "undo"):
+        raise HTTPException(400, f"no action named {action!r}")
+    if request.app.state.jobs.running(slug):
+        return _back(slug, "find", "Wait for the current run to finish, then try again.")
+    if "/" in study_id or not any((store / d / f"{study_id}.json").is_file() for d in screening.FOLDERS):
+        raise HTTPException(404, f"no record {study_id!r} in this project")
+    try:
+        if action == "undo":
+            done = screening.undo_decision(store, study_id)
+        else:
+            gate = (steps.citation_gate(_config(request), request.app.state.config_path)
+                    if action == "include" else None)
+            done = screening.change_decision(store, study_id, action, note=note, gate=gate)
+        notice = f"Saved: now {done['decision']}."
+        if done["findings"]:
+            notice += (f" {done['findings']} findings were set aside." if action == "exclude" else
+                       f" {done['findings']} findings are in use again.")
+            notice += " Run Group by question again to bring the questions and the dashboard up to date."
+    except (ValueError, steps.StepError) as exc:
+        notice = f"Nothing was changed: {exc}"
+    return RedirectResponse(f"/store/{slug}/step/find?records={quote(records)}&notice={quote(notice)}#records",
+                            status_code=303)
+
+
+@router.post("/store/{slug}/screening/counts")
+def screening_counts(request: Request, slug: str, action: str = Form("save"), screened: str = Form(""),
+                     included: str = Form(""), excluded: str = Form(""), search_date: str = Form(""),
+                     sources: str = Form("")):
+    """Keep screening counts a person types in for a search this project did not run."""
+    from living_evidence.tools.review.screening import record_hand_counts
+    store = _store(request, slug)
+    try:
+        if action == "clear":
+            record_hand_counts(store, clear=True)
+        else:
+            record_hand_counts(store, screened=int(screened), included=int(included), excluded=int(excluded),
+                               search_date=search_date, sources=sources)
+        notice = "Saved."
+    except ValueError as exc:
+        notice = ("Nothing was saved: enter the three counts as whole numbers." if "invalid literal" in str(exc)
+                  else f"Nothing was saved: {exc}")
+    return RedirectResponse(f"/store/{slug}/step/find?notice={quote(notice)}#flow", status_code=303)
+
+
+@router.get("/store/{slug}/screening/flow.{kind}")
+def screening_flow(request: Request, slug: str, kind: str):
+    """The flow of records as a file: a picture or plain text."""
+    from fastapi.responses import Response
+    from living_evidence.tools.find.results import flow, flow_svg, flow_text
+    store = _store(request, slug)
+    if kind not in ("svg", "txt"):
+        raise HTTPException(404, "the flow comes as svg or txt")
+    text = flow_svg(flow(store)) if kind == "svg" else flow_text(flow(store))
+    return Response(text, media_type="image/svg+xml" if kind == "svg" else "text/plain",
+                    headers={"Content-Disposition": f'attachment; filename="{slug}-flow.{kind}"',
+                             "X-Content-Type-Options": "nosniff"})
 
 
 def _abstract_results(store: Path, show: str) -> dict:
@@ -335,41 +428,30 @@ def dashboard_view(request: Request, slug: str):
 
 
 @router.get("/store/{slug}/studies/{study_id}")
-def study_page(request: Request, slug: str, study_id: str):
-    """One study: its identifiers, abstract and findings, each with its quote."""
-    from living_evidence.tools.claims.curation import active_claim_paths
+def study_page(request: Request, slug: str, study_id: str, show: str = "all"):
+    """One study: its identifiers, abstract and findings, each with its quote and place."""
+    from living_evidence.tools.extract.results import finding_rows
     from living_evidence.tools.pipeline.extract_run import local_fulltext_path
-    from living_evidence.tools.schema.mdio import read_node
+    from living_evidence.webapp.routes.stages import _claim_inventory
     store = _store(request, slug)
-    path = store / "studies" / f"{study_id}.json"
-    if "/" in study_id or not path.is_file():
-        raise HTTPException(404, f"no study {study_id!r} in this project")
-    study = read_node(path)
-    findings = []
-    for claim_path in active_claim_paths(store):
-        claim = read_node(claim_path)
-        if claim.study_id != study_id:
-            continue
-        f = claim.finding
-        if f is not None and f.value is not None:
-            ci = f" ({f.ci[0]} to {f.ci[1]})" if f.ci and len(f.ci) == 2 else ""
-            result = f"{f.effect or ''} {f.value}{ci}".strip()
-        else:
-            result = (f.direction if f is not None else None) or "reported in words"
-        span = next((s for s in (claim.evidence or []) if s.field == "finding"), None)
-        findings.append({
-            "claim_id": claim.claim_id, "outcome": claim.outcome.label,
-            "population": claim.population.label, "intervention": claim.intervention.label,
-            "comparator": claim.comparator.label if claim.comparator else None,
-            "result": result, "quote": f.quote if f is not None else None,
-            "section": (span.section.strip().lstrip("#").strip() if span and span.section else None)})
+    study = _study(store, study_id)
+    findings = finding_rows(store, study_id, _claim_inventory(store)[0])
+    kind = lambda f: (f["disagreement"] or {}).get("kind")        # noqa: E731
+    tests = [("all", "All", lambda f: True), ("disagree", "Text and figure disagree", lambda f: kind(f) == "differs"),
+             ("rounding", "Rounding only", lambda f: kind(f) == "rounding"),
+             ("check", "Not confirmed in the paper", lambda f: bool(f["check"])),
+             ("repeated", "Printed more than once", lambda f: bool(f["repeats"])),
+             ("words", "In words only", lambda f: not f["numeric"]),
+             ("no_place", "Place not recorded", lambda f: f["place"] is None)]
+    filters = [(key, name, sum(map(test, findings))) for key, name, test in tests]
+    keep = next((test for key, _, test in tests if key == show), None)
     identifiers = study.identifiers or {}
-    state = load_state(store)
     return request.app.state.templates.TemplateResponse(request, "study.html", {
-        "slug": slug, "project_name": state.project_name, "active": "dashboard",
+        "slug": slug, "project_name": load_state(store).project_name, "active": "dashboard",
         "study": study, "pmid": identifiers.get("pmid"), "doi": identifiers.get("doi"),
         "has_fulltext": local_fulltext_path(store / "fulltext", study_id, study=study) is not None,
-        "abstract": study.body, "findings": findings})
+        "abstract": study.body, "findings": [f for f in findings if keep is None or keep(f)],
+        "total": len(findings), "filters": [f for f in filters if f[2]], "show": show if keep else "all"})
 
 
 @router.post("/store/{slug}/step/fulltext/upload")

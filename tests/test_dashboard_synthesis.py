@@ -171,7 +171,7 @@ function walk(n,out){if(!n||!n.children)return out;out.push(n);n.children.forEac
 function text(n){return (n.textContent||"")+(n.children||[]).map(text).join(" ");}
 byId.nav.children[1].onclick();
 let acted=0;const seen=[];
-for(let i=0;i<60;i++){
+for(let i=0;i<90;i++){
   const controls=walk(byId.main,[]).filter(n=>n.onchange||n.onclick);
   if(i>=controls.length)break;
   const c=controls[i];
@@ -180,7 +180,7 @@ for(let i=0;i<60;i++){
   else if(c.onchange){c.checked=true;c.onchange();acted++;}
   else{c.onclick();acted++;}
 }
-// Then a known state: any comparator, tirzepatide rolled up, detail on.
+// Then a known state: all comparators, tirzepatide rolled up, detail on.
 Object.assign(SV,{population:"",comparator:"*",type:"",family:"",drugs:"class",outcomes:"group",
   rollup:true,detail:true,open:null});
 byId.main.children=[];tabSynthesis(byId.main);
@@ -193,7 +193,7 @@ console.log(JSON.stringify({acted,final:text(byId.main)}));
     # With the switches on, the detail a reader asks for is on the page.
     assert "single-drug estimate" in out["final"] and "direction from study design" in out["final"]
     assert "Findings that form no question" in out["final"]
-    assert "any comparator" in out["final"] and "GLP-1 RA including tirzepatide" in out["final"]
+    assert "all comparators combined" in out["final"] and "GLP-1 RA including tirzepatide" in out["final"]
 
 
 # --- the page on real output of the synthesis step ------------------------------------------
@@ -248,7 +248,9 @@ byId.nav.children[1].onclick();
 const card=walk(byId.main,[]).filter(n=>n.tag==="h4").map(n=>n.textContent);
 console.log(JSON.stringify({headings:card,page:text(byId.main)}));
 """)
-    assert out["headings"][:2] == ["Hazard ratios (4)", "Odds ratios (1)"]
+    assert out["headings"][:2] == [
+        "Hazard ratios: 4 estimates from 4 studies, one per study",
+        "Odds ratios: 1 estimate from 1 study, one per study"]
     assert "HR 0.80" in out["page"] and "OR 0.50" in out["page"]
     assert "narrower outcome: Medullary thyroid carcinoma" in out["page"]
 
@@ -392,7 +394,7 @@ console.log(JSON.stringify({page:text(byId.main)}));
     # The page reads its address when it starts, so set it before the page script runs.
     html = html.replace("<script>", '<script>global.location={search:"?app=/store/demo"};', 1)
     out = _page_harness(tmp_path, html, harness_body)
-    assert "Questions (" in out["page"]
+    assert "Ordered by the number of studies" in out["page"]
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")

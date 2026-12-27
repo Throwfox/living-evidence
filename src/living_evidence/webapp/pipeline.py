@@ -113,6 +113,10 @@ def cost_if_found(missing: int, cfg: dict) -> dict:
             "unpriced_models": found["unpriced_models"]}
 
 
+def second_look_note(studies: int, second: int) -> str:
+    return f"{_studies(studies)} + about {second} second look{'' if second == 1 else 's'}"
+
+
 def estimate(key: str, store: Path, cfg: dict, cfg_path: Path, **params: Any) -> dict | None:
     """What a paid step would cost, from its dry run; None for a free step.
     Calls no model. Find's estimate asks PubMed for a count (free)."""
@@ -150,7 +154,8 @@ def estimate(key: str, store: Path, cfg: dict, cfg_path: Path, **params: Any) ->
         detail = (f"One call for each of the {_studies(raw['studies'])} with findings, plus about "
                   f"{second} second call{'' if second == 1 else 's'}, with the full text, for studies "
                   "with a result no finding backs.")
-        extra = {"nothing_to_do": not raw["studies"]}
+        extra = {"nothing_to_do": not raw["studies"],
+                 "calls_detail": second_look_note(raw["studies"], second)}
     elif key in ("code", "label"):
         raw = (steps.code_step(store, cfg, cfg_path, dry_run=True) if key == "code"
                else steps.label_step(store, cfg, dry_run=True))

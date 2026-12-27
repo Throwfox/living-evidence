@@ -1,0 +1,7 @@
+{% macro chosen(ids) %}{% for i in ids %}{{ said.names.get(i, "concept %s"|format(i)) }}{{ "; " if not loop.last }}{% else %}none of the candidates{% endfor %}{% endmacro %}
+{% if not said or not said.answers %}<p class="muted small">What the models said is not among the saved answers for this wording.</p>
+{% else %}<div class="said small">
+{% for a in said.answers %}<p><strong>{{ a.model }}</strong> read “{{ a.terms|join(", ") or "nothing to look up" }}”{% if a.kind %} as {{ "no use of it" if a.kind == "non_use" else a.kind|replace("_", " ") }}{% endif %}{% if a.concept_ids is not none %} and chose {{ chosen(a.concept_ids) }}{% endif %}.{% if a.reason %} Reason: {{ a.reason }}{% endif %}{% if a.note %} Note: {{ a.note }}{% endif %}</p>{% endfor %}
+{% if said.judge %}<p><strong>{{ said.judge.model }}</strong> decided between them: {{ chosen(said.judge.concept_ids) }}.{% if said.judge.reason %} Reason: {{ said.judge.reason }}{% endif %}</p>{% endif %}
+{% if not said.complete %}<p class="muted">Some answers for this wording were not saved.</p>{% endif %}
+</div>{% endif %}

@@ -406,6 +406,29 @@ def _main(argv: list[str] | None, session) -> int:
                            help="record a decision about --finding; 'different' takes the two of a possible pair")
     p_repeats.add_argument("--note", default=None, help="a note kept with --same-as or --mark")
 
+    p_saved = sub.add_parser(
+        "results", help="show what a step saved: records and decisions (find), studies with cost (extract), "
+                        "terms (standardize-terms) or estimates (classify-estimates); free")
+    p_saved.add_argument("step", choices=["find", "extract", "standardize-terms", "code", "classify-estimates", "label"])
+    p_saved.add_argument("--store", required=True)
+    p_saved.add_argument("--needs-look", action="store_true", help="only the terms or estimates that need a look")
+
+    p_screen = sub.add_parser(
+        "screening", help="change a screening decision by hand, enter the counts of a search not run here, "
+                          "or (with neither) print the flow of records; free")
+    p_screen.add_argument("--store", required=True)
+    p_screen.add_argument("--config", default="config.json")
+    change = p_screen.add_mutually_exclusive_group()
+    change.add_argument("--exclude", metavar="STUDY_ID", help="set a study and its findings aside")
+    change.add_argument("--include", metavar="STUDY_ID", help="include an excluded record, if its citation verifies")
+    change.add_argument("--undo", metavar="STUDY_ID", help="take a change back")
+    change.add_argument("--counts", nargs=3, type=int, metavar=("SCREENED", "INCLUDED", "EXCLUDED"),
+                        help="counts to show in the flow of records, marked as entered by hand")
+    change.add_argument("--clear-counts", action="store_true", help="remove those counts")
+    p_screen.add_argument("--note", default=None, help="why, kept with the decision")
+    p_screen.add_argument("--search-date", default=None, help="with --counts; left out: not recorded")
+    p_screen.add_argument("--sources", default=None, help="with --counts; left out: not recorded")
+
     p_results = sub.add_parser(
         "abstract-results", help="list the abstract check's results, worst first, and the "
                                  "studies with a result the paper gives only in words (free)")
@@ -1513,6 +1536,47 @@ def _main(argv: list[str] | None, session) -> int:
             else:
                 result = set_repeats_aside(args.store)
         except (ValueError, OSError) as exc:
+            print(json.dumps({"error": str(exc)}))
+            return 1
+        print(json.dumps(result, ensure_ascii=False))
+        return 0
+
+    if args.command == "results":
+        from living_evidence.tools.extract.results import extract_results
+        from living_evidence.tools.find.results import screening_results
+        from living_evidence.tools.synthesis.results import estimate_results, term_results
+        read, rows = {"find": (screening_results, "records"), "extract": (extract_results, "studies"),
+                      "code": (term_results, "terms"), "label": (estimate_results, "estimates")}[
+                          internal_key(args.step)]
+        found = read(args.store)
+        if args.needs_look:
+            found[rows] = [row for row in found[rows] if row.get("needs_look")]
+        print(json.dumps(found, ensure_ascii=False))
+        return 0
+
+    if args.command == "screening":
+        from living_evidence.tools.find.results import flow, flow_text
+        from living_evidence.tools.review.screening import change_decision, record_hand_counts, undo_decision
+        from living_evidence.tools.schema import steps
+        try:
+            if args.exclude:
+                result = change_decision(args.store, args.exclude, "exclude", note=args.note)
+            elif args.include:
+                path = Path(args.config)
+                cfg = load_config(path) if path.is_file() else {}
+                result = change_decision(args.store, args.include, "include", note=args.note,
+                                         gate=steps.citation_gate(cfg, path))
+            elif args.undo:
+                result = undo_decision(args.store, args.undo)
+            elif args.counts or args.clear_counts:
+                screened, included, excluded = args.counts or (0, 0, 0)
+                result = record_hand_counts(args.store, screened=screened, included=included, excluded=excluded,
+                                            search_date=args.search_date, sources=args.sources,
+                                            clear=args.clear_counts)
+            else:
+                result = flow(args.store)
+                result["text"] = flow_text(result)
+        except (ValueError, OSError, steps.StepError) as exc:
             print(json.dumps({"error": str(exc)}))
             return 1
         print(json.dumps(result, ensure_ascii=False))

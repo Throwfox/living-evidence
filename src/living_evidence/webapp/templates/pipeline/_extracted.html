@@ -1,0 +1,29 @@
+{% from "pipeline/_lists.html" import styles, tabs, pages, ids %}
+{% from "pipeline/_money.html" import money %}
+{{ styles() }}
+{% set t = extracted.totals %}
+<section class="card" id="studies">
+  <h3>Results by study</h3>
+  <p>{{ "{:,}".format(t.findings) }} findings in use from {{ t.studies }} studies: {{ "{:,}".format(t.with_number) }} with a number, {{ "{:,}".format(t.in_words) }} in words only.
+    {% if t.set_aside %}{{ t.set_aside }} more are set aside as repeated estimates, <a href="#repeats">listed below</a>.{% endif %}</p>
+  <p class="muted small">The saved calls of these studies cost {{ money(t.cost_here) }} in this project{% if t.imported %}, and {{ money(t.cost_before) }} before it was imported (paid elsewhere, not part of this project's spend){% endif %}.
+    {% if extracted.spent and extracted.spent - t.cost_here > 0.005 %}The project's spend record for Extract says {{ money(extracted.spent) }}: it also counts reading the figures, which is not saved by study.{% endif %}
+    {% if t.without_usage %}{{ t.without_usage }} calls saved no cost, most of them failed ones.{% endif %}</p>
+  {{ tabs(extracted.list, link, "studies", "Filter studies") }}
+  {% if extracted.list.rows %}<table>
+    <tr><th>Study</th><th>Full text</th><th>Findings</th><th>To look at</th><th>Cost</th><th></th></tr>
+    {% for s in extracted.list.rows %}
+    <tr><td><a href="/store/{{ slug }}/studies/{{ s.study_id }}">{{ s.title }}</a><br><span class="muted small">{{ ids(s) }}</span></td>
+      <td>{{ s.fulltext or "none" }}</td>
+      <td><a href="/store/{{ slug }}/studies/{{ s.study_id }}#findings">{{ s.findings }} findings</a>{% if s.in_words %}<br><span class="muted small">{{ s.with_number }} with a number, {{ s.in_words }} in words</span>{% endif %}{% if s.set_aside %}<br><span class="muted small">+ {{ s.set_aside }} repeated, set aside</span>{% endif %}</td>
+      <td class="small">{% if not s.fulltext %}<span class="badge look">no full text</span> {% endif %}
+        {% if s.disagree %}<a class="badge look" href="/store/{{ slug }}/studies/{{ s.study_id }}?show=disagree#findings">text and figure disagree: {{ s.disagree }}</a> {% endif %}
+        {% if s.rounding %}<a class="badge" href="/store/{{ slug }}/studies/{{ s.study_id }}?show=rounding#findings">rounding only: {{ s.rounding }}</a> {% endif %}
+        {% if s.no_place %}<a class="badge" href="/store/{{ slug }}/studies/{{ s.study_id }}?show=no_place#findings">place not recorded: {{ s.no_place }}</a> {% endif %}
+        {% if s.runs|length > 1 %}<span class="badge">extracted again {{ s.runs[-1] }}</span>{% endif %}</td>
+      <td>{{ money(s.cost_here) if s.cost_here or not s.cost_before else "" }}{% if s.cost_before %}{% if s.cost_here %}<br>{% endif %}<span class="muted small">{{ money(s.cost_before) }} before import</span>{% endif %}</td>
+      <td>{% if s.fulltext %}<a href="/store/{{ slug }}/studies/{{ s.study_id }}/redo/extract">Extract again…</a>{% else %}<span class="muted small">Extract again needs full text</span>{% endif %}</td></tr>
+    {% endfor %}
+  </table>{% else %}<p class="muted">Nothing here.</p>{% endif %}
+  {{ pages(extracted.list, link, "studies") }}
+</section>

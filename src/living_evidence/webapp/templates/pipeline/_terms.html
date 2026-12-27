@@ -1,0 +1,31 @@
+{% from "pipeline/_lists.html" import styles, tabs, pages %}
+{{ styles() }}
+<section class="card" id="terms">
+  <h3>Results by term</h3>
+  <p class="muted small">Each distinct wording in the findings is coded once: {{ terms.counts.coded }} of {{ terms.counts.all }} have a standard term, {{ terms.counts.rule }} of them by rule. This list is for reading; nothing here changes a code.
+    {% if terms.without_codes %}{{ terms.without_codes }} findings are not coded yet: run the step again.{% endif %}</p>
+  {% if not terms.has_vocabulary %}<p class="find-warning">The vocabulary index is not available on this computer, so concepts are shown by number and the models' answers cannot be looked up.</p>{% endif %}
+  <form method="get" action="/store/{{ slug }}/step/code#terms" class="list-actions">
+    <input type="hidden" name="terms" value="{{ terms.list.show }}">
+    <input type="search" name="q" value="{{ terms.q }}" placeholder="Find a term" aria-label="Find a term">
+    <select name="facet" aria-label="Kind of term"><option value="">All kinds</option>{% for f in ("population", "intervention", "comparator", "outcome") %}<option{% if f == terms.facet %} selected{% endif %}>{{ f }}</option>{% endfor %}</select>
+    <button type="submit" class="secondary">Search</button>
+  </form>
+  {{ tabs(terms.list, link, "terms", "Filter terms") }}
+  {% for r in terms.list.rows %}
+  <article class="list-row">
+    <h4>{{ r.label }}</h4>
+    <div class="small"><span class="badge">{{ r.facet }}</span> {% if r.needs_look %}<span class="badge look">not coded</span>{% endif %}
+      <span class="muted">{{ r.findings }} finding{{ "" if r.findings == 1 else "s" }}, {{ r.studies }} stud{{ "y" if r.studies == 1 else "ies" }}</span></div>
+    {% if r.coded %}<p>{% if r.negated %}No use of: {% endif %}{% for i in r.concept_ids %}{% set c = terms.concepts.get(i) %}{% if c %}{{ c.name }} <span class="muted small">{{ c.vocabulary }} {{ c.code }}</span>{% else %}concept {{ i }}{% endif %}{{ "; " if not loop.last }}{% else %}{% if r.composite %}the group “{{ r.composite }}”{% else %}{{ r.concept_type|replace("_", " ") }}{% endif %}{% endfor %}</p>{% endif %}
+    <p class="muted small">How: {{ r.how_text }}.</p>
+    {% if r.how != "rule" and terms.has_vocabulary %}<div class="term-answers" data-src="/store/{{ slug }}/terms/answers?{{ {"facet": r.facet, "label": r.label}|urlencode }}"><p class="muted small">Looking up what the models said…</p></div>{% endif %}
+  </article>
+  {% else %}<p class="muted">Nothing here.</p>{% endfor %}
+  {{ pages(terms.list, link, "terms") }}
+</section>
+<script>
+(async()=>{for(const box of document.querySelectorAll(".term-answers")){
+  try{const r=await fetch(box.dataset.src);box.innerHTML=r.ok?await r.text():"<p class='muted small'>The answers could not be read.</p>";}
+  catch(e){box.textContent="The answers could not be read.";}}})();
+</script>

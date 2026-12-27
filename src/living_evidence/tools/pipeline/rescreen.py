@@ -66,7 +66,8 @@ def rescreen_store(store_dir, excluded_tiers, *, scope_label: str = "") -> dict:
         for p in sorted(src_dir.glob("s_*.json")):
             study = read_node(p)
             matched = _excluded_match(study, excluded)
-            if matched is None:
+            if matched is None or (study.relevance is not None
+                                   and study.relevance.screening_method == "manual"):
                 continue
 
             # Cascade-delete this study's claims. `study.claims` is authoritative,

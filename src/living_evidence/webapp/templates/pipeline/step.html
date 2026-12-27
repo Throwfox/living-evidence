@@ -53,7 +53,7 @@
     {% elif estimate %}
     <h3>Estimated cost: {{ money(estimate.expected) }} <span class="muted">(at most {{ money(estimate.high) }})</span></h3>
     <p>{{ estimate.detail }}</p>
-    <p class="muted small">About {{ estimate.calls }} model calls.
+    <p class="muted small">About {{ estimate.calls }} model calls{% if estimate.calls_detail %}: {{ estimate.calls_detail }}{% endif %}.
       {% if estimate.remaining_budget is not none %}Budget left: {{ money(estimate.remaining_budget) }}.{% else %}No project budget is set.{% endif %}
       {% if step.restarts_on_rerun %}{{ restart_note }}{% else %}{{ keep_note }}{% endif %}</p>
     {% if estimate.unpriced_models %}
@@ -106,6 +106,10 @@
 </section>
 {% endif %}
 {% if fulltext %}{% include "pipeline/_fulltext.html" %}{% endif %}
+{% if screening %}{% include "pipeline/_screening.html" %}{% endif %}
+{% if extracted %}{% include "pipeline/_extracted.html" %}{% endif %}
+{% if terms %}{% include "pipeline/_terms.html" %}{% endif %}
+{% if estimates %}{% include "pipeline/_estimates.html" %}{% endif %}
 {% if step.key == "extract" and status != "waiting" %}{% include "pipeline/_repeats.html" %}{% endif %}
 {% if results and results.total %}{% include "pipeline/_abstract_results.html" %}{% endif %}
 {% if later_steps %}
