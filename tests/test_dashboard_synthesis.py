@@ -398,10 +398,10 @@ console.log(JSON.stringify({off,on,again}));
     off, on = out["off"], out["on"]
     assert "(2)" in off["box"] and off["checked"] is False and off["head"] == "1 question"
     assert "Breast cancer" not in off["page"] and "Thyroid cancer" in off["page"]
-    assert "1 question, 1 with findings from 2 or more studies" in off["line"]
+    assert "1 question, 1 with the same kind of ratio from 2 or more studies" in off["line"]
     assert on["head"] == "3 questions" and "(2)" in on["box"] and on["checked"] is True
     assert "Breast cancer" in on["page"] and "adrenal" in on["page"]
-    assert "3 questions, 2 with findings from 2 or more studies" in on["line"]
+    assert "3 questions, 1 with the same kind of ratio from 2 or more studies" in on["line"]
     assert out["again"] == off
 
 
@@ -409,19 +409,16 @@ console.log(JSON.stringify({off,on,again}));
 def test_simple_leaves_out_questions_without_a_ratio_until_asked(tmp_path):
     out = _page_harness(tmp_path, _no_ratio_page(tmp_path), _NO_RATIO + """
 const off=look();press(true);const on=look();
-const one=()=>walk(byId.main,[]).find(n=>n.tag==="label"&&/with one study/.test(text(n))).children.find(n=>n.tag==="input");
-one().checked=true;one().onchange();const every=look();
 setView("detailed");const other=look();
-console.log(JSON.stringify({off,on,every,other}));
+console.log(JSON.stringify({off,on,other}));
 """, view="simple")
     off, on = out["off"], out["on"]
-    # The one-study question stays behind its own checkbox, so one more is offered here.
-    assert "(1)" in off["box"] and off["checked"] is False
-    assert off["head"] == "1 question with findings from several studies"
-    assert "Breast cancer" not in off["page"] and "with one study" not in off["page"]
-    assert on["head"] == "2 questions with findings from several studies"
-    assert "Breast cancer" in on["page"] and "Also show 1 question with one study" in on["page"]
-    assert "(2)" in out["every"]["box"] and "adrenal" in out["every"]["page"].lower()
+    # Two studies without a ratio are not "several studies" with something to compare.
+    assert "(2)" in off["box"] and off["checked"] is False
+    assert off["head"] == on["head"] == "1 question with comparable ratios from several studies"
+    assert "Breast cancer" not in off["page"] and "Showing 1 question." in off["page"]
+    assert "Breast cancer" in on["page"] and "adrenal" in on["page"].lower()
+    assert "Showing 3 questions." in on["page"]
     assert out["other"]["checked"] is True              # the choice holds in both views
 
 
@@ -431,7 +428,7 @@ def test_a_link_to_a_question_without_a_ratio_still_opens(tmp_path):
 openQuestion(readerQuestions().find(m=>m.best===0).id);
 console.log(JSON.stringify({page:text(byId.main)}));
 """, view="simple")
-    assert "with findings from several studies" not in out["page"]
+    assert "from several studies" not in out["page"]
 
 
 def test_a_synthesis_built_from_other_findings_is_flagged(tmp_path):

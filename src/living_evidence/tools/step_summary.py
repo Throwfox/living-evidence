@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from living_evidence.tools.step_names import step_title
+from living_evidence.tools.synthesis.measures import compares_studies
 
 STEPS = ("protocol", "find", "fulltext", "extract", "fidelity", "code", "label", "synthesize", "dashboard", "refresh")
 _TITLES = {"protocol": "Protocol", "find": "Find & screen", "fulltext": "Full text", "extract": "Extract", "dashboard": "Dashboard",
@@ -66,7 +67,7 @@ class Reach:
         except (OSError, ValueError):
             self.built = {}
         for question in self.built.get("questions") or []:
-            if len(question["studies"]) < 2:
+            if not compares_studies(question):
                 continue
             for study in question["studies"]:
                 self.of_study[study["study_id"]].add(question["id"])
@@ -406,7 +407,7 @@ def _questions(store: Path, get: Callable) -> dict | None:
         return None
     counts = built["counts"]
     bins = counts.get("binned") or {}
-    several = counts.get("multi_study_questions", 0)
+    several = sum(map(compares_studies, built.get("questions") or []))
     attention = [_item(f"Leaves out {count(bins[key], 'finding')}", text,
                        {"not_coded": "Findings with a term that has no code join no question."}.get(key, ""),
                        actions=[action]) for key, (text, action) in _LEFT_OUT.items() if bins.get(key)]
@@ -415,7 +416,8 @@ def _questions(store: Path, get: Callable) -> dict | None:
     return _said(f"{count(counts['questions'], 'question')}, {several:,} of them with several studies.",
                  [f"{counts['in_questions']:,} of {count(counts['findings'], 'finding')} answer a question.",
                   f"Left out on purpose: {', '.join(purpose)}." if purpose else "",
-                  "One estimate is picked per study. Nothing is pooled."],
+                  "Several studies means at least two with the same kind of ratio. One estimate is picked per "
+                  "study. Nothing is pooled."],
                  attention, progress=counts["in_questions"] / counts["findings"] if counts["findings"] else None)
 
 
@@ -435,11 +437,12 @@ def _waiting(get: Callable, *, before: str | None = None) -> list[dict]:
 def _dashboard(store: Path, get: Callable) -> dict | None:
     if not (store / "dashboard.html").is_file():
         return None
-    counts = Reach(store).built.get("counts") or {}
+    built = Reach(store).built
+    counts = built.get("counts") or {}
     status = get("statuses").get("dashboard")
     return _said("The dashboard is up to date." if status == "done" else "The dashboard is out of date.",
                  [f"It shows {count(counts['questions'], 'question')} from {_studies(counts['studies'])}, "
-                  f"{counts.get('multi_study_questions', 0):,} of them with several studies." if counts else "",
+                  f"{sum(map(compares_studies, built.get('questions') or [])):,} of them with several studies." if counts else "",
                   "Readers see each question with what to mind before its numbers. Detailed adds every filter and mark."],
                  _waiting(get, before="dashboard"))
 

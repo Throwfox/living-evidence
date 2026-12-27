@@ -374,9 +374,8 @@ def summary(key: str, job) -> str:
                 f"already done); {len(r.get('failed') or [])} failed. {_cost(job)}")
     if key == "synthesize":
         counts = r.get("counts") or {}
-        return (f"{counts.get('questions', 0)} questions, {counts.get('multi_study_questions', 0)}"
-                f" with several studies, {counts.get('questions_with_two_ratios', 0)} with "
-                "comparable ratios from several studies. The dashboard was rebuilt.")
+        return (f"{counts.get('questions', 0)} questions, {counts.get('questions_with_two_ratios', 0)}"
+                " with comparable ratios from several studies. The dashboard was rebuilt.")
     if key == "dashboard":
         return "The dashboard was rebuilt."
     return "Finished."

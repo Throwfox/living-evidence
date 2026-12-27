@@ -33,7 +33,7 @@ from living_evidence.tools.synthesis.grouping import (
 from living_evidence.tools.synthesis.label_run import label_is_current
 from living_evidence.tools.synthesis.labels import LABELS_DIR, read_label, read_study_label
 from living_evidence.tools.synthesis.measures import (
-    RATIO_FAMILIES, invert_ratio, is_subdistribution, is_unadjusted, measure_family,
+    RATIO_FAMILIES, compares_studies, invert_ratio, is_subdistribution, is_unadjusted, measure_family,
 )
 from living_evidence.tools.synthesis.primary import Candidate, choose_primary
 from living_evidence.tools.synthesis.profile import Profile
@@ -332,10 +332,9 @@ def run_synthesis(store_dir: str | Path, profile: Profile,
             "studies": len({c.study_id for c in claims}),
             "in_questions": in_questions,
             "questions": len(questions),
-            "multi_study_questions": sum(q["n_studies"] > 1 for q in questions),
-            # Two studies with the same kind of ratio: HR, RR, OR and IRR are never compared.
-            "questions_with_two_ratios": sum(any(n > 1 for n in q["by_family"].values())
-                                             for q in questions),
+            # The same number under both names: the first once counted any two studies.
+            "multi_study_questions": sum(map(compares_studies, questions)),
+            "questions_with_two_ratios": sum(map(compares_studies, questions)),
             "stale_codes": stale_codes, "stale_labels": stale_labels,
             "binned": {name: len(ids) for name, ids in bins.items()},
             "direction": dict(Counter(e["direction_source"] for e in estimates.values()
@@ -392,10 +391,10 @@ def _question_key(placement: Placement, level: str) -> tuple[tuple, bool, bool, 
     narrower_drug = bool(index.specific or other.specific)
     narrower_outcome = placement.outcome.specific is not None
     if drugs == "drug":
-        index_key = (f"drug:{index.drug}" if index.drug else
+        index_key = (f"drug:{index.specific}" if index.specific else
                      {"several": SEVERAL_DRUGS, "unspecified": DRUG_NOT_SPECIFIED}.get(
                          index.exposure, index_key))
-        other_key = f"drug:{other.drug}" if other.drug else other_key
+        other_key = f"drug:{other.specific}" if other.specific else other_key
         narrower_drug = False
     if outcomes == "specific":
         if narrower_outcome:
@@ -497,8 +496,8 @@ def _labels(profile: Profile, placements: dict[str, Placement]) -> dict[str, dic
         for arm in (placement.intervention, placement.comparator):
             if arm is not None:
                 classes[arm.key] = arm.label
-                if arm.drug:
-                    classes[f"drug:{arm.drug}"] = arm.drug
+                if arm.specific:
+                    classes[f"drug:{arm.specific}"] = arm.specific_label or arm.specific
         if placement.outcome is not None:
             outcomes[placement.outcome.key] = placement.outcome.label
             if placement.outcome.specific is not None:

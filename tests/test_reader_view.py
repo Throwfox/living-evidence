@@ -129,3 +129,108 @@ def test_a_reviewed_abstract_is_no_longer_a_warning_unless_flagged(store):
     ("Danish nationwide registries", ["the Danish registers"]), ("a single hospital", []), (None, [])])
 def test_the_same_database_under_different_names(text, networks):
     assert data_networks(text) == networks
+
+
+# --- the filters of the Simple list -------------------------------------------------------
+
+@pytest.fixture
+def drugs(tmp_path):
+    """Two studies of the class, two of semaglutide (one coded with its class as well), one
+    each of tirzepatide, "semaglutide or tirzepatide" and the class with metformin; two
+    studies in people with obesity whose ratios are of different kinds."""
+    from living_evidence.tools.synthesis.codes import read_codes, write_codes
+    from tests.test_synthesis_run import GLP1, SEMA
+    s = _Store(tmp_path / "drugs")
+    arms = [([GLP1], "GLP-1 RA use"), ([GLP1], "GLP-1 RA users"), ([SEMA], "semaglutide"),
+            ([GLP1, SEMA], "Semaglutide (GLP-1 receptor agonist)"), ([203], "tirzepatide"),
+            ([SEMA, 203], "semaglutide or tirzepatide"), ([GLP1, 205], "GLP-1 RA with metformin"),
+            ([GLP1], "GLP-1 RA, obesity"), ([GLP1], "GLP-1 RA in obesity")]
+    for n, (ids, label) in enumerate(arms):
+        s.study(f"s_{n}")
+        s.finding(f"c_{n}", f"s_{n}", intervention=(ids[0], label), label={},
+                  effect="OR" if n == 8 else "HR")
+        codes = read_codes(s.root, f"c_{n}").model_copy(deep=True)
+        codes.intervention.concept_ids = ids
+        if n in (2, 3):
+            codes.intervention.concept_type = "drug"
+        if n > 6:
+            codes.population.concept_ids = [321]
+        write_codes(s.root, codes)
+    run_synthesis(s.root, load_profile(), VOCAB)
+    build_dashboard(s.root)
+    html = (s.root / "dashboard.html").read_text(encoding="utf-8")
+    return lambda body, view=None: _page_harness(tmp_path, html, GO + FILTERS + body, view)
+
+
+FILTERS = """
+byId.nav.children[1].onclick();
+const pick=name=>all().find(n=>n.tag==="select"&&n.name===name);
+const options=name=>pick(name).children.map(o=>o.textContent);
+const set=(name,v)=>{const s=pick(name);s.value=v;s.onchange();};
+const tickbox=re=>all().find(n=>n.tag==="label"&&re.test(text(n)));
+const tick=re=>{const i=tickbox(re).children.find(n=>n.tag==="input");i.checked=!i.checked;i.onchange();};
+const titles=()=>rows().map(r=>text(r.children[0]).trim());
+const heads=()=>all().filter(n=>n.className==="grouphead").map(text);
+"""
+
+
+@needs_node
+def test_simple_offers_population_and_exposure(drugs):
+    out = drugs("""
+const first={p:options("population"),e:options("exposure"),t:titles()};
+tick(/one study per kind of ratio/);
+const single=titles();set("population","obesity");
+const obese=titles();tick(/one study per kind of ratio/);
+console.log(JSON.stringify({first,single,obese,none:text(byId.main),kept:RV.population}));""")
+    # A population whose questions are all in a folded list is still offered.
+    assert out["first"]["p"] == ["Every population", "Obesity or overweight (0)", "Type 2 diabetes (1)"]
+    assert out["kept"] == "obesity" and "The boxes above add more" in out["none"]
+    assert out["first"]["e"] == ["Any GLP-1 RA", "GLP-1 RA including tirzepatide", "Semaglutide", "Tirzepatide"]
+    assert len(out["first"]["t"]) == 1 and "type 2 diabetes" in out["first"]["t"][0]
+    # Two studies with different kinds of ratio are in the single-study list.
+    assert len(out["single"]) == 2 and len(out["obese"]) == 1 and "obesity" in out["obese"][0]
+
+
+@needs_node
+def test_simple_exposures_each_show_their_own_studies(drugs):
+    out = drugs("""
+const studies=()=>rows().map(r=>text(r.children[1]).trim());
+const any=studies();set("exposure","rollup");const incl=[titles(),studies()];
+set("exposure","drug:semaglutide");const sema=[titles(),studies()];
+console.log(JSON.stringify({any,incl,sema}));""")
+    assert out["any"][0].startswith("4 studies")
+    # "semaglutide or tirzepatide" belongs to the class that includes tirzepatide.
+    assert out["incl"][1][0].startswith("6 studies")
+    assert "GLP-1 receptor agonists including tirzepatide compared" in out["incl"][0][0]
+    assert out["sema"][1][0].startswith("2 studies") and "semaglutide compared" in out["sema"][0][0]
+
+
+@needs_node
+def test_simple_keeps_the_labelled_groups_behind_a_checkbox(drugs):
+    out = drugs("""
+tick(/one study per kind of ratio/);set("exposure","drug:semaglutide");
+const off=[titles(),heads(),text(tickbox(/not about one drug/))];
+tick(/not about one drug/);const on=[titles(),heads()];
+set("exposure","");const any=[titles(),heads(),text(tickbox(/mixed with other drugs/))];
+console.log(JSON.stringify({off,on,any}));""")
+    assert len(out["off"][0]) == 1 and out["off"][1] == []
+    assert out["on"][1] == ["Several GLP-1 RAs combined", "GLP-1 RA, drug not specified",
+                            "GLP-1 RA together with other drugs"]
+    assert "semaglutide compared" in out["on"][0][0] and len(out["on"][0]) == 1 + 4
+    # The class already includes what named no drug or several of its drugs.
+    assert out["any"][1] == ["Several GLP-1 RAs combined", "GLP-1 RA together with other drugs"]
+    assert "2 questions" in out["any"][2]
+
+
+@needs_node
+def test_a_single_drug_question_opens_and_its_address_leads_back_to_it(drugs):
+    out = drugs("""
+set("exposure","drug:semaglutide");open(0);const page=text(byId.main), id=SV.open;
+openQuestion(null);set("exposure","");openQuestion(id);
+const again=text(byId.main);openQuestion(null);
+set("exposure","rollup");open(0);
+console.log(JSON.stringify({page,again,rollup:text(byId.main)}));""")
+    assert "semaglutide compared with DPP-4 inhibitors" in out["page"] and "2 studies" in out["page"]
+    assert out["again"] == out["page"]
+    # With two drug groups in one question, each row says which it is.
+    assert "Tirzepatide" in out["rollup"] and "Each study’s main estimate" in out["rollup"]

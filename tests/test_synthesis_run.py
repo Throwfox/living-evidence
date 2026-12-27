@@ -219,6 +219,7 @@ def test_two_studies_with_different_ratio_types_are_not_comparable(tmp_path):
     result = run_synthesis(s.root, load_profile(), VOCAB)
     assert _question(result)["by_family"] == {"HR": 1, "OR": 1}
     assert result["counts"]["questions_with_two_ratios"] == 0
+    assert result["counts"]["multi_study_questions"] == 0      # two studies, nothing to compare
 
 
 def test_a_label_made_for_other_fields_is_not_used(store):

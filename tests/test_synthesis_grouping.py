@@ -178,14 +178,15 @@ def test_a_drug_named_with_its_class_is_that_drug():
     """"Semaglutide (GLP-1 receptor agonist)" is coded as both."""
     p = _place(intervention=_facet(102, 200, label="Semaglutide (GLP-1 receptor agonist)",
                                    concept_type="drug"))
-    assert p.intervention.exposure == "single" and p.intervention.drug == "semaglutide"
-    assert p.question[1] == "A10BJ"
+    assert p.intervention.exposure == "single" and p.intervention.specific == "semaglutide"
+    assert p.question[1] == "A10BJ" and p.single_drug and not p.at_question_level
 
 
 def test_a_class_that_mentions_one_of_its_drugs_is_not_that_drug():
     p = _place(intervention=_facet(102, 201, concept_type="drug_class",
                                    label="First-generation GLP-1 RAs (primarily liraglutide)"))
-    assert p.intervention.exposure == "unspecified" and p.intervention.drug is None
+    assert p.intervention.exposure == "unspecified" and p.intervention.specific is None
+    assert p.at_question_level
 
 
 def test_a_comparator_has_no_exposure():

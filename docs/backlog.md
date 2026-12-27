@@ -31,10 +31,6 @@ before the rerun of Group by question that applies the 16 term decisions; some w
 
 ### In the code
 
-- **In the drug class view, a drug coded together with its class counts as the class** (2026-12-27),
-  e.g., "Liraglutide initiation (GLP-1 receptor agonist)". The individual drugs view has it right.
-  Correcting the class view would change two main estimates, both of Funch 2018 (PMID 30538516),
-  breast cancer: against sulfonylureas 0.95 to 0.98, against non-use 1.03 to 0.98.
 - **Changing a project's grouping profile does not mark its questions out of date.** The page asks
   for a rerun of Group by question, but the status and the dashboard still look current. The profile
   is missing from `input_fingerprints` in `tools/synthesis/synthesize.py`.

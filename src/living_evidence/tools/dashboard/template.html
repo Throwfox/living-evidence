@@ -102,7 +102,8 @@ border-top:1px solid var(--line-soft);padding:7px 0;font-size:13.5px}
 .line .dot{position:absolute;top:7px;width:10px;height:10px;border-radius:50%;background:var(--accent);transform:translateX(-5px)}
 .reader .folds{display:grid;gap:8px;margin-top:16px}.folds summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:13.5px}
 .folds ol,.folds ul{margin:8px 0}.folds li{font-size:13px;margin:3px 0}
-.pick{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0 4px}.pick input[type=search]{flex:1;min-width:220px}
+.pick{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0 4px}.pick input[type=search]{flex:1 1 100%}.pick select{flex:1 1 210px;min-width:0}
+h3.grouphead{margin:26px 0 6px}.pick+div>p.small{margin:10px 0 8px}
 .pick label{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mut)}
 .qrow{display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:16px;align-items:center;padding:13px 0;
 border-top:1px solid var(--line-soft);color:var(--ink);text-decoration:none}
@@ -197,8 +198,7 @@ function tabOverview(root){
     [[c.findings,"Findings in use"],[c.studies,"Studies"],[c.in_questions,"Findings that belong to a question"],
      [c.questions,"Questions, by drug class and outcome group"],
      [D.synthesis.questions.filter(q=>!hasRatio(q.studies)).length,"Questions without a comparable ratio, listed only on request"],
-     [c.multi_study_questions,"Questions with findings from 2 or more studies"],
-     [c.questions_with_two_ratios,"Questions with the same kind of ratio from 2 or more studies"]].forEach(([n,label])=>{
+     [D.synthesis.questions.filter(comparesStudies).length,"Questions with the same kind of ratio from 2 or more studies"]].forEach(([n,label])=>{
        const row=el("div","row");row.appendChild(el("strong",null,String(n??0)));
        row.appendChild(el("span","muted",label));card.appendChild(row);});
     root.appendChild(card);
@@ -495,6 +495,8 @@ function shownEstimates(pick){
 // the groups that are never mixed into a single drug's question. In display order.
 const DRUG_GROUPS=[["several",()=>nameOf("class","several:index")],["unspecified",()=>nameOf("class","unspecified:index")],
   ["with_other",()=>S.profile.index+" together with other drugs"]];
+const rollupOf=()=>(S.profile.rollups||[])[0];
+const inRollup=k=>{const r=rollupOf();return !!r&&k.split("+").every(part=>r.members.includes(part));};
 const drugGroup=k=>k==="several:index"?"several":k==="unspecified:index"?"unspecified":k.includes("+")?"with_other":"single";
 const groupRank=g=>DRUG_GROUPS.findIndex(([k])=>k===g);       // -1 for a single drug: first
 function hasExposure(k){
@@ -508,6 +510,8 @@ function levelQuestions(){
 // A question can be shown beside others when a study gives it an HR, RR, OR or IRR.
 // The rest are left out, in both views, until the reader asks for them.
 const hasRatio=rows=>rows.some(r=>(r.picks||[]).length);
+// Several studies means at least two with the same kind of ratio.
+const comparesStudies=q=>Math.max(0,...Object.values(q.by_family||{}))>1;
 const NO_RATIO="Show questions without a comparable ratio";
 // How many questions a switch adds to what the other choices show now.
 function adds(name){
@@ -517,7 +521,7 @@ function adds(name){
 // Questions as displayed: optionally merged across comparators
 // and across the classes of a roll-up (tirzepatide with GLP-1 RA).
 function displayedQuestions(){
-  const rollup = SV.rollup && SV.drugs==="class" && (S.profile.rollups||[])[0];
+  const rollup = SV.rollup && SV.drugs==="class" && rollupOf();
   const lab=S.labels;
   const merged = {};
   levelQuestions().forEach(q=>{
@@ -526,7 +530,7 @@ function displayedQuestions(){
     if(!hasExposure(k)) return;
     if(SV.type && k.outcome_type!==SV.type) return;
     if(SV.comparator && SV.comparator!=="*" && k.comparator_class!==SV.comparator) return;
-    const indexKey = rollup && rollup.members.includes(k.index_class) ? rollup.key : k.index_class;
+    const indexKey = rollup && inRollup(k.index_class) ? rollup.key : k.index_class;
     const comparatorKey = SV.comparator==="*" ? "*" : k.comparator_class;
     const id=[k.population,indexKey,comparatorKey,k.outcome,k.outcome_type].join("|");
     if(!merged[id]) merged[id]={id,outcome:k.outcome,rows:[],group:SV.drugs==="drug"?drugGroup(k.index_class):"single",label:
@@ -866,16 +870,34 @@ const lower=t=>/^[A-Z][a-z]/.test(t||"")?t[0].toLowerCase()+t.slice(1):(t||"");
 const fullName=t=>(t||"").replace(/\bGLP-1 RA\b/g,"GLP-1 receptor agonists");
 const shortName=r=>[(D.first_authors||{})[r.pmid]||r.title||r.study_id,r.year].filter(Boolean).join(" ");
 const listed=a=>a.length<2?a.join(""):a.slice(0,-1).join(", ")+" and "+a[a.length-1];
-const RV={words:"",outcome:"",comparator:"",single:false};
-// The questions as Detailed shows them before any filter is set.
-function readerQuestions(){
-  const kept=Object.assign({},SV);
-  Object.assign(SV,{population:"",exposure:"",groups:false,noRatio:true,comparator:"",type:"",family:"",analysis:"pick",drugs:"class",outcomes:"group",rollup:false});
-  try{return displayedQuestions().map(m=>Object.assign(m,{key:keyOf(m.id)}));}finally{Object.assign(SV,kept);}
+const RV={words:"",population:"",exposure:"",outcome:"",comparator:"",single:false,groups:false};
+// The exposure chosen in Simple is the class (""), the class with tirzepatide ("rollup")
+// or the key of one drug. Questions of single drugs carry a mark in their address, as the
+// class can have a question with the same key.
+const BY_DRUG="drug/";
+const readerMode=exposure=>exposure===""||exposure==="rollup" ? exposure : "drug";
+const modeOf=id=>id.startsWith(BY_DRUG) ? "drug" : rollupOf()&&id.split("|")[1]===rollupOf().key ? "rollup" : "";
+// Every question at that level, as Detailed shows them before any filter is set.
+function readerQuestions(mode){
+  const kept=Object.assign({},SV), byDrug=mode==="drug";
+  Object.assign(SV,{population:"",exposure:"",groups:true,noRatio:true,comparator:"",type:"",family:"",analysis:"pick",
+    drugs:byDrug?"drug":"class",outcomes:"group",rollup:mode==="rollup"});
+  try{return displayedQuestions().map(m=>{const key=keyOf(m.id);
+    return Object.assign(m,{key,id:(byDrug?BY_DRUG:"")+m.id,
+      group:byDrug||!key.index.includes("+") ? m.group : inRollup(key.index) ? "several" : "with_other"});});
+  }finally{Object.assign(SV,kept);}
+}
+// The class the profile is about, without the drugs that are classes of their own.
+const isMainClass=k=>!Object.values(S.labels["class"]||{}).includes(S.profile.index)||nameOf("class",k)===S.profile.index;
+function readerExposures(){
+  const drugs=[...new Set(((S.levels||{})["drug|group"]||[]).map(q=>q.key.index_class))]
+    .filter(k=>drugGroup(k)==="single"&&nameOf("class",k)!==S.profile.index)
+    .map(k=>[k,nameOf("class",k)]).map(([k,t])=>[k,t[0].toUpperCase()+t.slice(1)]).sort((a,b)=>a[1].localeCompare(b[1]));
+  return [["","Any "+S.profile.index]].concat(rollupOf()?[["rollup",rollupOf().label]]:[],drugs);
 }
 function keyOf(id){const k=id.split("|");return {population:k[0],index:k[1],comparator:k[2],outcome:k[3],type:k.slice(4).join("|")};}
-const nameOf=(kind,key)=>((S.labels[kind]||{})[key])||key;
-const questionTitle=k=>nameOf("outcome",k.outcome)+": "+fullName(nameOf("class",k.index))+" compared with "+
+const nameOf=(kind,key)=>((S.labels[kind]||{})[key])||(kind==="class"&&rollupOf()&&key===rollupOf().key ? rollupOf().label : key);
+const questionTitle=k=>nameOf("outcome",k.outcome)+": "+lower(fullName(nameOf("class",k.index)))+" compared with "+
   lower(nameOf("class",k.comparator));
 function questionLead(k){
   const outcome=lower(nameOf("outcome",k.outcome)), group=nameOf("population",k.population), type=nameOf("outcome_type",k.type);
@@ -982,6 +1004,7 @@ function linePlot(e,scale){
 }
 function readerRow(x,scale,composite){
   const e=S.estimates[x.id]||{}, r=x.row, line=el("div","est"), who=el("div","who"), notes=[];
+  if(SV.open&&modeOf(SV.open)==="rollup") notes.push(r.index_label);
   who.appendChild(el("strong",null,shortName(r)));
   if(r.pmid) who.appendChild(el("span","muted small"," PMID "+r.pmid));
   if(r.data_source) notes.push(r.data_source);
@@ -1026,9 +1049,11 @@ function readerQuestion(root,m){
       if(SV.trace===x.id) card.appendChild(traceView(x.id,x.row));});
     card.appendChild(axis(scale));
   });
-  if(m.without.length){
+  // A study can be in the question with two drug groups; one with a ratio is enough.
+  const withRatio=new Set(m.sections.flatMap(s=>s.rows.map(x=>x.row.study_id))), without=m.without.filter(r=>!withRatio.has(r.study_id));
+  if(without.length){
     card.appendChild(el("h4",null,"Without a ratio to show"));
-    m.without.forEach(r=>{const line=el("div","est"), who=el("div","who");who.appendChild(el("strong",null,shortName(r)));
+    without.forEach(r=>{const line=el("div","est"), who=el("div","who");who.appendChild(el("strong",null,shortName(r)));
       if(r.pmid) who.appendChild(el("span","muted small"," PMID "+r.pmid));
       who.appendChild(el("small",null,r.data_source||""));line.appendChild(who);
       line.appendChild(el("span","muted small",whyWithout(r).join(" · ")||"—"));card.appendChild(line);});
@@ -1069,42 +1094,65 @@ function openQuestion(id){
 function questionInAddress(){
   try{const m=/^#q=(.+)$/.exec(location.hash||"");return m?decodeURIComponent(m[1]):null;}catch(err){return null;}
 }
-function readerList(root,every){
-  const bare=every.filter(m=>!hasRatio(m.rows)), offered=bare.filter(m=>RV.single||m.n_studies>1).length;
-  const questions=SV.noRatio ? every : every.filter(m=>hasRatio(m.rows));
-  const several=questions.filter(m=>m.n_studies>1), one=questions.length-several.length;
+// Three lists that never overlap: questions to compare across studies, those with one
+// study per kind of ratio, and those without a ratio. The last two, and the groups that
+// the chosen exposure does not include, are shown on request.
+function readerShown(every,flags){
+  return every.filter(m=>(flags.groups||m.group==="single")&&(m.best>1||(m.best===1?flags.single:flags.noRatio)));
+}
+function readerList(root){
+  const flags=()=>({groups:RV.groups,single:RV.single,noRatio:SV.noRatio});
+  const byDrug=!["","rollup"].includes(RV.exposure);
+  const every=readerQuestions(readerMode(RV.exposure)).filter(m=>m.group!=="single"||
+    (byDrug ? m.key.index===RV.exposure : RV.exposure==="rollup" ? m.key.index===rollupOf().key : isMainClass(m.key.index)));
+  const base=readerShown(every,flags());
+  // A choice that this exposure does not have is dropped, not left to empty the list.
+  // Every population of this exposure is offered, with how many of its questions are shown.
+  const offered=readerShown(every,{groups:RV.groups,single:true,noRatio:true});
+  const keys=f=>[...new Set((f==="population"?offered:base).map(m=>m.key[f]))];
+  ["population","comparator","outcome"].forEach(f=>{if(RV[f]&&!keys(f).includes(RV[f])) RV[f]="";});
+  const chosen=every.filter(m=>["population","comparator","outcome"].every(f=>!RV[f]||m.key[f]===RV[f]));
+  const adding=flag=>readerShown(chosen,Object.assign(flags(),{[flag]:true})).length-
+    readerShown(chosen,Object.assign(flags(),{[flag]:false})).length;
+  const listedNow=readerShown(chosen,flags());
   const wrap=el("div","reader"), card=el("div","card"), results=el("div");
-  card.appendChild(el("h2",null,plural(several.length,"question")+" with findings from several studies"));
+  card.appendChild(el("h2",null,plural(listedNow.filter(m=>m.best>1).length,"question")+" with comparable ratios from several studies"));
   card.appendChild(el("p","sublead",plural(S.counts.studies,"study","studies")+" on "+fullName(S.profile.index)+". Each question lists its studies side by side; "+
     "results are never combined into one number."));
   const pick=el("div","pick"), words=el("input");words.type="search";words.placeholder="Search, e.g., pancreatic";words.value=RV.words;
   words.setAttribute("aria-label","Search the questions");
-  const choice=(name,all,keys,kind)=>{const sel=el("select");sel.name=name;sel.setAttribute("aria-label",all);
-    [["",all]].concat(keys.map(k=>[k,nameOf(kind,k)]).sort((a,b)=>a[1].localeCompare(b[1]))).forEach(([v,t])=>{
-      const o=el("option",null,t);o.value=v;if(v===RV[name])o.selected=true;sel.appendChild(o);});
-    sel.onchange=()=>{RV[name]=sel.value;draw();};return sel;};
-  const keys=f=>[...new Set(questions.filter(m=>RV.single||m.n_studies>1).map(m=>m.key[f]))];
+  const again=()=>{if(REDRAW)REDRAW();};
+  const choice=(name,label,options)=>{const sel=el("select");sel.name=name;sel.setAttribute("aria-label",label);
+    options.forEach(([v,t])=>{const o=el("option",null,t);o.value=v;if(v===RV[name])o.selected=true;sel.appendChild(o);});
+    sel.onchange=()=>{RV[name]=sel.value;again();};pick.appendChild(sel);};
+  const from=(name,all,kind)=>choice(name,all,[["",all]].concat(
+    keys(name).map(k=>[k,nameOf(kind,k)+(name==="population"?" ("+base.filter(m=>m.key[name]===k).length+")":"")])
+      .sort((a,b)=>a[1].localeCompare(b[1]))));
   words.oninput=()=>{RV.words=words.value;draw();};
-  pick.appendChild(words);pick.appendChild(choice("outcome","Every outcome",keys("outcome"),"outcome"));
-  pick.appendChild(choice("comparator","Every comparison",keys("comparator"),"class"));
-  if(one){const lab=document.createElement("label"), cb=el("input");cb.type="checkbox";cb.checked=RV.single;
-    cb.onchange=()=>{RV.single=cb.checked;if(REDRAW)REDRAW();};
-    lab.appendChild(cb);lab.appendChild(el("span",null,"Also show "+plural(one,"question")+" with one study"));pick.appendChild(lab);}
-  if(bare.length){const lab=document.createElement("label"), cb=el("input");cb.type="checkbox";cb.checked=SV.noRatio;
-    cb.disabled=!offered&&!SV.noRatio;
-    cb.onchange=()=>{SV.noRatio=cb.checked;drawCounts();if(REDRAW)REDRAW();};
-    lab.appendChild(cb);lab.appendChild(el("span",null,NO_RATIO+" ("+offered+(offered||RV.single?"":"; "+bare.length+" with one study")+")"));
-    pick.appendChild(lab);}
+  pick.appendChild(words);
+  from("population","Every population","population");choice("exposure","Exposure",readerExposures());
+  from("comparator","Every comparison","class");from("outcome","Every outcome","outcome");
+  const box=(label,n,on,change)=>{const lab=document.createElement("label"), cb=el("input");cb.type="checkbox";cb.checked=on;
+    cb.disabled=!n&&!on;cb.onchange=()=>{change(cb.checked);again();};
+    lab.appendChild(cb);lab.appendChild(el("span",null,label));pick.appendChild(lab);};
+  const one=adding("single"), bare=adding("noRatio"), mixed=adding("groups");
+  box("Also show "+plural(one,"question")+" with one study per kind of ratio",one,RV.single,v=>{RV.single=v;});
+  box(NO_RATIO+" ("+bare+")",bare,SV.noRatio,v=>{SV.noRatio=v;drawCounts();});
+  box("Also show "+plural(mixed,"question")+(byDrug?" not about one drug":" about "+S.profile.index+"s mixed with other drugs"),
+    mixed,RV.groups,v=>{RV.groups=v;});
   card.appendChild(pick);
   function draw(){
     results.innerHTML="";
     const want=RV.words.toLowerCase().split(/\s+/).filter(Boolean);
-    const shown=questions.filter(m=>(RV.single||m.n_studies>1)&&(!RV.outcome||m.key.outcome===RV.outcome)&&
-      (!RV.comparator||m.key.comparator===RV.comparator)&&
+    const shown=listedNow.filter(m=>
       want.every(w=>(questionTitle(m.key)+" "+questionLead(m.key)+" "+m.rows.map(r=>shortName(r)+" "+r.pmid).join(" ")).toLowerCase().includes(w)))
-      .sort((a,b)=>b.n_studies-a.n_studies||b.best-a.best||questionTitle(a.key).localeCompare(questionTitle(b.key)));
-    if(!shown.length) results.appendChild(el("p","muted","No question matches."+(one&&!RV.single?" Questions with one study are not shown.":"")));
-    shown.forEach(m=>{const a=el("a","qrow"), left=el("div"), right=el("div","num"), sec=mainSection(m);
+      .sort((a,b)=>groupRank(a.group)-groupRank(b.group)||b.n_studies-a.n_studies||b.best-a.best||questionTitle(a.key).localeCompare(questionTitle(b.key)));
+    results.appendChild(el("p","muted small",shown.length ? "Showing "+plural(shown.length,"question")+"." :
+      "No question matches."+([[one,RV.single],[bare,SV.noRatio],[mixed,RV.groups]].some(([n,on])=>n&&!on)?" The boxes above add more.":"")));
+    let under="single";
+    shown.forEach(m=>{
+      if(m.group!==under){under=m.group;results.appendChild(el("h3","grouphead",DRUG_GROUPS.find(([g])=>g===under)[1]()));}
+      const a=el("a","qrow"), left=el("div"), right=el("div","num"), sec=mainSection(m);
       a.href="#q="+encodeURIComponent(m.id);a.onclick=ev=>{if(ev&&(ev.metaKey||ev.ctrlKey))return;if(ev&&ev.preventDefault)ev.preventDefault();openQuestion(m.id);};
       left.appendChild(el("strong",null,questionTitle(m.key)));left.appendChild(el("small",null,questionLead(m.key)));
       right.appendChild(el("strong",null,plural(m.n_studies,"study","studies")));
@@ -1117,8 +1165,8 @@ function readerList(root,every){
 }
 function tabReader(root){
   REDRAW=()=>{root.innerHTML="";tabReader(root);};
-  const questions=readerQuestions(), open=SV.open&&questions.find(m=>m.id===SV.open);
-  if(open) readerQuestion(root,open); else readerList(root,questions);
+  const open=SV.open&&readerQuestions(modeOf(SV.open)).find(m=>m.id===SV.open);
+  if(open) readerQuestion(root,open); else readerList(root);
 }
 function framed(){try{return window.self!==window.top;}catch(err){return true;}}
 function drawHead(){
@@ -1150,8 +1198,8 @@ function drawCounts(){
   if(!S) return;
   const offered=S.questions.filter(q=>SV.noRatio||hasRatio(q.studies));
   document.getElementById("hsub").textContent=D.store+" · "+plural(S.counts.findings,"finding")+" in use · "+
-    plural(offered.length,"question")+", "+offered.filter(q=>q.studies.length>1).length+
-    " with findings from 2 or more studies · built "+D.generated_label;
+    plural(offered.length,"question")+", "+offered.filter(comparesStudies).length+
+    " with the same kind of ratio from 2 or more studies · built "+D.generated_label;
 }
 if(S) drawCounts();
 else document.getElementById("hsub").textContent =

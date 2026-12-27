@@ -60,3 +60,9 @@ def invert_ratio(value: Any, interval: Any) -> tuple[float | None, list[float] |
         return None, None
     bounds = ratio_interval(interval)
     return 1 / point, ([1 / bounds[1], 1 / bounds[0]] if bounds else None)
+
+
+def compares_studies(question: dict) -> bool:
+    """Whether a question counts as having several studies: at least two of them give the
+    same kind of ratio. HR, RR, OR and IRR are never compared with each other."""
+    return max((question.get("by_family") or {}).values(), default=0) > 1
