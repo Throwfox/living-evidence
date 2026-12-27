@@ -95,7 +95,9 @@ function node(tag){const n={tag,children:[],style:{},className:"",textContent:""
   get innerHTML(){return "";},setAttribute(){},addEventListener(){},
   get value(){return this._v||"";},set value(v){this._v=v;}};return n;}
 const byId={data:{textContent:%s},nav:node("nav"),main:node("main"),hsub:node("span"),
-  "incomplete-banner":node("div")};
+  "incomplete-banner":node("div"),project:node("h1"),view:node("span"),workflow:node("span")};
+let chosen=%s;
+global.localStorage={getItem:()=>chosen,setItem:(k,v)=>{chosen=v;}};
 global.document={getElementById:id=>byId[id],createElement:node,createTextNode:t=>({text:t})};
 %s
 let clicked=0;
@@ -103,7 +105,7 @@ for(const button of byId.nav.children){button.onclick();clicked++;}
 function text(n){return (n.textContent||"")+(n.children||[]).map(text).join(" ");}
 console.log(JSON.stringify({tabs:byId.nav.children.map(b=>b.textContent),clicked,
   last:text(byId.main).slice(0,4000)}));
-""" % (json.dumps(data), script), encoding="utf-8")
+""" % (json.dumps(data), json.dumps("detailed"), script), encoding="utf-8")
     run = subprocess.run(["node", str(harness)], capture_output=True, text=True, timeout=60)
     assert run.returncode == 0, run.stderr[-2000:]
     out = json.loads(run.stdout)
@@ -164,7 +166,9 @@ function node(tag){const n={tag,children:[],style:{},className:"",textContent:""
   appendChild(c){this.children.push(c);return c;},set innerHTML(v){this.children=[];},
   get innerHTML(){return "";},setAttribute(){},addEventListener(){}};return n;}
 const byId={data:{textContent:%s},nav:node("nav"),main:node("main"),hsub:node("span"),
-  "incomplete-banner":node("div")};
+  "incomplete-banner":node("div"),project:node("h1"),view:node("span"),workflow:node("span")};
+let chosen=%s;
+global.localStorage={getItem:()=>chosen,setItem:(k,v)=>{chosen=v;}};
 global.document={getElementById:id=>byId[id],createElement:node,createTextNode:t=>({text:t})};
 %s
 function walk(n,out){if(!n||!n.children)return out;out.push(n);n.children.forEach(c=>walk(c,out));return out;}
@@ -185,7 +189,7 @@ Object.assign(SV,{population:"",comparator:"*",type:"",family:"",drugs:"class",o
   rollup:true,detail:true,open:null});
 byId.main.children=[];tabSynthesis(byId.main);
 console.log(JSON.stringify({acted,final:text(byId.main)}));
-""" % (json.dumps(data), script), encoding="utf-8")
+""" % (json.dumps(data), json.dumps("detailed"), script), encoding="utf-8")
     run = subprocess.run(["node", str(harness)], capture_output=True, text=True, timeout=60)
     assert run.returncode == 0, run.stderr[-2500:]
     out = json.loads(run.stdout)
@@ -198,8 +202,9 @@ console.log(JSON.stringify({acted,final:text(byId.main)}));
 
 # --- the page on real output of the synthesis step ------------------------------------------
 
-def _page_harness(tmp_path, html, body):
-    """Run the page's own script in a minimal stand-in for the browser, then `body`."""
+def _page_harness(tmp_path, html, body, view="detailed"):
+    """Run the page's own script in a minimal stand-in for the browser, then `body`.
+    `view` is what the reader chose earlier; None for someone opening it the first time."""
     data = re.search(r'<script type="application/json" id="data">(.*?)</script>', html, re.S).group(1)
     script = re.search(r"<script>(.*?)</script>", html, re.S).group(1)
     harness = tmp_path / "page.js"
@@ -208,13 +213,15 @@ function node(tag){const n={tag,children:[],style:{},className:"",textContent:""
   appendChild(c){this.children.push(c);return c;},set innerHTML(v){this.children=[];},
   get innerHTML(){return "";},setAttribute(){},addEventListener(){}};return n;}
 const byId={data:{textContent:%s},nav:node("nav"),main:node("main"),hsub:node("span"),
-  "incomplete-banner":node("div")};
+  "incomplete-banner":node("div"),project:node("h1"),view:node("span"),workflow:node("span")};
+let chosen=%s;
+global.localStorage={getItem:()=>chosen,setItem:(k,v)=>{chosen=v;}};
 global.document={getElementById:id=>byId[id],createElement:node,createTextNode:t=>({text:t})};
 %s
 function walk(n,out){if(!n||!n.children)return out;out.push(n);n.children.forEach(c=>walk(c,out));return out;}
 function text(n){return (n.textContent||"")+(n.children||[]).map(text).join(" ");}
 %s
-""" % (json.dumps(data), script, body), encoding="utf-8")
+""" % (json.dumps(data), json.dumps(view), script, body), encoding="utf-8")
     run = subprocess.run(["node", str(harness)], capture_output=True, text=True, timeout=60)
     assert run.returncode == 0, run.stderr[-2500:]
     return json.loads(run.stdout)

@@ -17,7 +17,7 @@ def _number(value: str | None) -> int:
 
 def linker(slug: str, key: str, query) -> Callable[..., str]:
     """Links back to this page that keep the reader's other choices."""
-    current = {k: v for k, v in query.items() if k not in ("notice", "estimate", "query")}
+    current = {k: v for k, v in query.items() if k not in ("notice", "estimate", "query", "view")}
 
     def link(anchor: str, **changes) -> str:
         chosen = {k: v for k, v in {**current, **changes}.items() if v not in (None, "")}
@@ -41,6 +41,41 @@ def listed(rows: list, filters: list[tuple[str, str, Callable]], query, name: st
 
 def _everything(_row) -> bool:
     return True
+
+
+# --- the Simple view's summary ---------------------------------------------------------------
+
+def summary(store: Path, key: str, cfg: dict, cfg_path: Path) -> dict[str, Any] | None:
+    """One step in short (tools/step_summary.py), from the same remembered answers as the lists."""
+    from living_evidence.agent.term_readings import term_effects_and_readings
+    from living_evidence.tools.step_summary import step_summary
+    from living_evidence.webapp import pipeline
+
+    def work():
+        more = term_effects_and_readings(store, cfg, cfg_path) if key == "code" else {}
+        return step_summary(store, key, get=lambda name: _result(store, name), **more)
+    return answer(store, f"summary:{key}", work, audit=True,
+                  depends_on=pipeline._outside(store, cfg, cfg_path) if key == "code" else ())
+
+
+def _result(store: Path, name: str) -> Any:
+    """A step's saved results, remembered under the name the lists use."""
+    from living_evidence.tools import step_summary as short
+    from living_evidence.webapp import pipeline
+    from living_evidence.webapp.routes.stages import _claim_inventory, _fulltext_inventory
+    if name == "statuses":
+        return pipeline.project_statuses(store)
+    if name == "terms":
+        return _all_terms(store)
+    if name == "fulltext":
+        return answer(store, name, lambda: _fulltext_inventory(store))
+    if name == "extract results":
+        from living_evidence.tools.extract.results import extract_results
+        return answer(store, name, lambda: extract_results(store, _claim_inventory(store)[0]), audit=True)
+    if name == "estimates":
+        from living_evidence.tools.synthesis.results import estimate_results
+        return answer(store, name, lambda: estimate_results(store, _claim_inventory(store)[0]))
+    return answer(store, name, lambda: short._load(store, name), audit=name == "screening")
 
 
 # --- Find & screen ---------------------------------------------------------------------------

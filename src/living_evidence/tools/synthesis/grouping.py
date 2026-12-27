@@ -376,6 +376,16 @@ class Grouper:
             return "benign_or_precursor"
         return "outside_question"
 
+    def reading(self, name: str, facet: CodedFacet) -> str:
+        """What a term coded this way counts as, in the words of the question groups."""
+        if name == "population":
+            return self._population(facet)[1]
+        if name == "outcome":
+            group = self._outcome(facet, [])
+            return group.label if isinstance(group, OutcomeGroup) else {
+                "benign_or_precursor": "Benign or precursor"}.get(group, "Outside the question")
+        return self._arm(facet).label
+
     # --- the whole finding --------------------------------------------------------------
 
     def place(self, codes: StandardCodes, eligibility: str | None = None) -> Placement:

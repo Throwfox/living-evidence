@@ -21,8 +21,9 @@ from living_evidence.tools.synthesis.codes import CodedFacet, StandardCodes
 
 FILE = "reviews/term-decisions.json"
 FACETS = ("population", "intervention", "comparator", "outcome")
-# "concept": the standard terms named. The others are arms that name no drug.
-MEANINGS = ("concept", "non_use", "placebo", "usual_care")
+# "concept": the standard terms named. "leave_out": it stays without a code, on purpose.
+# The others are arms that name no drug.
+MEANINGS = ("concept", "non_use", "placebo", "usual_care", "leave_out")
 
 Decisions = dict[tuple[str, str], dict[str, Any]]
 
@@ -72,9 +73,8 @@ def decide_term(store_dir: str | Path, facet: str, label: str, means: str, *, co
         if missing := [str(i) for i, c in zip(ids, concepts) if c is None]:
             raise ValueError(f"not in the vocabulary index: {', '.join(missing)}")
         names = [c.name for c in concepts]
-        kind = ("condition" if facet in ("population", "outcome") else
-                "procedure" if all(c.domain == "Procedure" for c in concepts) else "drug")
-    elif facet not in ("intervention", "comparator") or ids:
+        kind = concept_kind(facet, concepts)
+    elif ids or (means != "leave_out" and facet not in ("intervention", "comparator")):
         raise ValueError(f"{means} is for a treatment or comparison arm, without a concept")
     else:
         names, kind = [], means
@@ -86,6 +86,20 @@ def decide_term(store_dir: str | Path, facet: str, label: str, means: str, *, co
     return decisions[key]
 
 
+def concept_kind(facet: str, concepts) -> str:
+    if facet in ("population", "outcome"):
+        return "condition"
+    return "procedure" if all(c.domain == "Procedure" for c in concepts) else "drug"
+
+
+def decided_facet(label: str, means: str, concept_type: str, concept_ids) -> CodedFacet:
+    """A wording coded as a person would decide it."""
+    if means == "leave_out":
+        return CodedFacet(label=label, status="uncoded", source="person")
+    return CodedFacet(label=label, concept_ids=list(concept_ids), status="coded",
+                      concept_type=concept_type, source="person")
+
+
 def with_term_decisions(codes: StandardCodes | None, decisions: Decisions) -> StandardCodes | None:
     """The codes with each decided wording as the person decided it."""
     if codes is None or not decisions:
@@ -95,8 +109,7 @@ def with_term_decisions(codes: StandardCodes | None, decisions: Decisions) -> St
         facet = getattr(codes, name)
         said = decisions.get((name, facet.label)) if facet is not None else None
         if said is not None:
-            changed[name] = CodedFacet(label=facet.label, concept_ids=said["concept_ids"], status="coded",
-                                       concept_type=said["concept_type"], source="person")
+            changed[name] = decided_facet(facet.label, said["means"], said["concept_type"], said["concept_ids"])
     return codes.model_copy(update=changed) if changed else codes
 
 

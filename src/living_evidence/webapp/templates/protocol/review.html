@@ -1,4 +1,6 @@
 {% extends "base.html" %}
+{% from "pipeline/_simple.html" import view_switch, summary_card, attention_card, open_target %}
+{% macro fold(name, about="") %}{% if said %}<details class="card fold"><summary><b>{{ name }}</b>{% if about %} <span>· {{ about }}</span>{% endif %}</summary>{{ caller() }}</details>{% else %}{{ caller() }}{% endif %}{% endmacro %}
 {% block content %}
 <div class="protocol-review-header">
   <div>
@@ -9,9 +11,10 @@
       {% if saved_at %}<span>Last saved {{ saved_at }}</span>{% endif %}
     </p>
   </div>
-  <a class="btn" href="/store/{{ slug }}/protocol?edit=1">Edit protocol</a>
+  <div class="stage-status"><a class="btn" href="/store/{{ slug }}/protocol?edit=1">Edit protocol</a>{{ view_switch(view, view_link) }}</div>
 </div>
-
+{% if said %}{{ summary_card(said, "") }}{{ attention_card(slug, said.attention) }}{% endif %}
+{% call fold("Question, scope, search and criteria", "the saved protocol in full") %}
 <section class="card protocol-review-card">
   <h2>Research question</h2>
   <p class="protocol-review-question">{{ protocol.research_question }}</p>
@@ -53,8 +56,9 @@
   <h3>Scope used for relevance screening</h3>
   <p>{{ protocol.scope_string or "No scope description specified." }}</p>
 </section>
+{% endcall %}
 
-{% if history %}
+{% if history %}{% call fold("Previous confirmed versions", history|length) %}
 <section class="protocol-history">
   <h2>Previous confirmed versions</h2>
   {% for version in history|reverse %}
@@ -78,7 +82,8 @@
   </details>
   {% endfor %}
 </section>
-{% endif %}
+{% endcall %}{% endif %}
+{{ open_target() }}
 
 <section class="protocol-review-actions">
   <a class="btn" href="/store/{{ slug }}/protocol?edit=1">Edit this protocol</a>

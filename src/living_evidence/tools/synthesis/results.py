@@ -25,6 +25,7 @@ HOW_TEXT = {
     "disagreed": "the two models read it as different kinds of arm",
     "failed": "the models gave no usable answer",
     "person": "decided by a person",
+    "left_out": "left without a code by a person",
 }
 
 
@@ -34,6 +35,8 @@ def _claims(store: Path) -> list:
 
 def _how(facet) -> str:
     if facet.status != "coded":
+        if facet.source == "person":
+            return "left_out"
         return facet.coder_status if facet.coder_status in HOW_TEXT else "failed"
     return facet.source if facet.source in HOW_TEXT else "models"
 
@@ -60,7 +63,7 @@ def term_results(store_dir, claims: list | None = None) -> dict[str, Any]:
                 rows[key] = {"facet": name, "label": facet.label, "coded": facet.status == "coded",
                              "concept_ids": facet.concept_ids, "concept_type": facet.concept_type,
                              "composite": facet.composite, "negated": facet.negated, "how": how,
-                             "how_text": HOW_TEXT[how], "needs_look": facet.status != "coded",
+                             "how_text": HOW_TEXT[how], "needs_look": facet.status != "coded" and facet.source != "person",
                              "models": codes.coder, "findings": 0, "studies": set()}
             rows[key]["findings"] += 1
             rows[key]["studies"].add(claim.study_id)

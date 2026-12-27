@@ -10,6 +10,8 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 
+from living_evidence.tools.dashboard.networks import data_networks
+from living_evidence.tools.file_memory import shared_node
 from living_evidence.tools.logo import svg_data_uri
 from living_evidence.tools.schema.mdio import read_node
 from living_evidence.tools.claims.curation import active_claim_paths
@@ -137,6 +139,56 @@ def _analysis_names(synthesis: dict | None, claims: list) -> dict[str, str]:
     return names
 
 
+# What the reader is told about an abstract that needs care; kinds that speak about the
+# extraction and not about the abstract are left to the Abstract check's own page.
+_ABSTRACT_MIND = {"overclaim": "claims more", "caveat_omitted": "leaves out a caveat",
+                  "unsupported": "states a result that could not be settled",
+                  "not_in_paper": "gives a result not found in the paper"}
+
+
+def _abstract_checks(store: Path) -> dict[str, dict]:
+    """By study: what a reader should mind about its abstract, or nothing. A check a
+    person has reviewed is settled, unless they flagged it."""
+    from living_evidence.tools.fidelity.results import abstract_results
+    found = {}
+    for study in abstract_results(store)["studies"]:
+        review = study["review"] or {}
+        settled = review.get("reviewed") and not review.get("flagged")
+        found[study["study_id"]] = {
+            "mind": None if settled else _ABSTRACT_MIND.get(study["verdict"]),
+            "changed": study["changed"], "note": review.get("note") if review.get("flagged") else None}
+    return found
+
+
+def _study_facts(store: Path) -> dict[str, dict]:
+    """By study: its design as recorded, for the reader's summary of a question."""
+    facts = {}
+    for path in sorted((store / "studies").glob("s_*.json")):
+        try:
+            study = shared_node(path)
+        except (OSError, ValueError):
+            continue
+        facts[study.study_id] = {"class": study.study_class, "design": study.study_design}
+    return facts
+
+
+def _project_name(store: Path) -> str:
+    from living_evidence.tools.state.io import load_state, state_path
+    try:
+        return (load_state(store).project_name if state_path(store).exists() else None) or store.name
+    except (OSError, ValueError):
+        return store.name
+
+
+def _steps() -> list[list[str]]:
+    """The app's pages behind the dashboard, for its Workflow menu."""
+    from living_evidence.tools.step_names import step_title
+    return [["", "Project"], ["/protocol", "Protocol"], ["/step/find", "Find & screen"],
+            ["/step/fulltext", "Full text"], ["/step/extract", "Extract"],
+            *[[f"/step/{key}", step_title(key)] for key in ("fidelity", "code", "label", "synthesize")],
+            ["/step/dashboard", "Dashboard"], ["/step/refresh", "Refresh"], ["/saved", "Back up & share"]]
+
+
 def _active_claims(store: Path) -> list:
     claims = []
     for path in active_claim_paths(store):
@@ -228,6 +280,13 @@ def assemble_payload(store_dir, *, claim_nodes=None) -> dict:
     from living_evidence.tools.sources.first_authors import read_first_authors
     return {
         "store": store.name,
+        "project_name": _project_name(store),
+        "steps": _steps(),
+        "study_facts": _study_facts(store),
+        "abstract_checks": _abstract_checks(store),
+        "networks": {row["study_id"]: data_networks(row.get("data_source"))
+                     for question in (synthesis or {}).get("questions") or []
+                     for row in question.get("studies") or []},
         "study_flags": study_flags(store),         # only studies a person flagged
         "two_values": two_values(store, claim_nodes),   # results the paper prints with two values
         "generated_label": datetime.now(timezone.utc).strftime("%Y-%m-%d"),

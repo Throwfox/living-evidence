@@ -15,6 +15,7 @@ from living_evidence.webapp import pipeline, step_results
 from living_evidence.webapp.answers import answer, one_look
 from living_evidence.webapp.first_look import page_or_checking
 from living_evidence.webapp.jobs import BudgetUsedUp, JobBusy
+from living_evidence.webapp.view_mode import keep_view, view_of
 
 # What can be done again for one study, from the abstract check's results.
 REDO = {"extract": "Extract this study again", "fidelity": "Check this abstract again"}
@@ -110,10 +111,10 @@ def step_page(request: Request, slug: str, key: str, notice: str | None = None,
         return _step_page(request, slug, step, store, notice, query, estimate, show, page)
     if estimate:                          # asks PubMed for a count: once is enough
         with one_look():
-            return build()
-    return page_or_checking(request, build, lambda: {
+            return keep_view(request, build())
+    return keep_view(request, page_or_checking(request, build, lambda: {
         "slug": slug, "active": key, "project_name": load_state(store).project_name,
-        "title": step.title, "text": step.description})
+        "title": step.title, "text": step.description}))
 
 
 def _step_page(request: Request, slug: str, step: pipeline.Step, store: Path, notice: str | None,
@@ -144,9 +145,13 @@ def _step_page(request: Request, slug: str, step: pipeline.Step, store: Path, no
         if fulltext["missing"]:
             fulltext["if_all_found"] = pipeline.cost_if_found(fulltext["missing"], cfg)
     statuses = pipeline.project_statuses(store)      # worked out once for the page
+    said = (step_results.summary(store, key, cfg, request.app.state.config_path)
+            if view_of(request) == "simple" else None)
     templates = request.app.state.templates
     from living_evidence.tools.effective_settings import effective_settings
     return templates.TemplateResponse(request, "pipeline/step.html", {
+        "said": said, "run_open": (said is None or statuses.get(key) != "done" or bool(estimate) or key == "refresh"
+                                   or bool(fulltext and fulltext["missing"])),
         "settings": (effective_settings(pipeline.settings_key(key), cfg, store=store)
                      if step.paid else []),
         "fulltext": fulltext, "has_dashboard": (store / "dashboard.html").is_file(),
@@ -196,6 +201,26 @@ def term_answers(request: Request, slug: str, facet: str, label: str):
         raise HTTPException(404, "no such term in this project")
     return request.app.state.templates.TemplateResponse(request, "pipeline/_term_answers.html", {
         "said": step_results.term_reading(store, request.app.state.config_path, row)})
+
+
+@router.post("/store/{slug}/terms/decision")
+def term_decision(request: Request, slug: str, facet: str = Form(""), label: str = Form(""),
+                  means: str = Form(""), concept_ids: str = Form("")):
+    """Record what a wording means, or take the decision back. Free; runs nothing."""
+    from living_evidence.tools.review.terms import decide_term
+    from living_evidence.tools.schema.steps import StepError, open_vocabulary
+    store = _store(request, slug)
+    if request.app.state.jobs.running(slug):
+        return _back(slug, "code", "Wait for the current run to finish, then try again.")
+    try:
+        ids = [int(i) for i in concept_ids.split(",") if i.strip()] if means == "concept" else []
+        vocabulary = open_vocabulary(_config(request), request.app.state.config_path) if ids else None
+        decide_term(store, facet, label, means, concept_ids=ids, vocabulary=vocabulary)
+        notice = ("Taken back." if means == "undo" else "Saved.") + (
+            " Run Group by question again (free) to bring the questions and the dashboard up to date.")
+    except (ValueError, StepError) as exc:
+        notice = f"Nothing was changed: {exc}"
+    return _back(slug, "code", notice)
 
 
 @router.post("/store/{slug}/studies/{study_id}/screening")
@@ -356,14 +381,16 @@ def _study(store: Path, study_id: str):
 
 @router.post("/store/{slug}/studies/{study_id}/abstract-review")
 def abstract_review(request: Request, slug: str, study_id: str, action: str = Form(""),
-                    note: str = Form(""), show: str = Form("all")):
-    """Mark a study's check as reviewed, or flag it on the dashboard. Free."""
+                    note: str = Form(""), show: str = Form("all"), back: str = Form("")):
+    """Mark a study's check as reviewed, or flag it on the dashboard. Free. The Simple
+    view's buttons (`back`) carry no note, so a note already there stays."""
     from living_evidence.tools.dashboard.build import build_dashboard
     from living_evidence.tools.review.abstract import record_abstract_review
     store = _store(request, slug)
     _study(store, study_id)
-    changes = {"review": {"reviewed": True, "note": note}, "unreview": {"reviewed": False},
-               "flag": {"flagged": True, "note": note}, "unflag": {"flagged": False}}
+    noted = {} if back else {"note": note}
+    changes = {"review": {"reviewed": True, **noted}, "unreview": {"reviewed": False},
+               "flag": {"flagged": True, **noted}, "unflag": {"flagged": False}}
     if action not in changes:
         raise HTTPException(400, f"no action named {action!r}")
     record_abstract_review(store, study_id, **changes[action])
@@ -378,6 +405,8 @@ def abstract_review(request: Request, slug: str, study_id: str, action: str = Fo
                 notice = "Saved. The dashboard is being rebuilt to show it."
             except JobBusy:
                 notice = "Saved. Rebuild the dashboard after the current run to show the change."
+    if back == "attention":               # from the Simple view's list: stay on it
+        return _back(slug, "fidelity", notice or "Saved.")
     target = f"/store/{slug}/step/fidelity?show={quote(show)}"
     if notice:
         target += "&notice=" + quote(notice)

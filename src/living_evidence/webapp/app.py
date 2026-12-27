@@ -178,8 +178,9 @@ def create_app(stores_root: str = "stores", config_path: str = "config.json",
         return {"current_user": getattr(request.state, "user", None),
                 "auth_enabled": app.state.auth_enabled}
 
+    from living_evidence.webapp.view_mode import view_context
     app.state.templates = Jinja2Templates(directory=str(TEMPLATES_DIR),
-                                          context_processors=[freshness_context, account_context])
+                                          context_processors=[freshness_context, account_context, view_context])
     from living_evidence.webapp.pipeline import STEPS
     app.state.templates.env.globals["pipeline_steps"] = STEPS      # the side menu
 

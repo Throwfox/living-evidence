@@ -189,9 +189,31 @@ def test_a_backup_can_be_downloaded_and_opened_elsewhere(demo):
     assert not list(client.app.state.bundles_root.glob("*"))
     done = client.post("/checkpoint-bundles/open", data={"project_name": "Second"}, follow_redirects=False,
                        files={"file": ("Take-away.lecp.zip", got.content, "application/zip")})
-    assert done.status_code == 303 and done.headers["location"].startswith("/store/second?notice=")
-    page = client.get(done.headers["location"]).text
-    assert "Take away" in page and "Next step" in page and not OLD_WORDS.search(content(page))
+    assert done.status_code == 303 and done.headers["location"].startswith("/store/second/dashboard/view?app=/store/second")
+    assert "Take%20away" in done.headers["location"] and 'id="workflow"' in client.get(done.headers["location"]).text
+    page = client.get("/store/second").text
+    assert "Next step" in page and not OLD_WORDS.search(content(page))
+
+
+def test_a_shared_project_opens_on_the_reader_view(demo, monkeypatch):
+    from living_evidence.tools.dashboard import build
+    client, store = demo
+    (store / "synthesis").mkdir(exist_ok=True)
+    (store / "synthesis" / "synthesis.json").write_text('{"questions": [], "counts": {}}')
+    (store / "dashboard.html").write_text("made by an earlier version")
+    monkeypatch.setattr(build, "build_dashboard", lambda s: (s / "dashboard.html").write_text('new id="workflow" page'))
+    do(client, f"{PAGE}/share", name="P")
+    done = client.post("/checkpoint-bundles/open", data={"bundle_name": "P.lecp.zip", "project_name": "Reader"},
+                       follow_redirects=False)
+    assert done.headers["location"].startswith("/store/reader/dashboard/view?app=/store/reader&notice=")
+    assert 'id="workflow"' in client.get(done.headers["location"]).text      # an older page is drawn anew
+
+    def broken(_store):
+        raise ValueError("no")
+    monkeypatch.setattr(build, "build_dashboard", broken)
+    done = client.post("/checkpoint-bundles/open", data={"bundle_name": "P.lecp.zip", "project_name": "Other"},
+                       follow_redirects=False)
+    assert done.headers["location"].startswith("/store/other?notice=")
 
 
 def test_opening_a_package_from_the_folder(demo, app_client):

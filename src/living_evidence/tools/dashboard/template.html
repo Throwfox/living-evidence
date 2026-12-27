@@ -14,15 +14,15 @@
 header{padding:16px 24px;border-bottom:1px solid var(--line);background:var(--card);
 display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 h1{font-size:18px;line-height:1.3;margin:0;font-weight:650;letter-spacing:-.02em}
+.said-note{max-width:1032px;margin:14px auto 0;padding:10px 16px;border-radius:9px;background:var(--card-alt);font-size:13px}.said-note[hidden]{display:none}
 .incomplete-banner{padding:10px 24px;background:var(--amber-soft);color:var(--amber);
 border-bottom:1px solid rgba(154,98,0,.18);font-size:12px;font-weight:650}
-.sub{color:var(--mut);font-size:11px}
-nav{display:flex;gap:5px;padding:10px 24px;border-bottom:1px solid var(--line);
-background:var(--card-alt);flex-wrap:wrap}
+.sub{color:var(--mut);font-size:11px}#hsub{padding:9px 24px 0;max-width:1240px;margin:0 auto}#hsub:empty{display:none}
+nav{display:flex;gap:5px;flex-wrap:wrap;margin-left:auto}
 nav button{background:transparent;border:1px solid transparent;color:var(--mut);
 padding:7px 13px;border-radius:7px;cursor:pointer;font:550 12px var(--sans)}
-nav button:hover{color:var(--ink);background:rgba(255,255,255,.65)}
-nav button.on{background:var(--card);color:var(--accent);border-color:var(--line);font-weight:650}
+nav button:hover{color:var(--ink);background:var(--card-alt)}
+nav button.on{color:var(--accent);font-weight:650}
 main{padding:20px 24px;max-width:1240px;margin:0 auto}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;
 padding:15px 17px;margin:0 0 14px;box-shadow:0 1px 2px rgba(25,42,32,.035)}
@@ -72,17 +72,55 @@ background:var(--ink);color:#fff;font:400 12px/1.45 var(--sans);cursor:default;w
 .hl .col h4{margin:0 0 6px;font:600 9px var(--mono);color:var(--mut-dim);text-transform:uppercase;letter-spacing:.05em}
 .fnote{font-size:11px;color:var(--mut);margin-top:6px}
 .kv{font-size:11px;color:var(--mut)}
-@media(max-width:680px){header{padding:13px 15px}nav{padding:9px 12px}
+@media(max-width:680px){header{padding:13px 15px}nav{margin-left:0}
 main{padding:14px 12px}.hl{grid-template-columns:1fr}.row{align-items:flex-start;flex-wrap:wrap}}
+.switch{display:inline-flex;border:1px solid var(--line);border-radius:18px;background:var(--card);padding:3px}
+.switch button{border:0;background:transparent;padding:5px 14px;border-radius:14px;font:13px var(--sans);color:var(--mut);cursor:pointer}
+.switch button.on{background:var(--accent);color:#fff;font-weight:600}
+.menu{position:relative}.menu summary{list-style:none;cursor:pointer;border:1px solid var(--line);border-radius:7px;
+padding:6px 12px;font-size:12.5px;font-weight:600}.menu summary::-webkit-details-marker{display:none}
+.menu div{position:absolute;right:0;top:calc(100% + 5px);z-index:9;min-width:190px;padding:6px;background:var(--card);
+border:1px solid var(--line);border-radius:9px;box-shadow:0 8px 24px rgba(25,42,32,.12)}
+.menu a{display:block;padding:6px 10px;border-radius:6px;color:var(--ink);text-decoration:none}.menu a:hover{background:var(--card-alt)}
+.reader{max-width:1032px;margin:6px auto 0}.reader h2{font-size:25px;line-height:1.3;margin:0 0 6px;letter-spacing:-.02em}
+.reader>.card{padding:26px 30px}.reader p{margin:0}.reader .sublead{font-size:13.5px}
+.reader h3{font-size:15px;margin:0 0 2px}.reader h4{font-size:13.5px;margin:14px 0 4px}
+.back{display:inline-block;margin:0 0 10px;font-size:12.5px;color:var(--mut);text-decoration:none}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:18px 0}
+.facts div{background:var(--card-alt);border-radius:9px;padding:13px 15px}
+.facts strong{display:block;font-size:19px;margin-bottom:3px}.facts span{font-size:13px;color:var(--mut)}
+.mind{border:1px solid var(--amber);border-radius:9px;padding:12px 16px;margin:0 0 18px}
+.mind h3{color:var(--amber);font-size:14px;margin:0 0 6px}.mind ul{margin:0;padding-left:18px}.mind li{font-size:13.5px;margin:4px 0}
+.est{display:grid;grid-template-columns:270px minmax(120px,1fr) 160px;gap:14px;align-items:center;
+border-top:1px solid var(--line-soft);padding:7px 0;font-size:13.5px}
+.est .who strong{font-weight:650}.est .estimate-link{color:var(--ink)}.est small{display:block;color:var(--mut);font-size:12px}
+.est.axis{border:0;color:var(--mut);font-size:12px;padding:3px 0 0}.axis .ticks{position:relative;height:16px}
+.ticks span{position:absolute;transform:translateX(-50%)}
+.line{position:relative;height:24px}.line .one{position:absolute;top:-8px;bottom:-8px;border-left:1px dashed var(--mut-dim)}
+.line .span{position:absolute;top:11px;height:2px;background:var(--ink)}
+.line .dot{position:absolute;top:7px;width:10px;height:10px;border-radius:50%;background:var(--accent);transform:translateX(-5px)}
+.reader .folds{display:grid;gap:8px;margin-top:16px}.folds summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:13.5px}
+.folds ol,.folds ul{margin:8px 0}.folds li{font-size:13px;margin:3px 0}
+.pick{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0 4px}.pick input[type=search]{flex:1;min-width:220px}
+.pick label{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mut)}
+.qrow{display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:16px;align-items:center;padding:13px 0;
+border-top:1px solid var(--line-soft);color:var(--ink);text-decoration:none}
+.qrow:hover strong,.qrow:focus strong{color:var(--accent)}.qrow strong{display:block;font-size:14.5px;font-weight:600}
+.qrow small{display:block;color:var(--mut);font-size:12.5px}.qrow .num{text-align:right}
+@media(max-width:760px){.facts{grid-template-columns:1fr}.est,.qrow{grid-template-columns:1fr;gap:4px}.qrow .num{text-align:left}
+.reader>.card{padding:18px 16px}.est.axis{display:none}}
 </style>
 <body>
 <header>
   <img src="__LOGO_WORDMARK__" alt="Living Evidence Synthesis" width="207" height="42">
-  <h1>Evidence Dashboard</h1>
-  <span class="sub" id="hsub"></span>
+  <h1 id="project">Evidence Dashboard</h1>
+  <nav id="nav"></nav>
+  <span id="view"></span>
+  <span id="workflow"></span>
 </header>
 <div id="incomplete-banner" class="incomplete-banner" hidden></div>
-<nav id="nav"></nav>
+<div id="notice" class="said-note" hidden></div>
+<div class="sub" id="hsub"></div>
 <main id="main"></main>
 
 <script type="application/json" id="data">
@@ -345,6 +383,8 @@ const RULE_TEXT = {
   earliest_in_paper:"first in the paper",
   arbitrary:"no rule separated the candidates",
   only_estimate:"the study's only comparable estimate"};
+const RULE_ORDER=["level","analysis_type","whole_population","adjustment","authors_call_it_primary",
+  "reported_in_abstract","earliest_in_paper"];
 const BIN_TEXT = Object.assign({
   outside_question:"Outside the question",benign_or_precursor:"Benign or precursor lesions",
   within_class:"Comparisons within the index class",negative_control:"Negative-control outcomes",
@@ -540,8 +580,7 @@ function readingGuide(open){
     .forEach(([head,body])=>{const p=el("p");p.appendChild(el("strong",null,head));
       p.appendChild(el("span",null,body));box.appendChild(p);});
   const rules=el("ol");
-  ["level","analysis_type","whole_population","adjustment","authors_call_it_primary","reported_in_abstract",
-   "earliest_in_paper"].forEach(k=>rules.appendChild(el("li",null,RULE_TEXT[k])));
+  RULE_ORDER.forEach(k=>rules.appendChild(el("li",null,RULE_TEXT[k])));
   box.appendChild(rules);
   box.appendChild(el("p","kv","An analysis of unclear type comes after a main one and before subgroup and sensitivity ones. "+
     "If no rule separates two estimates, one is taken and the row says so."));
@@ -596,6 +635,17 @@ function studyMeta(r,composite){
   if(SV.rollup) meta.push(r.index_label);
   if(composite && composite.per_study[r.pmid]) meta.push("this study's definition: "+composite.per_study[r.pmid]);
   return meta.join(" · ");
+}
+// Why a study of the question has no estimate among those shown.
+function whyWithout(r){
+  const why=[], ratios=(r.picks||[]).filter(p=>!SV.family||p.family===SV.family);
+  if(ratios.length) why.push("no "+ANALYSIS[SV.analysis]+" with a ratio");
+  else if((r.picks||[]).length) why.push("ratios of another kind only");
+  if(r.other_measures.length) why.push("other measures only");
+  if(r.direction_unknown.length) why.push("direction unknown");
+  if((r.invalid_value||[]).length) why.push("invalid value");
+  if(r.in_words.length) why.push("reported in words");
+  return why;
 }
 function questionCard(m){
   const card=el("div","card");
@@ -663,15 +713,7 @@ function questionCard(m){
       flagMark(left,r.study_id);
       left.appendChild(el("div","kv",studyMeta(r,composite)));
       line.appendChild(left);
-      const why=[];
-      const ratios=(r.picks||[]).filter(p=>!SV.family||p.family===SV.family);
-      if(ratios.length) why.push("no "+ANALYSIS[SV.analysis]+" with a ratio");
-      else if((r.picks||[]).length) why.push("ratios of another kind only");
-      if(r.other_measures.length) why.push("other measures only");
-      if(r.direction_unknown.length) why.push("direction unknown");
-      if((r.invalid_value||[]).length) why.push("invalid value");
-      if(r.in_words.length) why.push("reported in words");
-      line.appendChild(el("span","kv",why.join(" · ")||"—"));
+      line.appendChild(el("span","kv",whyWithout(r).join(" · ")||"—"));
       card.appendChild(line);
     });
   }
@@ -761,9 +803,296 @@ function tabSynthesis(root){
   root.appendChild(bins);
 }
 
+// ---- The Simple view: the questions for a reader ----
+// Simple shows each question with what to mind before its numbers. Detailed keeps every
+// filter and mark. What the reader chose is remembered by the browser, and shared with the app.
+const COOKIE=/(?:^|;\s*)le_view=(simple|detailed)/;
+function readView(){
+  try{const m=appBase()&&COOKIE.exec(document.cookie||"");if(m) return m[1];}catch(err){}
+  try{return localStorage.getItem("le_view")==="detailed"?"detailed":"simple";}catch(err){return "simple";}
+}
+let VIEW=S?readView():"detailed";
+function setView(v){
+  VIEW=v;
+  try{localStorage.setItem("le_view",v);}catch(err){}
+  try{if(appBase()) document.cookie="le_view="+v+";path=/;max-age=31536000;samesite=lax";}catch(err){}
+  drawHead();show(CURRENT);
+}
+const FAMILY_WORD={HR:"hazard ratio",RR:"risk ratio",OR:"odds ratio",IRR:"incidence rate ratio"};
+const lower=t=>/^[A-Z][a-z]/.test(t||"")?t[0].toLowerCase()+t.slice(1):(t||"");
+const fullName=t=>(t||"").replace(/\bGLP-1 RA\b/g,"GLP-1 receptor agonists");
+const shortName=r=>[(D.first_authors||{})[r.pmid]||r.title||r.study_id,r.year].filter(Boolean).join(" ");
+const listed=a=>a.length<2?a.join(""):a.slice(0,-1).join(", ")+" and "+a[a.length-1];
+const RV={words:"",outcome:"",comparator:"",single:false};
+// The questions as Detailed shows them before any filter is set.
+function readerQuestions(){
+  const kept=Object.assign({},SV);
+  Object.assign(SV,{population:"",comparator:"",type:"",family:"",analysis:"pick",drugs:"class",outcomes:"group",rollup:false});
+  try{return displayedQuestions().map(m=>Object.assign(m,{key:keyOf(m.id)}));}finally{Object.assign(SV,kept);}
+}
+function keyOf(id){const k=id.split("|");return {population:k[0],index:k[1],comparator:k[2],outcome:k[3],type:k.slice(4).join("|")};}
+const nameOf=(kind,key)=>((S.labels[kind]||{})[key])||key;
+const questionTitle=k=>nameOf("outcome",k.outcome)+": "+fullName(nameOf("class",k.index))+" compared with "+
+  lower(nameOf("class",k.comparator));
+function questionLead(k){
+  const outcome=lower(nameOf("outcome",k.outcome)), group=nameOf("population",k.population), type=nameOf("outcome_type",k.type);
+  const who=/^(other|not_coded)$/.test(k.population) ? "population: "+lower(group) : "in people with "+lower(group);
+  const what=k.type==="new" ? "New "+outcome : k.type==="cancer_death" ? "Death from "+outcome
+    : nameOf("outcome",k.outcome)+", "+type;
+  return what+(who.startsWith("in ")?" ":"; ")+who+".";
+}
+function ratioRange(sec){
+  const v=sec.rows.map(x=>(S.estimates[x.id]||{}).value).filter(x=>x!=null);
+  return v.length ? (v.length===1||num(Math.min(...v))===num(Math.max(...v)) ? num(v[0])
+    : num(Math.min(...v))+" to "+num(Math.max(...v))) : null;
+}
+const mainSection=m=>m.sections.slice().sort((a,b)=>b.rows.length-a.rows.length)[0]||null;
+function facts(m,rows){
+  const box=el("div","facts"), add=(head,body)=>{const d=el("div");d.appendChild(el("strong",null,head));
+    d.appendChild(el("span",null,body));box.appendChild(d);};
+  const years=rows.map(r=>r.year).filter(Boolean), lo=Math.min(...years), hi=Math.max(...years);
+  add(plural(rows.length,"study","studies"),years.length ? "published "+(lo===hi?"in "+lo:lo+" to "+hi) : "year not recorded");
+  const known=rows.map(r=>(D.study_facts||{})[r.study_id]||{}), kinds={}, designs={};
+  known.forEach(f=>{const c=f["class"]||"";kinds[c]=(kinds[c]||0)+1;
+    if(f.design) designs[f.design]=(designs[f.design]||0)+1;});
+  const names=Object.keys(kinds), none=known.filter(f=>!f.design).length;
+  const parts=Object.keys(designs).map(d=>designs[d]+" recorded as "+(d.replace(/_/g,"-")+" ").replace("rct ","randomised trial ").trim()+
+    " "+(designs[d]===1?"study":"studies"));
+  if(none) parts.push("design not recorded for "+none);
+  add(names.length===1 ? (names[0] ? (rows.length===1?"":"All ")+names[0].replace(/_/g,"-") : "Design not recorded")
+    : names.map(n=>kinds[n]+" "+(n?n.replace(/_/g,"-"):"not recorded")).join(", "),parts.join("; "));
+  if(names.length===1&&rows.length===1&&names[0]){const s=box.children[1].children[0];s.textContent=s.textContent[0].toUpperCase()+s.textContent.slice(1);}
+  const sec=mainSection(m);
+  if(!sec) add("No ratio","no study reports a ratio that can be shown on one scale");
+  else{
+    const n=m.by_family[sec.family];
+    const rest=m.sections.filter(s=>s!==sec).map(s=>{const k=m.by_family[s.family];
+      return (k===1?"One":k)+" "+(k===1?"reports ":"report ")+(k===1?"an ":"")+FAMILY_WORD[s.family]+(k===1?"":"s")+", "+ratioRange(s);});
+    add(ratioRange(sec),(sec.rows.length===1?"the only ":"lowest and highest ")+FAMILY_WORD[sec.family]+", "+plural(n,"study","studies")+
+      (rest.length?". "+rest.join(". "):""));
+  }
+  return box;
+}
+// Everything about the question that a reader should weigh before the numbers.
+function mindBox(m,rows){
+  const box=el("div","mind"), list=el("ul"), add=(head,body)=>{const li=el("li");
+    li.appendChild(el("strong",null,head+" "));li.appendChild(el("span",null,body));list.appendChild(li);};
+  const picks=m.sections.flatMap(s=>s.rows), est=x=>S.estimates[x.id]||{};
+  const having=test=>[...new Set(picks.filter(test).map(x=>shortName(x.row)))];
+  const say=(names,one,many,body)=>{if(names.length) add(names.length===1?one:many.replace("#",names.length),body(listed(names)));};
+  const shared={};
+  rows.forEach(r=>((D.networks||{})[r.study_id]||[]).forEach(n=>(shared[n]=shared[n]||new Set()).add(r.study_id)));
+  Object.keys(shared).filter(n=>shared[n].size>1).sort((a,b)=>shared[b].size-shared[a].size).forEach(n=>
+    add("Patients may overlap.",shared[n].size+" of the "+rows.length+" studies use "+n+", so they may include some of the same people."));
+  const sec=mainSection(m);
+  m.sections.filter(s=>s!==sec).forEach(s=>{const names=[...new Set(s.rows.map(x=>shortName(x.row)))];
+    add(names.length===1?"One study cannot be compared directly.":names.length+" studies cannot be compared directly.",
+      listed(names)+(names.length===1?" reports an ":" report ")+FAMILY_WORD[s.family]+(names.length===1?"":"s")+
+      "; the largest group reports "+FAMILY_WORD[sec.family]+"s.");});
+  const adj=x=>(est(x).analysis||{}).adjustment;
+  say(having(x=>adj(x)==="unadjusted"),"One study is not adjusted.","# studies are not adjusted.",n=>n+". Differences between the groups may explain the result.");
+  say(having(x=>(adj(x)||"unclear")==="unclear"),"Adjustment is unclear in 1 study.","Adjustment is unclear in # studies.",n=>n+".");
+  const type=x=>(est(x).analysis||{}).analysis_type;
+  say(having(x=>["subgroup","sensitivity"].includes(type(x))),"One study has no main analysis here.","# studies have no main analysis here.",
+    n=>"A subgroup or sensitivity analysis is shown for "+n+".");
+  say(having(x=>(est(x).population_basis)==="drugs"),"One study does not state the condition.","# studies do not state the condition.",
+    n=>"For "+n+" it is assumed from the drugs people were starting.");
+  say(having(x=>x.id===x.pick.primary&&x.pick.single_drug_estimate),"One study covers a single drug.","# studies cover a single drug.",
+    n=>n+", not the whole drug class.");
+  say(having(x=>x.id===x.pick.primary&&x.pick.narrower_outcome),"One outcome is narrower.","# outcomes are narrower.",
+    ()=>{const by={};picks.forEach(x=>{const o=x.pick.narrower_outcome;if(o)(by[o]=by[o]||new Set()).add(shortName(x.row));});
+      return Object.keys(by).map(o=>listed([...by[o]])+(by[o].size===1?" counts":" count")+" only "+lower(o)).join("; ")+".";});
+  say(having(x=>["from_study_design","from_other_findings"].includes(est(x).direction_source)),"The direction was worked out for 1 study.",
+    "The direction was worked out for # studies.",n=>n+" did not state which group the ratio is relative to beside this number.");
+  say(having(x=>((D.two_values||{})[x.id]||[]).length),"One paper prints this result with two values.","# papers print this result with two values.",
+    n=>n+". The other value is shown under the estimate.");
+  const composite=(S.composites||{})[m.outcome];
+  if(composite&&composite.own_wording) add("Studies count different things.",(composite.definition||"")+" Each study's own outcome is named under it.");
+  const minds={};
+  rows.forEach(r=>{const c=(D.abstract_checks||{})[r.study_id];
+    const f=(D.study_flags||{})[r.study_id];
+    if(c&&c.mind) (minds[c.mind]=minds[c.mind]||[]).push(shortName(r)+(f&&f.note?" (note: "+f.note+")":""));});
+  const n=Object.values(minds).reduce((t,a)=>t+a.length,0);
+  if(n) add(n===1?"1 abstract needs care.":n+" abstracts need care.","Compared with the study's own findings, "+
+    listed(Object.keys(minds).map(k=>listed(minds[k])+" "+(minds[k].length>1?k.replace("claims","claim").replace("leaves","leave").replace("gives","give").replace("states","state"):k)))+".");
+  const old=rows.filter(r=>((D.abstract_checks||{})[r.study_id]||{}).changed).map(shortName);
+  if(old.length) add("The abstract check is older than the findings",(old.length===1?"of ":"of these studies: ")+listed(old)+".");
+  if(!list.children.length) return null;
+  box.appendChild(el("h3",null,"Before you rely on this"));box.appendChild(list);return box;
+}
+const TICKS=[.01,.02,.05,.1,.2,.3,.4,.5,.7,1,1.5,2,3,5,10,20,50,100];
+function axis(scale){
+  const at=v=>(Math.log(v)-scale.lo)/(scale.hi-scale.lo)*100, row=el("div","est axis"), box=el("div","ticks"), used=[at(1)];
+  const put=v=>{const t=el("span",null,String(v));t.style.left=at(v)+"%";box.appendChild(t);};
+  put(1);
+  TICKS.filter(v=>v!==1&&at(v)>=0&&at(v)<=100).sort((a,b)=>Math.abs(Math.log(a))-Math.abs(Math.log(b))).forEach(v=>{
+    if(used.every(u=>Math.abs(u-at(v))>=9)){used.push(at(v));put(v);}});
+  row.appendChild(el("div"));row.appendChild(box);row.appendChild(el("div"));return row;
+}
+function linePlot(e,scale){
+  const box=el("div","line"), at=v=>Math.min(100,Math.max(0,(Math.log(v)-scale.lo)/(scale.hi-scale.lo)*100));
+  const one=el("div","one");one.style.left=at(1)+"%";box.appendChild(one);
+  if(e.interval){const s=el("div","span");s.style.left=at(e.interval[0])+"%";
+    s.style.width=Math.max(.5,at(e.interval[1])-at(e.interval[0]))+"%";box.appendChild(s);}
+  const dot=el("div","dot");dot.style.left=at(e.value)+"%";box.appendChild(dot);
+  return box;
+}
+function readerRow(x,scale,composite){
+  const e=S.estimates[x.id]||{}, r=x.row, line=el("div","est"), who=el("div","who"), notes=[];
+  who.appendChild(el("strong",null,shortName(r)));
+  if(r.pmid) who.appendChild(el("span","muted small"," PMID "+r.pmid));
+  if(r.data_source) notes.push(r.data_source);
+  const adj=(e.analysis||{}).adjustment||"unclear";
+  if(adj==="unclear"||adj==="unadjusted") notes.push(adj==="unclear"?"adjustment unclear":"unadjusted");
+  if(e.population_basis==="drugs") notes.push("condition assumed from the drugs");
+  if(e.inverted) notes.push("turned over from how it was printed");
+  if(e.subdistribution) notes.push("subdistribution hazard ratio");
+  who.appendChild(el("small",null,notes.join(" · ")));
+  if(composite&&composite.own_wording&&(e.labels||{}).outcome) who.appendChild(el("small",null,"counts: "+e.labels.outcome));
+  twoValues(who,x.id);
+  line.appendChild(who);line.appendChild(linePlot(e,scale));
+  const value=el("div"), link=traceLink(x.id,num(e.value));
+  value.appendChild(link);
+  value.appendChild(el("span","muted",e.interval?" ("+num(e.interval[0])+" to "+num(e.interval[1])+")":" (no interval)"));
+  line.appendChild(value);
+  return line;
+}
+function fold(name,fill,open){const d=el("details");d.open=!!open;d.appendChild(el("summary",null,name));fill(d);return d;}
+function readerQuestion(root,m){
+  const k=m.key, wrap=el("div","reader"), card=el("div","card"), composite=(S.composites||{})[m.outcome];
+  const seen=new Set(), rows=m.rows.filter(r=>!seen.has(r.study_id)&&seen.add(r.study_id));
+  const back=el("a","back","← All questions");back.href="#";
+  back.onclick=ev=>{if(ev&&ev.preventDefault)ev.preventDefault();openQuestion(null);};
+  wrap.appendChild(back);
+  card.appendChild(el("h2",null,questionTitle(k)));card.appendChild(el("p","sublead",questionLead(k)));
+  card.appendChild(facts(m,rows));
+  const mind=mindBox(m,rows);if(mind) card.appendChild(mind);
+  if(m.sections.length){
+    const index=fullName(nameOf("class",k.index)), what=k.type==="new"?"new cases":/death/.test(k.type)&&!/composite|progression/.test(k.type)?"deaths":"events";
+    card.appendChild(el("h3",null,"Each study’s main estimate"));
+    card.appendChild(el("p","muted small","Below 1 means fewer "+what+" with "+index+"; above 1 means more. Results are not combined. "+
+      "Select a number to see the finding behind it."));
+  }
+  m.sections.slice().sort((a,b)=>b.rows.length-a.rows.length).forEach(sec=>{
+    const values=[1];
+    sec.rows.forEach(({id})=>{const e=S.estimates[id]||{};[e.value].concat(e.interval||[]).forEach(v=>{if(v!=null)values.push(v);});});
+    const scale=ratioScale(values), word=FAMILY_WORD[sec.family];
+    card.appendChild(el("h4",null,word[0].toUpperCase()+word.slice(1)+" (95% confidence interval)"));
+    sec.rows.slice().sort((a,b)=>shortName(a.row).localeCompare(shortName(b.row))).forEach(x=>{
+      card.appendChild(readerRow(x,scale,composite));
+      if(SV.trace===x.id) card.appendChild(traceView(x.id,x.row));});
+    card.appendChild(axis(scale));
+  });
+  if(m.without.length){
+    card.appendChild(el("h4",null,"Without a ratio to show"));
+    m.without.forEach(r=>{const line=el("div","est"), who=el("div","who");who.appendChild(el("strong",null,shortName(r)));
+      if(r.pmid) who.appendChild(el("span","muted small"," PMID "+r.pmid));
+      who.appendChild(el("small",null,r.data_source||""));line.appendChild(who);
+      line.appendChild(el("span","muted small",whyWithout(r).join(" · ")||"—"));card.appendChild(line);});
+  }
+  const folds=el("div","folds"), others=rowsWithOthers(m);
+  if(others.length) folds.appendChild(fold("Other analyses from these studies",d=>others.forEach(([r,ids])=>{
+    d.appendChild(el("h4",null,shortName(r)+(r.pmid?" · PMID "+r.pmid:"")));ids.forEach(([id,note])=>d.appendChild(estimateLine(id,note)));}),
+    others.some(([,ids])=>ids.some(([id])=>id===SV.trace))));
+  if(m.sections.length) folds.appendChild(fold("How the main estimates were chosen",d=>{
+    d.appendChild(el("p","small","One estimate per study and kind of ratio, by these rules in this order:"));
+    const ol=el("ol");RULE_ORDER.forEach(r=>ol.appendChild(el("li",null,RULE_TEXT[r])));d.appendChild(ol);
+    const ul=el("ul");m.sections.forEach(s=>s.rows.forEach(x=>ul.appendChild(el("li",null,shortName(x.row)+": "+
+      (RULE_TEXT[x.pick.decided_by]||x.pick.decided_by)))));d.appendChild(ul);}));
+  if(composite) folds.appendChild(fold("How the outcome is defined",d=>{d.appendChild(el("p","small",(composite.definition||"")+
+    (composite.reviewed?"":" Definitions listed per study have not been clinically reviewed.")));
+    rows.filter(r=>composite.per_study&&composite.per_study[r.pmid]).forEach(r=>
+      d.appendChild(el("p","small",shortName(r)+": "+composite.per_study[r.pmid])));}));
+  card.appendChild(folds);wrap.appendChild(card);root.appendChild(wrap);
+}
+function rowsWithOthers(m){
+  const found=new Map();
+  m.rows.forEach(r=>{const ids=(r.picks||[]).flatMap(p=>(p.secondary||[]).map(id=>[id,"other estimate"]))
+    .concat(r.other_measures.map(id=>[id,"other measure"]),r.direction_unknown.map(id=>[id,"direction unknown"]),
+      (r.invalid_value||[]).map(id=>[id,"invalid value"]),r.in_words.map(id=>[id,"in words"]));
+    if(!ids.length) return;
+    if(!found.has(r.study_id)) found.set(r.study_id,[r,[]]);
+    found.get(r.study_id)[1].push(...ids);});
+  return [...found.values()].sort((a,b)=>shortName(a[0]).localeCompare(shortName(b[0])));
+}
+// The open question is part of the address, so a question can be linked to and the
+// browser's Back button returns to the list.
+function openQuestion(id){
+  SV.open=id;SV.trace=null;
+  try{const want=id?"#q="+encodeURIComponent(id):"#questions";if(location.hash!==want) location.hash=want;}catch(err){}
+  if(REDRAW) REDRAW();
+  try{scrollTo(0,0);}catch(err){}
+}
+function questionInAddress(){
+  try{const m=/^#q=(.+)$/.exec(location.hash||"");return m?decodeURIComponent(m[1]):null;}catch(err){return null;}
+}
+function readerList(root,questions){
+  const several=questions.filter(m=>m.n_studies>1), one=questions.length-several.length;
+  const wrap=el("div","reader"), card=el("div","card"), results=el("div");
+  card.appendChild(el("h2",null,plural(several.length,"question")+" with findings from several studies"));
+  card.appendChild(el("p","sublead",plural(S.counts.studies,"study","studies")+" on "+fullName(S.profile.index)+". Each question lists its studies side by side; "+
+    "results are never combined into one number."));
+  const pick=el("div","pick"), words=el("input");words.type="search";words.placeholder="Search, e.g., pancreatic";words.value=RV.words;
+  words.setAttribute("aria-label","Search the questions");
+  const choice=(name,all,keys,kind)=>{const sel=el("select");sel.name=name;sel.setAttribute("aria-label",all);
+    [["",all]].concat(keys.map(k=>[k,nameOf(kind,k)]).sort((a,b)=>a[1].localeCompare(b[1]))).forEach(([v,t])=>{
+      const o=el("option",null,t);o.value=v;if(v===RV[name])o.selected=true;sel.appendChild(o);});
+    sel.onchange=()=>{RV[name]=sel.value;draw();};return sel;};
+  const keys=f=>[...new Set(questions.filter(m=>RV.single||m.n_studies>1).map(m=>m.key[f]))];
+  words.oninput=()=>{RV.words=words.value;draw();};
+  pick.appendChild(words);pick.appendChild(choice("outcome","Every outcome",keys("outcome"),"outcome"));
+  pick.appendChild(choice("comparator","Every comparison",keys("comparator"),"class"));
+  if(one){const lab=document.createElement("label"), cb=el("input");cb.type="checkbox";cb.checked=RV.single;
+    cb.onchange=()=>{RV.single=cb.checked;if(REDRAW)REDRAW();};
+    lab.appendChild(cb);lab.appendChild(el("span",null,"Also show "+plural(one,"question")+" with one study"));pick.appendChild(lab);}
+  card.appendChild(pick);
+  function draw(){
+    results.innerHTML="";
+    const want=RV.words.toLowerCase().split(/\s+/).filter(Boolean);
+    const shown=questions.filter(m=>(RV.single||m.n_studies>1)&&(!RV.outcome||m.key.outcome===RV.outcome)&&
+      (!RV.comparator||m.key.comparator===RV.comparator)&&
+      want.every(w=>(questionTitle(m.key)+" "+questionLead(m.key)+" "+m.rows.map(r=>shortName(r)+" "+r.pmid).join(" ")).toLowerCase().includes(w)))
+      .sort((a,b)=>b.n_studies-a.n_studies||b.best-a.best||questionTitle(a.key).localeCompare(questionTitle(b.key)));
+    if(!shown.length) results.appendChild(el("p","muted","No question matches."+(one&&!RV.single?" Questions with one study are not shown.":"")));
+    shown.forEach(m=>{const a=el("a","qrow"), left=el("div"), right=el("div","num"), sec=mainSection(m);
+      a.href="#q="+encodeURIComponent(m.id);a.onclick=ev=>{if(ev&&(ev.metaKey||ev.ctrlKey))return;if(ev&&ev.preventDefault)ev.preventDefault();openQuestion(m.id);};
+      left.appendChild(el("strong",null,questionTitle(m.key)));left.appendChild(el("small",null,questionLead(m.key)));
+      right.appendChild(el("strong",null,plural(m.n_studies,"study","studies")));
+      right.appendChild(el("small",null,sec?FAMILY_WORD[sec.family]+" "+ratioRange(sec)+" ("+plural(m.by_family[sec.family],"study","studies")+")":"no ratio to show"));
+      a.appendChild(left);a.appendChild(right);results.appendChild(a);});
+  }
+  draw();card.appendChild(results);wrap.appendChild(card);
+  const guide=readingGuide(false);guide.className="card guide";wrap.appendChild(guide);
+  root.appendChild(wrap);
+}
+function tabReader(root){
+  REDRAW=()=>{root.innerHTML="";tabReader(root);};
+  const questions=readerQuestions(), open=SV.open&&questions.find(m=>m.id===SV.open);
+  if(open) readerQuestion(root,open); else readerList(root,questions);
+}
+function framed(){try{return window.self!==window.top;}catch(err){return true;}}
+function drawHead(){
+  const at=document.getElementById("view"), menu=document.getElementById("workflow");
+  document.getElementById("project").textContent=D.project_name||D.store||"Evidence Dashboard";
+  document.getElementById("hsub").hidden=VIEW==="simple";
+  if(!S||!at) return;
+  at.innerHTML="";menu.innerHTML="";
+  // Framed on the app's Dashboard page, the page around it has the switch and the menu.
+  let inside=false;try{inside=typeof window!=="undefined"&&!!appBase()&&framed();}catch(err){}
+  if(inside) return;
+  const sw=el("span","switch");sw.setAttribute("role","group");sw.setAttribute("aria-label","How much to show");
+  [["simple","Simple"],["detailed","Detailed"]].forEach(([v,t])=>{const b=el("button",v===VIEW?"on":"",t);b.type="button";
+    b.setAttribute("aria-pressed",String(v===VIEW));b.onclick=()=>{if(v!==VIEW)setView(v);};sw.appendChild(b);});
+  at.appendChild(sw);
+  const base=appBase();
+  if(base){const d=el("details","menu"), box=el("div");d.appendChild(el("summary",null,"Workflow ▾"));
+    (D.steps||[]).forEach(([path,name])=>{const a=el("a",null,name);a.href=base+path;box.appendChild(a);});
+    const all=el("a",null,"All projects");all.href="/";box.appendChild(all);d.appendChild(box);menu.appendChild(d);}
+}
+
 // The distance tab is hidden in this release. A store with a synthesis shows
 // the questions view; an older store keeps its comparison and question tabs.
-const TABS = S ? [["Overview",tabOverview],["Questions",tabSynthesis]]
+const TABS = S ? [["Overview",tabOverview],["Questions",root=>(VIEW==="simple"?tabReader:tabSynthesis)(root)]]
   : [["Overview",tabOverview],["Evidence comparisons",tabClusters],["Canonical Questions",tabQuestions]];
 const nav=document.getElementById("nav"),main=document.getElementById("main");
 document.getElementById("hsub").textContent = S
@@ -783,11 +1112,17 @@ if(S && D.synthesis_stale){
     " · "+(D.synthesis_status.normalization_not_ready_claims||0)+
     " protocol-specific claims excluded/not ready";
 }
-function show(i){main.innerHTML="";TABS[i][1](main);
+let CURRENT=0;
+function show(i){CURRENT=i;main.innerHTML="";REDRAW=null;TABS[i][1](main);
   [...nav.children].forEach((b,j)=>b.className=j===i?"on":"");}
-TABS.forEach(([name],i)=>{const b=el("button",null,name);b.onclick=()=>show(i);nav.appendChild(b);});
+TABS.forEach(([name],i)=>{const b=el("button",null,name);b.onclick=()=>{if(VIEW==="simple"&&i===CURRENT&&name==="Questions")openQuestion(null);else show(i);};nav.appendChild(b);});
 // Inside the app the dashboard opens on its questions.
-const START = appBase() ? Math.max(0, TABS.findIndex(t=>t[0]==="Questions")) : 0;
+drawHead();
+try{const said=appBase()&&new URLSearchParams(location.search).get("notice"), at=document.getElementById("notice");
+  if(said&&at){at.textContent=said;at.hidden=false;}}catch(err){}
+SV.open=questionInAddress();
+try{addEventListener("hashchange",()=>{const id=questionInAddress();if(VIEW==="simple"&&id!==SV.open){SV.open=id;SV.trace=null;show(TABS.length>1?1:0);}});}catch(err){}
+const START = appBase()||SV.open||(S&&VIEW==="simple") ? Math.max(0, TABS.findIndex(t=>t[0]==="Questions")) : 0;
 show(START);
 </script>
 </body>

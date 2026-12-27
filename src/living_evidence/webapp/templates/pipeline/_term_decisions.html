@@ -1,0 +1,14 @@
+{% if said.decided %}
+<details class="card fold" id="decided"><summary><b>{{ said.decided|length }} term{{ "" if said.decided|length == 1 else "s" }} decided by a person</b> <span>· used by Group by question in place of the models' codes</span></summary>
+  <table><tr><th>Wording</th><th>Counts as</th><th>Why</th><th></th></tr>
+  {% for d in said.decided %}<tr><td>{{ d.label }} <span class="muted small">{{ d.facet }}</span></td><td>{{ d.reading }}</td><td class="small">{{ d.note or "" }}</td>
+    <td><form method="post" action="/store/{{ slug }}/terms/decision"><input type="hidden" name="facet" value="{{ d.facet }}"><input type="hidden" name="label" value="{{ d.label }}">
+      <button type="submit" class="secondary" name="means" value="undo">Undo</button></form></td></tr>{% endfor %}</table>
+</details>
+{% endif %}
+{% if said.others %}
+<details class="card fold" id="other-terms"><summary><b>{{ said.others|length }}{{ " other" if said.attention }} term{{ "" if said.others|length == 1 else "s" }} without a code</b>{% if said.others_checked %} <span>· none would add a study to a question with several studies</span>{% endif %}</summary>
+  <table><tr><th>Wording</th><th>Kind</th><th>Findings</th><th>Why</th></tr>
+  {% for t in said.others %}<tr><td>{{ t.label }}</td><td>{{ t.facet }}</td><td>{{ t.findings }}</td><td>{{ t.how_text }}</td></tr>{% endfor %}</table>
+</details>
+{% endif %}

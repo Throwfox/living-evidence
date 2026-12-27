@@ -20,6 +20,7 @@ from living_evidence.tools.schema.steps import project_query, refine_model
 from living_evidence.tools.state.io import load_state, save_state, state_path
 from living_evidence.tools.state.ledger import Picos, Protocol, set_protocol
 from living_evidence.tools.config import strip_placeholders
+from living_evidence.webapp.view_mode import keep_view, view_of
 from living_evidence.webapp.drafting import (
     DraftingUnreachable, OpenRouterProtocolDrafter, fallback_criteria, fallback_query,
 )
@@ -151,8 +152,11 @@ def protocol_start(request: Request, slug: str, edit: bool = False):
         p = state.protocol
         if not edit:
             saved_events = [event for event in state.lineage if event.kind == "intent-bump"]
-            return request.app.state.templates.TemplateResponse(
+            from living_evidence.tools.step_summary import step_summary
+            said = step_summary(store, "protocol") if view_of(request) == "simple" else None
+            return keep_view(request, request.app.state.templates.TemplateResponse(
                 request, "protocol/review.html", {
+                    "said": said,
                     "slug": slug,
                     "active": "protocol",
                     "project_name": state.project_name,
@@ -170,7 +174,7 @@ def protocol_start(request: Request, slug: str, edit: bool = False):
                     "saved_at": saved_events[-1].date if saved_events else None,
                     "pico_fields": PICO_FIELDS,
                     "field_meta": FIELD_META,
-                })
+                }))
         answers = {"research_question": p.research_question, **p.picos.model_dump(),
                    "inclusion": "\n".join(p.inclusion), "exclusion": "\n".join(p.exclusion),
                    "scope_string": p.scope_string, "query_text": project_query(store, state) or ""}

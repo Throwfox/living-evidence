@@ -57,6 +57,33 @@ def test_a_decision_makes_the_question_groups_out_of_date_and_a_note_does_not(pr
     assert input_fingerprints(project) == decided
 
 
+def test_a_term_can_be_left_out_on_purpose(project):
+    decide_term(project, "comparator", ARM, "leave_out")
+    assert _comparators(project) == []
+    row = next(r for r in term_results(project)["terms"] if r["label"] == ARM)
+    assert not row["coded"] and not row["needs_look"] and row["how"] == "left_out"
+    decide_term(project, "outcome", "thyroid cancer", "leave_out")     # any kind of term
+    assert "leave_out" in {d["means"] for d in read_term_decisions(project).values()}
+
+
+def test_the_effect_of_reading_a_term_one_way_or_another(project):
+    from living_evidence.tools.synthesis.term_effects import TermEffects
+    store = _Store.__new__(_Store)
+    store.root = project
+    for n in (2, 3):
+        store.study(f"s_{n}")
+        store.finding(f"c_{n}", f"s_{n}")
+    run_synthesis(project, load_profile(), VOCAB)
+    effects = TermEffects(project, load_profile(), VOCAB)
+    assert effects.could_matter("comparator", ARM)
+    assert not effects.could_matter("outcome", "thyroid cancer")               # it has its code
+    as_dpp4 = effects.of("comparator", ARM, "concept", [DPP4])
+    assert as_dpp4["reading"] == "DPP-4 inhibitors" and len(as_dpp4["joins"]) == 1
+    assert "DPP-4 inhibitors" in as_dpp4["joins"][0]
+    as_non_use = effects.of("comparator", ARM, "non_use", [])
+    assert as_non_use["reading"] == "Non-use" and as_non_use["joins"] == []    # no study answers that yet
+
+
 def test_the_list_of_terms_says_who_decided(project):
     decide_term(project, "comparator", ARM, "non_use")
     row = next(r for r in term_results(project)["terms"] if r["label"] == ARM)

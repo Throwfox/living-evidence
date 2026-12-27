@@ -408,11 +408,22 @@ def _main(argv: list[str] | None, session) -> int:
     p_term.add_argument("--config", default="config.json")
     p_term.add_argument("--facet", choices=["population", "intervention", "comparator", "outcome"])
     p_term.add_argument("--term", help="the wording exactly as `results standardize-terms` shows it")
-    p_term.add_argument("--means", choices=["concept", "non_use", "placebo", "usual_care", "undo"],
+    p_term.add_argument("--means", choices=["concept", "non_use", "placebo", "usual_care", "leave_out", "undo"],
                         help="without it, the decisions made so far are listed")
     p_term.add_argument("--concept", action="append", type=int, default=[], metavar="ID",
                         help="with --means concept: the standard term's number (repeat for several)")
     p_term.add_argument("--note", default=None)
+
+    from living_evidence.tools.step_names import command_name
+    from living_evidence.tools.step_summary import STEPS as SUMMARY_STEPS
+    p_summary = sub.add_parser(
+        "summary", help="one step in short: where it stands, and what needs a person, ranked by its effect on "
+                        "the dashboard; free")
+    p_summary.add_argument("step", type=internal_key, choices=SUMMARY_STEPS,
+                           metavar="{" + ",".join(command_name(k) for k in SUMMARY_STEPS) + "}")
+    p_summary.add_argument("--store", required=True)
+    p_summary.add_argument("--config", default="config.json")
+    p_summary.add_argument("--format", choices=["json", "text"], default="json")
 
     p_authors = sub.add_parser(
         "first-authors", help="look up the first author of each included study at PubMed, to name studies by; free")
@@ -1600,6 +1611,20 @@ def _main(argv: list[str] | None, session) -> int:
             print(json.dumps({"error": str(exc)}))
             return 1
         print(json.dumps(result, ensure_ascii=False))
+        return 0
+
+    if args.command == "summary":
+        from living_evidence.tools.step_summary import as_text, step_summary
+        more = {}
+        try:
+            if args.step == "code":
+                from living_evidence.agent.term_readings import term_effects_and_readings
+                more = term_effects_and_readings(args.store, load_config(args.config), args.config)
+            said = step_summary(args.store, args.step, **more)
+        except (ValueError, OSError) as exc:
+            print(json.dumps({"error": str(exc)}))
+            return 1
+        print(as_text(said) if args.format == "text" else json.dumps(said, ensure_ascii=False))
         return 0
 
     if args.command == "first-authors":

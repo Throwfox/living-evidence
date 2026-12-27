@@ -1,12 +1,15 @@
 {% extends "base.html" %}
 {% from "pipeline/_money.html" import money %}
 {% from "pipeline/_search.html" import search_source, not_recorded %}
+{% from "pipeline/_simple.html" import view_switch, summary_card, attention_card, open_target %}
+{% macro fold(name, about="", folded=True) %}{% if said and folded %}<details class="card fold"><summary><b>{{ name }}</b>{% if about %} <span>· {{ about }}</span>{% endif %}</summary>{{ caller() }}</details>{% else %}{{ caller() }}{% endif %}{% endmacro %}
 {% block title %}{{ step.title }} · {{ project_name or slug }}{% endblock %}
 {% block content %}
 {% if notice %}<div class="notice-bar">{{ notice }}</div>{% endif %}
 <div class="stage-header">
-  <div><h1>{{ step.title }}</h1><p>{{ step.description }}</p></div>
-  {% if step.key != "refresh" %}<div class="stage-status"><span class="badge step-{{ status|replace(' ', '-') }}">{{ status }}</span></div>{% endif %}
+  <div><h1>{{ step.title }}</h1>{% if not said %}<p>{{ step.description }}</p>{% endif %}</div>
+  {% if step.key != "refresh" %}<div class="stage-status"><span class="badge step-{{ status|replace(' ', '-') }}">{{ status }}</span>
+    {{ view_switch(view, view_link) }}</div>{% else %}{{ view_switch(view, view_link) }}{% endif %}
 </div>
 
 {% if other_run %}
@@ -16,6 +19,7 @@
 
 {% if run %}{% include "pipeline/_run_panel.html" %}{% endif %}
 
+{% macro run_card() %}
 {% if not (run and run.running) %}
 <section class="card" id="step-action">
   {% if step.paid %}
@@ -105,14 +109,19 @@
   {% endif %}
 </section>
 {% endif %}
-{% if fulltext %}{% include "pipeline/_fulltext.html" %}{% endif %}
-{% if screening %}{% include "pipeline/_screening.html" %}{% endif %}
-{% if extracted %}{% include "pipeline/_extracted.html" %}{% endif %}
-{% if terms %}{% include "pipeline/_terms.html" %}{% endif %}
-{% if estimates %}{% include "pipeline/_estimates.html" %}{% endif %}
-{% if step.key == "extract" and status != "waiting" %}{% include "pipeline/_repeats.html" %}{% endif %}
-{% if results and results.total %}{% include "pipeline/_abstract_results.html" %}{% endif %}
-{% if later_steps %}
+{% endmacro %}
+{% if said %}{{ summary_card(said, "Nothing to run: this step is up to date." if status == "done" and step.key != "refresh" and not run_open else "") }}{% endif %}
+{% if not said or run_open %}{{ run_card() }}{% endif %}
+{% if said %}{{ attention_card(slug, said.attention) }}{% endif %}
+{% if said and step.key == "code" %}{% include "pipeline/_term_decisions.html" %}{% endif %}
+{% if fulltext %}{% call fold("Every study's full text", "where it came from, and adding PDFs", not fulltext.missing) %}{% include "pipeline/_fulltext.html" %}{% endcall %}{% endif %}
+{% if screening %}{% call fold("Every record", "searches, flow of records, reasons and changes by hand") %}{% include "pipeline/_screening.html" %}{% endcall %}{% endif %}
+{% if extracted %}{% call fold("Every study's findings", "counts, runs and cost by study") %}{% include "pipeline/_extracted.html" %}{% endcall %}{% endif %}
+{% if terms %}{% call fold("All " ~ "{:,}".format(terms.counts.all) ~ " terms", "search, filters and what each model answered") %}{% include "pipeline/_terms.html" %}{% endcall %}{% endif %}
+{% if estimates %}{% call fold("Every estimate", "search, filters and what each model answered") %}{% include "pipeline/_estimates.html" %}{% endcall %}{% endif %}
+{% if step.key == "extract" and status != "waiting" %}{% call fold("Repeated findings", "what was set aside, and pairs to look at") %}{% include "pipeline/_repeats.html" %}{% endcall %}{% endif %}
+{% if results and results.total %}{% call fold("Every abstract", "each result compared with the findings, with notes") %}{% include "pipeline/_abstract_results.html" %}{% endcall %}{% endif %}
+{% if later_steps %}{% call fold("The steps after the search", "the status of each") %}
 <section class="card" id="refresh-next">
   <h3>Then bring the rest up to date</h3>
   <p class="muted small">Each paid step shows its estimate and asks before it runs.</p>
@@ -121,6 +130,8 @@
       <td><span class="badge step-{{ item.status|replace(' ', '-') }}">{{ item.status }}</span></td></tr>
   {% endfor %}</table>
 </section>
-{% endif %}
+{% endcall %}{% endif %}
 {% if step.key == "dashboard" %}{% include "pipeline/_dashboard.html" %}{% endif %}
+{% if said and not run_open %}{% call fold("Run this step again", "cost, settings and models" if step.paid else "free") %}{{ run_card() }}{% endcall %}{% endif %}
+{{ open_target() }}
 {% endblock %}

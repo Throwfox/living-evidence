@@ -46,6 +46,8 @@ Note: this repo is developed on Unix; README examples use bash and a `.venv`. On
 
 **Pages remember, but check first.** [file_memory.py](src/living_evidence/tools/file_memory.py) keeps what was read from a file while its times, size and inode are unchanged, and [webapp/answers.py](src/living_evidence/webapp/answers.py) keeps a page's statuses, estimates and results while no file of the project changes. In memory only; the store format knows nothing of it. Objects from `shared_node`, `read_codes`, `read_label` and `answer` are shared: change a copy, never the object. Pass everything an answer rests on outside the project in `depends_on`. `tests/webapp/test_page_speed.py` fails if a second visit reads findings again.
 
+**Simple and Detailed.** Every step page has both ([webapp/view_mode.py](src/living_evidence/webapp/view_mode.py), cookie `le_view`, shared with the dashboard's script). What Simple says comes from [step_summary.py](src/living_evidence/tools/step_summary.py) (also `summary <step>`), ranked by effect on questions with several studies; the detailed lists stay on the page, folded. Simple never hides a flag, or the cost of a step that has to run. The dashboard's Simple view is the reader view in `dashboard/template.html`: no counting of studies for or against, nothing pooled.
+
 **The state ledger drives the workflow.** [state/ledger.py](src/living_evidence/tools/state/ledger.py) defines `ProjectState` with a fixed `PHASES` tuple, the screening `Protocol`/`Picos`, dated `Decision`s, and source watermarks. Pipeline runs map their result dicts back onto phase status via `record_*` functions; `status` renders the phase table + the single recommended next action.
 
 **Two gates with opposite failure policies — do not conflate them:**

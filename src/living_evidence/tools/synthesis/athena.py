@@ -214,6 +214,7 @@ class AthenaIndex:
         self._candidates: dict[tuple, list[dict[str, Any]]] = {}
         # One connection shared by the coding step's worker threads.
         self._lock = threading.RLock()
+        self._names_ready = False
 
     def meta(self) -> dict[str, Any]:
         import json
@@ -260,6 +261,16 @@ class AthenaIndex:
                 self._ancestors[concept_id] = found
             return self._ancestors[concept_id]
 
+    def _by_name(self) -> None:
+        """Every name and synonym in lower case, indexed in memory for this connection: the
+        first exact search takes half a second, and the others none instead of a scan each."""
+        if not self._names_ready:
+            self._db.execute("PRAGMA temp_store=MEMORY")
+            self._db.execute("CREATE TEMP TABLE named AS SELECT lower(name) AS name, concept_id FROM concept "
+                             "UNION ALL SELECT lower(name), concept_id FROM synonym")
+            self._db.execute("CREATE INDEX temp.named_by_name ON named(name)")
+            self._names_ready = True
+
     # --- candidate retrieval for the coding step ---------------------------------------
 
     def _describe(self, concept_id: int) -> dict[str, Any]:
@@ -294,10 +305,10 @@ class AthenaIndex:
                     "SELECT concept_id FROM concept WHERE vocab='ATC' AND code=?", (code,)).fetchone()
                 if row and row[0] not in found:
                     found.append(row[0])
-        exact = (f"SELECT c.concept_id FROM concept c WHERE {where} AND lower(c.name)=lower(?) "
-                 f"UNION SELECT c.concept_id FROM synonym s JOIN concept c "
-                 f"ON c.concept_id=s.concept_id WHERE {where} AND lower(s.name)=lower(?)")
-        for (concept_id,) in self._db.execute(exact, (term, term)):
+        self._by_name()
+        exact = (f"SELECT DISTINCT c.concept_id FROM named n JOIN concept c ON c.concept_id=n.concept_id "
+                 f"WHERE n.name=lower(?) AND {where} ORDER BY c.concept_id")
+        for (concept_id,) in self._db.execute(exact, (term,)):
             if concept_id not in found:
                 found.append(concept_id)
         tokens = [t for t in re.findall(r"[a-z0-9]+", term.lower()) if t not in _STOP]
