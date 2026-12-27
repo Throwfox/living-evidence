@@ -1,6 +1,6 @@
 # Backlog
 
-Development stopped on 2026-12-27 for internal testing of v1.0-beta.
+Development stopped on 2026-12-27 for internal testing of v1.0-beta.2.
 
 - **What still gets fixed:** only problems that make a result on the dashboard wrong (coding,
   direction, grouping, numbers). The project owner is asked before each fix.

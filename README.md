@@ -39,18 +39,18 @@ At any point, `status` reports the phase table (only results this project holds)
 
 Works on macOS and Linux. You need Python 3.12 or newer (`brew install python@3.12`, or `sudo apt install python3.12 python3.12-venv`).
 
-**1. Install the release.** Install from the `v1.0-beta` tag: `main` is still at `v0.9` and does
+**1. Install the release.** Install from the `v1.0-beta.2` tag: `main` is still at `v0.9` and does
 not have the synthesis steps.
 
 ```bash
-git clone --branch v1.0-beta https://github.com/Throwfox/living-evidence.git
+git clone --branch v1.0-beta.2 https://github.com/Throwfox/living-evidence.git
 cd living-evidence
 ./scripts/install.sh          # builds .venv and the citation gate's own venv, creates config.json
 source .venv/bin/activate
 pytest                        # about 2,070 tests, offline, under a minute
 ```
 
-In a clone you already have: `git fetch --tags && git checkout v1.0-beta`, then run
+In a clone you already have: `git fetch --tags && git checkout v1.0-beta.2`, then run
 `./scripts/install.sh` again. The script is safe to run again: it reuses the environments and
 never overwrites `config.json`. To install by hand instead: `pip install -e ".[dev]"` into a
 Python 3.11+ environment, then build the citation gate's environment as described below.
@@ -402,7 +402,7 @@ network add `--no-cookie-secure`. The app is built for one person, not as a shar
 
 ## Status
 
-**v1.0-beta** (December 2026): the pipeline runs end to end on a local install, from search to a
+**v1.0-beta.2** (December 2026): the pipeline runs end to end on a local install, from search to a
 synthesis dashboard. About 2,100 tests, all offline.
 
 - **Find and screen:** PubMed search, dual-reviewer relevance judge, fail-closed citation gate.
