@@ -31,7 +31,7 @@ def test_extract_next_stage_does_not_call_technical_failure_done():
     message = _extract_next_stage(
         "demo", {"needs_fulltext": [], "fulltext_errors": [{"study_id": "s_1"}]})[
             "message"]
-    assert "retry Extract" in message
+    assert "Run Extract again" in message
     assert "Extract is done" not in message
 
 
@@ -207,7 +207,7 @@ def test_extract_page_get_and_post(app_client, monkeypatch):
     assert r.status_code == 200
     assert _state(store)["phases"]["extract"]["counts"]["claims"] == 2
     assert _state(store)["phases"]["fidelity"]["status"] == "done"
-    assert "automatic abstract check" in r.text
+    assert "Extraction and its abstract check are complete" in r.text
 
 
 def test_normalize_page_get_and_post(app_client, monkeypatch):
@@ -225,7 +225,7 @@ def test_normalize_page_get_and_post(app_client, monkeypatch):
     assert 'name="roles" value="secondary" checked' in r.text
     assert "Secondary</span><strong>1</strong>" in r.text
     assert 'class="claim-filter-panel"' in r.text
-    assert "Combine text, normalization status, and outcome roles." in r.text
+    assert "Filter by text, normalization status and outcome role." in r.text
     assert r.text.count(">Search</button>") == 1
     assert 'class="claim-filter-submit"' in r.text
     assert "Apply filters" in r.text
@@ -373,7 +373,7 @@ def test_imported_extract_and_normalize_results_are_browseable(app_client):
     assert "1 stored claims" not in extract.text
     assert "Normalization results" in normalize.text
     assert "technical run complete" in normalize.text
-    assert "Optional vocabulary governance" in normalize.text
+    assert "Optional vocabulary review" in normalize.text
     assert "1 claim requires proposal adjudication" in normalize.text
     assert "proposal-1" not in normalize.text
     assert "P:1" in normalize.text

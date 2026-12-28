@@ -114,7 +114,7 @@ def _workflow(state, has_dashboard: bool, resume_stage: str | None = None,
     elif mismatch_done:
         explore_status, explore_detail = "current", "Build the evidence view"
     else:
-        explore_status, explore_detail = "upcoming", "Available as synthesis results are prepared"
+        explore_status, explore_detail = "upcoming", "Available after studies are compared"
 
     if mismatch_done:
         synthesis_status, synthesis_detail = "complete", "Canonical Questions and evidence comparisons are available"
@@ -148,28 +148,28 @@ def _next_step(state, slug: str, has_dashboard: bool,
     if state.protocol is None:
         return {
             "title": "Set up your research protocol",
-            "description": "Define your research question and scope. This guides study retrieval and relevance screening.",
+            "description": "Write down your research question and scope. The search and the screening follow them.",
             "button": "Set up protocol",
             "href": f"/store/{slug}/protocol",
         }
     imported_steps = {
-        "find": ("Find and screen studies", "Continue the imported project at study retrieval and screening.",
+        "find": ("Find and screen studies", "The imported project goes on at the search and screening.",
                  "Find studies", "find"),
-        "extract": ("Extract claims from full text", "Continue the imported project at evidence extraction.",
+        "extract": ("Extract claims from full text", "The imported project goes on at extraction.",
                     "Review studies & extract", "extract"),
-        "normalize": ("Normalize study terminology", "Continue the imported project at terminology normalization and complete its recorded gate.",
+        "normalize": ("Normalize study terminology", "The imported project goes on at terminology normalization. Complete its recorded gate.",
                       "Normalize claims", "normalize"),
-        "normalize_review": ("Review normalization results", "The normalization run is technically complete. Review its completion-gate findings and normalized claims.",
+        "normalize_review": ("Review normalization results", "The normalization run is technically complete. Check what its completion gate found, and the normalized claims.",
                              "Review results", "normalize"),
-        "canonicalize": ("Organize claims into research questions", "Continue the imported project by organizing normalized claims.",
+        "canonicalize": ("Organize claims into research questions", "The imported project goes on with organizing the normalized claims.",
                          "Organize evidence", "canonicalize"),
-        "aggregate": ("Organize claims into research questions", "Continue the imported project by organizing normalized claims.",
+        "aggregate": ("Organize claims into research questions", "The imported project goes on with organizing the normalized claims.",
                       "Organize evidence", "canonicalize"),
-        "mismatch": ("Compare evidence across studies", "Continue the imported project with question and evidence comparison.",
+        "mismatch": ("Compare evidence across studies", "The imported project goes on with comparing questions and evidence.",
                      "Compare evidence", "canonicalize#compare"),
-        "fidelity": ("Check abstracts against findings", "Continue the imported project with the abstract check.",
+        "fidelity": ("Check abstracts against findings", "The imported project goes on with the abstract check.",
                      "Run the abstract check", "extract#fidelity"),
-        "dashboard": ("Explore your evidence synthesis", "Build the dashboard for the imported project.",
+        "dashboard": ("Build the dashboard", "It is the last step of the imported project.",
                       "Build dashboard", "dashboard"),
     }
     if resume_stage in imported_steps and not (
@@ -183,14 +183,14 @@ def _next_step(state, slug: str, has_dashboard: bool,
     if _phase_status(state, "find", store, facts) != "done":
         return {
             "title": "Find and screen studies",
-            "description": "Run the search from your protocol. Relevance screening and citation verification are handled as separate checks.",
+            "description": "Run the search from your protocol. Relevance screening and citation verification are separate checks.",
             "button": "Find studies",
             "href": f"/store/{slug}/find",
         }
     if _phase_status(state, "extract", store, facts) != "done":
         return {
             "title": "Extract claims from full text",
-            "description": "Claims are extracted from usable full-text sources; studies without full text remain visible for follow-up.",
+            "description": "Claims are extracted from studies with usable full text. Studies without it stay in the list.",
             "button": "Review studies & extract",
             "href": f"/store/{slug}/extract",
         }
@@ -203,16 +203,16 @@ def _next_step(state, slug: str, has_dashboard: bool,
     if not normalize_complete:
         return {
             "title": "Normalize study terminology",
-            "description": "Map extracted terms to the project vocabularies while retaining the original labels.",
+            "description": "Match extracted terms to the project vocabularies. The original labels are kept.",
             "button": "Normalize claims",
             "href": f"/store/{slug}/normalize",
         }
     for phase, title, description, button, page in (
         ("aggregate", "Organize claims into research questions",
-         "Group compatible evidence without collapsing distinct estimates.",
+         "Group claims whose evidence is compatible. Distinct estimates stay separate.",
          "Organize evidence", "canonicalize"),
         ("mismatch", "Compare evidence across studies",
-         "Explore how closely the studies address comparable research questions.",
+         "See how close the research questions of the studies are to each other.",
          "Compare evidence", "mismatch"),
     ):
         if _phase_status(state, phase, store, facts) != "done":
@@ -224,14 +224,14 @@ def _next_step(state, slug: str, has_dashboard: bool,
             }
     if not has_dashboard:
         return {
-            "title": "Explore your evidence synthesis",
-            "description": "Build the evidence view to review organized questions, comparisons, and abstract checks.",
+            "title": "Build the evidence view",
+            "description": "It shows the questions, the comparisons and the abstract check.",
             "button": "Build evidence view",
             "href": f"/store/{slug}/dashboard",
         }
     return {
         "title": "Your evidence view is ready",
-        "description": "Open the evidence view to explore the current synthesis.",
+        "description": "Open it to see the current synthesis.",
         "button": "Open evidence view",
         "href": f"/store/{slug}/files/dashboard.html",
     }
@@ -305,28 +305,28 @@ def _evidence_snapshot(store: Path, state, *, imported: bool = False) -> tuple[d
         attention.append({
             "count": candidate_counts[HUMAN_REQUIRED],
             "title": "Claims need human review",
-            "description": "Resolve source conflicts, uncertain protocol relevance, and any unresolved estimate identities.",
+            "description": "Decide on source conflicts, uncertain relevance to the protocol, and estimates whose identity is unresolved.",
             "href": f"/store/{store.name}/extract?status=human_review#review",
         })
     if review_counts[REMEDIATION_REQUIRED]:
         attention.append({
             "count": review_counts[REMEDIATION_REQUIRED],
-            "title": "Claims need pipeline remediation",
-            "description": "Retry source acquisition or extraction and complete missing claim content through the pipeline.",
+            "title": "Claims need a technical repair",
+            "description": "Fetch the full text or run extraction again to fill in what these claims are missing.",
             "href": f"/store/{store.name}/extract",
         })
     if review_counts[NORMALIZATION_GOVERNANCE]:
         attention.append({
             "count": review_counts[NORMALIZATION_GOVERNANCE],
             "title": "Normalization decisions pending",
-            "description": "Review proposed terminology mappings through the normalization vocabulary workflow.",
+            "description": "Check the proposed term mappings on the vocabulary page.",
             "href": f"/store/{store.name}/vocabulary",
         })
     if claim_read_errors:
         attention.append({
             "count": claim_read_errors,
             "title": "Claims could not be read",
-            "description": "Some stored claim files could not be parsed. Check the project files before continuing synthesis.",
+            "description": "Some stored claim files could not be parsed. Check the project files before you go on.",
             "href": f"/store/{store.name}/extract#review",
         })
     return evidence, attention, bool(candidate_count or accepted_count or claim_paths)
@@ -607,8 +607,8 @@ def serve_generated_file(request: Request, slug: str, filename: str):
                 state.phases.get(name) and state.phases[name].status != PhaseStatus.done
                 for name in ("find", "extract")))):
         notice = ('<aside role="status" style="padding:16px;background:#fff2cc;color:#5b4100">'
-                  'Historical results: the research protocol has changed. '
-                  'Re-run the workflow before treating this evidence as current.</aside>')
+                  'Earlier results: the research protocol has changed. '
+                  'Run the steps again before you rely on them.</aside>')
         html = path.read_text(encoding="utf-8")
         html, placed = re.subn(r"<body[^>]*>", lambda tag: tag.group(0) + notice, html, count=1)
         if not placed:

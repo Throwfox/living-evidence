@@ -26,7 +26,7 @@
   {% if demo_kind != "checkpoint_replay" and fulltext is defined %}
   <section class="card" id="fulltext">
     <h2>Full-text sources</h2>
-    <p class="muted small">Find and check available full text before extracting claims. This step runs without an extraction model.</p>
+    <p class="muted small">Look for full text and check it before claims are extracted. No extraction model is called.</p>
     <div class="find-result-stats">
       <a><strong>{{ fulltext.available }} / {{ fulltext.studies }}</strong><span>Full text available</span></a>
       <a href="#fulltext-missing"><strong>{{ fulltext.missing }}</strong><span>Awaiting a usable source</span></a>
@@ -52,14 +52,14 @@
     <h2>Extract evidence</h2>
     <form method="post" action="/store/{{ slug }}/extract">
       <div class="actions"><button type="submit">Run extract</button></div>
-      {% if demo_kind == "checkpoint_replay" %}<p class="find-demo-action-note">In demo mode, this button loads the saved extraction results.</p>{% endif %}
+      {% if demo_kind == "checkpoint_replay" %}<p class="find-demo-action-note">In this replay, the button loads the saved extraction results.</p>{% endif %}
     </form>
     {% if result %}<details><summary class="small">Latest extraction receipt</summary><pre>{{ result | tojson(indent=2) }}</pre></details>{% endif %}
   </section>
 
   {% if extract_status == "done" %}
   <section class="card">
-    <div class="find-section-heading"><div><h2>{% if imported_results %}Imported extraction results{% else %}Extraction results{% endif %}</h2><p class="muted small">Browse studies and expand their active claims.</p></div></div>
+    <div class="find-section-heading"><div><h2>{% if imported_results %}Imported extraction results{% else %}Extraction results{% endif %}</h2><p class="muted small">Open a study to see its active claims.</p></div></div>
     <div class="find-result-stats">
       <a><strong>{{ summary.studies_with_claims }} / {{ summary.studies }}</strong><span>Studies have claims</span></a>
       <a><strong>{{ summary.claims }}</strong><span>Active claims extracted</span></a>
@@ -123,7 +123,7 @@
 
   <div id="review" class="stage-tab-panel" role="tabpanel" aria-labelledby="review-tab" data-stage-tab-panel="review" hidden>
   {% if extract_status == "done" %}<section class="card"><h2>Human review</h2>
-    <p class="muted small">Resolve the {{ review_summary.human_review_required }} claims that require scientific judgment.</p>
+    <p class="muted small">Decide on the {{ review_summary.human_review_required }} claims that need a scientific judgment.</p>
     <div class="actions"><form method="post" action="/store/{{ slug }}/review/generate"><button type="submit">Prepare human-review workspace</button></form></div>
     {% if review_html %}<p class="small"><a href="/store/{{ slug }}/files/{{ review_html }}" target="_blank">Open the prepared review workspace</a></p>
     <iframe class="embed review-workspace-embed" src="/store/{{ slug }}/files/{{ review_html }}" title="Human review workspace"></iframe>{% endif %}
@@ -134,8 +134,8 @@
   {% if extract_status == "done" %}<section class="card"><div class="find-section-heading"><div><h2>Abstract check</h2><p class="muted small">{{ fidelity_description }}</p></div>
     <span class="badge b-{{ fidelity_status }}">{% if fidelity_status == 'done' %}Complete{% elif fidelity_status == 'running' %}In progress{% elif fidelity_status == 'blocked' %}Blocked{% else %}Not started{% endif %}</span></div>
     <form method="post" action="/store/{{ slug }}/fidelity"><div class="actions"><button type="submit" {% if not replay_fidelity_ready %}disabled{% endif %}>Rerun the abstract check</button></div>
-      {% if demo_kind == "checkpoint_replay" %}<p class="find-demo-action-note">The abstract check loads automatically with the saved extraction results. This button reloads the saved check.</p>{% else %}<p class="field-help">The abstract check runs automatically after extraction. Use this button to retry or refresh the quality check; it can invoke the configured model and incur usage cost.</p>{% endif %}</form>
-    {% if not replay_fidelity_ready %}<div class="find-warning"><strong>Required first: Extract evidence.</strong> The abstract check unlocks as soon as the saved extraction results are loaded. <a href="/store/{{ slug }}/extract#extract">Go to Extract evidence</a>.</div>{% endif %}
+      {% if demo_kind == "checkpoint_replay" %}<p class="find-demo-action-note">The abstract check loads automatically with the saved extraction results. This button reloads the saved check.</p>{% else %}<p class="field-help">The abstract check runs automatically after extraction. Use this button to run it again. That can call the configured model, which costs money.</p>{% endif %}</form>
+    {% if not replay_fidelity_ready %}<div class="find-warning"><strong>Required first: Extract evidence.</strong> The abstract check opens once the saved extraction results are loaded. <a href="/store/{{ slug }}/extract#extract">Go to Extract evidence</a>.</div>{% endif %}
     {% if fidelity.available %}<div class="fidelity-counts">{% for verdict, count in fidelity.counts.items() %}<span class="badge">{{ verdict|replace('_',' ') }}: {{ count }}</span>{% endfor %}</div>{% endif %}
     {% if fidelity.available %}<div class="find-study-list">{% for study in fidelity.studies %}<details class="find-study-card"><summary><strong>{{ study.title or study.study_id }}</strong> · {{ study.verdict or 'unjudged' }}</summary>
       <div class="study-identifiers">{% if study.pmid %}<a href="https://pubmed.ncbi.nlm.nih.gov/{{ study.pmid }}/" target="_blank" rel="noopener">PMID {{ study.pmid }}</a>{% endif %}{% if study.doi %}<a href="https://doi.org/{{ study.doi }}" target="_blank" rel="noopener">DOI</a>{% endif %}</div>
@@ -150,7 +150,7 @@
 <aside class="stage-rail">
   {% set allow_version_switching = false %}
   {% include "_version_panel.html" %}
-  <div class="stage-tab-rail-panel" data-stage-tab-panel="extract">{% if demo_kind != "checkpoint_replay" %}<section class="card rail-card"><h3>Upload an available PDF</h3><p class="muted small">Use a copy you have when automatic retrieval cannot find usable full text. Ingest &amp; rerun also starts claim extraction and its abstract check.</p>
+  <div class="stage-tab-rail-panel" data-stage-tab-panel="extract">{% if demo_kind != "checkpoint_replay" %}<section class="card rail-card"><h3>Upload an available PDF</h3><p class="muted small">Add your own copy when no usable full text was found automatically. Ingest &amp; rerun also starts claim extraction and its abstract check.</p>
     <form method="post" action="/store/{{ slug }}/extract/ingest" enctype="multipart/form-data"><input type="file" name="files" multiple accept="application/pdf" required><div class="actions"><button type="submit">Ingest &amp; rerun</button></div></form></section>{% endif %}
   </div>
   <div class="stage-tab-rail-panel" data-stage-tab-panel="review" hidden><section class="card rail-card" id="imported-review"><h3>Import human decisions</h3><form method="post" action="/store/{{ slug }}/review/import" enctype="multipart/form-data"><input type="file" name="file" accept="application/json" required><div class="actions"><button type="submit">Import decisions</button></div></form></section></div>

@@ -5,8 +5,8 @@
 <div data-page="about">
 <main id="main" class="wrap" tabindex="-1"><div class="doc">
   <h1>About and methods</h1>
-  <p class="lead">Living Evidence lays out what published studies report about {{ project.topic }}. It groups results that answer the same question and shows the studies side by side, each with its own number and its source.</p>
-  <p>It covers {{ "{:,}".format(counts.studies) }} studies and {{ "{:,}".format(counts.questions) }} questions. In {{ "{:,}".format(several) }} of them, at least two studies report the same kind of ratio for {{ project.index.short }}, so their results can be read next to each other. The page is for research use. It is not medical advice, and it does not say whether a drug causes or prevents cancer.</p>
+  <p class="lead">Living Evidence shows what published studies report about {{ project.topic }}. Results that answer the same question are listed side by side, each study with its own number and its source.</p>
+  <p>It covers {{ "{:,}".format(counts.studies) }} studies and {{ "{:,}".format(counts.questions) }} questions. In {{ "{:,}".format(several) }} of them, at least two studies report the same kind of ratio for {{ project.index.short }}, so their results can be read next to each other. This site is for research use. It is not medical advice, and it does not say whether a drug causes or prevents cancer.</p>
 
   <h2 id="methods">What a question is</h2>
   <p>A question has five parts: the people studied, the drug, what it is compared with, the cancer, and the kind of outcome (a new cancer, death from cancer, or what happens after a diagnosis). Two results are listed under one question only when all five match. Fixed rules do the grouping, using standard medical terms for conditions and drugs, so the same data always gives the same questions.</p>
@@ -44,7 +44,7 @@
   <p>There is no overall estimate, no weighting and no count of studies for or against. The bars on the list of questions run from the lowest to the highest estimate and say nothing about certainty. Some studies use the same database, so they can include some of the same people; the question’s page names those databases.</p>
 
   <h2>The abstract check</h2>
-  <p>For each value, the page says whether the paper’s abstract gives the same number, a different one, or none. This is a pointer for readers who start from abstracts.</p>
+  <p>For each value, the page says whether the paper’s abstract gives the same number, a different one, or none. This helps if you know a study only from its abstract.</p>
 
   {% if project.searched or project.sources %}
   <h2>The literature search</h2>
@@ -66,7 +66,7 @@
   <p><button class="btn" type="button" data-copy="cite">Copy citation</button></p>
   {% if mode == "public" %}
   <h2>Data</h2>
-  <p>The questions, estimates and studies can be <a href="{{ links.data() }}">downloaded as tables</a>. They hold no text from the papers beyond short excerpts.</p>
+  <p>The questions, estimates and studies can be <a href="{{ links.data() }}">downloaded as tables</a>. They contain no text from the papers except short excerpts.</p>
   {% endif %}
   {% if report_url %}
   <h2>Contact</h2>

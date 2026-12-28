@@ -18,9 +18,9 @@
 
 <div class="card">
   <h3>Or import an existing protocol.json</h3>
-  <p class="muted small">Already have a protocol written up (the same shape <code>LE intent --from</code>
-    takes: research_question, picos, inclusion, exclusion, scope_string)? Paste it or upload the file
-    and skip straight to reviewing the search query -- no need to click through every field.</p>
+  <p class="muted small">If you already have a protocol in the form that <code>living-evidence intent --from</code> takes
+    (research_question, picos, inclusion, exclusion, scope_string), paste it or upload the file.
+    You then go straight to the search query.</p>
   {% if import_error %}<p class="small" style="color:var(--red)">{{ import_error }}</p>{% endif %}
   <form id="import" method="post" action="/store/{{ slug }}/protocol/import" enctype="multipart/form-data">
     <label>Paste protocol JSON</label>

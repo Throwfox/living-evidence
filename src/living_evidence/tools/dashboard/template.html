@@ -1,7 +1,7 @@
 <!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Living Evidence — Evidence Dashboard</title>
+<title>Living Evidence: evidence dashboard</title>
 <link rel="icon" type="image/svg+xml" href="__FAVICON__">
 <style>
 :root{--bg:#F7F7F4;--card:#FFFFFF;--card-alt:#F1F3EF;--line:#E1E5DF;--line-soft:#ECEFEB;
@@ -150,7 +150,7 @@ function forest(eff,val,ci,scale){
 // ---- Overview ----
 function tabOverview(root){
   const intro=el("div","card");intro.appendChild(el("h3",null,"Evidence overview"));
-  intro.appendChild(el("div","kv","Follow the evidence from active claims to organized questions and comparable study clusters."));
+  intro.appendChild(el("div","kv","From the active claims to the questions, and to the clusters of comparable studies."));
   root.appendChild(intro);
   const metrics=el("div","card");
   [[D.counts.claims,"Active claims"],[D.counts.questions,"Canonical Questions"],
@@ -173,7 +173,7 @@ function tabOverview(root){
 // ---- Evidence comparisons ----
 function tabClusters(root){
   if(!D.present.mismatch){root.appendChild(el("div","notice",
-    "Mismatch map not built yet — run `mismatch --store …`."));return;}
+    "Mismatch map not built yet. Run `mismatch --store …`."));return;}
   root.appendChild(roleFilterControl(()=>{root.innerHTML="";tabClusters(root);}));
   root.appendChild(el("div","notice",
     String(D.counts.clusters??0)+" clusters are built from "+

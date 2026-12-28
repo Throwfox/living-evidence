@@ -7,7 +7,7 @@
     {% if answers.get(f) and answers.get(f) == answers.get('orig_' + f) %}{% set ns.any_ai = true %}{% endif %}
   {% endfor %}
   {% if ns.any_ai %}
-  <p class="muted small">&#10024; AI-drafted from your research question &mdash; review and edit before continuing.</p>
+  <p class="muted small">Drafted by a model from your research question. Check and edit it before you go on.</p>
   {% endif %}
   {% if narrow and narrow.note %}
   <p class="muted small">{{ narrow.note }}</p>

@@ -5,7 +5,7 @@
     <img class="home-logo" src="/static/logo/logo-mark.svg" alt="" width="42" height="42">
     <h1>Living Evidence Synthesis</h1>
   </div>
-  <p class="muted">A workspace for finding, reviewing, and synthesizing research evidence.
+  <p class="muted">Find studies, read them, and see their results side by side.
     {% if not read_only %}<a href="/setup">Setup</a> checks the model key, the citation gate and the vocabulary index.{% endif %}</p>
 </header>
 
@@ -19,7 +19,7 @@
     <div class="section-heading">
       <div>
         <h2>Project library</h2>
-        <p class="muted small">Open a project to review its progress and continue the workflow.</p>
+        <p class="muted small">Open a project to see its steps and results.</p>
       </div>
       {% if projects %}<span class="badge b-pending">{{ projects | length }} project{% if projects | length != 1 %}s{% endif %}</span>{% endif %}
     </div>
@@ -56,8 +56,8 @@
     {% else %}
     <div class="empty-projects">
       <span class="empty-mark" aria-hidden="true">&#9670;</span>
-      <strong>Your project library is empty</strong>
-      <p class="muted small">Create a research project to start setting up its protocol and evidence workflow.</p>
+      <strong>No projects yet</strong>
+      <p class="muted small">Create a project, then write its protocol.</p>
     </div>
     {% endif %}
   </section>
@@ -73,7 +73,7 @@
   <div class="project-actions-column">
     <section class="card create-project primary-home-action">
       <h2>Create a project</h2>
-      <p class="muted small">Start a project to define your research question and organize its evidence.</p>
+      <p class="muted small">Give it a name. The question and the criteria come next.</p>
       {% if create_error %}
       <div class="form-error" role="alert">
         {{ create_error }}
@@ -94,24 +94,24 @@
         <label for="initial-query">Starting search query <span class="muted">(optional)</span></label>
         <input id="initial-query" name="query" placeholder="GLP-1 receptor agonists cancer risk"
                value="{{ form_query|default('', true) }}">
-        <p class="field-help">Used to start your literature search in Find. You can review and edit it before searching, or set one up during Protocol.</p>
+        <p class="field-help">Fills in the search in Find. You can change it before the search runs, or write one in the protocol.</p>
         <div class="actions"><button type="submit">Create project</button></div>
       </form>
     </section>
 
     <section class="card demo-project">
       <h2>Replay the workflow</h2>
-      <p class="muted small">Start with the frozen protocol, then load recorded real-project results one stage at a time.</p>
+      <p class="muted small">Starts from the saved protocol of a finished project and loads its recorded results one stage at a time.</p>
       <ul class="small">
-        <li>Real studies and claims from a frozen checkpoint</li>
-        <li>No external requests or model charges</li>
-        <li>Isolated project that advances only when you click</li>
+        <li>Real studies and claims from a saved checkpoint</li>
+        <li>Nothing is sent to other services, and nothing is charged</li>
+        <li>A separate project; a stage loads only when you click</li>
       </ul>
       {% if demo_source %}<p class="field-help">Source: {{ demo_source.project_name }} · {{ demo_source.checkpoint }}</p>{% endif %}
       <form method="post" action="/demo">
         <div class="actions"><button type="submit" {% if not demo_source %}disabled{% endif %}>Create replay demo</button></div>
       </form>
-      {% if not demo_source %}<p class="find-warning">A completed project with a dashboard is required.</p>{% endif %}
+      {% if not demo_source %}<p class="find-warning">This needs a finished project with a dashboard.</p>{% endif %}
     </section>
   </div>
 </div>

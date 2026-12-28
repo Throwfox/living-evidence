@@ -221,7 +221,7 @@ def test_pico_step_auto_prefills_from_llm_when_key_configured(app_client, monkey
     assert "adults with type 2 diabetes" in r.text
     assert "GLP-1 receptor agonist use" in r.text
     assert "AI suggested" in r.text
-    assert "AI-drafted" in r.text
+    assert "Drafted by a model from your research question" in r.text
     assert "Which agent class?" in r.text
 
 

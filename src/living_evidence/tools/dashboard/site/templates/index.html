@@ -82,7 +82,7 @@
     <div><div class="big">{{ "{:,}".format(counts.studies) }} studies</div><div class="small">{% if counts.full_text == counts.studies %}All read in full text{% elif counts.full_text %}{{ "{:,}".format(counts.full_text) }} read in full text, the others from their abstract{% else %}Each with its own page of results{% endif %}</div></div>
     <div><div class="big">{{ "{:,}".format(counts.findings) }} findings</div><div class="small">In use after checks and de-duplication</div></div>
     <div><div class="big">Fixed rules</div><div class="small">No model decides how questions are grouped</div></div>
-    <div><div class="big">Never pooled</div><div class="small">Studies stay side by side, with their sources</div></div>
+    <div><div class="big">Never pooled</div><div class="small">Studies are listed side by side, with their sources</div></div>
   </div>
 </main>
 <template id="row">{{ ui.index_row({"slug": "", "href": "", "outcome": "", "versus": "", "about": "", "studies": "", "main": "", "sub": "", "kind": "HR", "values": "1"}) }}</template>

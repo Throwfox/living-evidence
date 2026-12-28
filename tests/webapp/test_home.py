@@ -11,9 +11,9 @@ def test_home_lists_no_stores_initially(app_client):
     client, stores_root, config_path = app_client
     r = client.get("/")
     assert r.status_code == 200
-    assert "Your project library is empty" in r.text
+    assert "No projects yet" in r.text
     assert "Living Evidence Synthesis" in r.text
-    assert "A workspace for finding, reviewing, and synthesizing research evidence." in r.text
+    assert "Find studies, read them, and see their results side by side." in r.text
     assert 'id="project-name" name="slug"' in r.text
 
 

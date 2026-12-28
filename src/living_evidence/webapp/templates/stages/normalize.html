@@ -3,7 +3,7 @@
 {% set phase_value = phase.status.value if phase and phase.status.value is defined else (phase.status if phase else "pending") %}
 {% if warning %}<div class="find-warning">{{ warning }}{% if demo_expected_inputs and 'bioportal_first' in demo_expected_inputs %}<p class="small">Recorded BioPortal setting: <strong>{{ 'enabled' if demo_expected_inputs.bioportal_first else 'disabled' }}</strong>.</p>{% endif %}</div>{% endif %}
 <header class="stage-header">
-  <div><span class="muted small">STEP 4 · TERMINOLOGY NORMALIZATION</span><h1>Normalize terms</h1><p class="muted">Map extracted terms to the project vocabulary while preserving original labels and provenance.</p></div>
+  <div><span class="muted small">STEP 4 · TERMINOLOGY NORMALIZATION</span><h1>Normalize terms</h1><p class="muted">Match extracted terms to the project vocabulary. The original labels and their provenance are kept.</p></div>
   <span class="badge b-{{ phase_value }} stage-status">{% if phase_value == "done" %}Complete{% elif phase_value == "running" %}In progress{% elif phase_value == "blocked" %}Blocked{% else %}Not started{% endif %}</span>
 </header>
 <nav class="stage-workspace-tabs" aria-label="Normalization workspace">
@@ -17,14 +17,14 @@
     <form method="post" action="/store/{{ slug }}/normalize">
       <label><input type="checkbox" name="bioportal" value="true" style="width:auto;display:inline" {% if normalize_bioportal %}checked{% endif %}> Ground with BioPortal first</label>
       <div class="actions"><button type="submit">Run normalization</button></div>
-      {% if demo_kind == "checkpoint_replay" %}<p class="find-demo-action-note">In demo mode, this button loads the saved normalization results and Completion Gate.</p>{% endif %}
+      {% if demo_kind == "checkpoint_replay" %}<p class="find-demo-action-note">In this replay, the button loads the saved normalization results and Completion Gate.</p>{% endif %}
     </form>
   </section>
 
 {% if summary %}
 <section class="card">
   <h2>Normalization results</h2>
-  <p class="muted small">Review the checkpoint summary and browse field labels, normalized codes, and governance status.</p>
+  <p class="muted small">The checkpoint summary, and each claim with its field labels, normalized codes and vocabulary review status.</p>
   <div class="find-result-stats compact-stats">
     <a href="?status=has_code"><strong>{{ summary.claims_coded if summary.claims_coded is not none else "—" }} / {{ summary.claims }}</strong><span>Active claims with at least one normalized code</span></a>
     <a href="?status=has_code"><strong>{{ summary.fields_coded if summary.fields_coded is not none else "—" }}</strong><span>Normalized field values across active claims</span></a>
@@ -37,12 +37,12 @@
   {% if summary.technical_complete %}<p><span class="badge b-done">technical run complete</span></p>{% endif %}
   {% if summary.completion_gate_passed %}<p><span class="badge b-done">Completion gate passed</span></p>
   {% elif summary.completion_gate_reasons %}<div class="find-warning"><strong>Completion gate needs review</strong><ul>{% for reason in summary.completion_gate_reasons %}<li>{{ reason }}</li>{% endfor %}</ul></div>{% endif %}
-  {% if summary.vocabulary_advisories %}<div class="card-alt"><strong>Optional vocabulary governance</strong><p class="small muted">Provisional mappings can continue into the current synthesis. Expert review can publish reusable vocabulary decisions for later runs.</p><ul>{% for reason in summary.vocabulary_advisories %}<li class="small">{{ reason }}</li>{% endfor %}</ul><a href="/store/{{ slug }}/vocabulary">Open vocabulary review</a></div>{% endif %}
+  {% if summary.vocabulary_advisories %}<div class="card-alt"><strong>Optional vocabulary review</strong><p class="small muted">This synthesis can use provisional mappings. An expert reviewer can publish vocabulary decisions that later runs reuse.</p><ul>{% for reason in summary.vocabulary_advisories %}<li class="small">{{ reason }}</li>{% endfor %}</ul><a href="/store/{{ slug }}/vocabulary">Open vocabulary review</a></div>{% endif %}
   {% if summary.read_errors %}<p class="find-warning">{{ summary.read_errors }} claim files could not be read.</p>{% endif %}
 
   <form method="get" action="/store/{{ slug }}/normalize" class="claim-filter-panel">
     <input type="hidden" name="role_filter" value="1">
-    <div class="claim-filter-heading"><div><h3>Filter claims</h3><p class="muted small">Combine text, normalization status, and outcome roles.</p></div><button type="submit" class="claim-filter-submit">Search</button></div>
+    <div class="claim-filter-heading"><div><h3>Filter claims</h3><p class="muted small">Filter by text, normalization status and outcome role.</p></div><button type="submit" class="claim-filter-submit">Search</button></div>
     <div class="find-options">
       <label>Search claims<input name="q" value="{{ q }}" placeholder="Title, PMID, DOI, claim ID, or PICO"><span class="field-help">Searches public identifiers, titles, internal IDs, PICO labels, and normalized codes.</span></label>
       <label>Normalization status<select name="status">

@@ -43,13 +43,13 @@ def test_changed_protocol_retains_evidence_and_checkpoint_but_resets_progress(ap
     assert (root / "demo" / "_checkpoints" / "protocol" / "v1" / "dashboard.html").exists()
     assert "Research protocol changed" in response.text
     assert 'href="/store/demo/step/find"' in response.text
-    assert "Historical results:" in client.get("/store/demo/files/dashboard.html").text
+    assert "Earlier results:" in client.get("/store/demo/files/dashboard.html").text
     # Restoring the plan checkpoint returns the actual prior protocol and data.
     restore(client, "protocol", 1)
     restored = load_state(root / "demo")
     assert restored.protocol.version == 1
     assert restored.phases["find"].status == PhaseStatus.done
-    assert "Historical results:" not in client.get("/store/demo/files/dashboard.html").text
+    assert "Earlier results:" not in client.get("/store/demo/files/dashboard.html").text
 
 
 def test_saving_unchanged_plan_does_not_invalidate_or_create_versions(app_client):
@@ -126,7 +126,7 @@ def test_fresh_dashboard_removes_historical_notice_after_workflow_rerun(app_clie
     state = load_state(root / "demo")
     assert state.dashboard_protocol_version == state.protocol.version
     assert "Research protocol changed" not in client.get("/store/demo").text
-    assert "Historical results:" not in client.get("/store/demo/files/dashboard.html").text
+    assert "Earlier results:" not in client.get("/store/demo/files/dashboard.html").text
 
 
 def test_changed_pico_prompt_is_not_shown_for_unchanged_scope(app_client):

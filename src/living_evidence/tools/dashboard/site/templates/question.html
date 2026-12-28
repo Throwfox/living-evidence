@@ -98,7 +98,7 @@
   <div class="facts" data-tour="facts">
     <div><div class="big">{{ q.n_studies }} {{ "study" if q.n_studies == 1 else "studies" }}</div><div class="small">{{ q.reports }}</div></div>
     {% for tab in q.tabs %}<div data-fact="{{ tab.kind }}"{% if not loop.first %} hidden{% endif %}><div class="big">{{ tab.range }}</div><div class="small">{{ tab.range_text }}</div></div>{% endfor %}
-    <div><div class="big">Not pooled</div><div class="small">Studies stay side by side, by design</div></div>
+    <div><div class="big">Not pooled</div><div class="small">Studies are listed side by side</div></div>
     {% if project.updated %}<div><div class="big">{{ project.updated }}</div><div class="small">Last literature update</div></div>{% endif %}
   </div>
 

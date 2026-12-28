@@ -620,12 +620,12 @@ a.btn[data-off],.sidebar-nav a[data-off]{opacity:.5;cursor:not-allowed}
 {% if read_only %}<p class="demo-line" role="note">{{ read_only.notice }} <a href="{{ read_only.readme }}">Read how to set it up</a>.{% if tour %} <button type="button" class="secondary" data-tour-start hidden>{{ tour.button }}</button>{% endif %}</p>{% endif %}
 {% if demo_mode %}<div class="card demo-mode-banner" role="status">
   <strong>{% if demo_kind == "checkpoint_replay" %}DEMO · REAL CHECKPOINT REPLAY{% else %}DEMO · SYNTHETIC DATA{% endif %}</strong>
-  <span>{{ demo_description or 'This isolated project contains local records for full-pipeline interface testing.' }}</span>
-  {% if demo_kind == "checkpoint_replay" %}<span>Stage buttons load saved real artifacts locally with zero external requests and zero model calls. Loaded through: {{ demo_replay_stage|title if demo_replay_stage else 'Protocol only' }}</span>{% endif %}
+  <span>{{ demo_description or 'This separate project holds saved records for testing every step of the app.' }}</span>
+  {% if demo_kind == "checkpoint_replay" %}<span>Its buttons load saved results from this computer. Nothing is sent to other services and no model is called. Loaded through: {{ demo_replay_stage|title if demo_replay_stage else 'Protocol only' }}</span>{% endif %}
 </div>{% endif %}
 {% if results_need_refresh %}<div class="card warn" role="status">
-  Research protocol changed (v{{ current_protocol_version }}). Existing results may use an earlier
-  protocol. Re-run the workflow from Find before using them as current evidence.
+  Research protocol changed (v{{ current_protocol_version }}). These results may follow an earlier
+  protocol. Run the steps again from Find before you rely on them.
   Earlier results and backups are kept.
 </div>{% endif %}
 {% if warning %}<div class="card warn">{{ warning }}</div>{% endif %}

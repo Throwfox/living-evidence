@@ -12,8 +12,8 @@
   "dashboard": {
     "button": "How to read",
     "offer": {
-      "title": "First time here?",
-      "text": "A short tour shows how to read these pages."
+      "title": "How to read these pages",
+      "text": "A short tour explains the list of questions and the page of one question."
     },
     "stops": [
       {
@@ -43,7 +43,7 @@
       {
         "page": "question",
         "at": "facts",
-        "title": "The question at a glance",
+        "title": "Key facts",
         "text": "How many studies answer it, and how far apart their estimates are. The studies are never combined into one number."
       },
       {
@@ -77,7 +77,7 @@
         "page": "",
         "at": "steps",
         "title": "The steps",
-        "text": "The review was made in these steps, in this order. Each one has a page with its results, and you can open all of them."
+        "text": "The review was made in these steps, in this order. Open any of them to see its results."
       },
       {
         "page": "protocol",
@@ -107,13 +107,13 @@
         "page": "step/code",
         "at": "step",
         "title": "Standard terms",
-        "text": "Papers use different words for the same drug or cancer. Each wording is matched to a standard term, so that the same things can be grouped."
+        "text": "Papers use different words for the same drug or cancer. Each wording is matched to a standard term, so that results about the same thing can be grouped."
       },
       {
         "page": "step/label",
         "at": "step",
         "title": "Kinds of estimate",
-        "text": "Each estimate is marked as a main, subgroup or sensitivity analysis, and as adjusted or not. An unclear one is marked as unclear."
+        "text": "Each estimate is marked as a main, subgroup or sensitivity analysis, and as adjusted or not. Where the paper leaves this open, the estimate is marked as unclear."
       },
       {
         "page": "step/synthesize",

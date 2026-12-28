@@ -1,0 +1,6 @@
+{
+  "_note": "Terms that are right in this project although check_wording.py would flag them, each with its reason. A term no text needs any more fails the test, so the list stays short.",
+  "terms": {
+    "ci 0.49-12.86 — per Table 3": "The form the correction box reads: what follows the dash is stored as the note (tools/review parse_correction)."
+  }
+}
