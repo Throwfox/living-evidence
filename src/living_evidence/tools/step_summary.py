@@ -48,11 +48,19 @@ def name(study: dict[str, Any] | None) -> str:
 
 
 _FINDING_IDS = re.compile(r"\s*\((?:c_[0-9a-f]{6,}[\s,;/&]*(?:and\s+)?)+\)")
-_FINDING_ID = re.compile(r"\b(?:the |The )?(?:finding )?c_[0-9a-f]{6,}\b")
+_FINDING_ID = re.compile(r"\b(?:(the)\s+)?(?:(findings?)\s+)?c_[0-9a-f]{6,}\b((?:(?:\s*[,/&]\s*|\s+)(?:and\s+)?c_[0-9a-f]{6,}\b)*)", re.I)
+
+
+def without_ids(text: str | None) -> str:
+    """A model's sentence without the internal numbers of the findings it speaks of."""
+    def plain(found: re.Match) -> str:
+        first = (found.group(1) or found.group(2) or "")[:1]
+        return ("The" if first.isupper() else "the") + (" findings" if found.group(3) else " finding")
+    return _FINDING_ID.sub(plain, _FINDING_IDS.sub("", text or ""))
 
 
 def _short(text: str | None, limit: int = 110) -> str:
-    text = _FINDING_ID.sub("the finding", _FINDING_IDS.sub("", " ".join((text or "").split())))
+    text = without_ids(" ".join((text or "").split()))
     return text if len(text) <= limit else text[:limit].rsplit(" ", 1)[0].rstrip(" .,;:") + "…"
 
 
@@ -90,9 +98,10 @@ def _see(text: str, step: str, anchor: str, **query) -> dict[str, Any]:
 
 
 def _item(effect: str, title_: str, text: str = "", *, strong: bool = False, detail: str = "",
-          actions: list | None = None, id: str | None = None) -> dict[str, Any]:
+          actions: list | None = None, id: str | None = None, quote: str = "") -> dict[str, Any]:
+    """`quote`: a paper's own words, shown in place of `text`."""
     return {"effect": effect, "strong": strong, "title": title_, "text": text, "detail": detail,
-            "actions": actions or [], "id": id}
+            "actions": actions or [], "id": id, "quote": quote}
 
 
 def _said(headline: str, lines: list[str], attention: list[dict] | None = None, *,
@@ -286,7 +295,7 @@ def _abstracts(store: Path, get: Callable) -> dict | None:
         ranked.append(((not questions, place > 1, -questions, place), _item(
             f"In {count(questions, 'question')} with several studies" if questions else "In no question with several studies",
             f"{name(s)}: {_ABSTRACT.get(s['verdict'], s['verdict_text'])}",
-            f"“{_short(problem['text'], 220)}”" if problem.get("text") else _short(s["title"]),
+            _short(s["title"]), quote=_short(problem.get("text"), 220),
             detail=_short(problem.get("rationale") or s.get("reason"), 260), strong=place < 2 and bool(questions),
             id=s["study_id"], actions=[
                 {"text": "Mark reviewed", "do": "abstract", "study_id": s["study_id"], "action": "review"},
@@ -480,5 +489,5 @@ def as_text(said: dict[str, Any] | None) -> str:
     if said["attention"]:
         lines += ["", "Needs your attention"]
         for item in said["attention"]:
-            lines += [f"- {item['title']} [{item['effect']}]", *(f"  {t}" for t in (item["text"], item["detail"]) if t)]
+            lines += [f"- {item['title']} [{item['effect']}]", *(f"  {t}" for t in (f"“{item['quote']}”" if item["quote"] else item["text"], item["detail"]) if t)]
     return "\n".join(lines).replace("**", "")

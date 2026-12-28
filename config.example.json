@@ -38,6 +38,10 @@
     "passage_words": 20,
     "report_url": ""
   },
+  "_demo_comment": "The public, read-only copy of the app (living-evidence-ui --demo). noindex: ask search engines to leave it out; only false switches this off. Passages follow public_site.passage_words, never more than 20 words.",
+  "demo": {
+    "noindex": true
+  },
   "_synthesis_comment": "code: models that standardize terms. label: models that classify estimates. Both are cheap by design and every answer is cached. profile: how findings are grouped by question, a shipped name or a path to your own.",
   "synthesis": {
     "profile": "diabetes-drugs-cancer",

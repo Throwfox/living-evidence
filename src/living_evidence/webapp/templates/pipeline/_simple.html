@@ -4,7 +4,7 @@
 </nav>{% endmacro %}
 {% macro strong(text) %}{% for part in text.split("**") %}{% if loop.index is even %}<strong>{{ part }}</strong>{% else %}{{ part }}{% endif %}{% endfor %}{% endmacro %}
 {% macro summary_card(said, run_line) %}
-<section class="card summary-card" id="summary">
+<section class="card summary-card" id="summary" data-tour="step">
   <p class="big">{{ said.headline }}</p>
   {% if said.progress is not none %}<div class="share" role="presentation"><i style="width:{{ "%.1f"|format(100 * said.progress) }}%"></i></div>{% endif %}
   {% for line in said.lines %}<p>{{ strong(line) }}</p>{% endfor %}
@@ -26,7 +26,7 @@
 <article class="needs-item">
   <div><span class="effect{{ ' strong' if i.strong }}">{{ i.effect }}</span>
     <h4>{{ i.title }}</h4>
-    {% if i.text %}<p>{{ i.text }}</p>{% endif %}
+    {% if i.quote %}<p>“{{ i.quote|passage }}”</p>{% elif i.text %}<p>{{ i.text }}</p>{% endif %}
     {% if i.detail %}<p class="muted">{{ i.detail }}</p>{% endif %}</div>
   <div class="needs-actions">{% for a in i.actions %}{{ button(slug, a) }}{% endfor %}</div>
 </article>

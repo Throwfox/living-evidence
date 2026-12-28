@@ -26,7 +26,7 @@
     <div class="find-panel-heading">
       <div>
         <h2>Search literature</h2>
-        <p class="muted small">Only titles and abstracts are screened here. Full text is acquired later during Extract.</p>
+        <p class="muted small">Only titles and abstracts are screened here. Full text is fetched later, during Extract.</p>
       </div>
     </div>
     <form method="post" action="/store/{{ slug }}/find">
@@ -42,16 +42,16 @@
         </select></div>
       </div>
       {% if demo_kind == "checkpoint_replay" %}
-      <p class="field-help">The replay supports the frozen query and settings recorded for this project.</p>
+      <p class="field-help">The replay works only with the query and settings recorded for this project.</p>
       {% if warning and demo_expected_inputs %}<button type="button" class="secondary" id="restore-demo-find">Restore recorded values</button>{% endif %}
       <div class="find-search-footer">
-        <span class="muted small">Loads recorded results locally with zero external requests and zero model calls.</span>
+        <span class="muted small">Loads recorded results from this computer. Nothing is sent to other services and no model is called.</span>
         <div class="find-search-actions"><button type="submit">Run search &amp; screening</button></div>
       </div>
-      <p class="find-demo-action-note">In demo mode, this button loads the saved search and screening results.</p>
+      <p class="find-demo-action-note">In this replay, the button loads the saved search and screening results.</p>
       {% else %}
       <div class="find-search-footer">
-        <span class="muted small">Live search uses external sources and requires the citation gate. Offline demo uses local synthetic data only.</span>
+        <span class="muted small">The live search uses outside sources and needs the citation gate. The offline demo uses only made-up data on this computer.</span>
         <div class="find-search-actions">
           <button type="submit" name="mode" value="live">Run live search</button>
           <button type="submit" name="mode" value="offline_demo" class="secondary">Run offline demo</button>
@@ -91,7 +91,7 @@
     <div class="find-section-heading">
       <div>
         <h2>Accepted studies</h2>
-        <p class="muted small">Studies that passed the citation gate and were kept for the evidence workflow.</p>
+        <p class="muted small">Studies that passed the citation gate and go on to the next steps.</p>
       </div>
       <span class="badge b-done">{{ accepted|length }} accepted</span>
     </div>
@@ -159,7 +159,7 @@
     <div class="find-section-heading">
       <div>
         <h2>Rejected studies</h2>
-        <p class="muted small">Retained as a read-only record of studies excluded from this evidence set.</p>
+        <p class="muted small">A read-only record of the studies left out of this project.</p>
       </div>
       <span class="badge b-pending">{{ rejected|length }} rejected</span>
     </div>

@@ -6,7 +6,7 @@
   {% if phase %}<span class="badge b-{{ phase.status }}">{{ phase.status }}</span>{% endif %}
 
   {% if demo_kind == "checkpoint_replay" %}
-  <p class="field-help">Loads the saved real comparison and clustering results locally.</p>
+  <p class="field-help">Loads the saved comparison and clustering results from this computer.</p>
   <form method="post" action="/store/{{ slug }}/mismatch">
     <div class="actions"><button type="submit">Load saved comparison results</button></div>
   </form>
@@ -56,7 +56,7 @@
       </div>
       {% else %}
       <div class="notice" style="padding:8px;margin-bottom:8px">
-        No coded {{ label | lower }} values yet -- run canonicalize first.</div>
+        No coded {{ label | lower }} values yet. Run canonicalize first.</div>
       {% endif %}
       {% endfor %}
     </div>

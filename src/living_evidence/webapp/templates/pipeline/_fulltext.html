@@ -14,9 +14,9 @@
   </details>
   <details id="fulltext-uploaded"><summary>Uploaded PDFs ({{ fulltext.uploaded_studies|length }})</summary>
     {% if fulltext.uploaded_studies %}<table>
-      <tr><th>Study</th><th>File</th></tr>
+      <tr><th>Study</th>{% if not read_only %}<th>File</th>{% endif %}</tr>
       {% for study in fulltext.uploaded_studies %}
-      <tr><td>{{ study_name(study) }}</td><td>{{ study.filename or "file in the project" }}</td></tr>
+      <tr><td>{{ study_name(study) }}</td>{% if not read_only %}<td>{{ study.filename or "file in the project" }}</td>{% endif %}</tr>
       {% endfor %}
     </table>{% else %}<p class="muted small">None yet.</p>{% endif %}
   </details>

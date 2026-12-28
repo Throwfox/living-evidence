@@ -400,7 +400,7 @@ def _claim_display_details(claim) -> dict[str, str]:
             effect_parts.append(finding.direction)
     effect_result = " · ".join(effect_parts)
     if finding and finding.quote:
-        effect_result = (f"{effect_result} — {finding.quote}"
+        effect_result = (f"{effect_result}: {finding.quote}"
                          if effect_result else finding.quote)
 
     valid_spans = [span for span in claim.evidence if span.valid]
@@ -609,10 +609,10 @@ def _review_workload_inventory(store: Path) -> dict:
 
 # ---- find -----------------------------------------------------------------
 
-FIND_DESCRIPTION = ("Searches PubMed + ClinicalTrials.gov for your query, screens every result "
-                    "against your protocol with an AI relevance judge, and citation-gates each "
-                    "one. Only title + abstract are looked at here -- full text is fetched later, "
-                    "during Extract, and only for studies that end up accepted.")
+FIND_DESCRIPTION = ("Searches PubMed and ClinicalTrials.gov with your query, screens every result "
+                    "against your protocol with a relevance judge, and checks each citation. "
+                    "Only titles and abstracts are read here. Full text is fetched later, during "
+                    "Extract, and only for accepted studies.")
 
 OFFLINE_DEMO_RESULT = {
     "total": 4,
@@ -891,12 +891,11 @@ def find_run(request: Request, slug: str, query: str = Form(...), retmax: int = 
     ctx = _find_context(request, store, state, query, result)
     if result.get("queued", 0):
         ctx["next_stage"] = {
-            "message": (f"{result['queued']} paper(s) are queued below with an unverifiable "
-                        "citation -- accept or reject them before moving on, or move on now and "
-                        "come back later."),
+            "message": (f"{result['queued']} paper(s) below have a citation that could not be "
+                        "verified. Accept or reject them now, or go on and come back later."),
             "links": [("Go to Extract anyway", f"/store/{slug}/extract")]}
     else:
-        ctx["next_stage"] = {"message": "Find is done. Move on to pull claims out of what was accepted.",
+        ctx["next_stage"] = {"message": "Find is done. Next, extract the claims from the accepted studies.",
                              "links": [("Go to Extract", f"/store/{slug}/extract")]}
     return _render(request, slug, "find", "stages/find.html", ctx)
 
@@ -925,9 +924,9 @@ def find_queue_reject(request: Request, slug: str, study_id: str = Form(...)):
 
 # ---- extract (+ manual PDF drop-in workflow) -------------------------------
 
-EXTRACT_DESCRIPTION = ("Reads every accepted study and pulls out its individual findings as "
-                      "structured claims, using two LLM extractors reconciled by a judge, then "
-                      "verifies each claim against the source text.")
+EXTRACT_DESCRIPTION = ("Reads every accepted study and records its findings as structured claims. "
+                      "Two language models extract them, a judge reconciles the two, and each "
+                      "claim is checked against the source text.")
 
 
 _SOURCE_DISPOSITION_LABELS = {
@@ -1216,17 +1215,17 @@ def extract_acquire(request: Request, slug: str):
 
 def _extract_next_stage(slug: str, result: dict) -> dict:
     if result.get("fulltext_errors"):
-        return {"message": (f"{len(result['fulltext_errors'])} full-text acquisitions failed "
-                            "transiently or technically; retry Extract before treating this "
-                            "stage as complete."),
+        return {"message": (f"{len(result['fulltext_errors'])} full texts could not be fetched because "
+                            "of a temporary or technical problem. Run Extract again before you "
+                            "treat this stage as complete."),
                 "links": [("Review available claims", f"/store/{slug}/extract#review")]}
     if result.get("needs_fulltext"):
         return {"message": (f"{len(result['needs_fulltext'])} studies still need a usable source. "
-                            "Review source outcomes, retry Find full text, or upload an available copy. "
-                            "The abstract check has run on the available extracted evidence."),
+                            "See what each source gave, run Find full text again, or upload a copy. "
+                            "The abstract check covers what has been extracted so far."),
                 "links": [("Review available claims", f"/store/{slug}/extract#review"),
                          ("View abstract check results", f"/store/{slug}/extract#fidelity")]}
-    return {"message": "Extraction and its automatic abstract check are complete. Resolve any scientific-review items, then continue to Normalize.",
+    return {"message": "Extraction and its abstract check are complete. Decide on any claims that need a scientific review, then go on to Normalize.",
            "links": [("Review claims", f"/store/{slug}/extract#review"),
                      ("View abstract check results", f"/store/{slug}/extract#fidelity"),
                      ("Normalize", f"/store/{slug}/normalize")]}
@@ -1304,8 +1303,8 @@ async def extract_ingest_and_rerun(request: Request, slug: str, files: list[Uplo
 
 # ---- review -----------------------------------------------------------------
 
-REVIEW_DESCRIPTION = ("Resolve the claims that require a scientific judgment. Technical-repair "
-                     "and vocabulary-review items remain in their respective workflows.")
+REVIEW_DESCRIPTION = ("Decide on the claims that need a scientific judgment. Claims that need a "
+                     "technical repair or a vocabulary review are on the Extract and Normalize pages.")
 
 
 @router.get("/store/{slug}/review")
@@ -1373,9 +1372,9 @@ async def review_import(request: Request, slug: str, file: UploadFile):
 
 # ---- normalize / canonicalize / mismatch / fidelity / dashboard -----------
 
-NORMALIZE_DESCRIPTION = ("Maps each claim's facets (population/intervention/comparator/outcome) to "
-                        "canonical vocabulary codes, so claims that used different wording for the "
-                        "same concept can be compared like-for-like.")
+NORMALIZE_DESCRIPTION = ("Matches each claim's population, intervention, comparator and outcome to "
+                        "canonical vocabulary codes, so that claims with different wording for the "
+                        "same concept can be compared.")
 
 
 @router.get("/store/{slug}/normalize")
@@ -1868,9 +1867,9 @@ def vocabulary_publish(request: Request, slug: str, mode: str = Form("preview"))
 
 
 CANONICALIZE_DESCRIPTION = (
-    "Builds PICO-grained CanonicalQuestion navigation groups while retaining "
-    "contrast/time/analysis-specific quantitative compatibility groups. Numeric "
-    "synthesis may combine Estimates only within one compatibility group.")
+    "Groups claims into Canonical Questions by PICO. Within a question, estimates are kept "
+    "apart by contrast, time and analysis. Only estimates of one such compatibility group may "
+    "be combined numerically.")
 
 
 def _question_display_parts(label: str | None) -> list[dict[str, object]]:
@@ -2061,10 +2060,9 @@ def canonicalize_run(request: Request, slug: str, hierarchical: bool = Form(Fals
                    ))
 
 
-MISMATCH_DESCRIPTION = ("Computes a facet-by-facet distance between every pair of CanonicalQuestions "
-                       "and groups the close ones into same-question clusters, so you can see where "
-                       "studies agree or disagree. Lower threshold = stricter about what counts as "
-                       "\"the same question\".")
+MISMATCH_DESCRIPTION = ("Measures, facet by facet, how far apart every two Canonical Questions are and "
+                       "puts the close ones in one cluster, so you can see where studies agree or "
+                       "disagree. A lower threshold is stricter about what counts as the same question.")
 
 
 def _picos_options(store: Path) -> dict:
@@ -2248,8 +2246,8 @@ def fidelity_run(request: Request, slug: str):
     ))
 
 
-DASHBOARD_DESCRIPTION = ("Explore active claims, Canonical Questions, cross-study comparisons, "
-                         "and advanced distance results in one portable evidence view.")
+DASHBOARD_DESCRIPTION = ("The active claims, the Canonical Questions, the comparisons between studies and "
+                         "the distances between questions, in one file.")
 
 
 @router.get("/store/{slug}/dashboard")
@@ -2300,6 +2298,6 @@ def dashboard_run(request: Request, slug: str):
                    {"has_dashboard": True, "result": result, "description": DASHBOARD_DESCRIPTION,
                     "version_rows": _versions(state, [
                         ("Compare evidence (upstream)", "mismatch")]),
-                    "next_stage": {"message": "This is the end of the pipeline for this run. Open "
-                                              "the dashboard above, or check the Overview page.",
+                    "next_stage": {"message": "This was the last step. Open the dashboard above, "
+                                              "or go to the Overview page.",
                                    "links": [("Overview", f"/store/{slug}")]}})

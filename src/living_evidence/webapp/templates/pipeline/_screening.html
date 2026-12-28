@@ -45,9 +45,9 @@
       {% if r.manual %}<span class="badge look">manual decision</span>{% endif %}
       {% if r.tiebreak %}<span class="badge">tiebreak</span>{% endif %}
       <span class="muted">{{ ids(r) }}{% if r.confidence is not none %} · confidence {{ r.confidence }}{% endif %}{% if r.screened_at %} · screened {{ r.screened_at }}{% endif %}</span></div>
-    {% if r.manual %}<p class="small"><strong>Changed by hand</strong> on {{ (r.manual.at or "")[:10] }}{% if r.manual.note %}: {{ r.manual.note }}{% endif %}{% if r.findings_aside %} ({{ r.findings_aside }} findings set aside){% endif %}</p>
-    {% else %}{% for said in r.reasons %}<p class="small">{% if said.who %}<strong>{{ said.who }}</strong> ({{ said.confidence }}): {% endif %}{{ said.text }}</p>{% else %}<p class="muted small">No reason recorded.</p>{% endfor %}{% endif %}
-    {% if r.decision == "citation not verified" %}<p class="small">{{ r.citation_note or r.citation or "" }} <a href="/store/{{ slug }}/find">Accept or reject it</a>.</p>{% endif %}
+    {% if r.manual %}<p class="small"><strong>Changed by hand</strong> on {{ (r.manual.at or "")[:10] }}{% if r.manual.note and not read_only %}: {{ r.manual.note }}{% endif %}{% if r.findings_aside %} ({{ r.findings_aside }} findings set aside){% endif %}</p>
+    {% else %}{% for said in r.reasons %}<p class="small">{% if said.who %}<strong>{{ said.who }}</strong> ({{ said.confidence }}): {% endif %}{{ said.text|said }}</p>{% else %}<p class="muted small">No reason recorded.</p>{% endfor %}{% endif %}
+    {% if r.decision == "citation not verified" %}<p class="small">{{ r.citation_note or r.citation or "" }} {% if not read_only %}<a href="/store/{{ slug }}/find">Accept or reject it</a>.{% endif %}</p>{% endif %}
     <form method="post" action="/store/{{ slug }}/studies/{{ r.study_id }}/screening" class="list-actions">
       <input type="hidden" name="records" value="{{ screening.list.show }}">
       {% if r.manual %}<button type="submit" class="secondary" name="action" value="undo">Undo the change</button>

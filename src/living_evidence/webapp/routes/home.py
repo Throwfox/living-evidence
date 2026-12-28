@@ -117,6 +117,11 @@ def _projects(root: Path) -> list[dict]:
 
 @router.get("/")
 def home(request: Request, deleted: str | None = None):
+    if request.app.state.read_only:          # visitors come for the project, not the library
+        found = [p for p in stores_root(request).iterdir() if state_path(p).exists()]
+        if len(found) == 1:
+            return RedirectResponse(f"/store/{found[0].name}", status_code=307)
+
     def frame():
         found = [p for p in sorted(stores_root(request).iterdir()) if p.is_dir()]
         return {"title": "Living Evidence Synthesis", "text": "Your projects.", "rows": [
@@ -134,7 +139,7 @@ def _home_page(request: Request, deleted: str | None):
     from living_evidence.tools.state.bundle import list_bundle_paths
     from living_evidence.tools.demo import find_replay_source
     bundles = list_bundle_paths(request.app.state.bundles_root)
-    replay_source = find_replay_source(root)
+    replay_source = None if request.app.state.read_only else find_replay_source(root)
     return request.app.state.templates.TemplateResponse(
         request, "home.html", {
             "projects": _projects(root), "deleted_project": deleted,

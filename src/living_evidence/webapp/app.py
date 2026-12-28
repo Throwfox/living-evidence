@@ -73,8 +73,14 @@ def create_app(stores_root: str = "stores", config_path: str = "config.json",
                bundles_root: str = "checkpoint-bundles", *,
                auth_enabled: bool | None = None, auth_db_path: str | None = None,
                auth_cookie_secure: bool | None = None, local_only: bool = False,
-               pubmed_fetch=None) -> FastAPI:
+               pubmed_fetch=None, read_only: bool = False) -> FastAPI:
+    """`read_only`: the public copy (demo.py). It has no accounts, answers to any host
+    name, and never asks PubMed."""
+    if read_only:
+        auth_enabled, local_only, pubmed_fetch = False, False, None
     app = FastAPI(title="Living Evidence")
+    from living_evidence.webapp import demo
+    app.state.read_only = demo.read_settings(config_path) if read_only else None
     app.state.stores_root = Path(stores_root)
     app.state.config_path = Path(config_path)
     app.state.pubmed_fetch = pubmed_fetch   # looks up first authors; None: never asks PubMed
@@ -133,6 +139,9 @@ def create_app(stores_root: str = "stores", config_path: str = "config.json",
             return RedirectResponse("/account/password", status_code=303)
         return await call_next(request)
 
+    if app.state.read_only:
+        demo.install(app, app.state.read_only)
+
     @app.middleware("http")
     async def no_framing_by_other_sites(request: Request, call_next):
         # Without sign-in, a page framed by another site could be clicked into
@@ -180,15 +189,28 @@ def create_app(stores_root: str = "stores", config_path: str = "config.json",
         return {"current_user": getattr(request.state, "user", None),
                 "auth_enabled": app.state.auth_enabled}
 
+    def read_only_context(request):
+        if not app.state.read_only:
+            return {"read_only": None}
+        projects = [p for p in app.state.stores_root.iterdir() if p.is_dir()] if app.state.stores_root.is_dir() else []
+        found = {"read_only": app.state.read_only, "several_projects": len(projects) > 1}
+        if slug := request.path_params.get("slug"):
+            from living_evidence.tools.dashboard.render import _island, asset_version, tour_data
+            base = f"/store/{slug}"
+            tour = tour_data("steps", here=request.url.path[len(base):].strip("/"), base=base)
+            found.update(tour=tour, tour_island=_island(tour), tour_version=asset_version())
+        return found
+
     from living_evidence.webapp.view_mode import view_context
     app.state.templates = Jinja2Templates(directory=str(TEMPLATES_DIR),
-                                          context_processors=[freshness_context, account_context, view_context])
+                                          context_processors=[freshness_context, account_context, view_context, read_only_context])
     from living_evidence.webapp.pipeline import STEPS
     app.state.templates.env.globals["pipeline_steps"] = STEPS      # the side menu
 
     from living_evidence.webapp.routes import (
         auth, dashboard, home, overview, pipeline, protocol, saved, setup, stages,
     )
+    from living_evidence.tools.step_summary import without_ids
     app.include_router(auth.router)
     app.include_router(home.router)
     app.include_router(overview.router)
@@ -199,11 +221,25 @@ def create_app(stores_root: str = "stores", config_path: str = "config.json",
     app.include_router(setup.router)
     app.include_router(saved.router)
     app.state.templates.env.filters.update(
-        size=saved.size, local_time=saved.local_time, local_date=saved.local_date)
+        size=saved.size, local_time=saved.local_time, local_date=saved.local_date,
+        # A paper's own words: whole in the app, an excerpt in the public copy.
+        passage=lambda text, near=None: (demo.passage(text, app.state.read_only.passage_words, near)
+                                         if app.state.read_only else text or ""),
+        # What a model said, without the numbers of findings that a visitor cannot open.
+        said=lambda text: without_ids(text) if app.state.read_only else text or "")
     return app
 
 
 app = create_app()
+
+
+def _holds_keys(config_path: str) -> bool:
+    from living_evidence.tools.config import load_config
+    from living_evidence.tools.dashboard.public import _secrets
+    try:
+        return bool(_secrets(load_config(config_path)))
+    except (OSError, ValueError):
+        return False
 
 
 def run(argv: list[str] | None = None) -> None:
@@ -225,7 +261,12 @@ def run(argv: list[str] | None = None) -> None:
                         help="send the session cookie over HTTPS only (default: true)")
     parser.add_argument("--open", action=argparse.BooleanOptionalAction, default=True,
                         help="open the browser (default: yes, when on this computer)")
+    parser.add_argument("--demo", action="store_true",
+                        help="a public copy that can only be read: no sign-in, and every request that "
+                             "would run or change something is refused (docs/demo-server.md)")
     args = parser.parse_args(argv)
+    if args.demo and args.auth:
+        parser.error("--demo has no sign-in: leave out --auth")
     local = is_local_host(args.host)
     port = args.port if args.port is not None else free_port(args.host, 8000)
     from living_evidence.tools.sources.pubmed import _default_fetch
@@ -233,10 +274,12 @@ def run(argv: list[str] | None = None) -> None:
                               auth_enabled=auth_for_host(args.host, args.auth),
                               auth_db_path=args.auth_db, auth_cookie_secure=args.cookie_secure,
                               local_only=local,
-                              pubmed_fetch=_default_fetch)
+                              pubmed_fetch=_default_fetch, read_only=args.demo)
     shown = f"[{args.host}]" if ":" in args.host and not args.host.startswith("[") else args.host
     url = f"http://{shown}:{port}/"
-    print(f"Living Evidence: {url}  (Ctrl+C to stop)")
+    print(f"Living Evidence{', read-only demo' if args.demo else ''}: {url}  (Ctrl+C to stop)")
+    if args.demo and _holds_keys(args.config):
+        print(f"The demo uses no keys. Take them out of {args.config}, or start it with a settings file of its own.")
     if args.open and local:
         _open_browser_later(url)
     uvicorn.run(app_instance, host=args.host, port=port)

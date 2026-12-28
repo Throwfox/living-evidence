@@ -3,8 +3,8 @@
 {% include "protocol/_stepper.html" %}
 <div class="card">
   <h3>Search query</h3>
-  <p class="muted small">Drafted from your PICO answers. Edit it before it's used to search
-    PubMed -- this is exactly the query `find` will run, and it's saved so re-runs are reproducible.</p>
+  <p class="muted small">Drafted from your PICO answers. Edit it here: Find sends exactly this query to
+    PubMed, and it is saved so that a later run can repeat it.</p>
   <form id="protocol-step-form" data-step-action="/store/{{ slug }}/protocol"
         method="post" action="/store/{{ slug }}/protocol">
     <input type="hidden" name="step" value="query">

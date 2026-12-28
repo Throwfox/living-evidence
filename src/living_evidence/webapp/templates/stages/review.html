@@ -11,7 +11,7 @@
     <a href="/store/{{ slug }}/normalize?status=governance"><strong>{{ review_summary.normalization_governance }}</strong><span>Claims awaiting vocabulary review</span></a>
     <a><strong>{{ review_summary.excluded_resolved + review_summary.informational_resolved }}</strong><span>Resolved audit flags</span></a>
   </div>
-  <p class="muted small">The imported audit trail contains {{ review_summary.raw_flagged }} historically flagged claims. The current policy assigns each claim to one operational queue.</p>
+  <p class="muted small">The imported record has {{ review_summary.raw_flagged }} claims that were flagged earlier. Each claim is now in one queue only.</p>
   {% endif %}
   <form method="post" action="/store/{{ slug }}/review/generate">
     <div class="actions"><button type="submit">Generate human-review page</button></div>

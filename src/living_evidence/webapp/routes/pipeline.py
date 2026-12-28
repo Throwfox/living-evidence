@@ -68,9 +68,11 @@ def _dashboard_card(request: Request, slug: str, store: Path, status: dict) -> d
     from living_evidence.webapp.routes.dashboard import dashboard_model, public_site
     grouped = (store / "synthesis" / "synthesis.json").is_file()
     model = dashboard_model(store) if grouped else None
+    # The public copy says nothing about folders on the server.
+    own = model and not request.app.state.read_only
     return {"dashboard_outdated": _synthesis_lacks_sources(store), "grouped": grouped,
             "dashboard_counts": model["counts"] if model else None,
-            "public_site": public_site(request, slug, store) if model else None,
+            "public_site": public_site(request, slug, store) if own else None,
             "site_run": status if status.get("stage") == pipeline.PUBLIC_SITE else None}
 
 
@@ -143,7 +145,8 @@ def _step_page(request: Request, slug: str, step: pipeline.Step, store: Path, no
     watermark = state.watermarks.get("pubmed")
     from living_evidence.tools.schema.steps import search_on_record
     search = search_on_record(store) if key in ("find", "refresh") else None
-    if step.paid and not (this_run and this_run["running"]):
+    public = request.app.state.read_only
+    if step.paid and not (this_run and this_run["running"]) and not public:
         params = ({"query": query or search["query"]} if key == "find" else
                   {"query": search["query"], "mindate": watermark} if key == "refresh" else {})
         if key not in ("find", "refresh") or estimate:
@@ -156,7 +159,7 @@ def _step_page(request: Request, slug: str, step: pipeline.Step, store: Path, no
     if key == "fulltext":
         from living_evidence.webapp.routes import stages as stage_pages
         fulltext = dict(answer(store, "fulltext", lambda: stage_pages._fulltext_inventory(store)))
-        if fulltext["missing"]:
+        if fulltext["missing"] and not public:
             fulltext["if_all_found"] = pipeline.cost_if_found(fulltext["missing"], cfg)
     statuses = pipeline.project_statuses(store)      # worked out once for the page
     said = (step_results.summary(store, key, cfg, request.app.state.config_path)
@@ -167,7 +170,7 @@ def _step_page(request: Request, slug: str, step: pipeline.Step, store: Path, no
         "said": said, "run_open": (said is None or statuses.get(key) != "done" or bool(estimate) or key == "refresh"
                                    or bool(fulltext and fulltext["missing"])),
         "settings": (effective_settings(pipeline.settings_key(key), cfg, store=store)
-                     if step.paid else []),
+                     if step.paid and not public else []),
         "fulltext": fulltext, "has_dashboard": (store / "dashboard.html").is_file(),
         **(_dashboard_card(request, slug, store, status) if key == "dashboard" else {}),
         "watermark": watermark, "search": search, "query_typed": bool(query),

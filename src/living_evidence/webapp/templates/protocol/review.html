@@ -2,13 +2,13 @@
 {% from "pipeline/_simple.html" import view_switch, summary_card, attention_card, open_target %}
 {% macro fold(name, about="") %}{% if said %}<details class="card fold"><summary><b>{{ name }}</b>{% if about %} <span>· {{ about }}</span>{% endif %}</summary>{{ caller() }}</details>{% else %}{{ caller() }}{% endif %}{% endmacro %}
 {% block content %}
-<div class="protocol-review-header">
+<div class="protocol-review-header"{% if not said %} data-tour="step"{% endif %}>
   <div>
     <span class="muted small">STEP 1 · SAVED PROTOCOL · VERSION {{ protocol.version }}</span>
     <h1>Define the question</h1>
     <p class="muted small">
-      This is the version currently guiding this project. It stays unchanged until you edit and confirm a new version.
-      {% if saved_at %}<span>Last saved {{ saved_at }}</span>{% endif %}
+      The project uses this version. It stays as it is until you confirm a new one.
+      {% if saved_at %}<span>Last saved {{ saved_at|local_date }}</span>{% endif %}
     </p>
   </div>
   <div class="stage-status"><a class="btn" href="/store/{{ slug }}/protocol?edit=1">Edit protocol</a>{{ view_switch(view, view_link) }}</div>

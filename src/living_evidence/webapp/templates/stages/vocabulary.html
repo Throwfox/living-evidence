@@ -1,9 +1,9 @@
 {% extends "base.html" %}
 {% block content %}
 {% if warning %}<div class="find-warning" role="alert">{{ warning }}</div>{% endif %}
-{% if recovery %}<div class="notice" role="status"><strong>Proposal lineage restored.</strong> {{ recovery.counts.materialized_records }} auditable review records are available; {{ recovery.counts.unresolved }} references remain unresolved. Scientific claim content was unchanged.</div>{% endif %}
+{% if recovery %}<div class="notice" role="status"><strong>Proposal lineage restored.</strong> {{ recovery.counts.materialized_records }} auditable review records are available; {{ recovery.counts.unresolved }} references remain unresolved. The content of the claims did not change.</div>{% endif %}
 <header class="stage-header"><div><span class="muted small">STEP 4 · NORMALIZATION · OPTIONAL</span><h1>Review vocabulary</h1>
-  <p class="muted">Review provisional terminology and publish approved additions as a versioned vocabulary release.</p></div>
+  <p class="muted">Check provisional terms and publish the approved ones as a new version of the vocabulary.</p></div>
   <span class="badge b-running stage-status">Optional governance</span></header>
 <nav class="stage-workspace-tabs" aria-label="Normalization workspace">
   <a class="btn normalization-subpage-tab" href="/store/{{ slug }}/normalize">Normalization results</a>
@@ -16,13 +16,13 @@
     <a href="?decision=internal"><strong>{{ internal_action_count }}</strong><span>Internal pipeline actions</span></a>
     <a href="?decision=provisional_run_local"><strong>{{ deferred_count }}</strong><span>Low-frequency terms deferred</span></a>
     <a href="?decision=data_source_registry"><strong>{{ data_source_review_count }}</strong><span>Data-source registry review</span></a>
-  </div><p class="muted small">Deterministic triage routes every active proposal to one operational queue. The default page shows frequent unresolved terms that benefit from expert judgment. Exact vocabulary reuse, duplicate consolidation, structured reprocessing, and low-frequency run-local terms follow recorded rules and remain available for audit.</p>
+  </div><p class="muted small">Fixed rules put every active proposal in one queue. This page starts with the frequent unresolved terms, which need an expert. Exact matches, merged duplicates, reprocessed entries and rare terms from a single run follow recorded rules and can still be looked up.</p>
     <form method="post" action="/store/{{ slug }}/vocabulary/triage"><button type="submit">Apply deterministic triage</button></form>
     {% if automatic_triage %}<details open><summary class="small">Automatic triage receipt</summary><pre>{{ automatic_triage|tojson(indent=2) }}</pre></details>{% endif %}
   </section>
   <section class="card"><div class="find-section-heading"><div><h2>Proposal review queue</h2>
-    <p class="muted small">Human-readable candidate terms appear first, ordered by use frequency. Technical proposal IDs remain available under provenance.</p></div></div>
-    {% if missing_records %}<div class="find-warning" role="alert"><strong>Restore review records before recording decisions.</strong> {{ missing_records }} proposal IDs currently rely on {{ missing_record_references }} claim-field references from the imported checkpoint. Their readable terms are reconstructed below from active claim fields. Use <em>Restore proposal lineage</em> to create the auditable review records.</div>{% endif %}
+    <p class="muted small">Terms are listed by how often they are used, most used first. Proposal IDs are under provenance.</p></div></div>
+    {% if missing_records %}<div class="find-warning" role="alert"><strong>Restore review records before recording decisions.</strong> {{ missing_records }} proposal IDs rest on {{ missing_record_references }} claim-field references from the imported checkpoint. Their terms are rebuilt below from the claims. Use <em>Restore proposal lineage</em> to create the review records.</div>{% endif %}
     <form method="get" action="/store/{{ slug }}/vocabulary" class="claim-filter-panel">
       <div class="claim-filter-heading"><div><h3>Filter candidates</h3><p class="muted small">Search readable terms, suggested codes, PICO roles, and technical IDs.</p></div><button type="submit">Search</button></div>
       <div class="find-options"><label>Search<input name="q" value="{{ vocab_q }}" placeholder="Candidate term or suggested code"></label>
@@ -47,7 +47,7 @@
           <label>Rationale<textarea name="rationale" required>{{ draft.get('rationale') or '' }}</textarea></label>
           <div class="actions"><button type="submit" class="secondary">Save draft decision</button></div>
         </form>
-      </details>{% else %}<p class="small"><span class="badge b-running">Lineage restoration required</span> Review controls will appear after the auditable proposal record is restored.</p>{% endif %}
+      </details>{% else %}<p class="small"><span class="badge b-running">Lineage restoration required</span> The review buttons appear once the proposal record is restored.</p>{% endif %}
       <details><summary class="small">Technical provenance</summary><p class="small muted">Proposal ID: <code>{{ row.proposal_id }}</code></p>{% if row.field_paths %}<p class="small muted">Claim fields: {{ row.field_paths|join('; ') }}</p>{% endif %}<pre>{{ row.decision_identity|tojson(indent=2) }}</pre></details>
     </article>{% else %}<p class="find-empty">No active proposal references require vocabulary review.</p>{% endfor %}</div>
     <div class="actions">{% if page_data.previous_url %}<a class="btn secondary" href="{{ page_data.previous_url }}">Previous</a>{% endif %}<span class="muted small">Page {{ page_data.page }} of {{ page_data.pages }} · {{ page_data.total }} candidates</span>{% if page_data.next_url %}<a class="btn secondary" href="{{ page_data.next_url }}">Next</a>{% endif %}</div>
@@ -56,23 +56,23 @@
   {% include "_version_panel.html" %}
   <details class="card rail-card">
     <summary><strong>Technical inventory</strong></summary>
-    <p class="small muted">Engineering audit totals retained for provenance.</p>
+    <p class="small muted">Totals kept for provenance.</p>
     <p><strong>{{ proposal_count }}</strong><br><span class="muted small">Active proposal IDs</span></p>
     <p><strong>{{ unique_term_role_count }}</strong><br><span class="muted small">Distinct term-and-role groups</span></p>
     <p><strong>{{ proposal_references }}</strong><br><span class="muted small">Active claim-field uses</span></p>
     <p><strong>{{ affected_claim_count }}</strong><br><span class="muted small">Affected active claims</span></p>
   </details>
-  {% if missing_records %}<section class="card rail-card"><h3>Restore proposal lineage</h3><p class="muted small">Reconstruct the missing review records from the active claim fields. Scientific claim content remains unchanged, and the operation writes an audit receipt.</p>
+  {% if missing_records %}<section class="card rail-card"><h3>Restore proposal lineage</h3><p class="muted small">Rebuilds the missing review records from the claims. The content of the claims does not change, and a receipt is saved.</p>
     <form method="post" action="/store/{{ slug }}/vocabulary/recover"><button type="submit">Restore review records</button></form>
     {% if recovery %}<details open><summary class="small">Restoration receipt</summary><pre>{{ recovery|tojson(indent=2) }}</pre></details>{% endif %}
   </section>{% endif %}
-  <section class="card rail-card"><h3>Prepare expert review</h3><p class="muted small">Freeze the active proposal pool and BioPortal history into an auditable review package.</p>
+  <section class="card rail-card"><h3>Prepare expert review</h3><p class="muted small">Saves the active proposals and the BioPortal history as one package for review.</p>
     <form method="post" action="/store/{{ slug }}/vocabulary/prepare"><div class="actions"><button type="submit">Prepare review package</button></div></form>
     {% if prepared %}<p class="small"><strong>{{ prepared.active_proposal_ids }}</strong> proposal IDs and <strong>{{ prepared.active_proposal_references }}</strong> references were frozen.</p><details><summary class="small">Package receipt</summary><pre>{{ prepared|tojson(indent=2) }}</pre></details>{% endif %}
   </section>
-  <section class="card rail-card"><h3>Optional vocabulary release</h3><p><strong>{{ vocabulary_identity.version or 'Current' }}</strong><br><span class="muted small">Current vocabulary version</span></p><p class="muted small">Expert decisions, collision checks, a versioned vocabulary diff, and an audit receipt are required before a vocabulary release is published. The current synthesis workflow can continue with provisional mappings.</p></section>
-  <section class="card rail-card"><h3>Release controls</h3><p class="muted small">Preview runs all release and collision checks. Publication activates one atomic version and refreshes the Completion Gate.</p>
-    <p class="muted small">Publish and Reject decisions enter the automated release. Mapping, alias, merge, dimension, split, quarantine, and defer decisions remain in the expert-review record for the next governed edit.</p>
+  <section class="card rail-card"><h3>Optional vocabulary release</h3><p><strong>{{ vocabulary_identity.version or 'Current' }}</strong><br><span class="muted small">Current vocabulary version</span></p><p class="muted small">Before a vocabulary release is published, it needs expert decisions, collision checks, a diff against the last version and an audit receipt. The current synthesis can go on with provisional mappings.</p></section>
+  <section class="card rail-card"><h3>Release controls</h3><p class="muted small">Preview runs all release and collision checks. Publishing makes the new version active in one step and refreshes the Completion Gate.</p>
+    <p class="muted small">Publish and Reject go into the automated release. The other decisions (mapping, alias, merge, dimension, split, quarantine and defer) stay in the expert-review record for the next reviewed edit.</p>
     <form method="post" action="/store/{{ slug }}/vocabulary/publish"><button type="submit" name="mode" value="preview" class="secondary">Preview release</button><button type="submit" name="mode" value="apply">Publish reviewed release</button></form>
     {% if publication %}<details open><summary class="small">{{ 'Publication receipt' if publication.applied else 'Release preview' }}</summary><pre>{{ publication|tojson(indent=2) }}</pre></details>{% endif %}
   </section>

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Living Evidence — Review</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Living Evidence: review</title>
 <style>
  :root{--bg:#F7F7F4;--card:#FFFFFF;--card-alt:#F1F3EF;--line:#E1E5DF;--line-soft:#ECEFEB;
  --ink:#202522;--mut:#69736D;--mut-dim:#87918A;--accent:#147D70;--accent-soft:rgba(20,125,112,.08);
@@ -224,14 +224,14 @@ function render(){
   s.claims.forEach((c,idx)=>{
     const ck=claimKey(c);
     const cm=claimMark(c);
-    const ev=hl(s.fulltext||'(no full text — open the source links)', [c.outcome&&c.outcome.quote, c.intervention&&c.intervention.quote, c.finding&&c.finding.quote]);
+    const ev=hl(s.fulltext||'(no full text; open the source links)', [c.outcome&&c.outcome.quote, c.intervention&&c.intervention.quote, c.finding&&c.finding.quote]);
     const head=`Claim ${idx+1}: ${esc((c.intervention&&c.intervention.label)||'?')} → ${esc((c.outcome&&c.outcome.label)||'?')}  ·  ${findingStr(c.finding)}`;
     const cl=document.createElement('div'); cl.className='claim'+(cm.verdict==='flag'?' flagged':'')+(cm.verdict?' done':'');
     cl.id='claim-'+c.claim_id;
     cl.innerHTML=`<h3>${head}</h3>
       <div class="grid">
         <div>
-          <div class="evhdr">Extracted — does this match the source?</div>
+          <div class="evhdr">Extracted: does this match the source?</div>
           ${field('Population', c.population, 'population', 'populations')}${field('Intervention', c.intervention, 'intervention', 'interventions')}${field('Comparator', c.comparator, 'comparator', 'comparators')}${field('Outcome', c.outcome, 'outcome', 'outcomes')}
           <div class="field"><b>Finding:</b> ${findingStr(c.finding)}<span class="q">"${esc((c.finding&&c.finding.quote)||'')}"</span></div>
         </div>

@@ -39,9 +39,18 @@ _DIRECTION = {"wording": "Direction from the paper's wording", "from_study_desig
 def asset_version() -> str:
     """Changes with the styles and scripts, so a browser never keeps an old one."""
     digest = hashlib.sha256()
-    for name in ("styles.css", "plot.js", "app.js"):
+    for name in ("styles.css", "plot.js", "app.js", "tour.css", "tour.js"):
         digest.update((ASSETS / name).read_bytes())
     return digest.hexdigest()[:10]
+
+
+def tour_data(name: str, *, drug: str = "", here: str = "", base: str = "") -> dict[str, Any]:
+    """One guided tour of site/tour.json as the page's script takes it: "dashboard", or "steps"
+    with the page it is on (`here`) and the address before every stop's page (`base`)."""
+    text = json.loads((SITE / "tour.json").read_text(encoding="utf-8"))
+    stops = [{**stop, "text": stop["text"].replace("{drug}", drug)} for stop in text[name]["stops"]]
+    return {**text[name], "stops": stops, "name": name, "buttons": text["buttons"], "here": here, "base": base,
+            "whole": name == "steps"}
 
 
 def _data_uri(path: Path, kind: str) -> str:
@@ -53,6 +62,9 @@ class Links:
     relative, and the single file keeps every page behind its own #."""
     app = ""
     inline: dict[str, str] | None = None
+
+    def table(self, name: str) -> str:
+        return name                            # beside the page that lists the tables
 
     def index(self, query: str = "") -> str:
         raise NotImplementedError
@@ -82,6 +94,20 @@ class AppLinks(Links):
         return f"/dashboard-assets/{name}?v={asset_version()}"
 
 
+class DemoLinks(AppLinks):
+    """In the app's public copy: the public pages, with a way to the steps they came from."""
+
+    def __init__(self, store: str):
+        super().__init__(store)
+        self.steps, self.app = self.app, ""
+
+    def data(self):
+        return f"{self.base}/data"
+
+    def table(self, name):
+        return f"{self.base}/data/{name}"
+
+
 class PublicLinks(Links):
     def __init__(self, depth: int):
         self.root = "../" * depth
@@ -106,8 +132,10 @@ class FileLinks(Links):
     def __init__(self) -> None:
         font = _data_uri(ASSETS / "fonts" / "HankenGrotesk-Variable.woff2", "font/woff2")
         css = (ASSETS / "styles.css").read_text(encoding="utf-8").replace("fonts/HankenGrotesk-Variable.woff2", font)
-        self.inline = {"css": css, "plot": (ASSETS / "plot.js").read_text(encoding="utf-8"),
+        self.inline = {"css": css + (ASSETS / "tour.css").read_text(encoding="utf-8"),
+                       "plot": (ASSETS / "plot.js").read_text(encoding="utf-8"),
                        "app": (ASSETS / "app.js").read_text(encoding="utf-8"),
+                       "tour": (ASSETS / "tour.js").read_text(encoding="utf-8"),
                        "favicon": _data_uri(ASSETS / "favicon.svg", "image/svg+xml")}
 
     def index(self, query=""):
@@ -164,11 +192,13 @@ def _plural(n: int, one: str, many: str | None = None) -> str:
 
 class Pages:
     """`marks`: what a person marked, by study, when it is read live; without it, what the
-    model says. `notices`: what to tell the reader above every page."""
+    model says. `notices`: what to tell the reader above every page. `demo`: the line and the
+    link shown in the app's public copy, which draws the public pages."""
 
     def __init__(self, model: dict[str, Any], mode: str, *, settings: dict[str, Any] | None = None,
-                 marks: dict[str, dict[str, Any]] | None = None, notices: list[dict[str, str]] | None = None):
-        self.model, self.mode, self.marks = model, mode, marks
+                 marks: dict[str, dict[str, Any]] | None = None, notices: list[dict[str, str]] | None = None,
+                 demo: dict[str, str] | None = None):
+        self.model, self.mode, self.marks, self.demo = model, mode, marks, demo
         if notices is None and model["project"].get("stale"):
             notices = [{"text": "The project changed after these questions were grouped. Run Group by question and Dashboard again in the app.",
                         "link": "", "name": ""}]
@@ -185,8 +215,10 @@ class Pages:
         self.logo = re.sub(r"<svg ", '<svg aria-hidden="true" ', (ASSETS / "logo-mark.svg").read_text(encoding="utf-8"), count=1)
 
     def _draw(self, template: str, links: Links, page: str, **context: Any) -> str:
+        tour = tour_data("dashboard", drug=self.project["index"]["arm"]) if page == "questions" else None
         html = _templates().get_template(template).render(
-            mode=self.mode, links=links, page=page, project=self.project, counts=self.model["counts"], logo=self.logo,
+            tour=tour, tour_island=_island(tour) if tour else "",
+            mode=self.mode, demo=self.demo, links=links, page=page, project=self.project, counts=self.model["counts"], logo=self.logo,
             several=len(self.default), notices=self.notices, report_url=self.report, citation=self._citation("Questions about " + self.project["topic"]),
             **context)
         return re.sub(r"\n\s*\n+", "\n", html)
@@ -313,7 +345,7 @@ class Pages:
             "labels": [label["text"] for label in row["labels"]], "population": estimate["population"], "data": data,
             "which": " · ".join(x for x in (counted, "" if row["picked"] else estimate["which"] or _ANALYSIS[estimate["analysis"]]) if x),
             "details": [d for d in details if d[1]], "where": estimate["where"]["text"],
-            "passage": estimate["passage"], "notes": notes, "reader": "", "actions": None, "internal_notes": [], "report": "",
+            "passage": estimate["passage"], "notes": notes, "tour": False, "reader": "", "actions": None, "internal_notes": [], "report": "",
             "abstract": abstract and {"status": abstract["status"], "text": _ABSTRACT[abstract["status"]], "quote": abstract["quote"]},
         }
         if self.mode == "public":
@@ -426,6 +458,9 @@ class Pages:
             for row in rows:
                 n += 1
                 made.append(self._source(question, row, n, links))
+            # The tour explains a study on one that has a label, when there is one.
+            picked = [row for row in made if row["picked"]]
+            next((row for row in picked if row["labels"]), (picked or made)[0])["tour"] = True
             low, high = (number(v) for v in question["ranges"][kind])
             one = sum(r["picked"] for r in rows) == 1
             tabs.append({"kind": kind, "name": upper(KIND_NAMES[kind]), "count": sum(r["picked"] for r in rows), "rows": made,
@@ -548,7 +583,7 @@ def single_file(model: dict[str, Any]) -> str:
     islands = (f'<script type="application/octet-stream" id="le-pages">{_pack(held)}</script>\n'
                f'<script type="application/octet-stream" id="le-model">{_pack(model)}</script>\n')
     html = pages.index(links)
-    at = html.rindex("<script>", 0, html.rindex("<script>"))      # before the two scripts at the end
+    at = html.index("<script>", html.rindex("</footer>"))         # before the scripts at the end
     return html[:at] + islands + html[at:]
 
 

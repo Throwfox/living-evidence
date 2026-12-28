@@ -5,35 +5,37 @@
 
 # living-evidence
 
-Living evidence-synthesis system for glucagon-like peptide-1 receptor agonist (GLP-1 RA) literature.
+A living evidence-synthesis system for the literature on glucagon-like peptide-1 receptor agonists (GLP-1 RA).
 
-GLP-1 confusion is a question-design-data mismatch problem. This system decomposes each study into a structured schema that makes the mismatch explicit, computable, and navigable. The evidence table, knowledge graph, and dashboard are all renderings of one schema.
+Confusion about GLP-1 RA comes from a mismatch between question, design and data. Living Evidence breaks each study down into one structured schema, so that the mismatch can be seen and computed. The evidence table, the knowledge graph and the dashboard all show that schema.
+
+You can use it in three ways: the [web app](#opening-the-web-app), the command line, or the `/living-evidence` skill in Claude Code. All three run the same commands. The results can also be shown to others, as a [public website](docs/public-site.md) or as a [read-only copy of the app](docs/demo-server.md).
 
 ## Start here: `/living-evidence`
 
-**Always start from the `/living-evidence` skill** (run it inside the Obsidian vault, where the skill is installed and auto-discovered). It is the front door — a thin *host orchestrator* that clarifies intent, runs the FIND pipeline, and tracks workflow state, delegating per-paper intelligence (relevance judging now, extraction later) to this repo's CLI. It owns no business logic; every action is a call to the tested CLI below.
+**Start from the `/living-evidence` skill.** Run it inside the Obsidian vault, where the skill is installed and found automatically. It asks what you want to study, runs the steps in order and keeps track of where the project stands. It has no logic of its own: every action is a call to the command line described below.
 
-What it does, in order (the full pipeline is built — the skill walks you through it one phase at a time, confirming before each costly step):
+The skill takes one phase at a time and asks before each step that costs money:
 
-1. **Phase 0 — Intent.** **Agrees a project `<slug>`** (hyphenated topic, e.g. `glp1-cancer`), fixes the **location** at `stores/<slug>`, `init`s a `state.json` ledger, interviews you one component at a time (PICOS + numbered inclusion/exclusion), authors a rich `scope_string`, shows the full protocol for explicit confirmation, and persists it with `intent`.
-2. **Phase 1 — Find + Screen.** Searches PubMed + ClinicalTrials.gov (RWD-observational focus by default), dedups, runs the **dual-reviewer relevance judge** (two model families + tiebreaker), then the **fail-closed citation gate**; writes the store. Presents accepted / rejected / queued.
-3. **Phase 2 — Extract.** Resolves full text (PMC open-access XML, or a PDF you drop in `fulltext/`), runs the **dual-extractor + verification judge**, and decomposes each study into `Claim` nodes (grain = outcome × population × intervention) with GRADE / RWE / estimand / synthesis structure.
-4. **Phase 3 — Review.** Generates a self-contained review HTML; you approve / reject / flag / correct each claim against its evidence panel. Decisions persist in a content-keyed overlay that **survives re-find/re-extract**.
-5. **Phase 4 — Check, standardize, classify, group.** `abstract-check` (each study's abstract against its extracted findings) → `standardize-terms` (SNOMED CT, RxNorm and ATC for every finding, from an Athena vocabulary index) → `classify-estimates` (each estimate's analysis type, adjustment and direction) → `group-by-question` (clinical questions, one estimate per study; nothing is pooled) → `dashboard`. See [From findings to questions](#from-findings-to-questions) below. The older `normalize`, `canonicalize` and `mismatch` commands still exist but are no longer on this path.
-6. **Phase 5 — Refresh.** `refresh` searches for papers added since the last run, screens and extracts the new ones, then runs `abstract-check`, `standardize-terms`, `classify-estimates`, `group-by-question` and `dashboard`. Studies, standard terms and estimate classes already paid for are kept and reused; only new or changed findings reach a model.
+1. **Phase 0, intent.** Agrees a project `<slug>` with you (a hyphenated topic, such as `glp1-cancer`), which fixes the location at `stores/<slug>`. Creates the `state.json` ledger with `init`, asks about each part of the question (PICOS, and numbered inclusion and exclusion criteria), and writes a detailed `scope_string`. It shows the full protocol and saves it with `intent` once you confirm.
+2. **Phase 1, find and screen.** Searches PubMed for observational real-world studies, or PubMed and ClinicalTrials.gov when `design_screen.focus` is `all`. Removes duplicates, runs the **dual-reviewer relevance judge** (two model families and a tiebreaker), then the **fail-closed citation gate**, and writes the store. Shows what was accepted, rejected and queued.
+3. **Phase 2, extract.** Finds the full text (PMC open-access XML, or a PDF you put in `fulltext/`) and runs **two extractors and a verification judge**. Each study becomes `Claim` nodes, one per outcome × population × intervention, with their GRADE, RWE, estimand and synthesis structure.
+4. **Phase 3, review.** Writes one HTML file in which you approve, reject, flag or correct each claim beside its evidence. Decisions are tied to the content of a claim, so they **survive a new search or extraction**.
+5. **Phase 4, check, standardize, classify, group.** `abstract-check` (each study's abstract against its extracted findings) → `standardize-terms` (SNOMED CT, RxNorm and ATC for every finding, from an Athena vocabulary index) → `classify-estimates` (each estimate's analysis type, adjustment and direction) → `group-by-question` (clinical questions, one estimate per study; nothing is pooled) → `dashboard`. See [From findings to questions](#from-findings-to-questions) below. The older `normalize`, `canonicalize` and `mismatch` commands still exist but are no longer on this path.
+6. **Phase 5, refresh.** `refresh` searches for papers added since the last run, screens and extracts the new ones, then runs the steps of Phase 4 again. Studies, standard terms and estimate classes already paid for are kept and reused; only new or changed findings reach a model.
 
-At any point, `status` reports the phase table (only results this project holds), counts, decisions, and the single recommended next action; `decide` logs material choices to the ledger (audit trail).
+At any point, `status` shows the phases (only results this project holds), the counts, the decisions and the recommended next action. `decide` records a decision in the ledger, as an audit trail.
 
 > A project is one **slug** = one **store** = one `state.json`. The slug and store location are chosen *before* any search.
 
 ## Layout
 
-- `src/living_evidence/tools/` — framework-agnostic Python (schema, pipeline, sources, state ledger, CLI). No LLM/HTTP dependency.
-- `src/living_evidence/agent/` — swappable LLM backend (OpenRouter relevance judges now; pi later). The `/living-evidence` skill is the current orchestration layer over this.
-- [`docs/specs/webapp-design.md`](docs/specs/webapp-design.md) — current Webapp architecture, user workflow, route responsibilities, backend integrations, persistence, and local-development notes.
-- [`docs/checkpoint-transfer-user-guide.md`](docs/checkpoint-transfer-user-guide.md) — backing up a project, sharing it as one file, and opening a shared one, in the web app and on the command line.
-- `stores/<slug>/` — per-project data store of JSON files: `studies/`, `claims/`, `_queue/`, `_rejected/`, `_excluded/` (findings of studies excluded by hand), `trials/`, `state.json`, and after synthesis `standard_codes/`, `estimate_labels/`, `synthesis/`. Gitignored (data, not code).
-- `docs/specs/` — design and build specs.
+- `src/living_evidence/tools/`: Python that depends on no framework, LLM or HTTP library (schema, pipeline, sources, state ledger, CLI).
+- `src/living_evidence/agent/`: the LLM backend, which can be swapped (OpenRouter today). The `/living-evidence` skill sits above it and runs the steps.
+- [`docs/specs/webapp-design.md`](docs/specs/webapp-design.md): the web app's architecture, user workflow, routes, backend integrations, persistence, and notes for local development.
+- [`docs/checkpoint-transfer-user-guide.md`](docs/checkpoint-transfer-user-guide.md): backing up a project, sharing it as one file, and opening a shared one, in the web app and on the command line.
+- `stores/<slug>/`: the data of one project as JSON files: `studies/`, `claims/`, `_queue/`, `_rejected/`, `_excluded/` (findings of studies excluded by hand), `trials/`, `state.json`, and after synthesis `standard_codes/`, `estimate_labels/`, `synthesis/`. Gitignored (data, not code).
+- `docs/specs/`: design and build specs.
 
 ## Setup
 
@@ -400,6 +402,13 @@ it then asks for a sign-in. Create the first account with
 `living-evidence auth create-admin --db auth.sqlite3 --email <your email> --name "<your name>"`,
 which asks for a password. The session cookie is sent over HTTPS only; on a plain-HTTP local
 network add `--no-cookie-secure`. The app is built for one person, not as a shared service.
+
+**A public, read-only copy:** `living-evidence-ui --demo` starts the app without sign-in and refuses
+everything that would run or change something. Its pages leave out costs, paths, notes and long
+passages, and serve no full text. [docs/demo-server.md](docs/demo-server.md) sets it up on a server.
+
+**How to read** on the dashboard starts a short tour. Its text, and that of the demo's tour of the
+step pages, is in `src/living_evidence/tools/dashboard/site/tour.json`.
 
 ## Status
 

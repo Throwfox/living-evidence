@@ -20,8 +20,8 @@
       {% if r.authors_primary %}<span class="badge">called primary by the authors</span>{% endif %}{% if r.in_abstract %}<span class="badge">in the abstract</span>{% endif %}
       <span class="muted">Direction: {{ r.direction }}. {{ r.agreement_text|capitalize }}.</span></div>{% endif %}
     {% if r.needs_look %}<div class="small">{% for why in r.needs_look %}<span class="badge look">{{ why }}</span> {% endfor %}</div>{% endif %}
-    {% if r.quote %}<blockquote class="small">“{{ r.quote }}”</blockquote>{% endif %}
-    {% if r.answers %}<div class="said small">{% for a in r.answers %}<p><strong>{{ a.model }}</strong>{% if a.judge %} decided{% endif %}: {{ a.analysis_type }}, {{ (a.adjustment or "")|replace("_", " ") }}, direction {{ (a.orientation or "")|replace("_", " ") }}.{% if a.reason %} {{ a.reason }}{% endif %}</p>{% endfor %}</div>
+    {% if r.quote|passage(r.result) %}<blockquote class="small">“{{ r.quote|passage(r.result) }}”</blockquote>{% endif %}
+    {% if r.answers %}<div class="said small">{% for a in r.answers %}<p><strong>{{ a.model }}</strong>{% if a.judge %} decided{% endif %}: {{ a.analysis_type }}, {{ (a.adjustment or "")|replace("_", " ") }}, direction {{ (a.orientation or "")|replace("_", " ") }}.{% if a.reason %} {{ a.reason|said }}{% endif %}</p>{% endfor %}</div>
     {% elif r.analysis_type %}<p class="muted small">What the models said is not among the saved answers.</p>{% endif %}
   </article>
   {% else %}<p class="muted">Nothing here.</p>{% endfor %}

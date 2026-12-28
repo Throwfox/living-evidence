@@ -3,8 +3,8 @@
 {% include "protocol/_stepper.html" %}
 <div class="card">
   <h3>Inclusion / exclusion criteria</h3>
-  <p class="muted small">AI-drafted from your PICO answers -- these are the screening rules the
-    relevance judge will apply. Edit freely (one rule per line).</p>
+  <p class="muted small">Drafted by a model from your PICO answers. The relevance judge applies these
+    rules when it screens. Edit them as you like, one rule per line.</p>
   <form id="protocol-step-form" data-step-action="/store/{{ slug }}/protocol"
         method="post" action="/store/{{ slug }}/protocol">
     <input type="hidden" name="step" value="criteria">
@@ -16,8 +16,8 @@
     <label>Exclusion (one per line)</label>
     <textarea name="exclusion">{{ answers.get("exclusion", "") }}</textarea>
     <label>Scope paragraph</label>
-    <p class="muted small">What the relevance judge screens every paper against -- spell out
-      the population/outcome boundaries explicitly.</p>
+    <p class="muted small">The relevance judge compares every paper with this paragraph, so say
+      exactly which populations and outcomes count.</p>
     <textarea name="scope_string">{{ answers.get("scope_string", "") }}</textarea>
     <div class="actions"><button type="submit">Next: Review &amp; confirm</button></div>
   </form>

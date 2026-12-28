@@ -209,7 +209,7 @@ class ExportRefused(RuntimeError):
 
 
 MARK = "site.json"                         # what tells an earlier export from any other folder
-_ASSETS = ("styles.css", "plot.js", "app.js", "favicon.svg", "logo-mark.svg",
+_ASSETS = ("styles.css", "plot.js", "app.js", "tour.css", "tour.js", "favicon.svg", "logo-mark.svg",
            "fonts/HankenGrotesk-Variable.woff2", "fonts/OFL.txt")
 _HEADERS = """/*
   X-Content-Type-Options: nosniff

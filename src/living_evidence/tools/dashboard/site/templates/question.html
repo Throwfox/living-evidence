@@ -21,12 +21,14 @@
     {% for name, text, paper in row.details %}<dt>{{ name }}</dt><dd data-f="{{ name | lower }}"{% if paper %} data-paper{% endif %}>{{ text }}</dd>
     {% endfor %}
   </dl>
+  <div data-tour="source">
   <div class="sec">Where the number comes from</div>
   <p class="passage">{% if row.passage %}<span data-passage data-paper>{{ row.passage }}</span> {% endif %}<span class="loc"><span data-f="where">{{ row.where }}</span>{% if row.reader %} · <a href="{{ row.reader }}">Open in reader view</a>{% endif %}</span></p>
   {% if row.abstract %}
   <div class="sec">Abstract check</div>
   <div class="check" data-f="abstract" data-v="{{ row.abstract.text }}">{% if row.abstract.status == "same" %}{{ ui.icon("check", "#1F7A53", 2.5) }}{% elif row.abstract.status == "different" %}{{ ui.icon("differs", "#5B6F7D", 2) }}{% else %}{{ ui.icon("dash", "#5B6F7D", 2.5) }}{% endif %}<span>{{ row.abstract.text }}{% if row.abstract.quote %}: <q data-passage data-paper>{{ row.abstract.quote }}</q>{% else %}.{% endif %}</span></div>
   {% endif %}
+  </div>
   {% if row.notes %}
   <div class="sec">Note{{ "s" if row.notes | length > 1 else "" }}</div>
   {% for note in row.notes %}<p class="note" data-f="note">{{ note }}</p>{% endfor %}
@@ -48,7 +50,14 @@
     <p class="note">Checking and extracting again call a model: the next page shows the cost and asks first. <a href="{{ row.actions.notes }}">Write a note on this study</a></p>
   </div>
   {% endif %}
-  {% elif row.report %}
+  {% elif demo %}
+  <div class="reviewer">
+    <div class="overline">Reviewer actions</div>
+    <div class="row"><button class="btn" type="button" disabled>Mark reviewed</button><button class="btn" type="button" disabled>Flag on dashboard</button><button class="btn" type="button" disabled>Check again</button><button class="btn" type="button" disabled>Extract again</button></div>
+    <p class="note">{{ demo.notice }} <a href="{{ demo.readme }}">Read how to set it up</a></p>
+  </div>
+  {% endif %}
+  {% if mode == "public" and row.report %}
   <a class="linkbtn" href="{{ row.report }}">Report a problem with this value</a>
   {% endif %}
 </article>
@@ -72,6 +81,7 @@
       <p class="sub">{{ q.subtitle }}</p>
     </div>
     <div class="actions">
+      <button class="btn btn-quiet" type="button" data-tour-start hidden>{{ ui.icon("help") }}{{ tour.button }}</button>
       <button class="btn" type="button" data-copy="cite">{{ ui.icon("cite", "#112E45") }}Cite</button>
       {% if q.tabs %}<div class="menu-wrap" data-menu="export">
         <button class="btn" type="button" aria-expanded="false" aria-controls="menu-export">{{ ui.icon("export", "#112E45") }}Export</button>
@@ -85,10 +95,10 @@
     </div>
   </div>
 
-  <div class="facts">
+  <div class="facts" data-tour="facts">
     <div><div class="big">{{ q.n_studies }} {{ "study" if q.n_studies == 1 else "studies" }}</div><div class="small">{{ q.reports }}</div></div>
     {% for tab in q.tabs %}<div data-fact="{{ tab.kind }}"{% if not loop.first %} hidden{% endif %}><div class="big">{{ tab.range }}</div><div class="small">{{ tab.range_text }}</div></div>{% endfor %}
-    <div><div class="big">Not pooled</div><div class="small">Studies stay side by side, by design</div></div>
+    <div><div class="big">Not pooled</div><div class="small">Studies are listed side by side</div></div>
     {% if project.updated %}<div><div class="big">{{ project.updated }}</div><div class="small">Last literature update</div></div>{% endif %}
   </div>
 
@@ -98,7 +108,7 @@
     <main id="main" class="q-main" tabindex="-1">
       {% if q.tabs %}
       <div class="tabsbar">
-        <div class="tabs" role="tablist" aria-label="Kind of ratio">
+        <div class="tabs" data-tour="tabs" role="tablist" aria-label="Kind of ratio">
           {% for tab in q.tabs %}<button class="tab" type="button" role="tab" id="tab-{{ tab.kind }}" aria-selected="{{ "true" if loop.first else "false" }}" aria-controls="panel-{{ tab.kind }}"{% if not loop.first %} tabindex="-1"{% endif %}>{{ tab.name }} · {{ tab.count }}</button>{% endfor %}
         </div>
         <div class="controls">
@@ -123,7 +133,7 @@
             </thead>
             <tbody role="rowgroup">
               {% for row in tab.rows %}
-              <tr role="row" data-row="{{ row.n }}" data-pmid="{{ row.study.pmid }}" data-picked="{{ 1 if row.picked else 0 }}" data-analysis="{{ row.analysis }}" data-adjusted="{{ 1 if row.adjusted else 0 }}" data-est="{{ row.est }}" data-year="{{ row.study.year or "" }}" data-size="{{ row.size or "" }}"{% if not row.picked %} hidden{% endif %}>
+              <tr role="row" data-row="{{ row.n }}" data-pmid="{{ row.study.pmid }}" data-picked="{{ 1 if row.picked else 0 }}" data-analysis="{{ row.analysis }}" data-adjusted="{{ 1 if row.adjusted else 0 }}" data-est="{{ row.est }}" data-year="{{ row.study.year or "" }}" data-size="{{ row.size or "" }}"{% if row.tour %} data-tour="study"{% endif %}{% if not row.picked %} hidden{% endif %}>
                 <th scope="row" role="rowheader"><button class="study" type="button" aria-pressed="false" aria-controls="source-{{ row.n }}">{{ row.study.name }}</button><div class="meta">{% if row.study.pmid %}PMID {{ row.study.pmid }}{% endif %}</div>{% if row.labels %}<div class="labels">{% for label in row.labels %}<span class="label">{{ label }}</span>{% endfor %}</div>{% endif %}{% if row.which %}<div class="which" data-paper>{{ row.which }}</div>{% endif %}</th>
                 <td class="col-pop" role="cell"><div class="pop" data-paper>{{ row.population }}</div><div class="meta data" data-paper>{{ row.data }}</div></td>
                 <td class="r" role="cell"><div class="val">{{ row.value }}</div><div class="ci">{% if row.low %}{{ row.low }}–{{ row.high }}{% else %}CI not reported{% endif %}</div></td>
