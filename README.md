@@ -145,7 +145,8 @@ The [command line guide](docs/command-line.md) has every command, this run with 
 Living Evidence is built in the lab of [Jiang Bian](https://medicine.iu.edu/faculty/69099/bian-jiang) at Indiana University School of Medicine and the Regenstrief Institute.
 
 - **Jiang Bian**, principal investigator
-- **Hao Dai** & **Mengshan Zhao**, project lead
+- **Hao Dai**, project lead
+- **Haoran Ding**, **Mengshan Zhao** and **Shilpa Gopal**, contributors
 
 For questions, demo access or a collaboration, email [daihao@iu.edu](mailto:daihao@iu.edu).
 
