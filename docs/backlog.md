@@ -102,6 +102,8 @@ before the rerun of Group by question that applies the 16 term decisions; some w
 - **Cheaper extraction:** check numbers by rule first, and send only disagreements to the judge.
 - **Remove the older path** (`normalize`, `canonicalize`, `mismatch` and their pages) once no project
   needs it.
+- **Home page cards have a fixed height,** so the "Create project" button is cut off at the bottom of its
+  card at 1440 px until the card is scrolled.
 - **Merge `dev` into `main`,** which is still at `v0.9`.
 
 ## 5. Older interface list
