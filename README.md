@@ -1,13 +1,10 @@
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/logo/logo-wordmark-dark.svg">
-  <img src="assets/logo/logo-wordmark.svg" alt="Living Evidence Synthesis" width="414">
-</picture>
+<picture><img src="assets/logo/logo-wordmark.svg#gh-light-mode-only" alt="Living Evidence Synthesis" width="414"></picture>
+<img src="assets/logo/logo-wordmark-dark.svg#gh-dark-mode-only" alt="Living Evidence Synthesis" width="414">
 
 **Build a review of the published evidence on a clinical question, and keep it up to date.**
 
 [Live dashboard](https://glp1.living-evidence.fyi/) · [App demo](#try-it-online) · [Quick start](#quick-start) · [Documentation](#documentation) · [Team](#team)
 
-[![CI](https://github.com/Throwfox/living-evidence/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Throwfox/living-evidence/actions/workflows/ci.yml)
 ![Version 1.0 beta](https://img.shields.io/badge/version-1.0%20beta-2F9E6E)
 ![Python 3.12 or newer](https://img.shields.io/badge/python-3.12%2B-112E45)
 [![License: MIT](https://img.shields.io/badge/license-MIT-3E5667)](LICENSE)
