@@ -7,8 +7,9 @@
   <p>{{ "{:,}".format(dashboard_counts.questions) }} questions from {{ dashboard_counts.studies }} studies, {{ "{:,}".format(dashboard_counts.several) }} of them with several studies.
     {% if synthesis_current is sameas false %}The question groups are out of date: run Group by question to bring them and this dashboard up to date.{% else %}Each question lists its studies side by side, with the source of every number.{% endif %}</p>
   <div class="actions"><a class="btn" href="/store/{{ slug }}/dashboard">Open the dashboard</a>
-    <a class="btn secondary" href="/store/{{ slug }}/dashboard/findings">All findings</a></div>
-  <p class="muted small">It is also one file that opens without the app: <a href="/store/{{ slug }}/files/dashboard.html">dashboard.html</a> in the project's folder.</p>
+    {% if read_only %}<a class="btn secondary" href="/store/{{ slug }}/dashboard/data">Download the tables (CSV)</a></div>
+  {% else %}<a class="btn secondary" href="/store/{{ slug }}/dashboard/findings">All findings</a></div>
+  <p class="muted small">It is also one file that opens without the app: <a href="/store/{{ slug }}/files/dashboard.html">dashboard.html</a> in the project's folder.</p>{% endif %}
   {% else %}
   <p>The saved dashboard is from an earlier version. Rebuild it with the button on this page; it is free.</p>
   {% endif %}

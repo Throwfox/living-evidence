@@ -7,6 +7,7 @@
 <section class="le-hero" aria-labelledby="page-title">
   <h1 id="page-title">{{ "{:,}".format(several) }} question{{ "" if several == 1 else "s" }} with comparable results from several studies</h1>
   <p class="lead">{{ "{:,}".format(counts.studies) }} studies on {{ project.topic }}. Each question lists its studies side by side. Results are never combined into one number.</p>
+  <div data-tour="search">
   <form class="search" role="search" id="search-form">
     {{ ui.icon("search", "#5B6F7D") }}
     <label class="vh" for="q">Search the questions</label>
@@ -15,11 +16,12 @@
   </form>
   <div class="readas" id="readas" aria-live="polite" hidden></div>
   <p class="try" id="try">Try {% for words in suggestions %}<a href="?{{ words.query }}" data-try="{{ words.text }}">{{ words.text }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>
+  </div>
 </section>
 
 <main id="main" class="wrap" style="padding-top: 40px;" tabindex="-1">
-  <button class="btn filters-mobile" type="button" id="open-filters" aria-expanded="false" aria-controls="filters">{{ ui.icon("lines", "#112E45") }}Filters and options</button>
-  <div class="filters" id="filters">
+  <button class="btn filters-mobile" type="button" id="open-filters" data-tour="filters" aria-expanded="false" aria-controls="filters">{{ ui.icon("lines", "#112E45") }}Filters and options</button>
+  <div class="filters" id="filters" data-tour="filters">
     <div class="sheet-head"><span>Filters and options</span><button class="btn btn-quiet" type="button" data-close-sheet>Close</button></div>
     <div class="toolbar" role="group" aria-label="Filters">
       {% call ui.choice("population", "All") %}Population{% endcall %}
@@ -47,6 +49,7 @@
       <p id="results-note">Most studies first. Bars run from the lowest to the highest estimate; 1 = no difference.</p>
     </div>
     <div class="actions">
+      <button class="btn btn-quiet" type="button" data-tour-start hidden>{{ ui.icon("help") }}{{ tour.button }}</button>
       {% call ui.choice("sort", "Most studies", True) %}Sort{% endcall %}
       <button class="btn" type="button" id="export">{{ ui.icon("export", "#112E45") }}Export</button>
     </div>

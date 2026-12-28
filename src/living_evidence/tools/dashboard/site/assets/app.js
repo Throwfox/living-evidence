@@ -663,11 +663,13 @@
       if (!/^\/(q|about)/.test(path)) {
         home.replaceChildren.apply(home, index); plot.drawAll(home);
         if (path.indexOf("?") >= 0) window.dispatchEvent(new CustomEvent("le:query", { detail: path.split("?")[1] }));
+        window.dispatchEvent(new CustomEvent("le:page"));
         return;
       }
       unpack().then(function (found) {
         home.innerHTML = found[path.split("?")[0]] || '<main class="wrap"><p class="message">This page is not in the file.</p></main>';
         start(home); plot.drawAll(home); window.scrollTo(0, 0);
+        window.dispatchEvent(new CustomEvent("le:page"));
       });
     }
     window.addEventListener("hashchange", go); go();

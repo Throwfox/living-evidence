@@ -96,9 +96,12 @@ def test_a_check_older_than_the_findings_comes_first_with_its_own_rerun(project,
 
 
 def test_finding_numbers_are_not_shown():
-    from living_evidence.tools.step_summary import _short
+    from living_evidence.tools.step_summary import _short, without_ids
     assert _short("HR 0.63 (c_72962c5aa6/c_fe0737348f) differs; finding c_53292c8beb shows 1.") == "HR 0.63 differs; the finding shows 1."
     assert _short("one two three. four", 15) == "one two three…"
+    assert without_ids("Findings c_702bc247a3 and c_c9580395d5 both report HR 0.6.") == "The findings both report HR 0.6."
+    assert without_ids("see the finding c_702bc247a3, not c_c9580395d5") == "see the finding, not the finding"
+    assert without_ids(None) == "" and without_ids("a c_section") == "a c_section"
 
 
 def test_only_estimates_that_count_need_a_look(project):

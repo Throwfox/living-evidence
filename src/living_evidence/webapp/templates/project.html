@@ -9,7 +9,7 @@
     <p>{% if question %}{{ question }}{% else %}No protocol yet: start with the question and criteria.{% endif %}</p></div>
 </div>
 
-{% if imported %}<p class="muted small">Opened from a shared package{% if imported_from %} ({{ imported_from }}){% endif %}.</p>{% endif %}
+{% if imported and not read_only %}<p class="muted small">Opened from a shared package{% if imported_from %} ({{ imported_from }}){% endif %}.</p>{% endif %}
 
 {% if run and run.running %}
 <div class="card"><p><strong>{{ run.title }}</strong> is running.
@@ -40,19 +40,19 @@
 </section>
 {% endif %}
 
-<section class="card" id="pipeline-steps">
+<section class="card" id="pipeline-steps" data-tour="steps">
   <h3>Pipeline</h3>
   <table>
     <tr><th>Step</th><th>Status</th><th></th></tr>
     {% for row in steps %}
-    <tr><td><a href="{{ row.href }}">{{ row.title|safe }}</a>{% if row.paid %} <span class="muted small">paid</span>{% endif %}</td>
+    <tr><td><a href="{{ row.href }}">{{ row.title|safe }}</a>{% if row.paid and not read_only %} <span class="muted small">paid</span>{% endif %}</td>
       <td><span class="badge step-{{ row.status|replace(' ', '-') }}">{{ row.status }}</span></td>
       <td class="muted small">{{ row.description }}</td></tr>
     {% endfor %}
   </table>
 </section>
 
-<section class="card" id="budget">
+{% if not read_only %}<section class="card" id="budget">
   <h3>Budget and spend</h3>
   <p>{{ money(spent) }} spent{% if budget is not none %} of {{ money(budget) }}; {{ money(remaining) }} left{% else %}; no budget set, so runs are not capped{% endif %}.</p>
   {% if spend_rows %}
@@ -65,7 +65,7 @@
     <button type="submit" class="secondary">Set budget</button>
     <span class="muted small">Leave empty to remove the cap. A paid run stops when the budget is reached.</span>
   </form>
-</section>
+</section>{% endif %}
 
 <section class="card" id="profile">
   <h3>Grouping profile</h3>

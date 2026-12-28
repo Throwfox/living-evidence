@@ -6,7 +6,7 @@
     <h1>Living Evidence Synthesis</h1>
   </div>
   <p class="muted">A workspace for finding, reviewing, and synthesizing research evidence.
-    <a href="/setup">Setup</a> checks the model key, the citation gate and the vocabulary index.</p>
+    {% if not read_only %}<a href="/setup">Setup</a> checks the model key, the citation gate and the vocabulary index.{% endif %}</p>
 </header>
 
 {% if deleted_project %}
@@ -65,7 +65,7 @@
     <section class="card import-project">
       <h2>Open a shared project</h2>
       <p class="muted small">Open a package someone sent you as a new project, with its dashboard and results.</p>
-      <p class="bundle-availability"><strong>{{ bundle_count }}</strong> package{% if bundle_count != 1 %}s{% endif %} in checkpoint-bundles/</p>
+      {% if not read_only %}<p class="bundle-availability"><strong>{{ bundle_count }}</strong> package{% if bundle_count != 1 %}s{% endif %} in checkpoint-bundles/</p>{% endif %}
       <div class="actions"><a class="btn secondary" href="/checkpoint-bundles/import">Choose a package</a></div>
     </section>
   </div>

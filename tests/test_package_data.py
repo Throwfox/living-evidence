@@ -8,3 +8,4 @@ def test_generated_html_templates_are_in_wheel_package_data():
 
     assert "template.html" in package_data["living_evidence.tools.review"]
     assert "template.html" in package_data["living_evidence.tools.dashboard"]
+    assert "site/*.json" in package_data["living_evidence.tools.dashboard"]          # the tours' text

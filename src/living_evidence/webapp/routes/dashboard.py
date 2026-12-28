@@ -7,10 +7,10 @@ from pathlib import Path
 from urllib.parse import quote
 
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
 
 from living_evidence.tools.dashboard.model import question_by_address
-from living_evidence.tools.dashboard.render import AppLinks, Pages, read_model
+from living_evidence.tools.dashboard.render import AppLinks, DemoLinks, Pages, read_model
 from living_evidence.tools.file_memory import remembered
 from living_evidence.tools.state.io import load_state
 from living_evidence.webapp import pipeline
@@ -65,10 +65,37 @@ def _marks(store: Path) -> dict[str, dict]:
     return {s.study_id: reviews[key] for s in studies if (key := review_key(s)) in reviews}
 
 
+def _public(request: Request, store: Path, name: str, read):
+    """`read(model)` for the public copy of the dashboard's model, kept while the dashboard is
+    unchanged; None when there is no dashboard."""
+    from living_evidence.tools.dashboard.public import public_model
+    words = request.app.state.read_only.passage_words
+    try:
+        return remembered(store / "dashboard.html", lambda page: read(public_model(read_model(page), passage_words=words)),
+                          f"dashboard-{name}-{words}")
+    except (OSError, ValueError):
+        return None
+
+
+def _shown_model(request: Request, store: Path) -> dict | None:
+    return _public(request, store, "public", lambda model: model) if request.app.state.read_only else dashboard_model(store)
+
+
+def _demo_pages(request: Request, model: dict) -> Pages:
+    from living_evidence.webapp.routes.pipeline import _config
+    public = request.app.state.read_only
+    return Pages(model, "public", settings=_config(request).get("public_site") or {},
+                 demo={"notice": public.notice, "readme": public.readme})
+
+
 def _page(request: Request, slug: str, draw, notice: str | None = None):
     """A page of the dashboard, or the way to building one."""
     store = _store(request, slug)
-    model = dashboard_model(store)
+    model = _shown_model(request, store)
+    if request.app.state.read_only:
+        if model is None:
+            return RedirectResponse(f"/store/{slug}/step/dashboard", status_code=303)
+        return HTMLResponse(draw(_demo_pages(request, model), DemoLinks(slug)), headers={"Cache-Control": "no-cache"})
     if model is None:
         return RedirectResponse(f"/store/{slug}/step/dashboard?notice="
                                 + quote("The dashboard has to be built again with this version. It is free."), status_code=303)
@@ -80,7 +107,7 @@ def _page(request: Request, slug: str, draw, notice: str | None = None):
 @router.get("/store/{slug}/dashboard")
 def dashboard(request: Request, slug: str, notice: str | None = None):
     store = _store(request, slug)
-    if not (store / "synthesis" / "synthesis.json").is_file():       # a project from before question groups
+    if not (store / "synthesis" / "synthesis.json").is_file() and not request.app.state.read_only:   # from before question groups
         from living_evidence.webapp.routes.stages import dashboard_page
         return dashboard_page(request, slug)
     return _page(request, slug, lambda pages, links: pages.index(links), notice)
@@ -88,7 +115,7 @@ def dashboard(request: Request, slug: str, notice: str | None = None):
 
 @router.get("/store/{slug}/dashboard/q/{address}")
 def question(request: Request, slug: str, address: str):
-    model = dashboard_model(_store(request, slug))
+    model = _shown_model(request, _store(request, slug))
     found = question_by_address(model, address) if model else None
     if model and found is None:
         raise HTTPException(404, "No such question in this project. It may have been regrouped.")
@@ -100,6 +127,33 @@ def question(request: Request, slug: str, address: str):
 @router.get("/store/{slug}/dashboard/about")
 def about(request: Request, slug: str):
     return _page(request, slug, lambda pages, links: pages.about(links))
+
+
+def _tables(request: Request, slug: str) -> dict[str, dict]:
+    """The public tables by name. Only the public copy of the app offers them: the ordinary app
+    writes them with the public site."""
+    from living_evidence.tools.dashboard.public import _csv, _tables as tables
+    if not request.app.state.read_only:
+        raise HTTPException(404, "The tables are part of the public site.")
+    found = _public(request, _store(request, slug), "tables", lambda model: {
+        name: {"name": name, "text": text, "rows": len(rows), "csv": _csv(rows, columns)}
+        for name, text, rows, columns in tables(model)})
+    return found or {}
+
+
+@router.get("/store/{slug}/dashboard/data")
+def data(request: Request, slug: str):
+    files = list(_tables(request, slug).values())
+    return _page(request, slug, lambda pages, links: pages.data(links, files))
+
+
+@router.get("/store/{slug}/dashboard/data/{name}")
+def table(request: Request, slug: str, name: str):
+    found = _tables(request, slug).get(name)
+    if found is None:
+        raise HTTPException(404, "No such table.")
+    return Response(found["csv"].encode("utf-8"), media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
 
 @router.get("/store/{slug}/dashboard/findings")

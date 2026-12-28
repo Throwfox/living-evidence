@@ -13,8 +13,9 @@
 <style>{{ links.inline.css | safe }}</style>
 {% else %}
 <link rel="icon" href="{{ links.asset('favicon.svg') }}" type="image/svg+xml">
-<link rel="preload" href="{{ links.asset('fonts/HankenGrotesk-Variable.woff2') }}" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{{ links.asset('fonts/HankenGrotesk-Variable.woff2').split('?')[0] }}" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{{ links.asset('styles.css') }}">
+{% if tour %}<link rel="stylesheet" href="{{ links.asset('tour.css') }}">{% endif %}
 {% endif %}
 </head>
 <body data-mode="{{ mode }}" data-index="{{ links.index() }}" data-question="{{ links.question('{slug}') }}" data-memory="le:{{ project.memory }}">
@@ -30,9 +31,11 @@
       {% if mode == "internal" and links.app %}
       <a href="{{ links.findings() }}"{% if page == "findings" %} aria-current="page"{% endif %}>All findings</a>
       <a href="{{ links.app }}">Project steps</a>
+      {% elif demo %}
+      <a href="{{ links.steps }}">How it was built</a>
       {% endif %}
     </nav>
-    {% if mode == "internal" %}<span class="le-internal-badge">Internal view</span>{% endif %}
+    {% if mode == "internal" %}<span class="le-internal-badge">Internal view</span>{% elif demo %}<span class="le-internal-badge">Read-only demo</span>{% endif %}
     <span class="le-status">{% if project.updated %}Updated {{ project.updated }} · {% endif %}v{{ project.version }}</span>
   </div>
 </header>
@@ -48,13 +51,15 @@
     <span class="links"><a href="{{ links.about('methods') }}">Methods</a>{% if mode == "public" %}<a href="{{ links.data() }}">Download data</a>{% endif %}<a href="{{ links.about('cite') }}">How to cite</a>{% if report_url %}<a href="{{ report_url }}">Report an issue</a>{% endif %}</span>
   </div>
 </footer>
+{% if tour %}<script type="application/json" id="le-tour">{{ tour_island | safe }}</script>{% endif %}
 {% if links.inline %}
-{% block islands %}{% endblock %}
 <script>{{ links.inline.plot | safe }}</script>
 <script>{{ links.inline.app | safe }}</script>
+<script>{{ links.inline.tour | safe }}</script>
 {% else %}
 <script src="{{ links.asset('plot.js') }}"></script>
 <script src="{{ links.asset('app.js') }}"></script>
+{% if tour %}<script src="{{ links.asset('tour.js') }}"></script>{% endif %}
 {% endif %}
 </body>
 </html>

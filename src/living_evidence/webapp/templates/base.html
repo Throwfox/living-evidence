@@ -549,9 +549,30 @@ ul.plain li{padding:4px 0}
   .needs-item{grid-template-columns:1fr}
   .stage-layout{grid-template-columns:1fr}.stage-rail{position:static;order:2}.stage-header{flex-direction:column}
 }
+/* the public, read-only copy (demo.py) */
+.demo-line{margin:0 0 18px;padding:10px 14px;border:1px solid var(--line);border-radius:8px;background:var(--accent-soft);font-size:13px}
+fieldset.off{display:contents;border:0;margin:0;padding:0;min-width:0}
+fieldset.off button,fieldset.off input,fieldset.off select,fieldset.off textarea,button:disabled{opacity:.55;cursor:not-allowed}
+a[data-off]{color:inherit;text-decoration:none;cursor:default}
+a.btn[data-off],.sidebar-nav a[data-off]{opacity:.5;cursor:not-allowed}
+.demo-line button{margin-left:10px;padding:5px 12px;font-size:12px}
+.demo-line button[hidden]{display:none!important}
+@media(max-width:760px){
+  body.demo .app{flex-direction:column}
+  body.demo .sidebar{width:100%;height:auto;position:static;border-right:0;border-bottom:1px solid var(--line)}
+  body.demo .sidebar-head{padding:12px 16px 8px;border-bottom:0}
+  body.demo .sidebar-brand{margin-bottom:6px}
+  body.demo .sidebar-nav{display:flex;flex:none;overflow-x:auto;padding:0 8px}
+  body.demo .sidebar-nav a{flex:none;padding:12px 10px;border-left:0;border-bottom:2px solid transparent;white-space:nowrap}
+  body.demo .sidebar-nav a.on{border-bottom-color:var(--accent)}
+  body.demo .nav-group-label{display:none}
+  body.demo main.content{padding:18px 16px 32px;min-width:0}
+  body.demo .card{overflow-x:auto;padding:14px 16px}
+  body.demo .demo-line button{display:block;margin:8px 0 0}
+}
 </style>
 </head>
-<body>
+<body{% if read_only %} class="demo"{% endif %}>
 <div class="app">
 {% if slug %}
 <aside class="sidebar">
@@ -560,9 +581,9 @@ ul.plain li{padding:4px 0}
       <img class="sidebar-logo" src="/static/logo/logo-mark.svg" alt="" width="26" height="26">
       <span class="sidebar-name">living-evidence</span>
     </div>
-    <a class="sidebar-projects-link" href="/">
+    {% if not read_only or several_projects %}<a class="sidebar-projects-link" href="/">
       <span aria-hidden="true">&larr;</span>All projects
-    </a>
+    </a>{% endif %}
     <div class="sidebar-current-project">
       <span>Current project</span>
       <strong>{{ project_name|default(slug, true) }}</strong>
@@ -579,7 +600,7 @@ ul.plain li{padding:4px 0}
     <a href="/store/{{ slug }}/step/refresh" class="{{ 'on' if active == 'refresh' else '' }}"><span class="ic">&#8635;</span>Refresh</a>
     <div class="nav-group-label">Project files</div>
     <a href="/store/{{ slug }}/saved" class="{{ 'on' if active == 'saved' else '' }}"><span class="ic">&#9099;</span>Back up &amp; share</a>
-    <a href="/setup" class="{{ 'on' if active == 'setup' else '' }}"><span class="ic">&#9881;</span>Setup</a>
+    {% if not read_only %}<a href="/setup" class="{{ 'on' if active == 'setup' else '' }}"><span class="ic">&#9881;</span>Setup</a>{% endif %}
   </nav>
   {% if current_user %}<div class="sidebar-account">
     <div class="sidebar-account-name"><strong>{{ current_user.name }}</strong><span>{{ current_user.role|title }}</span></div>
@@ -596,6 +617,7 @@ ul.plain li{padding:4px 0}
   </div>
 </div>{% endif %}
 <main class="content{{ '' if slug else ' home' }}">
+{% if read_only %}<p class="demo-line" role="note">{{ read_only.notice }} <a href="{{ read_only.readme }}">Read how to set it up</a>.{% if tour %} <button type="button" class="secondary" data-tour-start hidden>{{ tour.button }}</button>{% endif %}</p>{% endif %}
 {% if demo_mode %}<div class="card demo-mode-banner" role="status">
   <strong>{% if demo_kind == "checkpoint_replay" %}DEMO · REAL CHECKPOINT REPLAY{% else %}DEMO · SYNTHETIC DATA{% endif %}</strong>
   <span>{{ demo_description or 'This isolated project contains local records for full-pipeline interface testing.' }}</span>
@@ -610,5 +632,9 @@ ul.plain li{padding:4px 0}
 {% block content %}{% endblock %}
 </main>
 </div>
+{% if read_only and slug %}<script>(()=>{const on=document.querySelector(".sidebar-nav a.on"),nav=on&&on.parentElement;if(nav)nav.scrollLeft=on.offsetLeft-nav.offsetLeft-60;})();</script>{% endif %}
+{% block tour %}{% if read_only and tour %}<script type="application/json" id="le-tour">{{ tour_island|safe }}</script>
+<link rel="stylesheet" href="/dashboard-assets/tour.css?v={{ tour_version }}">
+<script src="/dashboard-assets/tour.js?v={{ tour_version }}"></script>{% endif %}{% endblock %}
 </body>
 </html>

@@ -1,0 +1,39 @@
+# The public, read-only demo (docs/demo-server.md). It runs next to living-evidence.service
+# and shares nothing with it: its own user, code, projects, settings and address.
+[Unit]
+Description=Living Evidence, public read-only demo
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=living-evidence-demo
+Group=living-evidence-demo
+WorkingDirectory=/srv/living-evidence-demo
+Environment=HOME=/srv/living-evidence-demo
+Environment=PYTHONUNBUFFERED=1
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/srv/living-evidence-demo/venv/bin/living-evidence-ui --demo --no-open --host 127.0.0.2 --port 8001 --stores-root /srv/living-evidence-demo/stores --config /etc/living-evidence-demo/config.json
+# Read the project once before visitors come. The demo works without it, only slower at first.
+ExecStartPost=-/usr/bin/curl --silent --location --retry 20 --retry-delay 1 --retry-connrefused --max-time 60 --output /dev/null --header "Accept: */*" http://127.0.0.2:8001/
+TimeoutStartSec=120
+Restart=on-failure
+RestartSec=5
+MemoryMax=3G
+UMask=0077
+
+# Nothing on this computer can be written, and nothing outside it can be reached.
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+NoNewPrivileges=true
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+IPAddressDeny=any
+IPAddressAllow=localhost
+# The internal copy's files stay out of sight, also if a permission is wrong one day.
+InaccessiblePaths=-/srv/living-evidence -/etc/living-evidence
+
+[Install]
+WantedBy=multi-user.target

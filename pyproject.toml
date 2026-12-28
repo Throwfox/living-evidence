@@ -48,6 +48,7 @@ where = ["src"]
 "living_evidence.tools.dashboard" = [
     "template.html",
     "words/*.json",
+    "site/*.json",
     "site/templates/*.html",
     "site/assets/*",
     "site/assets/fonts/*",

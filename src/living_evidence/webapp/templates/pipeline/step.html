@@ -6,7 +6,7 @@
 {% block title %}{{ step.title }} · {{ project_name or slug }}{% endblock %}
 {% block content %}
 {% if notice %}<div class="notice-bar">{{ notice }}</div>{% endif %}
-<div class="stage-header">
+<div class="stage-header"{% if not said %} data-tour="step"{% endif %}>
   <div><h1>{{ step.title }}</h1>{% if not said %}<p>{{ step.description }}</p>{% endif %}</div>
   {% if step.key != "refresh" %}<div class="stage-status"><span class="badge step-{{ status|replace(' ', '-') }}">{{ status }}</span>
     {{ view_switch(view, view_link) }}</div>{% else %}{{ view_switch(view, view_link) }}{% endif %}
@@ -20,7 +20,12 @@
 {% if run %}{% include "pipeline/_run_panel.html" %}{% endif %}
 
 {% macro run_card() %}
-{% if not (run and run.running) %}
+{% if read_only %}
+<section class="card" id="step-action">
+  <div class="actions"><button type="button" disabled>{% if step.key == "fulltext" %}Fetch open full text{% elif step.key == "dashboard" %}Rebuild the dashboard{% elif step.key == "refresh" %}Search for new papers{% else %}Run {{ step.title|lower }}{% endif %}</button></div>
+  <p class="muted small">{{ read_only.notice }} <a href="{{ read_only.readme }}">Read how to set it up</a>.</p>
+</section>
+{% elif not (run and run.running) %}
 <section class="card" id="step-action">
   {% if step.paid %}
     {% if step.key == "refresh" %}
@@ -111,16 +116,16 @@
 {% endif %}
 {% endmacro %}
 {% if said %}{{ summary_card(said, "Nothing to run: this step is up to date." if status == "done" and step.key != "refresh" and not run_open else "") }}{% endif %}
-{% if not said or run_open %}{{ run_card() }}{% endif %}
+{% if not said or run_open or read_only %}{{ run_card() }}{% endif %}
 {% if said %}{{ attention_card(slug, said.attention) }}{% endif %}
 {% if said and step.key == "code" %}{% include "pipeline/_term_decisions.html" %}{% endif %}
 {% if fulltext %}{% call fold("Every study's full text", "where it came from, and adding PDFs", not fulltext.missing) %}{% include "pipeline/_fulltext.html" %}{% endcall %}{% endif %}
 {% if screening %}{% call fold("Every record", "searches, flow of records, reasons and changes by hand") %}{% include "pipeline/_screening.html" %}{% endcall %}{% endif %}
-{% if extracted %}{% call fold("Every study's findings", "counts, runs and cost by study") %}{% include "pipeline/_extracted.html" %}{% endcall %}{% endif %}
+{% if extracted %}{% call fold("Every study's findings", "counts and runs by study" if read_only else "counts, runs and cost by study") %}{% include "pipeline/_extracted.html" %}{% endcall %}{% endif %}
 {% if terms %}{% call fold("All " ~ "{:,}".format(terms.counts.all) ~ " terms", "search, filters and what each model answered") %}{% include "pipeline/_terms.html" %}{% endcall %}{% endif %}
 {% if estimates %}{% call fold("Every estimate", "search, filters and what each model answered") %}{% include "pipeline/_estimates.html" %}{% endcall %}{% endif %}
 {% if step.key == "extract" and status != "waiting" %}{% call fold("Repeated findings", "what was set aside, and pairs to look at") %}{% include "pipeline/_repeats.html" %}{% endcall %}{% endif %}
-{% if results and results.total %}{% call fold("Every abstract", "each result compared with the findings, with notes") %}{% include "pipeline/_abstract_results.html" %}{% endcall %}{% endif %}
+{% if results and results.total %}{% call fold("Every abstract", "each result compared with the findings" if read_only else "each result compared with the findings, with notes") %}{% include "pipeline/_abstract_results.html" %}{% endcall %}{% endif %}
 {% if later_steps %}{% call fold("The steps after the search", "the status of each") %}
 <section class="card" id="refresh-next">
   <h3>Then bring the rest up to date</h3>
@@ -132,6 +137,6 @@
 </section>
 {% endcall %}{% endif %}
 {% if step.key == "dashboard" %}{% include "pipeline/_dashboard.html" %}{% endif %}
-{% if said and not run_open %}{% call fold("Run this step again", "cost, settings and models" if step.paid else "free") %}{{ run_card() }}{% endcall %}{% endif %}
+{% if said and not run_open and not read_only %}{% call fold("Run this step again", "cost, settings and models" if step.paid else "free") %}{{ run_card() }}{% endcall %}{% endif %}
 {{ open_target() }}
 {% endblock %}

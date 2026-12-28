@@ -469,7 +469,7 @@ def _profile_choice(request: Request, state) -> tuple[str, str]:
         profile = load_profile(name)
         title = profile.title or profile.name
     except (OSError, ValueError) as exc:
-        return name, f"{name} (cannot be read: {exc})"
+        return name, ("A profile of this project's own" if request.app.state.read_only else f"{name} (cannot be read: {exc})")
     source = "uploaded file " + Path(name).name if Path(name).suffix else "shipped"
     origin = "" if state.synthesis_profile else " (the default)"
     return name, f"{title}{origin}: {profile.name}, {source}."

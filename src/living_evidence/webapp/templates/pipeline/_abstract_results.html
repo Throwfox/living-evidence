@@ -1,10 +1,10 @@
 {% macro statement(s, study_id) %}
 <div class="check-statement">
   <div><span class="badge check-{{ s.verdict or 'unjudged' }}">{{ s.verdict_text }}</span>
-    {% if s.main %}<span class="badge">main result</span>{% endif %} {{ s.text }}</div>
-  {% if s.rationale %}<p class="small"><strong>Why:</strong> {{ s.rationale }}</p>{% endif %}
-  {% if s.paper_quote %}<blockquote class="small">“{{ s.paper_quote }}”</blockquote>{% endif %}
-  {% if s.paper_note %}<p class="muted small">In the paper: {{ s.paper_note }}</p>{% endif %}
+    {% if s.main %}<span class="badge">main result</span>{% endif %} {{ s.text|passage }}</div>
+  {% if s.rationale %}<p class="small"><strong>Why:</strong> {{ s.rationale|said }}</p>{% endif %}
+  {% if s.paper_quote %}<blockquote class="small">“{{ s.paper_quote|passage }}”</blockquote>{% endif %}
+  {% if s.paper_note %}<p class="muted small">In the paper: {{ s.paper_note|said }}</p>{% endif %}
   {% if s.findings %}
   <table class="small"><tr><th>Finding compared</th><th>Result</th><th>Time window</th><th>Analysis</th></tr>
     {% for f in s.findings %}<tr><td><a href="/store/{{ slug }}/studies/{{ study_id }}#{{ f.claim_id }}">{{ f.outcome }}</a>
@@ -48,21 +48,21 @@
       <span class="muted">{% if s.first_author %}{{ s.first_author }} {% endif %}{% if s.year %}{{ s.year }} · {% endif %}{% if s.pmid %}<a href="https://pubmed.ncbi.nlm.nih.gov/{{ s.pmid }}/" target="_blank" rel="noopener">PMID {{ s.pmid }}</a>{% elif s.doi %}<a href="https://doi.org/{{ s.doi }}" target="_blank" rel="noopener">DOI {{ s.doi }}</a>{% endif %}</span></div>
     {% if s.changed %}<p class="find-warning">This study's findings changed since this check.
       <a href="/store/{{ slug }}/studies/{{ s.study_id }}/redo/fidelity">Check it again</a>.</p>{% endif %}
-    {% if s.reason %}<p class="small">{{ s.reason }}</p>{% endif %}
+    {% if s.reason %}<p class="small">{{ s.reason|said }}</p>{% endif %}
     {% for item in s.problems %}{{ statement(item, s.study_id) }}{% endfor %}
     {% if s.supported or s.not_results %}<details><summary>{{ s.supported|length }} supported result{{ "" if s.supported|length == 1 else "s" }}{% if s.not_results %}, {{ s.not_results|length }} other statement{{ "" if s.not_results|length == 1 else "s" }} not judged{% endif %}</summary>
-      <ul class="small">{% for item in s.supported %}<li>{{ item.text }}{% if item.main %} <span class="badge">main result</span>{% endif %}
-        <span class="muted">{{ item.rationale or "" }} Compared with {{ item.findings|length }} finding{{ "" if item.findings|length == 1 else "s" }}.</span></li>{% endfor %}</ul>
+      <ul class="small">{% for item in s.supported %}<li>{{ item.text|passage }}{% if item.main %} <span class="badge">main result</span>{% endif %}
+        <span class="muted">{{ item.rationale|said }} Compared with {{ item.findings|length }} finding{{ "" if item.findings|length == 1 else "s" }}.</span></li>{% endfor %}</ul>
       {% if s.not_results %}<p class="muted small">Not judged (background, sample, recommendations):</p>
-      <ul class="small">{% for item in s.not_results %}<li>{{ item.text }}</li>{% endfor %}</ul>{% endif %}
+      <ul class="small">{% for item in s.not_results %}<li>{{ item.text|passage }}</li>{% endfor %}</ul>{% endif %}
     </details>{% endif %}
-    {% if review.note %}<p class="small"><strong>Your note:</strong> {{ review.note }}
+    {% if review.note and not read_only %}<p class="small"><strong>Your note:</strong> {{ review.note }}
       <span class="muted">({{ (review.at or "")[:10] }}{% if review.verdict and review.verdict != s.verdict %}; the verdict was “{{ verdict_text.get(review.verdict, review.verdict) }}” then{% endif %})</span></p>{% endif %}
     <div class="check-actions">
       <form method="post" action="/store/{{ slug }}/studies/{{ s.study_id }}/abstract-review">
         <input type="hidden" name="show" value="{{ show }}">
-        <input type="text" name="note" value="{{ review.note or '' }}" placeholder="Note (optional)" aria-label="Note on {{ s.title }}">
-        <button type="submit" class="secondary" name="action" value="review">{% if review.reviewed %}Save note{% else %}Mark reviewed{% endif %}</button>
+        <input type="text" name="note" value="{{ '' if read_only else review.note or '' }}" placeholder="Note (optional)" aria-label="Note on {{ s.title }}">
+        <button type="submit" class="secondary" name="action" value="review">{% if review.reviewed and not read_only %}Save note{% else %}Mark reviewed{% endif %}</button>
         {% if review.reviewed %}<button type="submit" class="secondary" name="action" value="unreview">Undo review</button>{% endif %}
         {% if review.flagged %}<button type="submit" class="secondary" name="action" value="unflag">Remove flag</button>
         {% else %}<button type="submit" class="secondary" name="action" value="flag">Flag on the dashboard</button>{% endif %}

@@ -1,0 +1,126 @@
+{
+  "_how_to_edit": "All text of the guided tours. Change titles and texts freely, one or two short sentences each. {drug} is replaced by the project's name for the drug, such as GLP-1 RA. Keep page and at: they say where a stop is (data-tour in the templates). Rebuild the dashboard and the public site to see a change there.",
+  "buttons": {
+    "next": "Next",
+    "back": "Back",
+    "close": "Close",
+    "done": "Done",
+    "start": "Start the tour",
+    "skip": "No, thanks",
+    "count": "{n} of {all}"
+  },
+  "dashboard": {
+    "button": "How to read",
+    "offer": {
+      "title": "First time here?",
+      "text": "A short tour shows how to read these pages."
+    },
+    "stops": [
+      {
+        "page": "index",
+        "at": "search",
+        "title": "Search",
+        "text": "Type a cancer, a drug or a comparison. The words that were understood appear as chips below the box; remove a chip to see more questions."
+      },
+      {
+        "page": "index",
+        "at": "filters",
+        "title": "Filter the list, or show more",
+        "text": "Each filter shortens the list. “Also show” adds questions that are left out at first, such as those with a single study."
+      },
+      {
+        "page": "index",
+        "at": "row",
+        "title": "One row is one question",
+        "text": "It gives the number of studies and their lowest and highest estimate. On the bar, 1 means no difference, and left of 1 means a lower risk with {drug}."
+      },
+      {
+        "page": "index",
+        "at": "open",
+        "title": "Open a question",
+        "text": "Select a question to see its studies side by side. Next opens this one."
+      },
+      {
+        "page": "question",
+        "at": "facts",
+        "title": "The question at a glance",
+        "text": "How many studies answer it, and how far apart their estimates are. The studies are never combined into one number."
+      },
+      {
+        "page": "question",
+        "at": "tabs",
+        "title": "One tab for each kind of ratio",
+        "text": "Hazard, risk, odds and rate ratios measure different things. Each kind has its own list and its own scale."
+      },
+      {
+        "page": "question",
+        "at": "study",
+        "title": "One row is one study",
+        "text": "The dot is the study’s estimate and the line is its 95% interval. A label names something to know before you compare, such as “Single drug”."
+      },
+      {
+        "page": "question",
+        "at": "source",
+        "title": "Where the number comes from",
+        "text": "Select a study to see the place in the paper and a short passage. The abstract check says whether the abstract gives the same number."
+      }
+    ]
+  },
+  "steps": {
+    "button": "How this review was built",
+    "offer": {
+      "title": "How this review was built",
+      "text": "A short tour goes through the steps, from the protocol to the questions on the dashboard."
+    },
+    "stops": [
+      {
+        "page": "",
+        "at": "steps",
+        "title": "The steps",
+        "text": "The review was made in these steps, in this order. Each one has a page with its results, and you can open all of them."
+      },
+      {
+        "page": "protocol",
+        "at": "step",
+        "title": "Protocol",
+        "text": "The question, the search and the reasons to include or leave out a study are written down first. Later steps work from this page."
+      },
+      {
+        "page": "step/find",
+        "at": "step",
+        "title": "Search and screening",
+        "text": "The counts from the search to the included studies. Where a decision was made here, its reason is kept with the record."
+      },
+      {
+        "page": "step/extract",
+        "at": "step",
+        "title": "Reading the papers",
+        "text": "Two language models read each full text, and a third settles where they differ. Every finding keeps the place it was read from."
+      },
+      {
+        "page": "step/fidelity",
+        "at": "step",
+        "title": "Abstract check",
+        "text": "Each abstract is compared with the findings from the full text. The page lists where the two do not match."
+      },
+      {
+        "page": "step/code",
+        "at": "step",
+        "title": "Standard terms",
+        "text": "Papers use different words for the same drug or cancer. Each wording is matched to a standard term, so that the same things can be grouped."
+      },
+      {
+        "page": "step/label",
+        "at": "step",
+        "title": "Kinds of estimate",
+        "text": "Each estimate is marked as a main, subgroup or sensitivity analysis, and as adjusted or not. An unclear one is marked as unclear."
+      },
+      {
+        "page": "step/synthesize",
+        "at": "step",
+        "title": "Questions",
+        "text": "Fixed rules put findings with the same people, drugs, comparison and outcome under one question. The dashboard shows these questions."
+      }
+    ]
+  }
+}

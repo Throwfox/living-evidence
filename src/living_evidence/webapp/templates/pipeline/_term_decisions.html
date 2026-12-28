@@ -1,7 +1,7 @@
 {% if said.decided %}
 <details class="card fold" id="decided"><summary><b>{{ said.decided|length }} term{{ "" if said.decided|length == 1 else "s" }} decided by a person</b> <span>· used by Group by question in place of the models' codes</span></summary>
-  <table><tr><th>Wording</th><th>Counts as</th><th>Why</th><th></th></tr>
-  {% for d in said.decided %}<tr><td>{{ d.label }} <span class="muted small">{{ d.facet }}</span></td><td>{{ d.reading }}</td><td class="small">{{ d.note or "" }}</td>
+  <table><tr><th>Wording</th><th>Counts as</th>{% if not read_only %}<th>Why</th>{% endif %}<th></th></tr>
+  {% for d in said.decided %}<tr><td>{{ d.label }} <span class="muted small">{{ d.facet }}</span></td><td>{{ d.reading }}</td>{% if not read_only %}<td class="small">{{ d.note or "" }}</td>{% endif %}
     <td><form method="post" action="/store/{{ slug }}/terms/decision"><input type="hidden" name="facet" value="{{ d.facet }}"><input type="hidden" name="label" value="{{ d.label }}">
       <button type="submit" class="secondary" name="means" value="undo">Undo</button></form></td></tr>{% endfor %}</table>
 </details>

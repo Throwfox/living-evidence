@@ -39,13 +39,13 @@
     {% if r.doubts %}<p class="small">In doubt: {{ r.doubts|join(", ") }}.</p>{% endif %}
     <table><tr><th></th><th>{{ "First finding" if possible else "Kept" }}</th><th>{{ "Second finding" if possible else "Set aside" }}</th></tr>
       {% for field, name in (("result", "Result"), ("place", "Printed in"), ("intervention", "Treatment"), ("comparator", "Compared with"), ("population", "Population"), ("outcome", "Outcome"), ("time_window", "Time window"), ("analysis", "Analysis"), ("quote", "Quote")) %}
-      <tr><th>{{ name }}</th><td>{{ a[field] or "not given" }}</td><td{% if field in ("result", "time_window") and a[field] != b[field] %} class="differs"{% endif %}>{{ b[field] or "not given" }}</td></tr>{% endfor %}
+      {% set one, two = (a[field]|passage(a.result), b[field]|passage(b.result)) if field == "quote" else (a[field], b[field]) %}<tr><th>{{ name }}</th><td>{{ one or "not given" }}</td><td{% if field in ("result", "time_window") and a[field] != b[field] %} class="differs"{% endif %}>{{ two or "not given" }}</td></tr>{% endfor %}
     </table>
-    {% if r.decided and r.decided.note %}<p class="small"><strong>Your note:</strong> {{ r.decided.note }}</p>{% endif %}
+    {% if r.decided and r.decided.note and not read_only %}<p class="small"><strong>Your note:</strong> {{ r.decided.note }}</p>{% endif %}
     <form method="post" action="/store/{{ slug }}/repeats" class="rep-actions">
       <input type="hidden" name="key" value="{{ r.key }}"><input type="hidden" name="show" value="{{ repeats.show }}">
       <input type="hidden" name="page" value="{{ repeats.page }}">
-      <input type="text" name="note" value="{{ r.decided.note if r.decided and r.decided.note else '' }}" placeholder="Note (optional)" aria-label="Note">
+      <input type="text" name="note" value="{{ r.decided.note if r.decided and r.decided.note and not read_only else '' }}" placeholder="Note (optional)" aria-label="Note">
       {% if possible %}
       <button type="submit" class="secondary" name="action" value="different">Different: keep both</button>
     </form>
