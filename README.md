@@ -20,10 +20,10 @@ Evidence on a treatment often looks contradictory because studies answer differe
 
 The first use case is glucagon-like peptide-1 receptor agonists (GLP-1 RA) and cancer risk, built from 109 studies read in full. Two versions run on it, and both have a **How to read** tour.
 
-| | What you can do | Access |
-|---|---|---|
-| **[Evidence dashboard](https://glp1.living-evidence.fyi/)** | Search the clinical questions, open one, and compare its studies, with where each number comes from. | Open to everyone |
-| **[Demo of the app](https://demo.living-evidence.fyi/)** | Go through the whole web app on the same review, read-only: every step from the protocol and the search to the dashboard. | On request: email [daihao@iu.edu](mailto:daihao@iu.edu?subject=Living%20Evidence%20demo%20access) |
+| | What you can do |
+|---|---|
+| **[Evidence dashboard](https://glp1.living-evidence.fyi/)** | Search the clinical questions, open one, and compare its studies, with where each number comes from. | 
+| **[Demo of the app](https://demo.living-evidence.fyi/)** | Go through the whole web app on the same review, read-only: every step from the protocol and the search to the dashboard. | 
 
 For research use. The dashboard reports what published studies found; it is not medical advice.
 
@@ -144,7 +144,7 @@ Living Evidence is built in the lab of [Jiang Bian](https://medicine.iu.edu/facu
 - **Jiang Bian**, principal investigator
 - **Hao Dai** & **Mengshan Zhao**, project lead
 
-For questions, demo access or a collaboration, email [daihao@iu.edu](mailto:daihao@iu.edu).
+For questions or a collaboration, email [daihao@iu.edu](mailto:daihao@iu.edu).
 
 <!-- When the preprint is posted, add a "Citing Living Evidence" section here. -->
 
