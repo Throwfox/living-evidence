@@ -15,10 +15,7 @@
 {% if a.do == "see" %}<a class="btn secondary" href="/store/{{ slug }}/{{ a.step if a.step == "protocol" else "step/" ~ a.step }}{% if a.query %}?{{ a.query|urlencode }}{% endif %}{% if a.anchor %}#{{ a.anchor }}{% endif %}">{{ a.text }}</a>
 {% elif a.do == "study" %}<a class="btn secondary" href="/store/{{ slug }}/studies/{{ a.study_id }}?show={{ a.show }}">{{ a.text }}</a>
 {% elif a.do == "redo" %}<a class="btn secondary" href="/store/{{ slug }}/studies/{{ a.study_id }}/redo/{{ a.step }}">{{ a.text }}</a>
-{% elif a.do == "search" %}<form method="post" action="/store/{{ slug }}/studies/{{ a.study_id }}/fulltext-search">
-  <button type="submit" class="secondary">{{ a.text }}</button></form>
-{% elif a.do == "upload" %}<form method="post" action="/store/{{ slug }}/step/fulltext/upload" enctype="multipart/form-data"><input type="hidden" name="study_id" value="{{ a.study_id }}">
-  <label class="btn secondary file-btn">{{ a.text }}<input type="file" name="files" accept=".pdf,application/pdf" onchange="if(this.files.length)this.form.submit()"></label></form>
+{% elif a.do == "open" %}<a class="btn secondary" href="{{ a.url }}" target="_blank" rel="noopener noreferrer">{{ a.text }}</a>
 {% elif a.do == "abstract" %}<form method="post" action="/store/{{ slug }}/studies/{{ a.study_id }}/abstract-review"><input type="hidden" name="back" value="attention">
   <button type="submit" class="secondary" name="action" value="{{ a.action }}">{{ a.text }}</button></form>
 {% elif a.do == "term" %}<form method="post" action="/store/{{ slug }}/terms/decision">
@@ -35,11 +32,13 @@
   <div class="needs-actions">{% for a in i.actions %}{{ button(slug, a) }}{% endfor %}</div>
 </article>
 {% endmacro %}
+{# With a `call`, what it holds comes before the rows. #}
 {% macro attention_card(slug, items, first=5) %}
-{% if items %}
+{% if items or caller %}
 <section class="card" id="attention">
   <h3>Needs your attention</h3>
-  <p class="muted small">Ranked by effect on the dashboard.{% if items|length > first %} Showing {{ first }} of {{ items|length }}.{% endif %}</p>
+  {% if caller %}{{ caller() }}{% endif %}
+  {% if items %}<p class="muted small">Ranked by effect on the dashboard.{% if items|length > first %} Showing {{ first }} of {{ items|length }}.{% endif %}</p>{% endif %}
   {% for i in items[:first] %}{{ item(slug, i) }}{% endfor %}
   {% if items|length > first %}<details class="more"><summary>Show {{ items|length - first }} more</summary>
     {% for i in items[first:] %}{{ item(slug, i) }}{% endfor %}</details>{% endif %}

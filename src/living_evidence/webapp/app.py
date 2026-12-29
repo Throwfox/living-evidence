@@ -104,6 +104,7 @@ def create_app(stores_root: str = "stores", config_path: str = "config.json",
     app.state.auth_store = AuthStore(app.state.auth_db_path) if app.state.auth_enabled else None
     from living_evidence.webapp.jobs import JobRegistry
     app.state.jobs = JobRegistry()          # background runs, one per project
+    app.state.uploads = {}                  # what each project's last upload of PDFs filed
 
     app.state.local_only = local_only
     app.state.show_file = _show_in_finder if local_only and sys.platform == "darwin" else None
@@ -221,15 +222,17 @@ def create_app(stores_root: str = "stores", config_path: str = "config.json",
     app.state.templates.env.globals["pipeline_steps"] = STEPS      # the side menu
 
     from living_evidence.webapp.routes import (
-        auth, dashboard, home, overview, pipeline, protocol, saved, setup, stages,
+        auth, dashboard, fulltext, home, overview, pipeline, protocol, saved, setup, stages,
     )
-    from living_evidence.tools.step_summary import without_ids
+    from living_evidence.tools.step_summary import article_link, without_ids
+    app.state.templates.env.globals["article_link"] = article_link
     app.include_router(auth.router)
     app.include_router(home.router)
     app.include_router(overview.router)
     app.include_router(protocol.router)
     app.include_router(dashboard.router)       # before the older stage pages, which share an address
     app.include_router(stages.router)
+    app.include_router(fulltext.router)        # before the steps' own addresses
     app.include_router(pipeline.router)
     app.include_router(setup.router)
     app.include_router(saved.router)

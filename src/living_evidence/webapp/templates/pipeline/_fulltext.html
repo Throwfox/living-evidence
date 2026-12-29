@@ -22,16 +22,19 @@
   </details>
 </section>
 
-{% include "pipeline/_fulltext_add.html" %}
+<section class="card"><h3>Add PDFs</h3>{% include "pipeline/_fulltext_add.html" %}</section>
 
 {% if fulltext.missing_studies %}
 <section class="card" id="fulltext-missing">
   <h3>Still missing ({{ fulltext.missing_studies|length }})</h3>
-  <p class="muted small">Studies without full text are not extracted.</p>
+  <p class="muted small">Studies without full text are not extracted. Add all PDFs at once above; upload one here only when it was not matched to its study.</p>
   <table id="fulltext-unresolved">
-    <tr><th>Study</th><th>Why there is no full text</th></tr>
+    <tr><th>Study</th><th>Why there is no full text</th><th></th></tr>
     {% for study in fulltext.missing_studies %}
-    <tr><td>{{ study_name(study) }}</td><td>{{ study.reasons|join("; ") }}</td></tr>
+    {% set article = article_link(study) %}
+    <tr><td>{{ study_name(study) }}{% if article %}<br><a class="small" href="{{ article.url }}" target="_blank" rel="noopener noreferrer">{{ article.text }}</a>{% endif %}</td><td>{{ study.reasons|join("; ") }}</td>
+      <td><form method="post" action="/store/{{ slug }}/step/fulltext/upload" enctype="multipart/form-data"><input type="hidden" name="study_id" value="{{ study.study_id }}">
+        <label class="btn secondary file-btn small">Upload PDF<input type="file" name="files" accept=".pdf,application/pdf" onchange="if(this.files.length)this.form.submit()"></label></form></td></tr>
     {% endfor %}
   </table>
 </section>

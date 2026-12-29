@@ -444,8 +444,8 @@ def find_step(store, cfg: dict, cfg_path, *, query: str | None = None, retmax: i
     return result
 
 
-def fulltext_step(store, cfg: dict, *, study_ids: list[str] | None = None, on_progress=None) -> dict:
-    """Look for open full text for accepted studies, or only for `study_ids` (no model call)."""
+def fulltext_step(store, cfg: dict, *, on_progress=None) -> dict:
+    """Look for open full text for accepted studies (no model call)."""
     from living_evidence.tools.pipeline.extract_run import run_acquire_fulltext
     from living_evidence.tools.sources import doi_oa, pmc_cloud, pubmed
     from living_evidence.tools.state.io import load_state, save_state, state_path
@@ -456,7 +456,7 @@ def fulltext_step(store, cfg: dict, *, study_ids: list[str] | None = None, on_pr
         store, fetch=pubmed._default_fetch, api_key=cfg.get("ncbi_api_key"),
         oa_fetch=doi_oa._default_fetch, openalex_fetch=doi_oa._default_fetch,
         pmc_cloud_fetch=pmc_cloud._default_fetch, unpaywall_email=cfg.get("unpaywall_email"),
-        study_ids=study_ids, **({"on_progress": on_progress} if on_progress else {}))
+        **({"on_progress": on_progress} if on_progress else {}))
     if state_path(store).exists():
         state = load_state(store)
         record_fulltext_acquisition(state, result, now=_now())

@@ -4,7 +4,8 @@ Automated downloads must contain an exact PMID or DOI belonging to the target
 study.  Titles corroborate that match and can expose an obvious conflict, but a
 title match alone never authorizes extraction.  Manually placed text files are
 treated as user-attested; even those are rejected when they expose a conflicting
-PMID or DOI.
+PMID or DOI.  Only an upload that a person confirmed for the study, after being
+shown such a conflict, is accepted whatever it prints.
 """
 from __future__ import annotations
 
@@ -120,9 +121,10 @@ def text_metadata(text: str, *, title: str | None = None) -> dict[str, Any]:
 
 
 def check_identity(study, metadata: dict[str, Any], *,
-                   automated: bool = True,
+                   automated: bool = True, confirmed: bool = False,
                    candidate_pmcid: str | None = None) -> dict[str, Any]:
-    """Evaluate a candidate against a Study and return an auditable decision."""
+    """Evaluate a candidate against a Study and return an auditable decision.
+    `confirmed`: a person said that this very file is the study's paper."""
     expected_pmid = normalize_pmid((study.identifiers or {}).get("pmid"))
     expected_doi = normalize_doi((study.identifiers or {}).get("doi"))
     expected_pmcid = normalize_pmcid((study.identifiers or {}).get("pmcid"))
@@ -172,6 +174,8 @@ def check_identity(study, metadata: dict[str, Any], *,
     elif metadata.get("has_body_content") is False:
         validation_error = "missing_body_content"
         disposition, allowed = "invalid_fulltext", False
+    elif confirmed:
+        disposition, allowed = "identity_verified" if exact and not conflicts else "local_user_attested", True
     elif conflicts:
         disposition, allowed = "identity_mismatch", False
     elif exact:

@@ -260,8 +260,7 @@ def runner(key: str, store: Path, cfg: dict, cfg_path: Path, *,
 
     runs: dict[str, Callable[[Any], Any]] = {
         "find": find,
-        "fulltext": lambda control: steps.fulltext_step(store, cfg, on_progress=control.on_progress,
-                                                        **({"study_ids": study_ids} if study_ids else {})),
+        "fulltext": lambda control: steps.fulltext_step(store, cfg, on_progress=control.on_progress),
         "extract": lambda control: steps.extract_step(store, cfg, on_progress=control.on_progress,
                                                       look_online=False, study_ids=study_ids),
         "fidelity": lambda control: steps.fidelity_step(store, cfg, on_progress=control.on_progress,
@@ -321,11 +320,12 @@ def _abstract_check_counts(result: dict) -> str:
 # Runs that are not steps: what the "Back up & share" page does.
 SAVING = {"share": "Sharing", "backup": "Backup", "restore": "Restore"}
 PUBLIC_SITE = "public-site"          # the Dashboard step's button
+FILING = "fulltext-pdfs"             # PDFs added on the Full text page
 
 
 def run_title(key: str) -> str:
     step = STEP_BY_KEY.get(key)
-    return step.title if step else "Building the public site" if key == PUBLIC_SITE else SAVING.get(key, key)
+    return step.title if step else {PUBLIC_SITE: "Building the public site", FILING: "Filing PDFs", **SAVING}.get(key, key)
 
 
 def summary(key: str, job) -> str:
@@ -355,14 +355,6 @@ def summary(key: str, job) -> str:
         return (f"Screened {r.get('total', 0)} records: {r.get('accepted', 0)} accepted, "
                 f"{r.get('rejected', 0)} rejected, {r.get('queued', 0)} waiting for a "
                 f"citation check. {_cost(job)}")
-    if key == "fulltext" and job.study_id:
-        study = (r.get("fulltext_resolutions") or [{}])[0]
-        which = f"PMID {study['pmid']}" if study.get("pmid") else f"“{study.get('title') or 'this study'}”"
-        return (f"Full text found for {which}. Extract will include it after you confirm its estimate."
-                if r.get("fulltext_verified") else
-                f"A source did not answer, so the search for {which} is not complete. Search again later."
-                if r.get("fulltext_errors") else
-                f"No open full text was found for {which}. You can upload its PDF.")
     if key == "fulltext":
         missing = len(r.get("needs_fulltext") or [])
         return (f"Full text found for {r.get('fulltext_verified', 0)} of "

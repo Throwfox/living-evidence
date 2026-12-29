@@ -1,8 +1,27 @@
-<section class="card" id="fulltext-add">
-  <h3>Add PDFs</h3>
-  <form method="post" action="/store/{{ slug }}/step/fulltext/upload" enctype="multipart/form-data">
-    <label>PDF files <input type="file" name="files" accept=".pdf,application/pdf" multiple></label>
-    <div class="actions"><button type="submit" class="secondary">File the PDFs</button></div>
-    <p class="muted small">Filing matches each PDF to a study in this project and stores its text. Nothing is extracted until you confirm Extract's estimate.</p>
-  </form>
-</section>
+{# One place for all PDFs: dropped anywhere on the page, or chosen. Each goes to the study it names. #}
+<form class="drop" id="fulltext-add" method="post" action="/store/{{ slug }}/step/fulltext/upload" enctype="multipart/form-data">
+  <label class="drop-zone"><b>Add all your PDFs at once, by drag and drop or by choosing several files.</b>
+    <span>File names don't matter: each PDF is matched to its study by the DOI or PMID printed in it, or by its title.</span>
+    <span class="btn secondary">Choose PDFs</span>
+    <input type="file" name="files" accept=".pdf,application/pdf" multiple></label>
+  <p class="muted small" role="status">Nothing is extracted until you confirm Extract's estimate.</p>
+  <p class="drop-hint" aria-hidden="true">Drop the PDFs anywhere on this page</p>
+  <noscript><button type="submit" class="secondary">Add the chosen PDFs</button></noscript>
+</form>
+<script>
+(()=>{const form=document.getElementById("fulltext-add"),input=form.querySelector("input[type=file]"),
+  zone=form.querySelector(".drop-zone"),said=form.querySelector("[role=status]"),before=said.textContent;
+if(input.matches(":disabled"))return;
+const send=()=>{const n=input.files.length;if(!n)return;zone.classList.add("sent");
+  said.textContent=`Adding ${n===1?"1 PDF":n+" PDFs"} and matching ${n===1?"it":"them"} to studies.`;form.submit();};
+const ours=e=>e.dataTransfer&&[...e.dataTransfer.types].includes("Files")&&!e.target.closest?.(".file-btn");
+input.addEventListener("change",send);
+addEventListener("dragover",e=>{if(ours(e)){e.preventDefault();form.classList.add("over");}});
+addEventListener("dragleave",e=>{if(!e.relatedTarget)form.classList.remove("over");});
+addEventListener("drop",e=>{if(!ours(e))return;e.preventDefault();form.classList.remove("over");
+  if([...e.dataTransfer.items].some(i=>i.webkitGetAsEntry?.()?.isDirectory)){
+    said.textContent="That is a folder. Open it, select the PDFs in it, and drop those.";return;}
+  input.files=e.dataTransfer.files;send();});
+addEventListener("pageshow",e=>{if(e.persisted){zone.classList.remove("sent");said.textContent=before;form.reset();}});
+})();
+</script>

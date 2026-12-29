@@ -1,0 +1,40 @@
+{# What became of the PDFs added: one line of counts, then what still needs a person. #}
+{% macro remove(names, text) %}<form method="post" action="/store/{{ slug }}/step/fulltext/pdfs">{% for name in names %}<input type="hidden" name="pdf" value="{{ name }}">{% endfor %}
+  <button type="submit" class="secondary" name="action" value="remove">{{ text }}</button></form>{% endmacro %}
+{% macro to_confirm(row) %}
+<article class="needs-item pdf">
+  <div><h4>{{ row.pdf }}</h4>
+    {% for study in row.studies %}<p>{% if row.studies|length == 1 %}Would go to {% endif %}<b>{{ study.name }}</b>{% if study.title not in study.name %}: {{ study.title }}{% endif %}</p>{% endfor %}
+    {% if row.other_dois %}<p class="warn">It prints another DOI, {{ row.other_dois[:2]|join(" and ") }}. It may be a comment on this paper or another version of it.</p>{% endif %}</div>
+  <div class="needs-actions">{% for study in row.studies %}<form method="post" action="/store/{{ slug }}/step/fulltext/pdfs"><input type="hidden" name="pdf" value="{{ row.pdf }}"><input type="hidden" name="study_id" value="{{ study.study_id }}">
+    <button type="submit"{% if row.other_dois or row.studies|length > 1 %} class="secondary"{% endif %} name="action" value="confirm">Confirm{% if row.studies|length > 1 %} {{ study.name }}{% endif %}</button></form>{% endfor %}
+    {{ remove([row.pdf], "Remove") }}</div>
+</article>
+{% endmacro %}
+{% macro files(rows, heading, about) %}{% if rows %}
+<h4>{{ heading }}</h4><p class="muted small">{{ about }}</p>
+<ul class="files">{% for row in rows %}<li><span>{{ row.pdf }}{% if row.studies %} <span class="muted">{{ row.studies[0].name }}</span>{% elif row.empty %} <span class="muted">no text in it, for example a scan</span>{% endif %}</span>{{ remove([row.pdf], "Remove") }}</li>{% endfor %}</ul>
+{% if rows|length > 1 %}{{ remove(rows|map(attribute="pdf")|list, "Remove these " ~ rows|length) }}{% endif %}
+{% endif %}{% endmacro %}
+<section class="card" id="fulltext-pdfs">
+  <h3>{% if pdfs.just_now %}The PDFs you added{% else %}PDFs waiting in this project{% endif %}</h3>
+  {% set counts = [] %}
+  {% for n, text, always in ((pdfs.filed|length, "filed", pdfs.just_now), (pdfs.ready|length, "ready to file", false),
+      (pdfs.title|length, "matched by title only", pdfs.just_now), (pdfs.chosen|length, "to confirm", false), (pdfs.several|length, "matched more than one study", false),
+      (pdfs.no_study|length, "matched no study", pdfs.just_now), (pdfs.has_fulltext|length, "already had full text", pdfs.just_now),
+      (pdfs.unreadable|length, "could not be read", false), (pdfs.not_pdfs|length, "not a PDF" if pdfs.not_pdfs|length == 1 else "not PDFs", false)) %}
+  {% if n or always %}{{ counts.append((n, text)) or "" }}{% endif %}{% endfor %}
+  <p class="counts">{% for n, text in counts %}<b>{{ n }}</b> {{ text }}{% if not loop.last %} · {% endif %}{% endfor %}</p>
+  {% if pdfs.filed %}<p class="muted small">Extract will include {{ "it" if pdfs.filed|length == 1 else "the filed ones" }} after you confirm its estimate.</p>
+  <details class="small"><summary>Where {{ "it" if pdfs.filed|length == 1 else "each" }} was filed</summary>
+    <ul class="files">{% for row in pdfs.filed %}<li><span>{{ row.pdf }} <span class="muted">{{ row.studies[0].name }}</span></span></li>{% endfor %}</ul></details>{% endif %}
+  {% if pdfs.ready %}<form method="post" action="/store/{{ slug }}/step/fulltext/pdfs"><div class="actions"><button type="submit" name="action" value="file">File {{ "this PDF" if pdfs.ready|length == 1 else "these " ~ pdfs.ready|length }}</button></div>
+    <p class="muted small">{{ "It prints" if pdfs.ready|length == 1 else "Each prints" }} the DOI or PMID of a study without full text.</p></form>{% endif %}
+  {% for row in pdfs.title + pdfs.chosen + pdfs.several %}{{ to_confirm(row) }}{% endfor %}
+  {{ files(pdfs.no_study, "Matched no study", "If one belongs to a study in this project, upload it on that study's row in Detailed.") }}
+  {{ files(pdfs.has_fulltext, "Already had full text", "The study's full text stays as it is, so these are not needed.") }}
+  {{ files(pdfs.unreadable, "Could not be read", "Try another copy of the paper.") }}
+  {% if pdfs.not_pdfs %}<h4>Not PDFs</h4><p class="muted small">These were not kept. A sign-in page is sometimes saved in place of the paper.</p>
+  <ul class="files">{% for name in pdfs.not_pdfs %}<li><span>{{ name }}</span></li>{% endfor %}</ul>{% endif %}
+  {% if pdfs.no_study or pdfs.has_fulltext or pdfs.unreadable %}<p class="muted small">Remove deletes the project's copy of a PDF, not your own.</p>{% endif %}
+</section>

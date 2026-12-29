@@ -2,9 +2,9 @@
 person, ranked by its effect on the dashboard. Reads what is saved; runs nothing.
 
 Text between ** is important. An item's `actions` say what a person can do about it:
-"term" (decide a wording), "abstract" (review or flag a study's abstract check), "search" (look for
-one study's full text again, free), "upload" (add its PDF), "see" (a list on a step's page), "study"
-(a study's own page) or "redo" (one study's step again, which asks before it costs anything).
+"term" (decide a wording), "abstract" (review or flag a study's abstract check), "open" (the article
+at its publisher or in PubMed), "see" (a list on a step's page), "study" (a study's own page) or
+"redo" (one study's step again, which asks before it costs anything).
 """
 from __future__ import annotations
 
@@ -13,7 +13,10 @@ import re
 from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any, Callable
+from urllib.parse import quote
 
+from living_evidence.tools.sources.fulltext_identity import normalize_doi, normalize_pmid
+from living_evidence.tools.sources.fulltext_reasons import shared_reasons
 from living_evidence.tools.step_names import step_title
 from living_evidence.tools.synthesis.measures import compares_studies
 
@@ -214,20 +217,28 @@ def _full_text(store: Path, get: Callable) -> dict | None:
     if not found["studies"]:
         return None
     names = get("names")
+    for_all = shared_reasons(found["missing_studies"])
     rows = sorted(((len(reach.of_study.get(s["study_id"], ())), s) for s in found["missing_studies"]),
                   key=lambda row: -row[0])
     attention = [_item(f"In {count(questions, 'question')} with several studies" if questions else "Not extracted",
                        name(names.get(s["study_id"], s)), _short(s.get("title")), strong=bool(questions),
-                       detail="; ".join(s.get("reasons") or []), id=s["study_id"],
-                       actions=[{"text": "Search again (free)", "do": "search", "study_id": s["study_id"]},
-                                {"text": "Upload PDF", "do": "upload", "study_id": s["study_id"]}])
+                       detail="; ".join(r for r in s.get("reasons") or [] if r not in for_all), id=s["study_id"],
+                       actions=[article for article in [article_link(names.get(s["study_id"], s))] if article])
                  for questions, s in rows]
     waiting = found.get("pending_extraction") or 0
     return _said(f"{found['available']:,} of {_studies(found['studies'])} have full text "
                  f"({_share(found['available'], found['studies'])}).",
                  [f"**{_studies(waiting)}** not extracted yet." if waiting else "",
                   "Studies without full text are not extracted." if rows else ""],
-                 attention, progress=found["available"] / found["studies"])
+                 attention, progress=found["available"] / found["studies"], for_all=for_all)
+
+
+def article_link(study: dict[str, Any]) -> dict[str, Any] | None:
+    """Where a study's paper is: at its DOI, or in PubMed without one."""
+    doi, pmid = normalize_doi(study.get("doi")), normalize_pmid(study.get("pmid"))
+    if doi:
+        return {"text": "Open article (DOI)", "do": "open", "url": f"https://doi.org/{quote(doi, safe='/:;()._-')}"}
+    return {"text": "Open in PubMed", "do": "open", "url": f"https://pubmed.ncbi.nlm.nih.gov/{pmid}/"} if pmid else None
 
 
 def _extract(store: Path, get: Callable) -> dict | None:
