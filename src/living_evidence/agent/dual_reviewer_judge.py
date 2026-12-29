@@ -8,6 +8,7 @@ so the pipeline fails OPEN (keeps the study).
 """
 from __future__ import annotations
 
+import copy
 from collections.abc import Callable
 
 from living_evidence.agent.model_call import as_access
@@ -38,6 +39,12 @@ class DualReviewerRelevanceJudge:
         self._tb = (OpenRouterRelevanceJudge(access, tiebreaker_model, post=post)
                     if self._tiebreaker_enabled else None)
         self.last_trace: list[dict] = []
+
+    def for_worker(self) -> DualReviewerRelevanceJudge:
+        """A copy for one of several workers: each keeps the trace of its own record."""
+        own = copy.copy(self)
+        own._a, own._b, own._tb = copy.copy(self._a), copy.copy(self._b), copy.copy(self._tb)
+        return own
 
     def judge(self, query: str, scope: "ScreeningProtocol | str | None",
               title: str | None, abstract: str | None) -> Relevance:

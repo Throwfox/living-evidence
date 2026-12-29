@@ -60,6 +60,37 @@ def test_a_refresh_shows_the_settings_of_every_step_it_runs():
         assert name in text
 
 
+@pytest.mark.parametrize("command, block, name, default", [
+    ("find", "relevance_judge", "screening", 1), ("extract", "extract", "extraction", 1),
+    ("fidelity", "fidelity_judge", "the abstract check", 1),
+    ("code", "code", "standardizing terms", 8), ("label", "label", "classifying estimates", 8)])
+def test_the_number_of_workers_is_shown(command, block, name, default):
+    def cfg(**settings):
+        block_ = {block: settings}
+        return {"openrouter_api_key": "k", **({"synthesis": block_} if block in ("code", "label") else block_)}
+    shown = dict(effective_settings(command, cfg(workers=3)))
+    assert shown[f"workers for {name}"] == "3" and shown["max_parallel"] == "OpenRouter 4"
+    assert dict(effective_settings(command, cfg()))[f"workers for {name}"] == str(default)
+    assert dict(effective_settings("refresh", cfg(workers=3)))[f"workers for {name}"] == "3"
+    if default == 8:                             # --workers wins
+        assert dict(effective_settings(command, cfg(workers=3), workers=2))[f"workers for {name}"] == "2"
+
+
+def test_max_parallel_is_shown_once_for_each_server_in_use():
+    cfg = {"openrouter_api_key": "k", "openrouter_max_parallel": 2, "model_servers": {
+        "campus": {"base_url": "https://llm.example.org/v1", "models": ["demo-27b"], "max_parallel": 6},
+        "lab": {"base_url": "https://lab.example.org/v1", "models": ["demo-8b"]}},
+        "extract": {"extractor_a_model": "demo-27b"}}
+    for command in ("extract", "refresh"):
+        rows = [value for name, value in effective_settings(command, cfg) if name == "max_parallel"]
+        assert len(rows) == 1 and sorted(rows[0].split(", ")) == ["OpenRouter 2", "campus 6"]
+
+
+def test_a_command_that_calls_one_model_at_a_time_shows_no_workers():
+    for command in ("intent-refine", "remediate-claims", "read-figures"):
+        assert "workers" not in _text(command, {"openrouter_api_key": "k"})
+
+
 def test_the_command_line_prints_them_on_stderr_before_the_run(tmp_path, capsys, monkeypatch):
     from living_evidence.tools.schema import cli
     config = tmp_path / "config.json"

@@ -76,6 +76,16 @@ def _dashboard_card(request: Request, slug: str, store: Path, status: dict) -> d
             "site_run": status if status.get("stage") == pipeline.PUBLIC_SITE else None}
 
 
+def _cancel_note(job) -> str:
+    """What a cancelled run is still doing: calls already sent are paid for, so they are
+    waited for."""
+    sent = job.meter.in_flight if job.meter is not None else 0
+    if not sent:
+        return "Cancelling. The run stops before its next model call."
+    return ("Cancelling. No new model calls start. Waiting for the "
+            f"{f'{sent} calls' if sent > 1 else 'one call'} already sent to come back.")
+
+
 def run_status(request: Request, slug: str, store: Path) -> dict:
     """What the run panel shows: the current or last run of this project."""
     job = request.app.state.jobs.get(slug)
@@ -95,6 +105,7 @@ def run_status(request: Request, slug: str, store: Path) -> dict:
                                       "step/dashboard#public-site" if job.stage == pipeline.PUBLIC_SITE else f"step/{job.stage}"),
         "frame": frame, "elapsed_s": round(job.elapsed(), 1), "spent_usd": round(spent, 4),
         "cancel_requested": job.cancel_requested,
+        "cancel_note": _cancel_note(job) if job.cancel_requested and not job.done else None,
         "restarts_on_rerun": bool(step and step.restarts_on_rerun),
         "summary": pipeline.summary(job.stage, job) if job.done else None,
         "error": job.error,

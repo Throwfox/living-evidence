@@ -6,7 +6,7 @@
   <p id="run-detail">{% if run.frame %}{{ run.frame.detail or run.frame.item or "working" }}{% if run.frame.i is not none and run.frame.n %} ({{ run.frame.i }} of {{ run.frame.n }}){% endif %}{% else %}starting{% endif %}</p>
   <p class="muted small"><span id="run-elapsed">{{ run.elapsed_s|int }} s</span> elapsed · spent <span id="run-spent">${{ "%.4f"|format(run.spent_usd) }}</span></p>
   {% if run.cancel_requested %}
-  <p class="muted">Cancelling: the run stops before its next model call.</p>
+  <p class="muted" id="run-cancelling">{{ run.cancel_note or "Cancelling. The run stops before its next model call." }}</p>
   {% else %}
   <form method="post" action="/store/{{ slug }}/run/cancel">
     <button type="submit" class="secondary">Cancel ({% if run.restarts_on_rerun %}a rerun starts again and pays again{% else %}finished work is kept{% endif %})</button>
@@ -28,6 +28,7 @@
       const fill=document.getElementById("run-fill");if(fill)fill.style.width=(f.pct||0)+"%";
       const detail=document.getElementById("run-detail");
       if(detail)detail.textContent=(f.detail||f.item||"working")+(f.i!=null&&f.n?" ("+f.i+" of "+f.n+")":"");
+      const note=document.getElementById("run-cancelling");if(note&&s.cancel_note)note.textContent=s.cancel_note;
       const el=document.getElementById("run-elapsed");if(el)el.textContent=Math.round(s.elapsed_s)+" s";
       const sp=document.getElementById("run-spent");if(sp)sp.textContent="$"+Number(s.spent_usd).toFixed(4);
       setTimeout(tick,2000);

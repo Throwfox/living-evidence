@@ -9,7 +9,8 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from living_evidence.tools.model_servers import key_needed, read_servers, with_server
+from living_evidence.tools.model_servers import key_needed, places, read_servers, with_server
+from living_evidence.tools.parallel import workers_in
 from living_evidence.tools.step_names import command_name, internal_key
 
 Settings = list[tuple[str, str]]
@@ -23,6 +24,11 @@ def _yes(value: object) -> str:
 
 def _models(cfg: dict[str, Any], *models: str) -> str:
     return ", ".join(with_server(cfg, model) for model in models)
+
+
+def _max_parallel(cfg: dict[str, Any], models: list[str]) -> Settings:
+    """How many calls each server these models are on gets at the same time."""
+    return [("max_parallel", ", ".join(f"{name} {n}" for name, n in places(cfg, models).items()))]
 
 
 def _find(cfg: dict[str, Any], focus: str | None) -> Settings:
@@ -43,6 +49,7 @@ def _find(cfg: dict[str, Any], focus: str | None) -> Settings:
     confidence = (cfg.get("review_flag") or {}).get("min_confidence", DEFAULT_REVIEW_MIN_CONFIDENCE)
     return [("screening models", _models(cfg, models["reviewer_a"], models["reviewer_b"])),
             ("screening tiebreaker", _models(cfg, models["tiebreaker"]) if tiebreak else "off"),
+            ("workers for screening", str(workers_in(cfg, "find"))),
             shown, ("flag for review below confidence", str(confidence))]
 
 
@@ -63,19 +70,20 @@ def _extract(cfg: dict[str, Any]) -> Settings:
             ("extraction judge", f"{_models(cfg, models['judge'])}, {extractor.judge_mode}"),
             ("study context card", _models(cfg, models["study_context"]) if "study_context" in models else "off"),
             ("numeric findings only", _yes((cfg.get("extract") or {}).get("numeric_claims_only") is True)),
-            *_verification(cfg)]
+            *_verification(cfg), ("workers for extraction", str(workers_in(cfg, "extract")))]
 
 
-def _synthesis(cfg: dict[str, Any], step: str, name: str) -> Settings:
+def _synthesis(cfg: dict[str, Any], step: str, name: str, workers: int | None) -> Settings:
     from living_evidence.tools.schema.steps import synthesis_models
     models = synthesis_models(cfg, step)
     return [(f"models for {name}", _models(cfg, models["model_a"], models["model_b"])),
-            (f"judge for {name}", _models(cfg, models["judge_model"]))]
+            (f"judge for {name}", _models(cfg, models["judge_model"])),
+            (f"workers for {name}", str(workers or workers_in(cfg, step)))]
 
 
-def _code(cfg: dict[str, Any], store: object, profile: str | None) -> Settings:
+def _code(cfg: dict[str, Any], store: object, profile: str | None, workers: int | None) -> Settings:
     from living_evidence.tools.schema.steps import profile_name
-    return [*_synthesis(cfg, "code", "standardizing terms"),
+    return [*_synthesis(cfg, "code", "standardizing terms", workers),
             ("grouping profile", profile_name(store, cfg, profile))]
 
 
@@ -93,31 +101,39 @@ def _normalize(cfg: dict[str, Any]) -> Settings:
 
 
 def effective_settings(command: str, cfg: dict[str, Any], *, store: str | Path | None = None,
-                       focus: str | None = None, profile: str | None = None) -> Settings:
-    """(name, value) for each setting that decides what this command does and
-    costs; empty for a command that calls no model. `focus` and `profile` are the
-    command-line options that override the config."""
-    from living_evidence.tools.schema.steps import fidelity_model, refine_model
+                       focus: str | None = None, profile: str | None = None,
+                       workers: int | None = None) -> Settings:
+    """(name, value) for each setting that decides what this command does, costs and
+    how much of it runs at the same time; empty for a command that calls no model.
+    `focus`, `profile` and `workers` are the command-line options that override the
+    config."""
+    from living_evidence.tools.schema.steps import (
+        extraction_in_use, fidelity_model, refine_model, screening_in_use, synthesis_models)
     command = internal_key(command)
     wrong = read_servers(cfg)[1]
     if wrong and command in CALLS_MODELS:          # the run itself is refused, with this reason
         return [("model servers", "; ".join(wrong))]
-    fidelity = [("abstract check model", _models(cfg, fidelity_model(cfg)))]
-    label = _synthesis(cfg, "label", "classifying estimates")
+    fidelity = [("abstract check model", _models(cfg, fidelity_model(cfg))),
+                ("workers for the abstract check", str(workers_in(cfg, "fidelity")))]
+    label = _synthesis(cfg, "label", "classifying estimates", workers)
+    in_use = {"find": screening_in_use(cfg), "extract": extraction_in_use(cfg), "fidelity": [fidelity_model(cfg)],
+              **{step: list(synthesis_models(cfg, step).values()) for step in ("code", "label")}}
+    at_once = _max_parallel(cfg, in_use.get(command) or [m for models in in_use.values() for m in models])
     if command == "find":
-        return _find(cfg, focus)
+        shown = _find(cfg, focus)
+        return shown if dict(shown).get("screening") else [*shown, *at_once]
     if command == "extract":
-        return _extract(cfg)
+        return [*_extract(cfg), *at_once]
     if command == "remediate-claims":
         return _verification(cfg)
     if command == "fidelity":
-        return fidelity
+        return [*fidelity, *at_once]
     if command == "code":
-        return _code(cfg, store, profile)
+        return [*_code(cfg, store, profile, workers), *at_once]
     if command == "label":
-        return label
+        return [*label, *at_once]
     if command == "refresh":
-        return [*_find(cfg, focus), *_extract(cfg), *fidelity, *_code(cfg, store, None), *label]
+        return [*_find(cfg, focus), *_extract(cfg), *fidelity, *_code(cfg, store, None, None), *label, *at_once]
     if command == "read-figures":
         from living_evidence.tools.pipeline.figure_run import figure_models
         models = figure_models(cfg)

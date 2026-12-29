@@ -43,6 +43,7 @@ from living_evidence.tools.extract.chunks import (
 )
 from living_evidence.tools.extract.claims import draft_error
 from living_evidence.tools.extract.extractor import ExtractorUnreachable
+from living_evidence.tools.parallel import side_by_side
 
 _JUDGE_SYSTEM = (
     "You are adjudicating two independent extractions (A and B) of claims from a "
@@ -170,9 +171,19 @@ class DualExtractorReconciler:
         self.last_chunk_plan: dict[str, Any] | None = None
         self.last_metadata_conflicts: list[str] = []
         self.last_chunk_completion: dict[str, Any] | None = None
+        self._extractors_at_once = 1
         self._checkpoint_dir: Path | None = None
         self._checkpoint_study_id: str | None = None
         self._checkpoint_inputs: dict[str, str | None] = {}
+
+    def for_worker(self) -> DualExtractorReconciler:
+        """A copy for one of several workers, with notes of its own about the study it
+        reads. It asks a chunk's two extractors at the same time."""
+        own = copy.copy(self)
+        own._a, own._b = copy.copy(self._a), copy.copy(self._b)
+        own._context_writer = copy.copy(self._context_writer)
+        own._extractors_at_once = 2
+        return own
 
     @property
     def judge_mode(self) -> str:
@@ -449,20 +460,26 @@ class DualExtractorReconciler:
             # only when neither gives a usable answer.
             answers: dict[str, list[dict[str, Any]] | None] = {}
             errors: dict[str, str] = {}
-            for role, extractor in (("extractor_a", self._a), ("extractor_b", self._b)):
+
+            def ask(extractor: OpenRouterClaimExtractor):
                 extractor.last_trace = []
                 try:
-                    found, found_trace = extractor.extract_chunk(
-                        chunk, scope, title, study_type=study_type, context=context)
+                    return extractor.extract_chunk(
+                        chunk, scope, title, study_type=study_type, context=context), None
                 except ExtractorUnreachable as exc:
-                    trace = extractor.last_trace[-1] if extractor.last_trace else {
-                        "error": f"{role.replace('_', ' ')} failed without trace",
-                        "chunk": chunk.reference()}
-                    self.last_trace.append({**trace, "role": role})
-                    answers[role], errors[role] = None, str(exc)
-                    continue
-                self.last_trace.append({**found_trace, "role": role})
-                answers[role] = found
+                    return None, exc
+            with side_by_side(ask, (self._a, self._b), self._extractors_at_once) as replies:
+                for role, extractor, (reply, failure) in zip(
+                        ("extractor_a", "extractor_b"), (self._a, self._b), replies):
+                    if failure is not None:
+                        trace = extractor.last_trace[-1] if extractor.last_trace else {
+                            "error": f"{role.replace('_', ' ')} failed without trace",
+                            "chunk": chunk.reference()}
+                        self.last_trace.append({**trace, "role": role})
+                        answers[role], errors[role] = None, str(failure)
+                        continue
+                    answers[role], found_trace = reply
+                    self.last_trace.append({**found_trace, "role": role})
             if len(errors) == 2:
                 error = "; ".join(f"{role}: {text}" for role, text in errors.items())
                 self._save_chunk_checkpoint(

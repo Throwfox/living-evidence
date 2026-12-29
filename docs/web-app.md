@@ -32,7 +32,8 @@ the port and `--no-open` leaves the browser closed.
   one search); both start from the search last run in the project.
 - **Runs** go on in the background with a progress bar, so you can leave the page and come back.
   One run per project at a time. **Cancel** stops a run before its next model call (Full text:
-  before its next study). Extract, Standardize terms and Classify estimates keep finished work, so
+  before its next study). Calls already sent are paid for, so the run waits for them, and the page
+  says how many there are. Extract, Standardize terms and Classify estimates keep finished work, so
   running them again continues where they stopped; Find, Abstract check and Refresh start over and
   pay again, and their Cancel button and summary say so. A paid run also stops when the project
   budget is used up; free steps run whatever the budget.

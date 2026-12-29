@@ -16,9 +16,9 @@ from fastapi import HTTPException
 
 from living_evidence.tools.cost.meter import BudgetExceeded, CostMeter, metering_in_context
 from living_evidence.tools.cost.prices import price_table
-from living_evidence.tools.cost.session import total_spent
+from living_evidence.tools.cost.session import add_spend, total_spent
 from living_evidence.tools.model_servers import served_models
-from living_evidence.tools.state.io import load_state, save_state, state_path
+from living_evidence.tools.state.io import load_state, state_path
 from living_evidence.tools.step_names import step_title
 
 
@@ -56,9 +56,6 @@ def project_budget(store: Path, cfg: Mapping[str, Any] | None, stage: str,
             "Raise the project budget to run it again.")) from None
     finally:
         if meter.to_record and state_path(store).exists():
-            on_disk = load_state(store)
-            total = round(on_disk.spend_usd.get(stage, 0.0) + meter.spent_usd, 6)
-            on_disk.spend_usd[stage] = total
-            save_state(on_disk, store)
+            total = add_spend(store, stage, meter.spent_usd)
             if state is not None:
                 state.spend_usd[stage] = total
