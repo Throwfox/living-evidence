@@ -72,8 +72,8 @@ def test_after_the_search_refresh_lists_the_next_steps_with_links(project):
     s.finding("c_1", "s_1", value=0.8, ci=(0.6, 0.95), label={})
     page = client.get("/store/demo/step/refresh?view=detailed").text
     listing = page.split('id="refresh-next"', 1)[1]
-    assert 'href="/store/demo/step/fidelity"' in listing and "to run" in listing
-    assert listing.index("/step/fulltext") < listing.index("/step/fidelity") < listing.index("/step/code")
+    assert "step/fidelity" not in listing and 'href="/store/demo/step/extract"' in listing
+    assert listing.index("/step/fulltext") < listing.index("/step/extract") < listing.index("/step/code")
 
 
 def test_refresh_without_a_confirmation_does_not_run(project):

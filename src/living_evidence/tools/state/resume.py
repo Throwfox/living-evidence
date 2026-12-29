@@ -10,7 +10,6 @@ from living_evidence.tools.step_names import current_step
 _STAGE_PHASE = {
     "find": "find",
     "extract": "extract",
-    "fidelity": "fidelity",
     "code": "normalize",
     "synthesize": "aggregate",
     "dashboard": None,
@@ -19,7 +18,6 @@ _STAGE_PHASE = {
 _STAGE_ACTION = {
     "find": "Continue the imported project with `find`.",
     "extract": "Continue the imported project with `extract`.",
-    "fidelity": "Continue the imported project with `completeness-check`.",
     "code": "Continue the imported project with `standardize-terms`.",
     "synthesize": "Continue the imported project with `group-by-question`.",
     "dashboard": "Continue the imported project with `dashboard`.",

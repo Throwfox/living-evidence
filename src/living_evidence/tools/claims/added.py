@@ -172,7 +172,7 @@ def add_finding(store_dir, study_id: str, *, passage: str | None, now: str | Non
     The ratio is the intervention relative to the comparator."""
     from living_evidence.tools.claims.repeats import compare
     from living_evidence.tools.claims.repeats_store import _relink
-    from living_evidence.tools.fidelity.run import refresh_study
+    from living_evidence.tools.fidelity.run import refresh_studies
     from living_evidence.tools.review.abstract import review_key
     from living_evidence.tools.review.screening import _save
     store = Path(store_dir)
@@ -198,7 +198,7 @@ def add_finding(store_dir, study_id: str, *, passage: str | None, now: str | Non
     _save(store, SECTION, {**_records(store), claim_id: entry})        # first: a stop here loses nothing
     write_node(claim, store / "claims" / f"{claim_id}.json")
     _relink(store, {study_id})
-    refresh_study(store, study_id)
+    refresh_studies(store, [study_id])
     return {"claim_id": claim_id, "study_id": study_id, "place": entry["place"], "section": entry.get("section"),
             "passage": entry["passage"]}
 
@@ -206,7 +206,7 @@ def add_finding(store_dir, study_id: str, *, passage: str | None, now: str | Non
 def remove_added(store_dir, claim_id: str) -> dict[str, Any]:
     """Take a finding added by hand out again. Extracted findings cannot be removed here."""
     from living_evidence.tools.claims.repeats_store import REPEATS_DIR, _relink, _write_record, read_record
-    from living_evidence.tools.fidelity.run import refresh_study
+    from living_evidence.tools.fidelity.run import refresh_studies
     from living_evidence.tools.review.screening import _save
     store, records = Path(store_dir), _records(Path(store_dir))
     path = next((p for folder in ("claims", REPEATS_DIR) if claim_id.replace("_", "").isalnum()
@@ -225,7 +225,7 @@ def remove_added(store_dir, claim_id: str) -> dict[str, Any]:
                           if (left := [o for o in others if o["claim_id"] != claim_id])}
         _write_record(store, record)
     _relink(store, {claim.study_id})
-    refresh_study(store, claim.study_id)
+    refresh_studies(store, [claim.study_id])
     return {"removed": claim_id, "study_id": claim.study_id}
 
 

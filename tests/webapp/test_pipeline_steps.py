@@ -21,10 +21,9 @@ def _job(stage, *, result=None, error=None, stopped=None, spent=0.0):
 
 def test_steps_are_in_pipeline_order():
     assert [step.key for step in pipeline.STEPS] == [
-        "protocol", "find", "fulltext", "extract", "fidelity", "code", "label",
-        "synthesize", "dashboard"]
+        "protocol", "find", "fulltext", "extract", "code", "label", "synthesize", "dashboard"]
     paid = {step.key for step in pipeline.STEPS if step.paid}
-    assert paid == {"find", "extract", "fidelity", "code", "label"}
+    assert paid == {"find", "extract", "code", "label"}
 
 
 @pytest.mark.parametrize("stage", ["find"])
@@ -90,10 +89,9 @@ def test_step_status_follows_the_store(tmp_path):
     status = {step.key: pipeline.step_status(step.key, store, state) for step in pipeline.STEPS}
     assert status["protocol"] == "done" and status["find"] == "done"
     assert status["fulltext"] == "done" and status["extract"] == "done"
-    assert status["fidelity"] == "to run"
     assert status["code"] == "done" and status["label"] == "to run"
     assert status["synthesize"] == "waiting" and status["dashboard"] == "waiting"
-    assert pipeline.next_step(store, state) == "fidelity"
+    assert pipeline.next_step(store, state) == "label"
 
 
 def test_an_out_of_date_synthesis_is_reported(tmp_path):
@@ -112,7 +110,7 @@ def test_an_out_of_date_synthesis_is_reported(tmp_path):
     claim.write_text(json.dumps(data), encoding="utf-8")
     assert pipeline.synthesis_current(store) is False
     assert pipeline.step_status("synthesize", store, load_state(store)) == "out of date"
-    assert pipeline.next_step(store, load_state(store)) == "fidelity"   # earlier steps first
+    assert pipeline.next_step(store, load_state(store)) == "label"      # earlier steps first
 
 
 def test_a_paid_step_has_an_estimate_and_a_free_step_has_none(tmp_path, monkeypatch):
@@ -186,7 +184,7 @@ def test_with_every_step_done_nothing_is_to_run(tmp_path):
     assert {key: value for key, value in _statuses(store).items()
             if key not in ("synthesize", "dashboard")} == {
         "protocol": "done", "find": "done", "fulltext": "done", "extract": "done",
-        "fidelity": "done", "code": "done", "label": "done"}
+        "code": "done", "label": "done"}
 
 
 def test_a_new_study_with_full_text_makes_extract_to_run(tmp_path):
@@ -217,14 +215,16 @@ def test_a_finding_without_codes_or_label_makes_code_and_label_to_run(tmp_path):
     assert pipeline.next_step(store, load_state(store)) == "code"
 
 
-def test_findings_of_a_study_with_no_fidelity_check_make_fidelity_to_run(tmp_path):
+def test_a_study_without_its_check_holds_no_step_back(tmp_path):
+    """The check is part of Extract, whose status rests on the extraction alone."""
     from tests.test_synthesis_run import _Store
     store = _checked_store(tmp_path)
     s = _Store.__new__(_Store)
     s.root = store
     s.study("s_9")
     s.finding("c_9", "s_9", value=0.7, ci=(0.5, 0.9), label={})
-    assert _statuses(store)["fidelity"] == "to run"
+    assert _statuses(store)["extract"] == "done"
+    assert pipeline.next_step(store, load_state(store)) != "extract"
 
 
 def test_an_extract_with_full_text_errors_does_not_hold_back_later_steps(tmp_path):
@@ -233,7 +233,7 @@ def test_an_extract_with_full_text_errors_does_not_hold_back_later_steps(tmp_pat
     state.phases["extract"] = PhaseState(status=PhaseStatus.blocked, last_run=NOW)
     save_state(state, store)
     status = _statuses(store)
-    assert status["extract"] == "done" and status["fidelity"] == "done"
+    assert status["extract"] == "done"
     assert status["code"] == "done" and status["label"] == "done"
 
 

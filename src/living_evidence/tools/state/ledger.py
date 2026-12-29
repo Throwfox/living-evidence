@@ -209,7 +209,8 @@ def record_fulltext_acquisition(state: ProjectState, result: dict, now: str) -> 
 def record_extract(state: ProjectState, result: dict, now: str, *,
                    one_study: bool = False) -> None:
     """Map a run_extract result onto the extract phase (unblocks it). A run of chosen
-    studies (`one_study`) is only added to the history: its counts are not the project's."""
+    studies (`one_study`) is only added to the history: its counts are not the project's.
+    The check of the studies against their abstracts, part of the run, has its own phase."""
     dispositions = result.get("fulltext_disposition_counts", {})
     previous = state.phases.get("extract")
     state.phases["extract"] = PhaseState(
@@ -250,7 +251,9 @@ def record_extract(state: ProjectState, result: dict, now: str, *,
     state.lineage.append(LineageEvent(date=now, kind="extract", detail=json.dumps(
         {k: v for k, v in result.items()
          if k not in ("needs_fulltext", "pmc_errors", "fulltext_errors",
-                      "fulltext_resolutions")})))
+                      "fulltext_resolutions", "abstract_check")})))
+    if result.get("abstract_check"):
+        record_fidelity(state, result["abstract_check"], now)
     state.updated = now
 
 
@@ -372,10 +375,7 @@ _NEXT_AFTER_EXTRACTION = {
                  "Next, run `acquire-fulltext` (no model cost)."),
     "extract": ("Some studies have full text that has not been extracted: "
                 "run `extract` with --dry-run to see the cost, then `extract`."),
-    "fidelity": ("Findings are extracted. Next, check that every numeric result of the abstracts is "
-                 "among them: run `completeness-check` with --dry-run to see the cost, then "
-                 "`completeness-check`."),
-    "code": ("Next, map the findings' populations, drugs and outcomes to standard terms: "
+    "code": ("Findings are extracted. Next, map their populations, drugs and outcomes to standard terms: "
              "run `standardize-terms` with --dry-run to see the cost, then `standardize-terms`."),
     "label": ("Next, record each estimate's analysis type, adjustment and direction: "
               "run `classify-estimates` with --dry-run to see the cost, then "

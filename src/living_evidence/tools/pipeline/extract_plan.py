@@ -15,7 +15,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
-from living_evidence.tools.cost.estimate import estimate_extraction
+from living_evidence.tools.cost.estimate import estimate_check, estimate_extraction
 from living_evidence.tools.cost.prices import PriceTable
 from living_evidence.tools.extract.chunks import ChunkPlanError, plan_chunks, redo_started
 from living_evidence.tools.extract.extractor import ExtractorUnreachable
@@ -41,6 +41,14 @@ def _chunk_work(extractor, checkpoint_root: Path, study, text: str,
             for c in plan.chunks]
 
 
+def check_work(study) -> dict[str, int]:
+    """What decides whether the check of a study against its abstract needs a model."""
+    from living_evidence.tools.fidelity.numbers import read_numbers
+    numbers = [n for n in read_numbers(study.title, study.body) if n["kind"] != "one_group"]
+    return {"chars": len(study.title or "") + len(study.body or ""), "numbers": len(numbers),
+            "without_interval": sum(n["low"] is None for n in numbers)}
+
+
 def plan_extract(store_dir: str | Path, extractor, scope: str | None = None, *,
                  force_extract: bool = False,
                  reextract_outdated: bool = False,
@@ -59,6 +67,7 @@ def plan_extract(store_dir: str | Path, extractor, scope: str | None = None, *,
     chunk_chars: list[int] = []        # chunks that would be sent to the extraction models
     chunk_chars_all: list[int] = []    # every chunk of a listed study: its claims get verified
     context_chars: list[int] = []      # study context cards that would be written
+    checks: list[dict[str, int]] = []  # the check of each listed study against its abstract
     up_to_date = kept_outdated = no_local_fulltext = studies = 0
 
     for study_path in selected_studies(store, study_ids):
@@ -107,6 +116,7 @@ def plan_extract(store_dir: str | Path, extractor, scope: str | None = None, *,
             context_chars.append(int(card["chars"]))
         chunk_chars.extend(to_call)
         chunk_chars_all.extend(int(c["chars"]) for c in work)
+        checks.append(check_work(study))
         would_extract.append({**entry, "chunks": len(work),
                               "chunks_cached": len(work) - len(to_call)})
 
@@ -121,6 +131,7 @@ def plan_extract(store_dir: str | Path, extractor, scope: str | None = None, *,
         "chunk_chars": chunk_chars,
         "chunk_chars_all": chunk_chars_all,
         "context_chars": context_chars,
+        "checks": checks,
         "judge_mode": getattr(extractor, "judge_mode", "rewrite"),
         "study_context": bool(getattr(extractor, "study_context", False)),
     }
@@ -131,8 +142,9 @@ def _plural(n: int, word: str, plural: str | None = None) -> str:
 
 
 def with_estimate(plan: Mapping[str, Any], models: Mapping[str, str], prices: PriceTable,
-                  *, verify: bool = True) -> dict[str, Any]:
-    """Add planned model calls, estimated cost and a plain-words summary to a plan."""
+                  *, verify: bool = True, check_model: str | None = None) -> dict[str, Any]:
+    """Add planned model calls, estimated cost and a plain-words summary to a plan. With
+    `check_model`, also those of the check of each study against its abstract."""
     # Extraction is paid only for chunks with no cached result; verification is
     # not cached, so it is paid for every chunk of every listed study.
     estimate = estimate_extraction(
@@ -142,7 +154,14 @@ def with_estimate(plan: Mapping[str, Any], models: Mapping[str, str], prices: Pr
         judge_mode=plan.get("judge_mode", "rewrite"),
         study_context=bool(plan.get("study_context", False)))
     report = {key: value for key, value in plan.items()
-              if key not in ("chunk_chars", "chunk_chars_all", "context_chars")}
+              if key not in ("chunk_chars", "chunk_chars_all", "context_chars", "checks")}
+    if check_model and plan.get("checks"):
+        check = estimate_check(plan["checks"], check_model, prices)
+        estimate = {**estimate, "calls": {**estimate["calls"], "abstract_check": check["calls"]},
+                    "expected_usd": round(estimate["expected_usd"] + check["expected"], 2),
+                    "high_usd": round(estimate["high_usd"] + check["high"], 2),
+                    "unpriced_models": sorted({*estimate["unpriced_models"], *check["unpriced_models"]})}
+        models = {**models, "abstract_check": check_model}
     report["chunks_to_send"] = len(plan["chunk_chars"])
     report["planned_calls"] = estimate["calls"]
     report["estimated_cost_usd"] = {"expected": estimate["expected_usd"],
@@ -162,6 +181,8 @@ def with_estimate(plan: Mapping[str, Any], models: Mapping[str, str], prices: Pr
             f"{_plural(n, 'study', 'studies')} would be extracted "
             f"({_plural(len(plan['chunk_chars']), 'chunk')}, about {calls} model calls), "
             f"estimated ${estimate['expected_usd']:.2f} and up to ${estimate['high_usd']:.2f}.")
+        if "abstract_check" in estimate["calls"]:
+            parts.append("Each study is then checked against its abstract; the estimate includes that.")
     if estimate["unpriced_models"]:
         parts.append("No price is known for " + ", ".join(estimate["unpriced_models"]) +
                      ', so the estimate leaves those calls out; add them under "pricing" '

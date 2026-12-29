@@ -1,5 +1,6 @@
-"""The completeness check in the web app: what its page lists, extracting a study again,
-seeing both values, and adding a finding by hand."""
+"""The check against the abstracts on the Extract page: what it lists, its button, the older
+addresses of its own page, extracting a study again, seeing both values, and adding a finding
+by hand."""
 import html
 import re
 
@@ -14,7 +15,8 @@ from living_evidence.tools.state.ledger import new_state
 from tests.test_abstract_results import CHANGED, MATCHED, MISSED, Missing
 from tests.test_completeness_check import add_claim, add_study
 
-PAGE = "/store/demo/step/fidelity"
+PAGE = "/store/demo/step/extract"
+RUN = "/store/demo/step/fidelity/run"
 REDO = "/store/demo/studies/s_2/redo/"
 FORM = "/store/demo/studies/s_2/findings/new"
 SENTENCE = "Liver cancer was rarer (HR 0.66; 95% CI 0.50-0.88)."
@@ -46,11 +48,12 @@ def test_detailed_lists_each_number_with_its_sentence_and_finding(project):
     client, _ = project
     page = client.get(PAGE).text
     text = _text(page)
-    assert "<h1>Completeness check</h1>" in page and "Abstract check" not in page
+    assert "<h1>Extract</h1>" in page and "Numbers in the abstracts" in page and "Completeness check" not in page
     assert page.index('id="study-s_2"') < page.index('id="study-s_3"') < page.index('id="study-s_1"')
     assert "HR 0.66 (0.50 to 0.88)" in text and SENTENCE in text and "no matching finding" in text
     assert "HR 0.80 (0.70 to 0.91)" in text and "HR 0.8 (0.7 to 0.95)" in text and "another value" in text
-    assert 'id="study-s_4"' not in page and "1 not checked: no full text" in text
+    listed = page[page.index('id="abstract-results"'):]
+    assert 'id="study-s_4"' not in listed and "1 not checked: no full text" in text
     assert "pubmed.ncbi.nlm.nih.gov/2/" in page
 
 
@@ -73,7 +76,7 @@ def test_what_is_only_counted_is_counted_in_detailed_and_not_in_simple(project):
 
 def test_the_filters(project):
     client, _ = project
-    listed = lambda show: re.findall(r'id="study-(s_\d)"', client.get(f"{PAGE}?show={show}").text)      # noqa: E731
+    listed = lambda show: re.findall(r'id="study-(s_\d)"', client.get(f"{PAGE}?abstracts={show}").text)      # noqa: E731
     assert listed("missing") == ["s_2"] and listed("different") == ["s_3"] and listed("matched") == ["s_1"]
     assert listed("open") == ["s_2", "s_3"] and listed("nonsense") == ["s_2", "s_3", "s_1"]
     assert listed("overclaim") == ["s_2", "s_3", "s_1"]                # a saved link from before
@@ -110,7 +113,7 @@ def test_reviewing_and_undoing(project):
     assert answer.status_code == 303 and answer.headers["location"].endswith("#study-s_2")
     page = client.get(PAGE).text
     assert "checked &lt;b&gt;" in page and "1 of 3 reviewed" in page
-    assert 'id="study-s_2"' not in client.get(PAGE + "?show=open").text
+    assert 'id="study-s_2"' not in client.get(PAGE + "?abstracts=open").text
     client.post(url, data={"action": "unreview"})
     assert load_abstract_reviews(store) == {}
     assert client.post(url, data={"action": "other"}).status_code == 400
@@ -147,13 +150,68 @@ def test_the_run_says_what_code_does_and_what_a_model_is_asked(project):
     from living_evidence.webapp import pipeline
     client, store = project
     (store / "fidelity" / "map.json").unlink()
-    page = _text(client.get(PAGE).text)
-    assert "3 studies" in page and "1 of them" in page and "About 1 model call." in page
+    page = _card(client.get(PAGE).text)
+    assert "3 studies" in page and "1 of them" in page and "About 1 model call." in page and "Estimated cost: $" in page
     found = pipeline.estimate("fidelity", store, {"openrouter_api_key": "k"}, store / "config.json")
     assert found["calls"] == 1 and not found["nothing_to_do"]
     run_fidelity(store, Missing())
     again = pipeline.estimate("fidelity", store, {"openrouter_api_key": "k"}, store / "config.json")
     assert again["calls"] == 0 and again["expected"] == 0            # an answer already given is kept
+    page = _card(client.get(PAGE).text)
+    assert "This run is free." in page and "Check against the abstracts (free)" in page and "$" not in page
+
+
+def _card(page):
+    part = page[page.index('id="abstract-check"'):]
+    return _text("<p " + part[:part.index("</section>")])
+
+
+def test_simple_leads_to_the_button_while_studies_wait_and_folds_it_after(project):
+    client, store = project
+    simple = lambda: client.get(PAGE + "?view=simple").text                                            # noqa: E731
+    fold = "<summary><b>Check against the abstracts</b>"
+    assert fold in simple() and simple().index("Needs your attention") < simple().index('id="abstract-check"')
+    assert "2 of 4 numeric results" not in simple()[simple().index('id="abstract-check"'):]
+    (store / "fidelity" / "map.json").unlink()
+    page = simple()
+    assert fold not in page and page.count('id="abstract-check"') == 1
+    assert "3 studies not checked against the abstract yet." in _text(page)
+    assert "Nothing to run" not in page
+
+
+def test_the_button_runs_the_check_and_comes_back_to_extract(project, monkeypatch):
+    client, store = project
+    (store / "fidelity" / "map.json").unlink()
+    ran = []
+    monkeypatch.setattr(steps, "fidelity_step", lambda store, cfg, on_progress=None, study_ids=None: (
+        ran.append(study_ids), {"studies": 3, "checked": 3, "numbers": 3, "matched": 1, "missing": 1, "different": 1})[1])
+    assert f'action="{RUN}"' in client.get(PAGE).text
+    assert client.post(RUN).status_code == 400 and ran == []                 # nothing is spent without a yes
+    answer = client.post(RUN, data={"confirm": "yes"}, follow_redirects=False)
+    assert answer.status_code == 303 and answer.headers["location"].startswith(PAGE)
+    client.app.state.jobs.wait("demo")
+    assert ran == [None]
+    assert "1 of 3 numeric results in the abstracts" in _text(client.get(PAGE).text)
+
+
+def test_before_anything_is_extracted_there_is_nothing_to_check(app_client):
+    client, stores_root, _ = app_client
+    store = stores_root / "demo"
+    add_study(store, "s_1", claims=False)
+    save_state(new_state(str(store), now="2026-12-26T00:00:00+00:00", project_name="Demo"), store)
+    for view in ("simple", "detailed"):
+        assert 'id="abstract-check"' not in client.get(f"{PAGE}?view={view}").text
+
+
+@pytest.mark.parametrize("old, new", [
+    ("", ""), ("?show=missing", "?abstracts=missing"), ("?view=detailed", "?view=detailed"),
+    ("?view=detailed&show=all", "?view=detailed&abstracts=all"), ("?notice=Saved%20it.", "?notice=Saved%20it.")])
+def test_older_links_to_the_step_open_extract(project, old, new):
+    from urllib.parse import parse_qs, urlsplit
+    client, _ = project
+    answer = client.get("/store/demo/step/fidelity" + old, follow_redirects=False)
+    to = urlsplit(answer.headers["location"])
+    assert answer.status_code == 303 and to.path == PAGE and parse_qs(to.query) == parse_qs(new[1:])
 
 
 def test_extracting_again_shows_its_estimate_and_needs_a_yes(project, monkeypatch):
@@ -177,7 +235,7 @@ def test_extracting_again_shows_its_estimate_and_needs_a_yes(project, monkeypatc
     client.app.state.jobs.wait("demo")
     assert ran == [["s_2"]]
     done = client.get(REDO + "extract").text
-    assert 'id="needs-rerun"' in done and "Completeness check" in done
+    assert 'id="needs-rerun"' in done and "Completeness check" not in done
     assert "findings changed since this check" in client.get(PAGE).text
 
 
@@ -235,14 +293,14 @@ def test_adding_a_finding_settles_the_result(project):
     assert answer.status_code == 303 and answer.headers["location"].startswith(PAGE)
     page = client.get(answer.headers["location"]).text
     assert "Standardize terms" in _text(page) and "Group by question" in _text(page)
-    assert client.get(PAGE + "?show=missing").text.count('id="study-') == 3 or 'id="study-s_2"' not in client.get(PAGE + "?show=open").text
+    assert client.get(PAGE + "?abstracts=missing").text.count('id="study-') == 3 or 'id="study-s_2"' not in client.get(PAGE + "?abstracts=open").text
     study = client.get("/store/demo/studies/s_2").text
     text = _text(study)
     assert "Added by hand" in text and "Read in: the abstract" in text and SENTENCE in text and "missed" in text
     claim = next(p.stem for p in (store / "claims").glob("c_*.json") if read_node(p).added_by_hand)
     assert f'action="{SAVE}/{claim}/remove"' in study
     client.post(f"{SAVE}/{claim}/remove")
-    assert not (store / "claims" / f"{claim}.json").exists() and 'id="study-s_2"' in client.get(PAGE + "?show=open").text
+    assert not (store / "claims" / f"{claim}.json").exists() and 'id="study-s_2"' in client.get(PAGE + "?abstracts=open").text
 
 
 @pytest.mark.parametrize("change, says", [

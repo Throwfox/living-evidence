@@ -23,7 +23,7 @@ from living_evidence.tools.sources.fulltext_reasons import shared_reasons
 from living_evidence.tools.step_names import step_title
 from living_evidence.tools.synthesis.measures import compares_studies
 
-STEPS = ("protocol", "find", "fulltext", "extract", "fidelity", "code", "label", "synthesize", "dashboard", "refresh")
+STEPS = ("protocol", "find", "fulltext", "extract", "code", "label", "synthesize", "dashboard", "refresh")
 _TITLES = {"protocol": "Protocol", "find": "Find & screen", "fulltext": "Full text", "extract": "Extract", "dashboard": "Dashboard",
            "refresh": "Refresh"}
 
@@ -266,44 +266,85 @@ def article_link(study: dict[str, Any]) -> dict[str, Any] | None:
 
 
 def _extract(store: Path, get: Callable) -> dict | None:
+    """What needs a person: a result printed with two values, a result of an abstract that no
+    finding reports or that its finding gives with another value, and a study that gave no
+    finding. A study is one item, whatever it has of these."""
     found = get("extract results")
     totals = found["totals"]
     if not totals["findings"]:
         return None
     from living_evidence.tools.claims.repeats_store import with_findings
-    reach, names, lists = Reach(store), get("names"), get("repeats") or {}
+    reach, names, lists, check = Reach(store), get("names"), get("repeats") or {}, get("completeness")
     open_ = [r for r in lists.get("conflicts") or [] if not r["decided"]]
     study_of = _study_of(store, [c for r in open_ for c in r["claim_ids"]])
-    by_study: dict[str, list] = defaultdict(list)
+    two_values: dict[str, list] = defaultdict(list)
     for row in with_findings(store, open_) if open_ else []:
-        by_study[study_of.get(row["claim_ids"][0], "")].append(row)
+        two_values[study_of.get(row["claim_ids"][0], "")].append(row)
+    empty = {s["study_id"] for s in found["studies"] if not s["findings"] and s["state"] == "read"}
+    checked = {s["study_id"]: s for s in check["studies"]}
     ranked = []
-    for study_id, rows in by_study.items():
-        ids = {c for r in rows for c in r["claim_ids"]}
-        estimates, questions = reach.effect(ids)
-        example = rows[0]["findings"]
-        ranked.append(((-estimates, -len(rows)), _item(
-            f"Affects {_counts_for(estimates, questions)}" if estimates else "",
-            f"{name(names.get(study_id))}: {count(len(rows), 'result')} printed with two values",
-            _short((names.get(study_id) or {}).get("title")), hint=_MAIN, strong=bool(estimates), id=study_id,
-            detail="" if len(example) < 2 else f"{_short(example[0]['outcome'], 60)}: "
-            + " or ".join(f"{f['result']} ({f['place'] or 'place not recorded'})" for f in example[:2]) + ".",
-            actions=[{"text": "See both values", "do": "study", "study_id": study_id, "show": "disagree"}])))
-    empty = [s for s in found["studies"] if not s["findings"] and s["state"] == "read"]
-    ranked += [((1, 0), _item("", f"{name(s)}: nothing was extracted", _short(s["title"]), id=s["study_id"],
-                              actions=[{"text": "See the study", "do": "study", "study_id": s["study_id"], "show": "all"}]))
-               for s in empty]
+    for study_id in {*two_values, *empty, *(key for key, s in checked.items() if s["needs_look"])}:
+        study, says, details, actions, passage = names.get(study_id), [], [], [], ""
+        rows = two_values.get(study_id, [])
+        estimates, questions = reach.effect({c for r in rows for c in r["claim_ids"]})
+        missing, other = ([n for n in checked.get(study_id, {}).get(kind) or [] if n["needs_look"]] for kind in ("missing", "different"))
+        if study_id in empty:
+            says.append("nothing was extracted")
+        if missing:
+            says.append(f"{count(len(missing), 'result')} of the abstract {'has' if len(missing) == 1 else 'have'} no matching finding")
+            details.append(f"No finding reports {_either([n['result'] for n in missing])}, so the extraction probably missed "
+                           f"{'it' if len(missing) == 1 else 'them'}. Extracting again shows its cost first.")
+            actions += [{"text": "Extract this study again…", "do": "redo", "study_id": study_id, "step": "extract"},
+                        {"text": "Add the finding by hand", "do": "add", "study_id": study_id, "n": missing[0]["n"]}]
+        if other:
+            says.append("the abstract and the finding give different values")
+            about = other[0]["findings"][0] if other[0]["findings"] else None
+            details.append(f"The abstract prints {other[0]['result']}"
+                           + (f"; the finding for {_short(about['outcome'], 60)} has {about['result']}." if about else "."))
+            actions.append({"text": "Compare with the abstract" if rows else "See both values", "do": "study", "study_id": study_id,
+                            "show": "in_abstract"})
+        if missing or other:
+            passage = _short((missing or other)[0]["text"], 260)
+            questions = len(reach.of_study.get(study_id, ()))
+        if rows:
+            says.append(f"{count(len(rows), 'result')} printed with two values")
+            example = rows[0]["findings"]
+            if len(example) > 1:
+                details.append(f"{_short(example[0]['outcome'], 60)}: " + " or ".join(
+                    f"{f['result']} ({f['place'] or 'place not recorded'})" for f in example[:2]) + ".")
+            actions.append({"text": "See both values", "do": "study", "study_id": study_id, "show": "disagree"})
+        if not actions:
+            actions.append({"text": "See the study", "do": "study", "study_id": study_id, "show": "all"})
+        shared = bool(missing or other)
+        effect = _shared(questions) if shared else f"Affects {_counts_for(estimates, questions)}" if estimates else ""
+        ranked.append(((-questions if effect else 0, not missing, not other, -estimates, -len(rows), study_id), _item(
+            effect, f"{name(study)}: {'; '.join(says)}", _short((study or {}).get("title")), hint=_SHARED if shared else _MAIN,
+            strong=bool(effect), quote=passage, detail=" ".join(details), id=study_id, actions=actions)))
     unread = sum(not r["decided"] for key in ("time_window", "possible") for r in lists.get(key) or [])
     again = totals["to_extract_again"]
     return _said(" ".join(filter(None, [
         f"{count(totals['findings'], 'finding')} from {_studies(totals['with_findings'])}"
         + (f", {again:,} of them to extract again." if again else "."),
         f"{totals['to_extract']:,} to extract." if totals["to_extract"] else "", _wait(totals["waiting"])])),
-                 [f"{count(totals['set_aside'], 'repeated finding')} set aside, so each result counts once."
+                 [*_in_the_abstracts(check),
+                  f"{count(totals['set_aside'], 'repeated finding')} set aside, so each result counts once."
                   if totals["set_aside"] else "",
                   f"{count(unread, 'possible repeat')} kept in use: they may be the same result printed twice."
                   if unread else ""],
                  [item for _, item in sorted(ranked, key=lambda r: r[0])])
+
+
+def _in_the_abstracts(check: dict) -> list[str]:
+    """How the findings compare with the abstracts, and which studies still have to be compared."""
+    counts, studies = check["counts"], check["studies"]
+    numbers, matched, new = counts["numbers"], counts["matched"], counts["to_check"]
+    changed, unanswered = sum(s["changed"] for s in studies), sum(s["reason"] == "no_answer" for s in studies)
+    return [f"{matched:,} of {count(numbers, 'numeric result')} in the abstracts {'has' if matched == 1 else 'have'} a matching finding."
+            if numbers else "",
+            f"{_studies(new)} not checked against the abstract yet." if new else "",
+            f"The findings of {_studies(changed)} changed since they were checked against the abstract." if changed else "",
+            f"A model still has to look at some numbers in the abstract{'' if unanswered == 1 else 's'} of {_studies(unanswered)}."
+            if unanswered else ""]
 
 
 def _study_of(store: Path, claim_ids: list[str]) -> dict[str, str]:
@@ -315,51 +356,6 @@ def _study_of(store: Path, claim_ids: list[str]) -> dict[str, str]:
 
 def _either(results: list[str]) -> str:
     return results[0] if len(results) == 1 else f"{', '.join(results[:-1])} or {results[-1]}"
-
-
-def _completeness(store: Path, get: Callable) -> dict | None:
-    """What needs a person is a number of an abstract that no finding reports, or that the
-    finding gives with another value. Nothing else is: results in words and one group's own
-    rates are counted in Detailed."""
-    found = get("completeness")
-    counts = found["counts"]
-    if not counts:
-        return None
-    reach, ranked = Reach(store), []
-    for s in found["studies"]:
-        missing, other = ([n for n in s[kind] if n["needs_look"]] for kind in ("missing", "different"))
-        if not missing and not other:
-            continue
-        questions, first, more = len(reach.of_study.get(s["study_id"], ())), (missing or other)[0], []
-        if missing:
-            says = f"{count(len(missing), 'result')} of the abstract {'has' if len(missing) == 1 else 'have'} no matching finding"
-            detail = (f"No finding reports {_either([n['result'] for n in missing])}, so the extraction probably missed "
-                      f"{'it' if len(missing) == 1 else 'them'}. Extracting again shows its cost first.")
-            more = [{"text": "Extract this study again…", "do": "redo", "study_id": s["study_id"], "step": "extract"},
-                    {"text": "Add the finding by hand", "do": "add", "study_id": s["study_id"], "n": first["n"]}]
-        else:
-            says, detail = "the abstract and the finding give different values", ""
-        if other:
-            about = other[0]["findings"][0] if other[0]["findings"] else None
-            detail = " ".join(filter(None, [detail, f"The abstract prints {other[0]['result']}"
-                                            + (f"; the finding for {_short(about['outcome'], 60)} has {about['result']}." if about else ".")]))
-            more.append({"text": "See both values", "do": "study", "study_id": s["study_id"], "show": "in_abstract"})
-        ranked.append(((-questions, not missing, -len(missing) - len(other)), _item(
-            _shared(questions), f"{name(s)}: {says}", _short(s["title"]), hint=_SHARED, strong=bool(questions),
-            quote=_short(first["text"], 260), detail=detail, id=s["study_id"], actions=more)))
-    numbers, matched = counts["numbers"], counts["matched"]
-    unchecked = [f"{counts[key]:,} not checked: {why}." for key, why in (
-        ("no_full_text", "no full text"), ("to_extract", "not extracted yet")) if counts[key]]
-    changed = counts["to_check"] + sum(s["changed"] for s in found["studies"])
-    open_ = sum(s["reason"] == "no_answer" for s in found["studies"])
-    return _said(f"{matched:,} of {count(numbers, 'numeric result')} in the abstracts {'has' if matched == 1 else 'have'} a matching finding "
-                 f"({_share(matched, numbers)})." if numbers else "The abstracts print no numeric result.",
-                 [" ".join([f"{count(counts['checked'], 'study', 'studies')} checked.", *unchecked]),
-                  f"{count(changed, 'study has', 'studies have')} new or changed findings since the last run. Run this step again to compare them."
-                  if changed else "",
-                  f"The model gave no answer for {_studies(open_)}. Run this step again to ask for {'it' if open_ == 1 else 'them'} once more."
-                  if open_ else ""],
-                 [item for _, item in sorted(ranked, key=lambda r: r[0])], progress=matched / numbers if numbers else None)
 
 
 _MEANS = {"leave_out": "left without a code", "non_use": "non-use", "placebo": "placebo",
@@ -521,7 +517,7 @@ def _refresh(store: Path, get: Callable) -> dict | None:
                   _wait(get("waiting for full text"))], waiting)
 
 
-_BUILD = {"protocol": _protocol, "find": _find, "fulltext": _full_text, "extract": _extract, "fidelity": _completeness, "label": _estimates,
+_BUILD = {"protocol": _protocol, "find": _find, "fulltext": _full_text, "extract": _extract, "label": _estimates,
           "synthesize": _questions, "dashboard": _dashboard, "refresh": _refresh}
 
 

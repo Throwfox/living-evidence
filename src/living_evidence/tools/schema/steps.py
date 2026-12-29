@@ -516,7 +516,8 @@ def extract_step(store, cfg: dict, *, dry_run: bool = False, force_extract: bool
     and estimate the `extract --dry-run` command prints, calling no model. With
     `look_online` False the run reads only full text already in the store, so it
     extracts exactly what the dry run priced. With `study_ids` only those studies
-    are read, in full, from the stored text."""
+    are read, in full, from the stored text. Each study extracted is then checked against
+    its abstract."""
     from living_evidence.tools.cost.prices import price_table
     from living_evidence.tools.pipeline.extract_plan import plan_extract, with_estimate
     from living_evidence.tools.pipeline.extract_run import run_extract
@@ -532,7 +533,8 @@ def extract_step(store, cfg: dict, *, dry_run: bool = False, force_extract: bool
     if dry_run:
         plan = plan_extract(store, extractor, scope=scope, study_ids=study_ids,
                             numeric_claims_only=cfg.get("extract", {}).get("numeric_claims_only") is True)
-        return with_estimate(plan, models, price_table(cfg), verify=verify_enabled)
+        return with_estimate(plan, models, price_table(cfg), verify=verify_enabled,
+                             check_model=fidelity_model(cfg))
     verifier = build_verifier(access, models) if verify_enabled else None
     result = run_extract(store, extractor, scope=scope, fetch=pubmed._default_fetch,
                          api_key=cfg.get("ncbi_api_key"), verifier=verifier,
@@ -541,7 +543,7 @@ def extract_step(store, cfg: dict, *, dry_run: bool = False, force_extract: bool
                          unpaywall_email=cfg.get("unpaywall_email"),
                          force_extract=force_extract, on_progress=on_progress,
                          look_online=look_online and not study_ids, study_ids=study_ids,
-                         workers=workers_in(cfg, "extract"),
+                         workers=workers_in(cfg, "extract"), checker=abstract_checker(cfg),
                          numeric_claims_only=cfg.get("extract", {}).get("numeric_claims_only") is True)
     state = load_state(store)
     record_extract(state, result, now=_now(), one_study=bool(study_ids))
@@ -552,6 +554,16 @@ def extract_step(store, cfg: dict, *, dry_run: bool = False, force_extract: bool
                              "judge_model": models["judge"], "verify_enabled": verify_enabled},
                      counts=result, now=_now())
     return result
+
+
+def abstract_checker(cfg: dict):
+    """What settles the numbers code cannot, for the check of each study that Extract makes.
+    When its model cannot be called those numbers wait, and the extraction goes on."""
+    from living_evidence.agent.openrouter_fidelity import OpenRouterFidelityJudge
+    from living_evidence.tools.fidelity.judge import FakeFidelityJudge
+    model = fidelity_model(cfg)
+    access = model_access(cfg, [model])
+    return OpenRouterFidelityJudge(access, model) if access else FakeFidelityJudge()
 
 
 def fidelity_model(cfg: dict) -> str:
@@ -573,7 +585,7 @@ def models_in_use(cfg: dict) -> dict[str, list[str]]:
     """Every model the pages and the default steps call, by what it is used for."""
     return {"question refinement": [refine_model(cfg)], "protocol drafting": [draft_model(cfg)],
             "screening": screening_in_use(cfg), "extraction": extraction_in_use(cfg),
-            "the completeness check": [fidelity_model(cfg)],
+            "the check against the abstracts": [fidelity_model(cfg)],
             "standardizing terms": list(synthesis_models(cfg, "code").values()),
             "classifying estimates": list(synthesis_models(cfg, "label").values())}
 
@@ -594,7 +606,8 @@ def fidelity_estimate(store, cfg: dict, *, study_ids: list[str] | None = None) -
 
 
 def fidelity_step(store, cfg: dict, *, on_progress=None, study_ids: list[str] | None = None) -> dict:
-    """The completeness check (`fidelity`): the numbers of each abstract against its findings.
+    """The completeness check (`fidelity`) of studies already extracted: the numbers of each
+    abstract against its findings. Extract makes it for every study it reads.
     With `study_ids` only those are checked again; no checkpoint is made then (a
     checkpoint copies the whole project). No model is needed when code settles all numbers."""
     from living_evidence.agent.openrouter_fidelity import OpenRouterFidelityJudge
@@ -604,7 +617,7 @@ def fidelity_step(store, cfg: dict, *, on_progress=None, study_ids: list[str] | 
     from living_evidence.tools.state.io import load_state, save_state
     from living_evidence.tools.state.ledger import record_fidelity
     model = fidelity_model(cfg)
-    judge = (OpenRouterFidelityJudge(_access(cfg, "the completeness check", [model]), model)
+    judge = (OpenRouterFidelityJudge(_access(cfg, "the check against the abstracts", [model]), model)
              if studies_to_ask(store, study_ids=study_ids)["ask"] else FakeFidelityJudge())
     result = run_fidelity(store, judge, now=_now(),
                           on_progress=on_progress, study_ids=study_ids,

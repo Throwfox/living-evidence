@@ -40,7 +40,7 @@
         {{ words("adjustment", "How it was adjusted", False, "Left empty, it is taken from the study’s other findings where they all agree.") }}
       </div></details>
     <label>Note (only seen in the app)<input type="text" name="note" value="{{ given.note or "" }}" autocomplete="off"></label>
-    <div class="actions"><button type="submit">Save this finding (free)</button> <a class="btn secondary" href="/store/{{ slug }}/step/fidelity">Cancel</a></div>
+    <div class="actions"><button type="submit">Save this finding (free)</button> <a class="btn secondary" href="/store/{{ slug }}/step/extract">Cancel</a></div>
   </form>
   <p class="muted small">The finding is marked “Added by hand” in the app, on the dashboard and on the public site, with its passage. Extracting the study again does not delete it.</p>
 </section>

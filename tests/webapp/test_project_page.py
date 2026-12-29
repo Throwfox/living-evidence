@@ -49,7 +49,7 @@ def test_navigation_follows_the_pipeline_and_drops_the_old_pages(demo):
     links = _nav(client.get("/store/demo/step/label").text)
     assert links == ["/store/demo", "/store/demo/protocol", "/store/demo/step/find",
                      "/store/demo/step/fulltext", "/store/demo/step/extract",
-                     "/store/demo/step/fidelity", "/store/demo/step/code",
+                     "/store/demo/step/code",
                      "/store/demo/step/label", "/store/demo/step/synthesize",
                      "/store/demo/step/dashboard", "/store/demo/step/refresh",
                      "/store/demo/saved", "/setup"]
@@ -68,9 +68,8 @@ def test_the_project_page_shows_statuses_next_step_and_synthesis_currency(demo):
     client, _ = demo
     page = client.get("/store/demo").text
     assert "Do GLP-1 RAs change cancer risk?" in page
-    assert 'href="/store/demo/step/fidelity"' in page and "Next step" in page
-    assert "Completeness check" in page and "to run" in page and "done" in page
-    assert "The question groups are current." in page
+    assert "step/fidelity" not in page and "Completeness check" not in page and "done" in page
+    assert "Every step is done and the question groups are current." in page
 
 
 def test_an_out_of_date_synthesis_is_said_on_the_project_page(demo):
@@ -132,7 +131,7 @@ def test_spend_is_listed_by_step_title_in_pipeline_order(demo):
     save_state(state, store)
     page = client.get("/store/demo").text
     table = page.split("Budget and spend", 1)[1].split("</table>", 1)[0]
-    names = ["Find &amp; screen", "Extract", "Completeness check", "Standardize terms",
+    names = ["Find &amp; screen", "Extract", "Check against the abstracts", "Standardize terms",
              "Classify estimates", "Refresh"]
     positions = [table.index(f"<td>{name}</td>") for name in names]
     assert positions == sorted(positions)

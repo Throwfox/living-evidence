@@ -14,7 +14,7 @@ This skill is the **front door** to the GLP-1 Living Evidence Synthesis system. 
 
 It is the current incarnation of the system's `agent/` layer. A standalone agent can later replace this skill by driving the same CLI commands and the same `state.json`.
 
-**Phases (full pipeline, all built):** Phase 0 Intent → Phase 1 Find+Screen → Phase 2 Extract → Phase 3 Review → Phase 4 Check, standardize, classify, group (completeness-check → standardize-terms → classify-estimates → group-by-question → dashboard) → Phase 5 Refresh (living/incremental). At any point, report **where we are / what's next** from the ledger (`status`). The user usually drives one phase per turn; never run the whole chain unprompted — confirm before each costly phase (find/extract make live API calls).
+**Phases (full pipeline, all built):** Phase 0 Intent → Phase 1 Find+Screen → Phase 2 Extract → Phase 3 Review → Phase 4 Standardize, classify, group (standardize-terms → classify-estimates → group-by-question → dashboard) → Phase 5 Refresh (living/incremental). At any point, report **where we are / what's next** from the ledger (`status`). The user usually drives one phase per turn; never run the whole chain unprompted — confirm before each costly phase (find/extract make live API calls).
 
 ## Setup (run once per session, before any command)
 
@@ -159,12 +159,11 @@ The user drives by intent; map keywords to CLI calls and ALWAYS open with the cu
 
 Corrections write `field_corrections` (parsed by the same `parse_correction` as the browser export); `overlay.py` applies them at read time. The browser `review-ui` path regenerates the HTML from a committed static template (deterministic — never hand-author it) and its export→`reviews import` still works against the same overlay. Both paths mark verdicts (approve/reject/flag) and inline corrections that override the extracted value on every subsequent read.
 
-## Phase 4 — Check, standardize, classify, group
+## Phase 4 — Standardize, classify, group
 
-Turns the findings into clinical questions with one estimate per study. Run in order. The first three call models: run each with `--dry-run`, show the user the cost, and confirm before the paid run.
+Turns the findings into clinical questions with one estimate per study. Run in order. The first two call models: run each with `--dry-run`, show the user the cost, and confirm before the paid run.
 
 ```bash
-LE completeness-check --store "$STORE" --config "$CFG" --dry-run   # is every numeric result of each abstract among the findings?
 LE standardize-terms  --store "$STORE" --config "$CFG" --dry-run   # SNOMED CT, RxNorm and ATC for every finding
 LE classify-estimates --store "$STORE" --config "$CFG" --dry-run   # analysis type, adjustment, direction
 LE group-by-question  --store "$STORE" --config "$CFG"             # no model, no cost
@@ -172,7 +171,7 @@ LE dashboard          --store "$STORE"                             # the self-co
 ```
 
 - **`repeats`** is free. `extract` runs it on the studies it just read; for an older project, show `repeats --dry-run` and run `repeats` once the user agrees, before `classify-estimates`, which is paid per finding. `repeats --list` names the conflicts, the matches with a time window on one side only and the possible pairs: show them, and let the user decide (`--mark`, `--same-as`, `--undo --finding`). Never merge a possible pair yourself. When a finding notes another number, check the paper and record what it is with `--mark conflict` (one result, two values) or `--mark different`. Corrected wording reaches the later steps only after `reviews apply`.
-- **`completeness-check`** looks for every ratio and group difference of an abstract among the study's findings: matched, no matching finding (probably missed by the extraction), or another value. Code settles most of them; a model is asked about the rest, so check the dry run. A rerun keeps the model's answers; `--study-id s_...` checks one study afresh. Show the results with `completeness-results` (free; `--status missing` filters); record what the user decides with `abstract-review s_... --note "..." [--flag]`. For a missed result the user can choose: read the study again (`extract --study-id s_... --dry-run`, show the estimate, run it only after the user agrees), or add it by hand.
+- **The check against the abstracts** is part of `extract`, which runs it on every study it reads and includes it in its dry run. `completeness-check` runs it alone, for studies already extracted. It looks for every ratio and group difference of an abstract among the study's findings: matched, no matching finding (probably missed by the extraction), or another value. Code settles most of them; a model is asked about the rest, so check the dry run. A rerun keeps the model's answers; `--study-id s_...` checks one study afresh. Show the results with `completeness-results` (free; `--status missing` filters); record what the user decides with `abstract-review s_... --note "..." [--flag]`. For a missed result the user can choose: read the study again (`extract --study-id s_... --dry-run`, show the estimate, run it only after the user agrees), or add it by hand.
 - **`added-findings add`** (free) saves a result the user confirms was missed, marked "added by hand". Copy the passage from the abstract or the stored full text as it is, use the wordings the study's other findings already use, and show the user what will be saved first. Never invent or reword a passage. `added-findings list` and `remove c_...` show and undo.
 - **`standardize-terms`** and **`group-by-question`** need the Athena index (`LE vocab-index info`; the README says how to build it). Pass `--profile <name or path>` once if the topic is not diabetes drugs and cancer; the project remembers it.
 - **`classify-estimates`** reads the extracted fields and the quoted sentence, not the article. Like `standardize-terms`, it saves every answer, so a rerun pays only for what is new.
@@ -195,7 +194,7 @@ LE refresh --store "$STORE" --config "$CFG"            # incremental: find new �
 LE refresh --store "$STORE" --config "$CFG" --full     # force a full re-run of every phase
 ```
 
-- Incremental `find` uses per-source watermarks (only papers newer than the last run). Re-extraction triggers on no-claims / stale-schema / abstract→full-text upgrade / `--force`. The later steps (completeness-check→…→dashboard) re-run after.
+- Incremental `find` uses per-source watermarks (only papers newer than the last run). Re-extraction triggers on no-claims / stale-schema / abstract→full-text upgrade / `--force`. The later steps (standardize-terms→…→dashboard) re-run after.
 - The orchestrator hard-stops on a find/extract failure (the chain can't proceed) and soft-collects analysis-stage failures (reported, non-fatal). Reviews re-attach by content key — only `stale` entries need attention.
 - Present the per-phase summary + the new dashboard. This is the steady-state command once a project is established.
 
@@ -207,4 +206,4 @@ LE refresh --store "$STORE" --config "$CFG" --full     # force a full re-run of 
 
 ## Delegation & layering (why this skill is thin)
 
-This skill is the orchestrator only. Search adapters, dedup, the relevance judge, the extractor + verification judge, the completeness check, term standardization, estimate classification, grouping by question, the dashboard builder, the citation gate, and the state ledger all live in the tested repo (`tools/` + the swappable OpenRouter `agent/` backend). The skill's job is intent, sequencing, presentation, and state — nothing it does should require logic the CLI doesn't already own. This is what makes it swappable for a standalone agent later: that agent drives the same `init`/`intent`/`status`/`decide`/`find`/`extract`/`normalize`/`canonicalize`/`mismatch`/`fidelity`/`dashboard`/`refresh`/`review-ui` commands against the same `state.json`.
+This skill is the orchestrator only. Search adapters, dedup, the relevance judge, the extractor + verification judge, the check against the abstracts, term standardization, estimate classification, grouping by question, the dashboard builder, the citation gate, and the state ledger all live in the tested repo (`tools/` + the swappable OpenRouter `agent/` backend). The skill's job is intent, sequencing, presentation, and state — nothing it does should require logic the CLI doesn't already own. This is what makes it swappable for a standalone agent later: that agent drives the same `init`/`intent`/`status`/`decide`/`find`/`extract`/`normalize`/`canonicalize`/`mismatch`/`fidelity`/`dashboard`/`refresh`/`review-ui` commands against the same `state.json`.

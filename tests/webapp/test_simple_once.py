@@ -15,9 +15,9 @@ from living_evidence.webapp.pipeline import STEPS
 from tests.test_step_summary import ARM, project as _project                         # noqa: F401
 from tests.test_synthesis_run import DPP4, VOCAB, _Store
 
-PAGES = ["find", "fulltext", "extract", "fidelity", "code", "label", "synthesize", "dashboard", "refresh"]
-FULL_LIST = {"fulltext": ["fulltext-collected", "fulltext-missing"], "extract": ["studies", "repeats"],
-             "fidelity": ["abstract-results"], "code": ["terms"], "label": ["estimates"], "refresh": ["refresh-next"]}
+PAGES = ["find", "fulltext", "extract", "code", "label", "synthesize", "dashboard", "refresh"]
+FULL_LIST = {"fulltext": ["fulltext-collected", "fulltext-missing"], "extract": ["studies", "repeats", "abstract-results"],
+             "code": ["terms"], "label": ["estimates"], "refresh": ["refresh-next"]}
 
 
 class _Places(HTMLParser):
@@ -109,8 +109,8 @@ def test_simple_shows_each_item_once(client, step):
 
 
 @pytest.mark.parametrize("step, items", [
-    ("find", ["s_1", "s_8", "s_9"]), ("fulltext", ["s_1", "s_6"]), ("extract", ["s_2", "s_5"]),
-    ("fidelity", ["s_1", "s_4"]), ("code", [ARM, "a <b> group"]), ("label", ["Title of s_1"]),
+    ("find", ["s_1", "s_8", "s_9"]), ("fulltext", ["s_1", "s_6"]), ("extract", ["s_1", "s_2", "s_4", "s_5"]),
+    ("code", [ARM, "a <b> group"]), ("label", ["Title of s_1"]),
     ("synthesize", ["A wording has no standard code"]), ("refresh", ["Group by question"]),
     ("dashboard", ["Group by question"])])
 def test_what_needs_a_person_is_still_there(client, step, items):

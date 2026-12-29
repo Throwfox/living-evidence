@@ -24,9 +24,9 @@ def test_a_ledger_without_phase_entries_shows_every_step_in_order(app_client):
     save_state(state, store)
     page = client.get("/store/demo").text
     table = page.split('id="pipeline-steps"', 1)[1].split("</section>", 1)[0]
-    titles = ["Protocol", "Find &amp; screen", "Full text", "Extract", "Completeness check",
+    titles = ["Protocol", "Find &amp; screen", "Full text", "Extract",
               "Standardize terms", "Classify estimates", "Group by question", "Dashboard"]
     positions = [table.index(f">{title}</a>") for title in titles]
     assert positions == sorted(positions)
     assert table.count(">done<") == 1 and table.count(">to run<") == 1
-    assert table.count(">waiting<") == 7
+    assert table.count(">waiting<") == 6

@@ -94,7 +94,7 @@ def test_inspect_valid_checkpoint_reports_manifest_and_next_stage(tmp_path):
     assert inspection.compatible is True
     assert inspection.selected_phase_complete is True
     assert inspection.downstream_ready is True
-    assert inspection.next_stage == "fidelity"
+    assert inspection.next_stage == "code"
     assert inspection.protocol_sha256
     assert inspection.extraction_schema_versions == [SCHEMA_VERSION]
     assert inspection.checkpoint_counts == {"claims": 1}

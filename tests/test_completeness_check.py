@@ -336,17 +336,19 @@ def test_the_step_needs_no_key_when_code_settles_everything(tmp_path):
 
 
 def test_a_study_whose_findings_changed_waits_for_a_new_check(tmp_path):
-    from living_evidence.tools.state.ledger import new_state
-    from living_evidence.tools.state.step_status import _waiting_work
+    from living_evidence.tools.fidelity.results import completeness_results
+
+    def waits():
+        found = completeness_results(tmp_path)
+        return found["counts"]["to_check"] + sum(s["changed"] for s in found["studies"])
     add_study(tmp_path, "s_1")
     add_study(tmp_path, "s_2")
     add_study(tmp_path, "s_3", paper=None, claims=False)
-    state = new_state(str(tmp_path), now="2026-12-26T00:00:00+00:00")
-    assert _waiting_work(tmp_path, state)["unchecked_studies"] == 2
+    assert waits() == 2
     run_fidelity(tmp_path, Unused())
-    assert _waiting_work(tmp_path, state)["unchecked_studies"] == 0
+    assert waits() == 0
     add_claim(tmp_path, "c_new", value=0.5)
-    assert _waiting_work(tmp_path, state)["unchecked_studies"] == 1
+    assert waits() == 1
 
 
 def test_a_stopped_run_keeps_the_answers_already_paid_for(tmp_path):

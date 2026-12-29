@@ -16,7 +16,7 @@ STATUS_TEXT = {
 REASON_TEXT = {
     "no_abstract": "The study has no abstract.",
     "no_number": "The abstract prints no ratio and no difference between groups.",
-    "no_answer": "The model has not answered yet for some of its numbers. Check this study again.",
+    "no_answer": "A model still has to look at some of its numbers. Check this study again.",
 }
 
 
@@ -62,8 +62,6 @@ def completeness_results(store_dir) -> dict:
     from living_evidence.tools.sources.first_authors import read_first_authors
     store = Path(store_dir)
     rows = {row.get("study_id"): row for row in load_rows(store)}
-    if not rows:
-        return {"studies": [], "counts": {}, "reviewed": 0, "flagged": 0}
     by_study, aside, reviews = claims_by_study(store), _aside_by_study(store), load_abstract_reviews(store)
     authors, studies = read_first_authors(store), []
     counts = {"checked": 0, "numbers": 0, **{status: 0 for status in STATUSES}, "words_only": 0,

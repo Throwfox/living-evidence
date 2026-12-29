@@ -10,8 +10,7 @@ from typing import Any
 
 from living_evidence.tools.state.ledger import PhaseStatus
 
-ORDER = ("protocol", "find", "fulltext", "extract", "fidelity", "code", "label", "synthesize",
-         "dashboard")
+ORDER = ("protocol", "find", "fulltext", "extract", "code", "label", "synthesize", "dashboard")
 
 
 def synthesis_current(store: Path) -> bool | None:
@@ -39,11 +38,9 @@ def _when(value: Any):
 def _waiting_work(store: Path, state) -> dict[str, int]:
     """What each step still has to do, read from the store as the steps' own dry
     runs decide it (no network, no model): studies whose full text was never
-    sought, studies to extract, studies whose abstract was not checked (or
-    whose findings changed since), findings without current codes or labels."""
+    sought, studies to extract, findings without current codes or labels."""
     import json
     from living_evidence.tools.claims.curation import active_claim_paths
-    from living_evidence.tools.fidelity.run import studies_to_check
     from living_evidence.tools.pipeline.extract_run import (
         extraction_decision, fulltext_extraction_pending, fulltext_source_expected)
     from living_evidence.tools.file_memory import shared_node
@@ -70,13 +67,11 @@ def _waiting_work(store: Path, state) -> dict[str, int]:
              else None]
     since = max((t for t in times if t is not None), default=None)
     unsought = to_extract = 0
-    studies = {}
     for path in sorted((store / "studies").glob("s_*.json")):
         try:
             study = shared_node(path)
         except (OSError, ValueError):
             continue
-        studies[study.study_id] = study
         if fulltext_source_expected(fulltext, study.study_id):
             should, _ = extraction_decision(
                 study, has_fulltext=True,
@@ -92,16 +87,12 @@ def _waiting_work(store: Path, state) -> dict[str, int]:
             claims.append(shared_node(path))
         except (OSError, ValueError):
             continue
-    by_study: dict[str, list] = {}
-    for claim in claims:
-        by_study.setdefault(claim.study_id, []).append(claim)
     uncoded = 0
     for claim in claims:
         codes = read_codes(store, claim.claim_id)
         uncoded += not (codes is not None and _codes_match(codes, claim))
     numeric = [c for c in claims if c.finding is not None and c.finding.value is not None]
     return {"unsought_fulltext": unsought, "to_extract": to_extract, "findings": len(claims),
-            "unchecked_studies": len(studies_to_check(store, studies=studies, by_study=by_study)),
             "uncoded": uncoded,
             "unlabelled": sum(not label_is_current(read_label(store, c.claim_id), c)
                               for c in numeric)}
@@ -110,18 +101,13 @@ def _waiting_work(store: Path, state) -> dict[str, int]:
 def study_steps_waiting(store: Path, study_id: str) -> list[dict[str, Any]]:
     """The steps after extraction that one study still needs, in order, each with how
     many of its findings wait there. Grouping covers the whole project at once."""
-    from living_evidence.tools.claims.repeats_store import set_aside_claims
-    from living_evidence.tools.fidelity.run import claims_by_study, is_checked, load_rows
-    from living_evidence.tools.file_memory import shared_node
+    from living_evidence.tools.fidelity.run import claims_by_study
     from living_evidence.tools.synthesis.codes import read_codes
     from living_evidence.tools.synthesis.label_run import label_is_current
     from living_evidence.tools.synthesis.labels import read_label
     from living_evidence.tools.synthesis.synthesize import _codes_match
     store = Path(store)
-    study = shared_node(store / "studies" / f"{study_id}.json")
     claims = claims_by_study(store).get(study_id, [])
-    row = next((r for r in load_rows(store) if r.get("study_id") == study_id), None)
-    unchecked = 0 if is_checked(store, row, study, claims, set_aside_claims(store, study_id)) else max(1, len(claims))
     uncoded = 0
     for claim in claims:
         codes = read_codes(store, claim.claim_id)
@@ -129,7 +115,7 @@ def study_steps_waiting(store: Path, study_id: str) -> list[dict[str, Any]]:
     unlabelled = sum(not label_is_current(read_label(store, c.claim_id), c) for c in claims
                      if c.finding is not None and c.finding.value is not None)
     waiting = [{"key": key, "findings": n} for key, n in
-               (("fidelity", unchecked), ("code", uncoded), ("label", unlabelled)) if n]
+               (("code", uncoded), ("label", unlabelled)) if n]
     if uncoded or unlabelled or not synthesis_current(store):
         waiting.append({"key": "synthesize", "findings": len(claims)})
     return waiting
@@ -153,16 +139,14 @@ def step_statuses(store: Path, state) -> dict[str, str]:
     status = {"protocol": "done" if state and state.protocol else "to run",
               "find": "done" if found else ("to run" if state and state.protocol else "waiting")}
     if not found:
-        status.update(fulltext="waiting", extract="waiting", fidelity="waiting", code="waiting",
-                      label="waiting")
+        status.update(fulltext="waiting", extract="waiting", code="waiting", label="waiting")
     else:
         sought = extract_ran or (store / "fulltext" / "status.json").is_file() or \
             "fulltext_verified" in (extract.counts if extract else {})
         status["fulltext"] = "to run" if work["unsought_fulltext"] or not sought else "done"
         status["extract"] = ("to run" if work["to_extract"] or not (extract_ran or findings)
                              else "done")
-        for key, waiting in (("fidelity", "unchecked_studies"), ("code", "uncoded"),
-                             ("label", "unlabelled")):
+        for key, waiting in (("code", "uncoded"), ("label", "unlabelled")):
             status[key] = "waiting" if not findings else ("to run" if work[waiting] else "done")
     current = synthesis_current(store)
     if current is not None:

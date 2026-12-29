@@ -131,6 +131,10 @@ SCREENING_BASIS = ("two reviewer calls per record and a tiebreaker on about a qu
 # (title, abstract, those numbers and the study's findings). Calibrated on the 2026-12-26 run
 # of the check before it: lists of findings are ids and numbers, about 2 characters a token.
 _CHECK_CHARS_PER_TOKEN, _ANSWER_TOKENS, _ANSWER_TOKENS_PER_NUMBER = 2, 60, 110
+# Before an extraction the findings are not known: of the 109 studies of the 2026-12-26 run
+# one had 34 findings of 430 characters on average. Its 12 studies with a number printed
+# without its interval were all asked about, and one other.
+_CHECK_INSTRUCTIONS, _FINDINGS_PER_STUDY, _CHARS_PER_FINDING = 1_600, 34, 430
 FIDELITY_BASIS = ("one call per study with a number printed without its interval or without a matching "
                   "finding; the other studies are compared without a model, at no cost")
 
@@ -165,3 +169,21 @@ def estimate_fidelity(n_studies: int, model: str, prices: PriceTable, *,
     unpriced, total = cost is None and n_studies > 0, cost or 0.0
     return {"calls": n_studies, "expected": round(total, 4), "high": round(total * HIGH_FACTOR, 4),
             "unpriced_models": [str(model)] if unpriced else [], "basis": FIDELITY_BASIS}
+
+
+def estimate_check(work: Sequence[Mapping[str, int]], model: str, prices: PriceTable) -> dict[str, Any]:
+    """What checking studies against their abstracts costs right after their extraction.
+
+    `work` holds, for each study, the `chars` of its title and abstract, how many `numbers`
+    it prints, and how many of them stand `without_interval`. Those always need a call. The
+    others need one only where the extraction missed them, so the high figure counts a call
+    for every study that prints a number."""
+    def cost(studies: list[Mapping[str, int]], asked: str) -> float | None:
+        chars = sum(_CHECK_INSTRUCTIONS + study["chars"] + _FINDINGS_PER_STUDY * _CHARS_PER_FINDING for study in studies)
+        return token_cost(model, chars / _CHECK_CHARS_PER_TOKEN, _ANSWER_TOKENS * len(studies)
+                          + _ANSWER_TOKENS_PER_NUMBER * sum(study[asked] for study in studies), prices)
+    sure = [study for study in work if study["without_interval"]]
+    possible = [study for study in work if study["numbers"]]
+    expected, high = cost(sure, "without_interval"), cost(possible, "numbers")
+    return {"calls": len(sure), "expected": expected or 0.0, "high": (high or 0.0) * HIGH_FACTOR,
+            "unpriced_models": [str(model)] if possible and high is None else []}

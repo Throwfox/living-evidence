@@ -117,14 +117,12 @@ def test_only_flagged_studies_are_marked_on_the_dashboard(store):
 
 
 def test_new_findings_leave_the_later_steps_to_be_rerun_for_that_study(store):
-    before = {step["key"] for step in study_steps_waiting(store, "s_1")}
-    assert "fidelity" not in before
     add_claim(store, "c_new", "s_1", value=0.5)
     waiting = {step["key"]: step["findings"] for step in study_steps_waiting(store, "s_1")}
-    assert waiting["code"] == 2 and waiting["label"] == 2 and "fidelity" in waiting
+    assert waiting["code"] == 2 and waiting["label"] == 2
     assert "synthesize" in waiting
     assert _study(completeness_results(store), "s_1")["changed"]
-    assert "fidelity" not in {step["key"] for step in study_steps_waiting(store, "s_2")}
+    assert not _study(completeness_results(store), "s_2")["changed"]
 
 
 def test_the_commands(store, capsys):

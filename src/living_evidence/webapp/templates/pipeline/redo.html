@@ -14,7 +14,7 @@
 <section class="card" id="needs-rerun">
   <h3>Still to run for this study</h3>
   <table>{% for item in waiting %}
-    <tr><td>{% if item.key == "fidelity" %}<a href="/store/{{ slug }}/studies/{{ study.study_id }}/redo/fidelity">{{ item.title }}</a>{% else %}<a href="/store/{{ slug }}/step/{{ item.key }}">{{ item.title }}</a>{% endif %}</td>
+    <tr><td><a href="/store/{{ slug }}/step/{{ item.key }}">{{ item.title }}</a></td>
       <td class="muted small">{% if item.key == "synthesize" %}the whole project, free{% else %}{{ item.findings }} finding{{ "" if item.findings == 1 else "s" }}{% endif %}</td></tr>
   {% endfor %}</table>
   <p class="muted small">Standardize terms and Classify estimates send only findings that are new or changed.</p>
@@ -30,7 +30,7 @@
   <p>The whole paper is read again from its stored text. The {{ findings }} finding{{ "" if findings == 1 else "s" }} stored
     for this study {{ "is" if findings == 1 else "are" }} replaced, so an estimate found before can be missing afterwards.{% if by_hand %}
     {{ by_hand }} finding{{ "" if by_hand == 1 else "s" }} added by hand stay{{ "s" if by_hand == 1 else "" }}.{% endif %}</p>
-  <p>Afterwards this study needs {{ later[:-1]|join(", ") }} and then {{ later[-1] }} again.</p>
+  <p>The new findings are then checked against the abstract, which the estimate includes. Afterwards this study needs {{ later[:-1]|join(", ") }} and then {{ later[-1] }} again.</p>
   {% else %}
   <p>The numbers of the abstract are compared again with this study's {{ findings + by_hand }} finding{{ "" if findings + by_hand == 1 else "s" }}.
     A model is asked only about numbers that code cannot settle. The other studies keep their results, and no later step
@@ -47,5 +47,5 @@
   {% endif %}
 </section>
 {% endif %}
-<p><a href="/store/{{ slug }}/step/fidelity#study-{{ study.study_id }}">Back to the results</a></p>
+<p><a href="/store/{{ slug }}/step/extract?view=detailed&amp;abstracts=all#study-{{ study.study_id }}">Back to the results</a></p>
 {% endblock %}

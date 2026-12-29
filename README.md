@@ -38,15 +38,14 @@ For research use. The dashboard reports what published studies found; it is not 
 
 ## How it works
 
-A project goes through ten steps, from a protocol to a dashboard. In the web app each step has its own page; on the command line each step is a command.
+A project goes through nine steps, from a protocol to a dashboard. In the web app each step has its own page; on the command line each step is a command.
 
 | Step | What happens | Done by |
 |---|---|---|
 | **Protocol** | You set out the question: PICOS, inclusion and exclusion criteria, and the scope. | You, with a model to suggest sharper wording if you want |
 | **Find & screen** | Searches PubMed (and ClinicalTrials.gov when trials are included), removes duplicates and screens every record. A study is accepted only after its identifiers are verified. | Two models and a tiebreaker, then a citation check |
 | **Full text** | Collects open full text from PubMed Central and open-access copies, and the PDFs you upload. | Free |
-| **Extract** | Records every estimate each paper reports, with where it was printed. An estimate printed in several places is kept once. | Two models and a judge |
-| **Completeness check** | Checks that every ratio printed in a title or abstract is among the findings, so that a missed result is found. | Fixed rules, and a model for what they cannot settle |
+| **Extract** | Records every estimate each paper reports, with where it was printed. An estimate printed in several places is kept once. Each study is then checked against its abstract: a ratio printed there with no matching finding is listed, so that a missed result is found. | Two models and a judge. For the check, fixed rules and a model for what they cannot settle |
 | **Standardize terms** | Maps every population, drug, comparator and outcome to SNOMED CT, RxNorm and ATC. | Two models and a judge, choosing from the vocabulary |
 | **Classify estimates** | Labels each estimate: main, sensitivity or subgroup analysis, how fully it is adjusted, and which way round the ratio is. | Two models and a judge |
 | **Group by question** | Groups the estimates into clinical questions (population, drug class, comparator, outcome) and picks one per study. | Fixed rules, no model, no cost |
@@ -108,7 +107,6 @@ living-evidence find --query-file query.txt --store "$STORE" --config config.jso
 living-evidence find --query-file query.txt --store "$STORE" --config config.json
 living-evidence acquire-fulltext   --store "$STORE" --config config.json
 living-evidence extract            --store "$STORE" --config config.json
-living-evidence completeness-check --store "$STORE" --config config.json
 living-evidence standardize-terms  --store "$STORE" --config config.json --profile diabetes-drugs-fracture
 living-evidence classify-estimates --store "$STORE" --config config.json
 living-evidence group-by-question  --store "$STORE" --config config.json

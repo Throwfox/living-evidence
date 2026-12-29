@@ -85,9 +85,9 @@ def test_without_the_vocabulary_the_uncoded_terms_are_still_listed(project):
 
 def test_results_of_the_abstract_without_a_finding_need_a_look(project):
     """A missing number and another value: nothing else, by how many questions it touches."""
-    said = step_summary(project, "fidelity")
-    assert said["headline"] == "2 of 4 numeric results in the abstracts have a matching finding (50%)."
-    assert said["progress"] == 0.5 and said["lines"] == ["4 studies checked."]
+    said = step_summary(project, "extract")
+    assert said["headline"].startswith("5 findings from 4 studies.") and said["progress"] is None
+    assert said["lines"][0] == "2 of 4 numeric results in the abstracts have a matching finding."
     missed, other = said["attention"]
     assert missed["id"] == "s_1" and missed["effect"] == "In 1 question with several studies" and missed["hint"]
     assert missed["title"] == "Alpha 2025 (PMID 1): 1 result of the abstract has no matching finding"
@@ -103,15 +103,15 @@ def test_results_of_the_abstract_without_a_finding_need_a_look(project):
 def test_what_a_person_reviewed_needs_no_look(project):
     from living_evidence.tools.review.abstract import record_abstract_review
     record_abstract_review(project, "s_1", reviewed=True)
-    assert [i["id"] for i in step_summary(project, "fidelity")["attention"]] == ["s_4"]
+    assert [i["id"] for i in step_summary(project, "extract")["attention"]] == ["s_4"]
 
 
 def test_findings_that_changed_since_the_check_are_said_in_a_line(project):
     s = _Store.__new__(_Store)
     s.root = project
     s.finding("c_2c", "s_2", value=0.3, ci=(0.2, 0.4), label={})
-    said = step_summary(project, "fidelity")
-    assert any(line.startswith("1 study has new or changed findings since the last run") for line in said["lines"])
+    said = step_summary(project, "extract")
+    assert "The findings of 1 study changed since they were checked against the abstract." in said["lines"]
     assert [i["id"] for i in said["attention"]] == ["s_1", "s_4"]
 
 
@@ -120,7 +120,7 @@ def test_a_study_with_both_is_one_item(project):
     path = project / "studies" / "s_1.json"
     write_node(read_node(path).model_copy(update={
         "body": "Risk was lower (HR 0.80; 95% CI 0.60-0.91). In women it was HR 0.61 (0.40-0.93), in men HR 0.7 (0.5-0.99)."}), path)
-    [item] = [i for i in step_summary(project, "fidelity")["attention"] if i["id"] == "s_1"]
+    [item] = [i for i in step_summary(project, "extract")["attention"] if i["id"] == "s_1"]
     assert "2 results of the abstract have no matching finding" in item["title"] and "HR 0.61 (0.40 to 0.93) or HR 0.7" in item["detail"]
     assert [a["text"] for a in item["actions"]] == ["Extract this study again…", "Add the finding by hand", "See both values"]
 

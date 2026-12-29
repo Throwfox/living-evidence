@@ -113,27 +113,26 @@ def effective_settings(command: str, cfg: dict[str, Any], *, store: str | Path |
     wrong = read_servers(cfg)[1]
     if wrong and command in CALLS_MODELS:          # the run itself is refused, with this reason
         return [("model servers", "; ".join(wrong))]
-    fidelity = [("completeness check model", _models(cfg, fidelity_model(cfg))),
-                ("workers for the completeness check", str(workers_in(cfg, "fidelity")))]
+    check = ("model for the check against the abstracts", _models(cfg, fidelity_model(cfg)))
     label = _synthesis(cfg, "label", "classifying estimates", workers)
-    in_use = {"find": screening_in_use(cfg), "extract": extraction_in_use(cfg), "fidelity": [fidelity_model(cfg)],
+    in_use = {"find": screening_in_use(cfg), "extract": [*extraction_in_use(cfg), fidelity_model(cfg)], "fidelity": [fidelity_model(cfg)],
               **{step: list(synthesis_models(cfg, step).values()) for step in ("code", "label")}}
     at_once = _max_parallel(cfg, in_use.get(command) or [m for models in in_use.values() for m in models])
     if command == "find":
         shown = _find(cfg, focus)
         return shown if dict(shown).get("screening") else [*shown, *at_once]
     if command == "extract":
-        return [*_extract(cfg), *at_once]
+        return [*_extract(cfg), check, *at_once]
     if command == "remediate-claims":
         return _verification(cfg)
     if command == "fidelity":
-        return [*fidelity, *at_once]
+        return [check, ("workers for the check", str(workers_in(cfg, "fidelity"))), *at_once]
     if command == "code":
         return [*_code(cfg, store, profile, workers), *at_once]
     if command == "label":
         return [*label, *at_once]
     if command == "refresh":
-        return [*_find(cfg, focus), *_extract(cfg), *fidelity, *_code(cfg, store, None, None), *label, *at_once]
+        return [*_find(cfg, focus), *_extract(cfg), check, *_code(cfg, store, None, None), *label, *at_once]
     if command == "read-figures":
         from living_evidence.tools.pipeline.figure_run import figure_models
         models = figure_models(cfg)

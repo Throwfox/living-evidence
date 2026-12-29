@@ -56,13 +56,13 @@ def test_every_command_that_can_pay_names_its_models_and_no_key(command):
 
 def test_a_refresh_shows_the_settings_of_every_step_it_runs():
     text = _text("refresh", {"openrouter_api_key": "k"})
-    for name in ("design focus", "numeric findings only", "completeness check", "grouping profile"):
+    for name in ("design focus", "numeric findings only", "check against the abstracts", "grouping profile"):
         assert name in text
 
 
 @pytest.mark.parametrize("command, block, name, default", [
     ("find", "relevance_judge", "screening", 1), ("extract", "extract", "extraction", 1),
-    ("fidelity", "fidelity_judge", "the completeness check", 1),
+    ("fidelity", "fidelity_judge", "the check", 1),
     ("code", "code", "standardizing terms", 8), ("label", "label", "classifying estimates", 8)])
 def test_the_number_of_workers_is_shown(command, block, name, default):
     def cfg(**settings):
@@ -71,7 +71,8 @@ def test_the_number_of_workers_is_shown(command, block, name, default):
     shown = dict(effective_settings(command, cfg(workers=3)))
     assert shown[f"workers for {name}"] == "3" and shown["max_parallel"] == "OpenRouter 4"
     assert dict(effective_settings(command, cfg()))[f"workers for {name}"] == str(default)
-    assert dict(effective_settings("refresh", cfg(workers=3)))[f"workers for {name}"] == "3"
+    if command != "fidelity":                    # there the check runs beside the extraction of its study
+        assert dict(effective_settings("refresh", cfg(workers=3)))[f"workers for {name}"] == "3"
     if default == 8:                             # --workers wins
         assert dict(effective_settings(command, cfg(workers=3), workers=2))[f"workers for {name}"] == "2"
 

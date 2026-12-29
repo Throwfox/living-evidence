@@ -84,13 +84,14 @@ def test_an_extraction_that_did_not_finish_is_to_do_again(store):
         "3 findings from 3 studies, 1 of them to extract again. 1 study waits for full text.")
 
 
-def test_the_completeness_check_counts_only_what_it_compared(store):
+def test_the_check_counts_only_what_it_compared(store):
+    assert "4 studies not checked against the abstract yet." in step_summary(store, "extract")["lines"]
     run_fidelity(store, FakeFidelityJudge())
-    said = step_summary(store, "fidelity")
-    assert said["headline"] == "3 of 4 numeric results in the abstracts have a matching finding (75%)."
-    assert said["progress"] == pytest.approx(0.75)
-    assert said["lines"][0] == "4 studies checked. 2 not checked: no full text. 1 not checked: not extracted yet."
-    assert [i["id"] for i in said["attention"]] == ["s_2"]
+    said = step_summary(store, "extract")
+    assert said["lines"][0] == "3 of 4 numeric results in the abstracts have a matching finding."
+    assert not any("not checked" in line for line in said["lines"])
+    assert "1 to extract. 2 studies wait for full text." in said["headline"]            # said once, there
+    assert [i["id"] for i in said["attention"]] == ["s_2", "s_4"]       # s_4 gave no finding
     assert not any("PMID 6" in as_text(said) or "PMID 7" in as_text(said) for _ in [0])
 
 
@@ -122,7 +123,7 @@ def test_a_study_read_by_hand_from_its_abstract_still_waits(store):
     assert step_summary(store, "extract")["headline"] == (
         "4 findings from 4 studies. 1 to extract. 2 studies wait for full text.")
     run_fidelity(store, FakeFidelityJudge())
-    assert "2 not checked: no full text." in step_summary(store, "fidelity")["lines"][0]
+    assert "3 of 4 numeric results in the abstracts have a matching finding." in step_summary(store, "extract")["lines"]
 
 
 # ---- labels ----
@@ -132,7 +133,7 @@ UNWANTED = ("In no question with several studies", "No main estimate affected", 
 
 @pytest.mark.parametrize("step", STEPS)
 def test_a_label_says_something_to_act_on_and_explains_itself(store, step):
-    if step == "fidelity":
+    if step == "extract":
         run_fidelity(store, FakeFidelityJudge())
     said = step_summary(store, step)
     for item in (said or {"attention": []})["attention"]:

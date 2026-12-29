@@ -38,7 +38,7 @@ def _project_status(state, store: Path | None = None) -> str:
         return "Protocol not set up"
     facts = materialized_facts(store) if store is not None else None
     resume = imported_resume_stage(state)
-    resume_phase = {"find": "find", "extract": "extract", "fidelity": "fidelity",
+    resume_phase = {"find": "find", "extract": "extract",
                     "code": "normalize", "synthesize": "aggregate"}.get(resume or "")
     if resume_phase and store is not None and effective_phase(
             state, store, resume_phase, facts).status.value == "done":

@@ -9,12 +9,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any, Callable, Iterable
 
 from living_evidence.tools.state.step_status import (  # noqa: F401  (used by the pages)
     next_step, step_status, step_statuses, synthesis_current,
 )
-from living_evidence.tools.step_names import NAMES
+from living_evidence.tools.step_names import CHECK as CHECK_NAME, NAMES
 from living_evidence.webapp.answers import answer, file_signature
 
 
@@ -40,8 +40,7 @@ STEPS: tuple[Step, ...] = (
     Step("fulltext", "Full text", False, False,
          "Fetch open full text for accepted studies, or add a PDF."),
     Step("extract", "Extract", True, False,
-         "Read each full text and record its findings."),
-    _renamed("fidelity", paid=True, restarts_on_rerun=False),
+         "Read each full text, record its findings and check them against the abstract."),
     _renamed("code", paid=True, restarts_on_rerun=False),
     _renamed("label", paid=True, restarts_on_rerun=False),
     _renamed("synthesize", paid=False, restarts_on_rerun=False),
@@ -54,6 +53,14 @@ REFRESH = Step("refresh", "Refresh", True, True,
                "Search for papers added since the last search and screen them; then bring "
                "the later steps up to date, each from its own page.")
 STEP_BY_KEY = {step.key: step for step in (*STEPS, REFRESH)}
+# Not a step: a button on the Extract page, for studies already extracted.
+CHECK = Step("fidelity", CHECK_NAME.title, True, False, CHECK_NAME.description)
+_RUNS = {**STEP_BY_KEY, CHECK.key: CHECK}
+
+
+def page_of(key: str) -> str:
+    """The step whose page shows a run."""
+    return "extract" if key == CHECK.key else key
 
 RESTART_NOTE = "Running it again starts over and pays again for the calls already made."
 KEEP_NOTE = "Finished work is kept; running it again continues without paying again for it."
@@ -96,6 +103,8 @@ def _extract_detail(raw: dict) -> str:
     named below the estimate, so they are not repeated here."""
     would = len(raw.get("would_extract") or [])
     parts = [f"{_studies(would)} would be extracted ({raw.get('chunks_to_send', 0)} chunks)."
+             + ("" if "abstract_check" not in (raw.get("planned_calls") or {}) else
+                f" {'It' if would == 1 else 'Each'} is then checked against its abstract; the estimate includes that.")
              if would else "No extraction calls would be made."]
     if raw.get("unpriced_models"):
         parts.append("No price is known for " + ", ".join(raw["unpriced_models"]) +
@@ -111,17 +120,21 @@ def _extract_detail(raw: dict) -> str:
     return " ".join(parts)
 
 
-def cost_if_found(missing: int, cfg: dict) -> dict:
+def cost_if_found(missing: int, cfg: dict, studies: Iterable[Any] = ()) -> dict:
     """What extracting this many more studies would cost, at the recorded average
-    of chunks a study. Calls no model."""
-    from living_evidence.tools.cost.estimate import REFERENCE_CHUNK_CHARS, estimate_extraction
+    of chunks a study, with the check of these `studies` against their abstracts.
+    Calls no model."""
+    from living_evidence.tools.cost.estimate import REFERENCE_CHUNK_CHARS, estimate_check, estimate_extraction
     from living_evidence.tools.cost.prices import price_table
-    from living_evidence.tools.schema.steps import extraction_models
+    from living_evidence.tools.pipeline.extract_plan import check_work
+    from living_evidence.tools.schema.steps import extraction_models, fidelity_model
     models, verify = extraction_models(cfg)
     found = estimate_extraction([REFERENCE_CHUNK_CHARS] * round(3.4 * missing), models,
                                 price_table(cfg), verify=verify)
-    return {"expected": found["expected_usd"], "high": found["high_usd"],
-            "unpriced_models": found["unpriced_models"]}
+    check = estimate_check([check_work(study) for study in studies], fidelity_model(cfg), price_table(cfg))
+    return {"expected": round(found["expected_usd"] + check["expected"], 2),
+            "high": round(found["high_usd"] + check["high"], 2),
+            "unpriced_models": sorted({*found["unpriced_models"], *check["unpriced_models"]})}
 
 
 def _outside(store: Path, cfg: dict, cfg_path: Path) -> tuple:
@@ -173,14 +186,14 @@ def _estimate(key: str, store: Path, cfg: dict, cfg_path: Path, **params: Any) -
         # A run reads only full text already in the store (the Full text step
         # collects it), so the estimate covers everything the run extracts.
         extra = {"missing_fulltext": missing, "nothing_to_do": not raw.get("would_extract")}
-    elif key == "fidelity":
+    elif key == CHECK.key:
         study_ids = [params["study_id"]] if params.get("study_id") else None
         raw = steps.fidelity_estimate(store, cfg, study_ids=study_ids)
         expected, high, calls = raw["expected"], raw["high"], raw["calls"]
         asked = raw["asked"]
-        detail = f"The abstracts of {_studies(raw['studies'])} are compared with their findings, which is free. " + (
-            f"A model is asked about {asked:,} of them, for numbers that code cannot settle." if asked else
-            "Code settles every number, so no model is asked.")
+        detail = f"The abstracts of {_studies(raw['studies'])} are compared with their findings by fixed rules. " + (
+            f"A model is asked about {asked:,} of them, for numbers the rules cannot settle." if asked else
+            "The rules settle every number, so no model is asked.")
         extra = {"nothing_to_do": not raw["studies"]}
     elif key in ("code", "label"):
         raw = (steps.code_step(store, cfg, cfg_path, dry_run=True) if key == "code"
@@ -258,7 +271,7 @@ def runner(key: str, store: Path, cfg: dict, cfg_path: Path, *,
         "fulltext": lambda control: steps.fulltext_step(store, cfg, on_progress=control.on_progress),
         "extract": lambda control: steps.extract_step(store, cfg, on_progress=control.on_progress,
                                                       look_online=False, study_ids=study_ids),
-        "fidelity": lambda control: steps.fidelity_step(store, cfg, on_progress=control.on_progress,
+        CHECK.key: lambda control: steps.fidelity_step(store, cfg, on_progress=control.on_progress,
                                                         study_ids=study_ids),
         "code": lambda control: steps.code_step(store, cfg, cfg_path,
                                                 on_progress=control.on_progress),
@@ -281,8 +294,21 @@ def _elapsed(job) -> str:
     return f"{seconds // 60} min {seconds % 60} s" if seconds >= 60 else f"{seconds} s"
 
 
+def _check_in_extract(result: dict) -> str:
+    """What the check of the studies just extracted found."""
+    check = result.get("abstract_check") or {}
+    found, failed = check.get("this_run") or {}, len(check.get("errors") or [])
+    text = ""
+    if found.get("numbers"):
+        text = (f" {found['matched']:,} of {found['numbers']:,} numeric results in {'its abstract' if found['checked'] == 1 else 'their abstracts'} "
+                f"{'has' if found['matched'] == 1 else 'have'} a matching finding.")
+    if failed:
+        text += f" The check against the abstract failed for {_studies(failed)}: run it again on this page."
+    return text
+
+
 def _completeness_counts(result: dict) -> str:
-    """What a run of the completeness check found, and what it could not look at."""
+    """What a run of the check against the abstracts found, and what it could not look at."""
     def n(name: str) -> int:
         return int(result.get(name, 0) or 0)
     text = (f"Checked {_studies(n('checked'))}: {n('matched'):,} of {n('numbers'):,} numeric results in the abstracts have a "
@@ -303,13 +329,13 @@ FILING = "fulltext-pdfs"             # PDFs added on the Full text page
 
 
 def run_title(key: str) -> str:
-    step = STEP_BY_KEY.get(key)
+    step = _RUNS.get(key)
     return step.title if step else {PUBLIC_SITE: "Building the public site", FILING: "Filing PDFs", **SAVING}.get(key, key)
 
 
 def summary(key: str, job) -> str:
     """One plain sentence (or two) for how a run ended."""
-    step = STEP_BY_KEY.get(key)
+    step = _RUNS.get(key)
     restarts = bool(step and step.restarts_on_rerun)
     paid = bool(step and step.paid)
     note = RESTART_NOTE if restarts else (KEEP_NOTE if paid else "")
@@ -341,10 +367,10 @@ def summary(key: str, job) -> str:
     if key == "extract":
         aside = r.get("repeats_set_aside", 0)
         return (f"Extracted {_studies(r.get('studies_extracted', 0))}: {r.get('claims', 0)} findings"
-                f"{f', {aside} of them set aside as repeats' if aside else ''}. {_cost(job)}")
-    if key == "fidelity" and job.study_id:
+                f"{f', {aside} of them set aside as repeats' if aside else ''}.{_check_in_extract(r)} {_cost(job)}")
+    if key == CHECK.key and job.study_id:
         return f"Checked this study again. {_cost(job)}"
-    if key == "fidelity":
+    if key == CHECK.key:
         return f"{_completeness_counts(r)} {_cost(job)}"
     if key == "code":
         return (f"Every term standardized for {r.get('claims_fully_coded', 0)} of "

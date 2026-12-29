@@ -95,13 +95,7 @@
         "page": "step/extract",
         "at": "step",
         "title": "Reading the papers",
-        "text": "Two language models read each full text, and a third settles where they differ. Every finding keeps the place it was read from."
-      },
-      {
-        "page": "step/fidelity",
-        "at": "step",
-        "title": "Completeness check",
-        "text": "Every ratio in an abstract is looked for among the findings from the full text. The page lists the ones that are missing or have another value, so that a missed result is found."
+        "text": "Two language models read each full text, and a third settles where they differ. Every finding keeps its place in the paper, and each ratio in the abstract is looked for among them."
       },
       {
         "page": "step/code",

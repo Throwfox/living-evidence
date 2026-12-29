@@ -452,9 +452,10 @@ SHIPPED_PROFILES = ("diabetes-drugs-cancer", "diabetes-drugs-fracture")
 def _spend_rows(spend: dict) -> list[tuple[str, float]]:
     """Spend by step, named as the pipeline names its steps and in its order;
     anything else (an older stage's spend) after them, by name."""
-    from living_evidence.webapp.pipeline import REFRESH, STEPS
-    order = [step.key for step in STEPS] + [REFRESH.key]
-    titles = {step.key: step.title for step in (*STEPS, REFRESH)}
+    from living_evidence.webapp.pipeline import CHECK, REFRESH, STEPS
+    order = [key for step in STEPS for key in ((step.key, CHECK.key) if step.key == "extract" else (step.key,))]
+    order.append(REFRESH.key)
+    titles = {step.key: step.title for step in (*STEPS, CHECK, REFRESH)}
     known = [(titles[key], spend[key]) for key in order if key in spend]
     return known + sorted((key, amount) for key, amount in spend.items() if key not in titles)
 
