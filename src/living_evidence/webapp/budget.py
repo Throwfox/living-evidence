@@ -17,6 +17,7 @@ from fastapi import HTTPException
 from living_evidence.tools.cost.meter import BudgetExceeded, CostMeter, metering_in_context
 from living_evidence.tools.cost.prices import price_table
 from living_evidence.tools.cost.session import total_spent
+from living_evidence.tools.model_servers import served_models
 from living_evidence.tools.state.io import load_state, save_state, state_path
 from living_evidence.tools.step_names import step_title
 
@@ -43,7 +44,7 @@ def project_budget(store: Path, cfg: Mapping[str, Any] | None, stage: str,
                     f"living-evidence budget --store {store} --set <USD>"))
     from living_evidence.tools.effective_settings import announce
     announce(stage, dict(cfg or {}), store=store)
-    meter = CostMeter(cap_usd=cap, prices=price_table(cfg))
+    meter = CostMeter(cap_usd=cap, prices=price_table(cfg), served=served_models(cfg))
     try:
         with metering_in_context(meter):
             yield meter
@@ -54,7 +55,7 @@ def project_budget(store: Path, cfg: Mapping[str, Any] | None, stage: str,
             f"{exc.reason}. {step_title(stage)} was stopped before the next model call. "
             "Raise the project budget to run it again.")) from None
     finally:
-        if meter.spent_usd > 0 and state_path(store).exists():
+        if meter.to_record and state_path(store).exists():
             on_disk = load_state(store)
             total = round(on_disk.spend_usd.get(stage, 0.0) + meter.spent_usd, 6)
             on_disk.spend_usd[stage] = total

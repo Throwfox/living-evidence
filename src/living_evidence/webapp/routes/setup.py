@@ -1,18 +1,22 @@
 """Setup: is this computer ready to run the pipeline? Each check is ok or has a
-one-line fix. The OpenRouter key is only ever reported as set or not set."""
+one-line fix. A key is only ever reported as set, not set or refused, never shown."""
 from __future__ import annotations
 
 import json
+import urllib.request
 from pathlib import Path
+from urllib.error import HTTPError
 
 from fastapi import APIRouter, Request
 from fastapi.responses import RedirectResponse
 
 from living_evidence.tools.config import config_warnings, strip_placeholders
+from living_evidence.tools.model_servers import ModelServer, models_for_openrouter, read_servers
 from living_evidence.webapp.jobs import JobBusy
 
 router = APIRouter()
 SETUP_SLUG = "_setup"          # the index build runs as a job under this name
+SERVER_WAIT = 10               # seconds a model server gets to list its models
 
 
 def _config(request: Request) -> dict:
@@ -36,8 +40,58 @@ def _check_settings(config_path: Path) -> dict:
 def _check_key(cfg: dict) -> dict:
     if cfg.get("openrouter_api_key"):
         return {"name": "OpenRouter key", "ok": True, "text": "The key is set."}
-    return {"name": "OpenRouter key", "ok": False, "text": "The key is not set.",
-            "fix": "Add openrouter_api_key to config.json (a key from openrouter.ai/keys)."}
+    fix = "Add openrouter_api_key to config.json (a key from openrouter.ai/keys)."
+    if not read_servers(cfg)[0]:
+        return {"name": "OpenRouter key", "ok": False, "text": "The key is not set.", "fix": fix}
+    from living_evidence.tools.schema.steps import models_in_use
+    uses: dict[str, list[str]] = {}
+    for what, models in models_in_use(cfg).items():
+        for model in models_for_openrouter(cfg, models):
+            uses.setdefault(model, []).append(what)
+    if not uses:
+        return {"name": "OpenRouter key", "ok": True, "badge": "not needed",
+                "text": "Every model the steps call is on a model server."}
+    named = "; ".join(f"{model} ({', '.join(what)})" for model, what in uses.items())
+    return {"name": "OpenRouter key", "ok": False,
+            "text": f"The key is not set, and no model server lists these models: {named}.",
+            "fix": f"Name models of a model server for these steps, or: {fix}"}
+
+
+def _ask_for_models(url: str, headers: dict, timeout: float) -> bytes:
+    with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=timeout) as reply:  # noqa: S310
+        return reply.read()
+
+
+def _check_server(server: ModelServer, fetch) -> dict:
+    """Does the server answer, take the key and have the models listed for it? An error's
+    own text is never shown: it can repeat what was sent."""
+    where = f"model_servers.{server.name}"
+
+    def wrong(text: str, fix: str) -> dict:
+        return {"name": f"Model server {server.name}", "ok": False, "text": text, "fix": fix}
+    try:
+        raw = fetch(f"{server.base_url}/models", server.headers, SERVER_WAIT)
+    except HTTPError as exc:
+        if exc.code in (401, 403):
+            return wrong("It refused the key." if server.api_key else "It asks for a key, and none is set.",
+                         f"Correct {where}.api_key in config.json.")
+        return wrong(f"Asked for its models, it answered with error {exc.code}.",
+                     f"Check {where}.base_url in config.json, or try again later.")
+    except (OSError, ValueError):
+        return wrong("It does not answer.",
+                     f"Check {where}.base_url in config.json, and that this computer can reach the server.")
+    try:
+        there = {entry["id"] for entry in json.loads(raw)["data"]}
+    except (ValueError, KeyError, TypeError):
+        return wrong("It answers, but not with a list of models.",
+                     f"Check {where}.base_url in config.json; it usually ends in /v1.")
+    missing = [model for model in server.models if model not in there]
+    if missing:
+        return wrong(f"It answers, but does not have {', '.join(missing)}.",
+                     f"Correct {where}.models in config.json: the names must be the server's own, letter for letter.")
+    count = len(server.models)
+    return {"name": f"Model server {server.name}", "ok": True,
+            "text": f"It answers and has {'the model' if count == 1 else f'the {count} models'} listed for it."}
 
 
 def _check_gate(cfg: dict, config_path: Path) -> dict:
@@ -100,7 +154,9 @@ def setup_page(request: Request):
                  "text": ("Building the vocabulary index…" if not job.done
                           else (f"The index could not be built: {job.error}" if job.error
                                 else "The vocabulary index was built."))}
-    checks = [_check_key(cfg), _check_settings(config_path), _check_gate(cfg, config_path), _check_index(cfg, config_path),
+    fetch = request.app.state.models_fetch or _ask_for_models
+    checks = [_check_key(cfg), *(_check_server(server, fetch) for server in read_servers(cfg)[0]),
+              _check_settings(config_path), _check_gate(cfg, config_path), _check_index(cfg, config_path),
               _check_profile(cfg)]
     return request.app.state.templates.TemplateResponse(request, "setup.html", {
         "checks": checks, "build": build, "config_path": str(config_path),

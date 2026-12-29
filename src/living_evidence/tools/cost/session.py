@@ -13,6 +13,7 @@ from typing import Any
 from living_evidence.tools.config import load_config
 from living_evidence.tools.cost.meter import CostMeter, activate, deactivate
 from living_evidence.tools.cost.prices import price_table
+from living_evidence.tools.model_servers import served_models
 from living_evidence.tools.step_names import command_name
 
 
@@ -57,7 +58,7 @@ class CostSession:
             cfg = load_config(getattr(args, "config", "") or "")
         except (ValueError, OSError):
             cfg = {}
-        self.meter = CostMeter(cap_usd=cap, prices=price_table(cfg))
+        self.meter = CostMeter(cap_usd=cap, prices=price_table(cfg), served=served_models(cfg))
         activate(self.meter)
         return None
 
@@ -66,7 +67,7 @@ class CostSession:
         from living_evidence.tools.state.io import load_state, save_state, state_path
         meter, self.meter = self.meter, None
         deactivate()
-        if meter is None or meter.spent_usd <= 0:
+        if meter is None or not meter.to_record:
             return
         label = self.command or "other"
         print(f"cost: ${meter.spent_usd:.2f} for this run ({command_name(label)}, "

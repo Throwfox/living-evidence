@@ -16,7 +16,8 @@ from pydantic import ValidationError
 
 from living_evidence.agent.openrouter_intent import OpenRouterIntentRefiner
 from living_evidence.tools.intent.refine import refine_picos
-from living_evidence.tools.schema.steps import project_query, refine_model
+from living_evidence.tools.model_servers import model_access
+from living_evidence.tools.schema.steps import draft_model, project_query, refine_model
 from living_evidence.tools.state.io import load_state, save_state, state_path
 from living_evidence.tools.state.ledger import Picos, Protocol, set_protocol
 from living_evidence.tools.config import strip_placeholders
@@ -93,19 +94,16 @@ def _render_step(request: Request, slug: str, step: str, answers: dict,
 
 def _drafter(request: Request) -> tuple[OpenRouterProtocolDrafter | None, dict]:
     cfg = _config(request)
-    api_key = cfg.get("openrouter_api_key")
-    if not api_key:
-        return None, cfg
-    pd_cfg = cfg.get("protocol_draft", {})
-    return OpenRouterProtocolDrafter(api_key, pd_cfg.get("model", "anthropic/claude-sonnet-4.6")), cfg
+    model = draft_model(cfg)
+    access = model_access(cfg, [model])
+    return (OpenRouterProtocolDrafter(access, model) if access else None), cfg
 
 
 def _refiner(request: Request) -> tuple[OpenRouterIntentRefiner | None, dict]:
     cfg = _config(request)
-    api_key = cfg.get("openrouter_api_key")
-    if not api_key:
-        return None, cfg
-    return OpenRouterIntentRefiner(api_key, refine_model(cfg)), cfg
+    model = refine_model(cfg)
+    access = model_access(cfg, [model])
+    return (OpenRouterIntentRefiner(access, model) if access else None), cfg
 
 
 def _refine(request: Request, picos: dict, research_question: str) -> dict:

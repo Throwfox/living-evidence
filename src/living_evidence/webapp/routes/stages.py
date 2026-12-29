@@ -859,16 +859,8 @@ def find_run(request: Request, slug: str, query: str = Form(...), retmax: int = 
     trials = (clinicaltrials.search_clinicaltrials(query, page_size=retmax) if fetch_trials else [])
     gate = SubprocessGate(gate_setup.cmd, env=gate_setup.env)
 
-    judge = None
-    or_key = cfg.get("openrouter_api_key")
-    if or_key:
-        from living_evidence.agent.dual_reviewer_judge import DualReviewerRelevanceJudge
-        rj = cfg.get("relevance_judge", {})
-        judge = DualReviewerRelevanceJudge(
-            api_key=or_key, reviewer_a_model=rj.get("reviewer_a_model", "anthropic/claude-haiku-4.5"),
-            reviewer_b_model=rj.get("reviewer_b_model", "google/gemini-3-flash-preview"),
-            tiebreaker_model=rj.get("tiebreaker_model", "anthropic/claude-sonnet-4.6"),
-            tiebreaker_enabled=rj.get("tiebreaker_enabled", True))
+    from living_evidence.tools.schema.steps import build_screener
+    judge = build_screener(cfg)
 
     rf = cfg.get("review_flag", {})
     try:
@@ -886,7 +878,7 @@ def find_run(request: Request, slug: str, query: str = Form(...), retmax: int = 
     save_state(state, store)
     checkpoint_after(state, store, "find",
                      config={"retmax": retmax, "focus": focus,
-                             "relevance_judge": cfg.get("relevance_judge") if or_key else None},
+                             "relevance_judge": cfg.get("relevance_judge") if judge else None},
                      counts=result, now=_now())
     ctx = _find_context(request, store, state, query, result)
     if result.get("queued", 0):
@@ -1156,22 +1148,21 @@ def _run_extract(request: Request, store: Path):
     from living_evidence.tools.state.ledger import record_extract
 
     cfg = _config(request)
-    or_key = cfg.get("openrouter_api_key")
-    if not or_key:
-        raise HTTPException(400, "openrouter_api_key not set; extraction needs an LLM backend")
+    from living_evidence.tools.schema.steps import (
+        StepError, build_extractor, build_verifier, extraction_access, extraction_models)
+    try:
+        access = extraction_access(cfg)
+    except StepError as exc:
+        raise HTTPException(400, str(exc)) from exc
     api_key = cfg.get("ncbi_api_key")
 
     state = load_state(store)
     scope = state.protocol.scope_string if state.protocol else None
 
-    from living_evidence.agent.dual_verifier import DualVerifier
-    from living_evidence.tools.schema.steps import build_extractor, extraction_models
     ex = cfg.get("extract", {})
     models, verify_enabled = extraction_models(cfg)
-    extractor = build_extractor(cfg, or_key, models)
-    verifier = None if not verify_enabled else DualVerifier(
-        api_key=or_key, verifier_a_model=models["verifier_a"],
-        verifier_b_model=models["verifier_b"], judge_model=models["verify_judge"])
+    extractor = build_extractor(cfg, access, models)
+    verifier = build_verifier(access, models) if verify_enabled else None
 
     with project_budget(store, cfg, "extract", state=state):
         result = run_extract(str(store), extractor, scope=scope, fetch=pubmed._default_fetch,
@@ -1402,15 +1393,14 @@ def _run_normalize(request: Request, store: Path, bioportal: bool = False):
     from living_evidence.tools.pipeline.normalize_run import run_normalize
     from living_evidence.tools.state.ledger import record_normalize
 
-    from living_evidence.tools.schema.cli import _llm_backend_key, _LLM_BACKEND_KEY_FIELD
+    from living_evidence.tools.schema.cli import normalize_access, normalize_refusal
 
     cfg = _config(request)
     if bioportal:
         cfg.setdefault("normalize", {})["bioportal_first"] = True
-    backend, api_key = _llm_backend_key(cfg)
+    backend, api_key = normalize_access(cfg)
     if not api_key:
-        key_field = _LLM_BACKEND_KEY_FIELD.get(backend, "openrouter_api_key")
-        raise HTTPException(400, f"{key_field} not set; normalization needs an LLM backend")
+        raise HTTPException(400, normalize_refusal(cfg, backend))
     normalizer = _build_normalizer(cfg, api_key)
     with project_budget(store, cfg, "normalize"):
         result = run_normalize(str(store), normalizer, run_config=cfg.get("normalize", {}))
@@ -2200,17 +2190,18 @@ def fidelity_page(request: Request, slug: str, warning: str | None = None):
 def _run_fidelity(request: Request, store: Path):
     from living_evidence.tools.fidelity.run import run_fidelity
     from living_evidence.tools.fidelity.judge import FakeFidelityJudge
+    from living_evidence.tools.model_servers import model_access
+    from living_evidence.tools.schema import steps
     from living_evidence.tools.state.ledger import record_fidelity
 
     cfg = _config(request)
-    or_key = cfg.get("openrouter_api_key")
+    access = model_access(cfg, [steps.fidelity_model(cfg)])
     judge_state = "on"
     fidelity_model = None
-    if or_key:
+    if access:
         from living_evidence.agent.openrouter_fidelity import OpenRouterFidelityJudge
-        fc = cfg.get("fidelity_judge", {})
-        fidelity_model = fc.get("model") or "anthropic/claude-sonnet-4.6"
-        judge = OpenRouterFidelityJudge(or_key, fidelity_model)
+        fidelity_model = steps.fidelity_model(cfg)
+        judge = OpenRouterFidelityJudge(access, fidelity_model)
     else:
         judge = FakeFidelityJudge()
         judge_state = "off"

@@ -21,9 +21,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from living_evidence.agent.model_call import as_access, send_chat
 from living_evidence.agent.openrouter_judge import _default_post
-
-_ENDPOINT = "https://openrouter.ai/api/v1/chat/completions"
+from living_evidence.tools.model_servers import ModelAccess
 
 
 @dataclass(frozen=True)
@@ -47,12 +47,12 @@ def first_json_object(text: str) -> dict[str, Any]:
 
 
 class JsonChat:
-    def __init__(self, api_key: str, *,
+    def __init__(self, api_key: str | ModelAccess, *,
                  post: Callable[[str, dict, bytes], bytes] = _default_post,
                  cache_path: str | Path | None = None,
                  sleep: Callable[[float], None] = time.sleep,
                  max_attempts: int = 3):
-        self._api_key = api_key
+        self._access = as_access(api_key)
         self._post = post
         self._sleep = sleep
         self._max_attempts = max(1, int(max_attempts))
@@ -88,14 +88,12 @@ class JsonChat:
         payload = {"model": model, "messages": messages, "temperature": 0,
                    "max_tokens": int(max_tokens), "usage": {"include": True},
                    "reasoning": {"effort": "low"}}
-        headers = {"Authorization": f"Bearer {self._api_key}",
-                   "Content-Type": "application/json"}
         error = "no attempt made"
         for attempt in range(1, self._max_attempts + 1):
             try:
                 with self._lock:
                     self.calls += 1
-                raw = self._post(_ENDPOINT, headers, json.dumps(payload).encode("utf-8"))
+                raw = send_chat(self._post, self._access, payload, sleep=self._sleep)
                 data = json.loads(raw)
                 choice = data["choices"][0]
                 if choice.get("finish_reason") == "length":

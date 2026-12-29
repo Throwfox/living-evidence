@@ -12,10 +12,10 @@ from __future__ import annotations
 import json
 from collections.abc import Callable
 
+from living_evidence.agent.model_call import as_access, send_chat
 from living_evidence.agent.openrouter_judge import _default_post, _strip_fences
 from living_evidence.tools.fidelity.judge import FidelityUnreachable
-
-_ENDPOINT = "https://openrouter.ai/api/v1/chat/completions"
+from living_evidence.tools.model_servers import ModelAccess
 
 _SYSTEM = """You audit whether a study's title and abstract are faithful to what the study found, for a living evidence synthesis. You get the title, the abstract, and the list of FINDINGS extracted from the full text. Use the study's own population, interventions and outcomes; do not assume a disease area or treatment.
 
@@ -80,25 +80,23 @@ def prompt_chars(title: str, abstract: str, claims: list[dict]) -> int:
 
 
 class OpenRouterFidelityJudge:
-    def __init__(self, api_key: str, model: str,
+    def __init__(self, api_key: str | ModelAccess, model: str,
                  post: Callable[[str, dict, bytes], bytes] = _default_post):
-        self._api_key = api_key
+        self._access = as_access(api_key)
         self._model = model
         self._post = post
 
     def _ask(self, system: str, user: str) -> dict | None:
         """The reply's JSON object, None when it is unusable. Raises
         FidelityUnreachable when the network fails."""
-        payload = json.dumps({
+        payload = {
             "model": self._model,
             "messages": [{"role": "system", "content": system},
                          {"role": "user", "content": user}],
             "temperature": 0,
-        }).encode()
-        headers = {"Authorization": f"Bearer {self._api_key}",
-                   "Content-Type": "application/json"}
+        }
         try:
-            raw = self._post(_ENDPOINT, headers, payload)
+            raw = send_chat(self._post, self._access, payload)
         except (OSError, ValueError) as exc:
             raise FidelityUnreachable(f"network error: {exc}") from exc
         try:

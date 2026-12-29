@@ -10,8 +10,10 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
+from living_evidence.agent.model_call import as_access
 from living_evidence.agent.openrouter_judge import OpenRouterRelevanceJudge, _default_post
 from living_evidence.tools.find.relevance import coerce_protocol
+from living_evidence.tools.model_servers import ModelAccess
 from living_evidence.tools.schema.models import Relevance
 
 
@@ -20,14 +22,20 @@ def _avg_confidence(a: float | None, b: float | None) -> float | None:
     return sum(present) / len(present) if present else None
 
 
+def _backends(*verdicts: Relevance) -> str:
+    """What the verdicts behind this one were sent through, each named once."""
+    return "+".join(dict.fromkeys(verdict.backend or "openrouter" for verdict in verdicts))
+
+
 class DualReviewerRelevanceJudge:
-    def __init__(self, api_key: str, reviewer_a_model: str, reviewer_b_model: str,
+    def __init__(self, api_key: str | ModelAccess, reviewer_a_model: str, reviewer_b_model: str,
                  tiebreaker_model: str | None = None, tiebreaker_enabled: bool = True,
                  post: Callable[[str, dict, bytes], bytes] = _default_post):
-        self._a = OpenRouterRelevanceJudge(api_key, reviewer_a_model, post=post)
-        self._b = OpenRouterRelevanceJudge(api_key, reviewer_b_model, post=post)
+        access = as_access(api_key)
+        self._a = OpenRouterRelevanceJudge(access, reviewer_a_model, post=post)
+        self._b = OpenRouterRelevanceJudge(access, reviewer_b_model, post=post)
         self._tiebreaker_enabled = bool(tiebreaker_enabled and tiebreaker_model)
-        self._tb = (OpenRouterRelevanceJudge(api_key, tiebreaker_model, post=post)
+        self._tb = (OpenRouterRelevanceJudge(access, tiebreaker_model, post=post)
                     if self._tiebreaker_enabled else None)
         self.last_trace: list[dict] = []
 
@@ -61,7 +69,7 @@ class DualReviewerRelevanceJudge:
                 judged_against=target,
                 study_class=va.study_class,
                 study_design=va.study_design,
-                backend="openrouter", model=f"{va.model}+{vb.model}",
+                backend=_backends(va, vb), model=f"{va.model}+{vb.model}",
                 prompt_version=va.prompt_version, decision_trace=trace,
             )
 
@@ -93,7 +101,7 @@ class DualReviewerRelevanceJudge:
                 judged_against=target,
                 study_class=vt.study_class,
                 study_design=vt.study_design,
-                backend="openrouter", model=f"{va.model}+{vb.model}+{vt.model}",
+                backend=_backends(va, vb, vt), model=f"{va.model}+{vb.model}+{vt.model}",
                 prompt_version=vt.prompt_version, decision_trace=trace,
             )
 
@@ -102,6 +110,6 @@ class DualReviewerRelevanceJudge:
             relevant=None,
             reason=f"reviewers disagree, no tiebreaker [A={va.relevant} B={vb.relevant}]",
             judged_against=target,
-            backend="openrouter", model=f"{va.model}+{vb.model}",
+            backend=_backends(va, vb), model=f"{va.model}+{vb.model}",
             prompt_version=va.prompt_version, decision_trace=trace,
         )

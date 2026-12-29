@@ -16,11 +16,12 @@ from collections import Counter
 from collections.abc import Callable
 from typing import Any
 
+from living_evidence.agent.model_call import as_access, send_chat
 from living_evidence.agent.openrouter_judge import _default_post
+from living_evidence.tools.model_servers import ModelAccess
 
 READ_VERSION = "figure-read-v2"
 DISAGREE = "[the two readers disagree]"
-_ENDPOINT = "https://openrouter.ai/api/v1/chat/completions"
 
 SYSTEM = """You copy one figure or table image from a published clinical study into rows of text. Copy only what is printed in the image.
 
@@ -221,10 +222,10 @@ def _first_json(text: str) -> dict[str, Any]:
 
 
 class FigureReader:
-    def __init__(self, api_key: str, model_a: str, model_b: str, *,
+    def __init__(self, api_key: str | ModelAccess, model_a: str, model_b: str, *,
                  post: Callable[[str, dict, bytes], bytes] = _default_post,
                  sleep: Callable[[float], None] = time.sleep, max_attempts: int = 2):
-        self._api_key, self._post, self._sleep = api_key, post, sleep
+        self._access, self._post, self._sleep = as_access(api_key), post, sleep
         self.model_a, self.model_b = model_a, model_b
         self._max_attempts = max(1, int(max_attempts))
 
@@ -240,11 +241,10 @@ class FigureReader:
                                 {"role": "user", "content": [
                                     {"type": "text", "text": f"LABEL: {_clean(label)}\nCAPTION: {_clean(caption)[:1500]}"},
                                     {"type": "image_url", "image_url": {"url": url}}]}]}
-        headers = {"Authorization": f"Bearer {self._api_key}", "Content-Type": "application/json"}
         error = "no attempt made"
         for attempt in range(1, self._max_attempts + 1):
             try:
-                data = json.loads(self._post(_ENDPOINT, headers, json.dumps(payload).encode("utf-8")))
+                data = json.loads(send_chat(self._post, self._access, payload, sleep=self._sleep))
                 choice = data["choices"][0]
                 if choice.get("finish_reason") == "length":
                     payload["max_tokens"] = int(payload["max_tokens"]) * 2

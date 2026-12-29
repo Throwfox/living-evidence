@@ -17,6 +17,7 @@ from pathlib import Path
 from living_evidence.tools.schema.mdio import read_node
 from living_evidence.tools.schema.validator import validate_file
 from living_evidence.tools.config import config_warnings, load_config, strip_placeholders
+from living_evidence.tools.model_servers import ModelAccess, ModelServerError, key_needed, model_access
 from living_evidence.tools.step_names import NAMES, command_name, current_step, internal_key, phase_name
 
 
@@ -29,6 +30,16 @@ _LLM_BACKEND_KEY_FIELD = {"openrouter": "openrouter_api_key", "openai": "openai_
 # claude-cli authenticates via the installed `claude` CLI's own login (a
 # Claude.ai subscription), not a config-held API key -- no key field to check.
 _KEYLESS_BACKENDS = {"claude-cli"}
+
+
+def normalize_models(cfg: dict) -> list[str]:
+    """The models the older `normalize` command calls through the default back end."""
+    nz = cfg.get("normalize") or {}
+    if not nz.get("dual"):
+        return [nz.get("model", "anthropic/claude-sonnet-4.6")]
+    third = [nz.get("tiebreaker_model", "anthropic/claude-sonnet-4.6")] if nz.get("tiebreaker_enabled", True) else []
+    return [nz.get("a_model", "anthropic/claude-haiku-4.5"), nz.get("b_model", "google/gemini-3-flash-preview"),
+            *third]
 
 
 def _llm_backend_key(cfg: dict) -> tuple[str, str | None]:
@@ -46,7 +57,23 @@ def _llm_backend_key(cfg: dict) -> tuple[str, str | None]:
     return backend, cfg.get(key_field)
 
 
-def _build_normalizer(cfg: dict, api_key: str):
+def normalize_access(cfg: dict) -> tuple[str, str | ModelAccess | None]:
+    """The back end of `normalize` and what its calls need: a key, or for the default one
+    the OpenRouter key and the model servers. None: it cannot run."""
+    backend, key = _llm_backend_key(cfg)
+    if backend in ("openai", "anthropic") or backend in _KEYLESS_BACKENDS:
+        return backend, key
+    return backend, model_access(cfg, normalize_models(cfg))
+
+
+def normalize_refusal(cfg: dict, backend: str) -> str:
+    """Why `normalize` cannot run: the key its back end is missing."""
+    if backend in ("openai", "anthropic"):
+        return f"{_LLM_BACKEND_KEY_FIELD[backend]} not set; normalization needs an LLM backend"
+    return key_needed(cfg, "normalization", normalize_models(cfg))
+
+
+def _build_normalizer(cfg: dict, api_key: str | ModelAccess):
     """Single or dual-normalizer+judge by config. `normalize.dual: true` composes
     two OpenRouter reviewers + a tiebreaker (the relevance-judge trio defaults);
     else one LLM, backend selectable via `llm_backend` (openrouter/openai/
@@ -137,14 +164,17 @@ def main(argv: list[str] | None = None) -> int:
             "note": _cost_stop_note(session.command),
         }))
         return 3
+    except ModelServerError as exc:            # refused before any call: see model_servers.py
+        print(json.dumps({"error": str(exc)}))
+        return 1
     finally:
         session.end()
 
 
 from living_evidence.tools.schema.steps import (  # noqa: E402  (shared with the web app)
-    StepError, build_extractor, code_step, extraction_models, fidelity_estimate, fidelity_model,
-    is_cohort_label, label_step, note_unscreened, project_query, records_to_screen, refine_model,
-    screening_models, synthesize_step,
+    StepError, build_extractor, build_screener, build_verifier, code_step, extraction_access,
+    extraction_models, fidelity_estimate, fidelity_model, is_cohort_label, label_step, models_in_use,
+    note_unscreened, project_query, records_to_screen, refine_model, synthesize_step,
 )
 
 
@@ -851,10 +881,10 @@ def _main(argv: list[str] | None, session) -> int:
             research_question = state.protocol.research_question
 
         agent = None
-        or_key = cfg.get("openrouter_api_key")
-        if or_key:
+        access = model_access(cfg, [refine_model(cfg)])
+        if access:
             from living_evidence.agent.openrouter_intent import OpenRouterIntentRefiner
-            agent = OpenRouterIntentRefiner(or_key, refine_model(cfg))
+            agent = OpenRouterIntentRefiner(access, refine_model(cfg))
         result = refine_picos(picos, research_question, agent=agent)
         print(json.dumps(result))
         return 0
@@ -1095,18 +1125,7 @@ def _main(argv: list[str] | None, session) -> int:
                       if fetch_trials else [])
         gate = SubprocessGate(gate_setup.cmd, env=gate_setup.env)
 
-        judge = None
-        or_key = cfg.get("openrouter_api_key")
-        if or_key:
-            from living_evidence.agent.dual_reviewer_judge import DualReviewerRelevanceJudge
-            screening = screening_models(cfg)
-            judge = DualReviewerRelevanceJudge(
-                api_key=or_key,
-                reviewer_a_model=screening["reviewer_a"],
-                reviewer_b_model=screening["reviewer_b"],
-                tiebreaker_model=screening["tiebreaker"],
-                tiebreaker_enabled=(cfg.get("relevance_judge") or {}).get("tiebreaker_enabled", True),
-            )
+        judge = build_screener(cfg)
 
         # Manual-review flagging threshold (accepted-but-uncertain); configurable.
         rf = cfg.get("review_flag", {})
@@ -1136,7 +1155,7 @@ def _main(argv: list[str] | None, session) -> int:
                                      "pmid_file_sha256": retrieval_audit.get("cohort_file_sha256"),
                                      "pubmed_batch_size": (args.pubmed_batch_size
                                                            if args.pmid_file else None),
-                                     "relevance_judge": cfg.get("relevance_judge") if or_key else None},
+                                     "relevance_judge": cfg.get("relevance_judge") if judge else None},
                              counts=result, now=_now())
 
         print(json.dumps(result))
@@ -1178,9 +1197,10 @@ def _main(argv: list[str] | None, session) -> int:
             print(json.dumps({"error": str(exc)}))
             return 1
         api_key = cfg.get("ncbi_api_key")
-        or_key = cfg.get("openrouter_api_key")
-        if not or_key and not args.dry_run:
-            print(json.dumps({"error": "openrouter_api_key not set; extraction needs an LLM backend"}))
+        try:
+            access = "dry-run" if args.dry_run else extraction_access(cfg)
+        except StepError as exc:
+            print(json.dumps({"error": str(exc)}))
             return 1
 
         state = None
@@ -1199,7 +1219,7 @@ def _main(argv: list[str] | None, session) -> int:
         # Verification is folded into extract (dual verifier + judge); per-key
         # fallback to the extract trio. Skipped only if explicitly disabled.
         models, verify_enabled = extraction_models(cfg)
-        extractor = build_extractor(cfg, or_key or "dry-run", models)
+        extractor = build_extractor(cfg, access, models)
 
         only = args.study_id or None
         missing = [s for s in only or () if not (Path(args.store) / "studies" / f"{s}.json").is_file()]
@@ -1217,13 +1237,7 @@ def _main(argv: list[str] | None, session) -> int:
                                            verify=verify_enabled)))
             return 0
 
-        from living_evidence.agent.dual_verifier import DualVerifier
-        verifier = None if not verify_enabled else DualVerifier(
-            api_key=or_key,
-            verifier_a_model=models["verifier_a"],
-            verifier_b_model=models["verifier_b"],
-            judge_model=models["verify_judge"],
-        )
+        verifier = build_verifier(access, models) if verify_enabled else None
 
         from living_evidence.tools.progress import make_emitter, finalize_progress
         on_progress = make_emitter(args.store, quiet=args.quiet)
@@ -1334,10 +1348,9 @@ def _main(argv: list[str] | None, session) -> int:
         cfg = strip_placeholders(json.loads(Path(args.config).read_text(encoding="utf-8"))) if Path(args.config).exists() else {}
         if getattr(args, "bioportal", False):
             cfg.setdefault("normalize", {})["bioportal_first"] = True
-        backend, api_key = _llm_backend_key(cfg)
+        backend, api_key = normalize_access(cfg)
         if not api_key:
-            key_field = _LLM_BACKEND_KEY_FIELD.get(backend, "openrouter_api_key")
-            print(json.dumps({"error": f"{key_field} not set; normalization needs an LLM backend"}))
+            print(json.dumps({"error": normalize_refusal(cfg, backend)}))
             return 1
         normalizer = _build_normalizer(cfg, api_key)
         selected_claim_ids = {value.strip() for value in args.claim_id if value.strip()}
@@ -1390,14 +1403,9 @@ def _main(argv: list[str] | None, session) -> int:
         except json.JSONDecodeError as exc:
             print(json.dumps({"error": f"{args.config} is not valid JSON: {exc}"}))
             return 1
-        key = cfg.get("openrouter_api_key")
-        verifier = None
-        if key:
-            from living_evidence.agent.dual_verifier import DualVerifier
-            models, _ = extraction_models(cfg)
-            verifier = DualVerifier(api_key=key, verifier_a_model=models["verifier_a"],
-                                    verifier_b_model=models["verifier_b"],
-                                    judge_model=models["verify_judge"])
+        models, _ = extraction_models(cfg)
+        access = model_access(cfg, [models[role] for role in ("verifier_a", "verifier_b", "verify_judge")])
+        verifier = build_verifier(access, models) if access else None
         result = run_claim_remediation(
             args.store, verifier=verifier,
             finalize_unresolved=args.finalize_unresolved,
@@ -1540,13 +1548,13 @@ def _main(argv: list[str] | None, session) -> int:
             print(json.dumps({"dry_run": True, **fidelity_estimate(args.store, cfg, study_ids=only),
                               "model": fidelity_model(cfg)}))
             return 0
-        or_key = cfg.get("openrouter_api_key")
+        access = model_access(cfg, [fidelity_model(cfg)])
         judge_state = "on"
         judge_model = None
-        if or_key:
+        if access:
             from living_evidence.agent.openrouter_fidelity import OpenRouterFidelityJudge
             judge_model = fidelity_model(cfg)
-            judge = OpenRouterFidelityJudge(or_key, judge_model)
+            judge = OpenRouterFidelityJudge(access, judge_model)
         else:
             judge = FakeFidelityJudge()      # all-unjudged; warn the judge is off
             judge_state = "off"
@@ -1759,7 +1767,9 @@ def _main(argv: list[str] | None, session) -> int:
                 f"citation gate cannot start: {exc}. "
                 "Nothing was searched or screened.")}))
             return 1
-        or_key = cfg.get("openrouter_api_key")
+        # Which steps can call their models; a wrong model_servers block stops here.
+        can_call = {what: model_access(cfg, models) is not None
+                    for what, models in models_in_use(cfg).items()}
         from living_evidence.tools.progress import make_emitter, finalize_progress
         on_progress = make_emitter(args.store, quiet=args.quiet)
 
@@ -1775,13 +1785,13 @@ def _main(argv: list[str] | None, session) -> int:
                              on_progress=on_progress)
 
         def _extract():
-            if not or_key:
+            if not can_call["extraction"]:
                 return {"skipped_all": "no openrouter_api_key"}
             return extract_step(args.store, cfg, force_extract=args.force_extract,
                                 on_progress=on_progress)
 
         def _fidelity():
-            if or_key:
+            if can_call["the abstract check"]:
                 return fidelity_step(args.store, cfg, on_progress=on_progress)
             # Without a key the check records every study as unjudged, as before.
             res = run_fidelity(args.store, FakeFidelityJudge(), now=_now(), on_progress=on_progress)
@@ -1793,12 +1803,12 @@ def _main(argv: list[str] | None, session) -> int:
         # The steps after extraction, as their own commands run them.
         # Without a model key the two paid steps are skipped, as extraction is.
         def _code():
-            if not or_key:
+            if not can_call["standardizing terms"]:
                 return {"skipped_all": "no openrouter_api_key"}
             return code_step(args.store, cfg, cfg_path)
 
         def _label():
-            if not or_key:
+            if not can_call["classifying estimates"]:
                 return {"skipped_all": "no openrouter_api_key"}
             return label_step(args.store, cfg)
 

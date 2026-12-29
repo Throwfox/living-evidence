@@ -13,6 +13,9 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+from living_evidence.tools.model_servers import (
+    ModelAccess, ModelServerError, key_needed, model_access)
+
 
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
@@ -23,6 +26,18 @@ class StepError(Exception):
 
 
 DEFAULT_PROFILE = "diabetes-drugs-cancer"
+
+
+def _access(cfg: dict, what: str, models) -> ModelAccess:
+    """What a step's model calls need; StepError when it is not all there."""
+    models = list(models)
+    try:
+        access = model_access(cfg, models)
+    except ModelServerError as exc:
+        raise StepError(str(exc)) from exc
+    if access is None:
+        raise StepError(key_needed(cfg, what, models))
+    return access
 
 
 def _profile_name(state, cfg: dict, explicit: str | None) -> str:
@@ -98,13 +113,11 @@ def code_step(store, cfg: dict, cfg_path, *, profile_name: str | None = None,
     from living_evidence.tools.synthesis.code_run import plan_codes, run_codes
     index = open_vocabulary(cfg, cfg_path)
     profile = profile_for(store, cfg, profile_name, remember=not dry_run)
-    or_key = cfg.get("openrouter_api_key")
-    if not or_key and not dry_run:
-        raise StepError("openrouter_api_key not set; standardizing terms needs a model")
     models = synthesis_models(cfg, "code")
+    access = "dry-run" if dry_run else _access(cfg, "standardizing terms", models.values())
     state = load_state(store) if state_path(store).exists() else None
     topic = coding_topic(store)
-    chat = JsonChat(or_key or "dry-run", cache_path=(
+    chat = JsonChat(access, cache_path=(
         Path(store) / "_audit" / "model-cache" / "standard-codes.jsonl"))
     coder = ConceptCoder(chat, index, topic=topic, **models)
     if dry_run:
@@ -134,12 +147,10 @@ def label_step(store, cfg: dict, *, workers: int = 8, dry_run: bool = False,
     from living_evidence.agent.json_chat import JsonChat
     from living_evidence.tools.cost.prices import price_table
     from living_evidence.tools.synthesis.label_run import plan_labels, run_labels
-    or_key = cfg.get("openrouter_api_key")
-    if not or_key and not dry_run:
-        raise StepError("openrouter_api_key not set; classifying estimates needs a model")
     models = synthesis_models(cfg, "label")
+    access = "dry-run" if dry_run else _access(cfg, "classifying estimates", models.values())
     # Answers are cached in the store, so a rerun pays only for new findings.
-    chat = JsonChat(or_key or "dry-run", cache_path=(
+    chat = JsonChat(access, cache_path=(
         Path(store) / "_audit" / "model-cache" / "estimate-labels.jsonl"))
     labeler = EstimateLabeler(chat, **models)
     if dry_run:
@@ -214,6 +225,7 @@ _EXTRACT_DEFAULTS = {"extractor_a_model": "anthropic/claude-haiku-4.5",
                      "judge_model": "anthropic/claude-sonnet-4.6"}
 FIDELITY_DEFAULT_MODEL = "anthropic/claude-sonnet-4.6"
 REFINE_DEFAULT_MODEL = "anthropic/claude-sonnet-4.6"
+DRAFT_DEFAULT_MODEL = "anthropic/claude-sonnet-4.6"
 
 
 def _state_of(store):
@@ -221,18 +233,32 @@ def _state_of(store):
     return load_state(store) if state_path(store).exists() else None
 
 
-def _require_key(cfg: dict, what: str) -> str:
-    key = cfg.get("openrouter_api_key")
-    if not key:
-        raise StepError(f"openrouter_api_key not set; {what} needs a model")
-    return key
-
-
 def screening_models(cfg: dict) -> dict[str, str]:
     rj = cfg.get("relevance_judge") or {}
     return {"reviewer_a": rj.get("reviewer_a_model", _JUDGE_DEFAULTS["reviewer_a_model"]),
             "reviewer_b": rj.get("reviewer_b_model", _JUDGE_DEFAULTS["reviewer_b_model"]),
             "tiebreaker": rj.get("tiebreaker_model", _JUDGE_DEFAULTS["tiebreaker_model"])}
+
+
+def screening_in_use(cfg: dict) -> list[str]:
+    """The models a search is screened with: the tiebreaker can be off."""
+    models = screening_models(cfg)
+    tiebreaker = (cfg.get("relevance_judge") or {}).get("tiebreaker_enabled", True)
+    return [models["reviewer_a"], models["reviewer_b"], *([models["tiebreaker"]] if tiebreaker else [])]
+
+
+def build_screener(cfg: dict):
+    """The screening judge, or None when its models cannot be called: nothing is
+    screened out then."""
+    access = model_access(cfg, screening_in_use(cfg))
+    if access is None:
+        return None
+    from living_evidence.agent.dual_reviewer_judge import DualReviewerRelevanceJudge
+    models = screening_models(cfg)
+    return DualReviewerRelevanceJudge(
+        api_key=access, reviewer_a_model=models["reviewer_a"],
+        reviewer_b_model=models["reviewer_b"], tiebreaker_model=models["tiebreaker"],
+        tiebreaker_enabled=(cfg.get("relevance_judge") or {}).get("tiebreaker_enabled", True))
 
 
 # Projects descended from the 2026-10-01 regression run carry the name of a fixed
@@ -374,6 +400,10 @@ def find_step(store, cfg: dict, cfg_path, *, query: str | None = None, retmax: i
     except gate_module.GateUnreachable as exc:
         raise StepError(f"citation gate cannot start: {exc}. Nothing was searched or "
                         "screened.") from exc
+    try:
+        judge = build_screener(cfg)
+    except ModelServerError as exc:
+        raise StepError(f"{exc}. Nothing was searched or screened.") from exc
     p = state.protocol
     scope = ScreeningProtocol(
         research_question=p.research_question, population=p.picos.population,
@@ -390,15 +420,6 @@ def find_step(store, cfg: dict, cfg_path, *, query: str | None = None, retmax: i
     records = pubmed.search_pubmed(chosen, retmax=retmax, api_key=cfg.get("ncbi_api_key"),
                                    mindate=mindate, audit=audit)
     trials = clinicaltrials.search_clinicaltrials(chosen, page_size=retmax) if fetch_trials else []
-    judge = None
-    or_key = cfg.get("openrouter_api_key")
-    if or_key:
-        from living_evidence.agent.dual_reviewer_judge import DualReviewerRelevanceJudge
-        models = screening_models(cfg)
-        judge = DualReviewerRelevanceJudge(
-            api_key=or_key, reviewer_a_model=models["reviewer_a"],
-            reviewer_b_model=models["reviewer_b"], tiebreaker_model=models["tiebreaker"],
-            tiebreaker_enabled=(cfg.get("relevance_judge") or {}).get("tiebreaker_enabled", True))
     if on_progress:
         on_progress({"phase": "find", "i": 0, "n": len(records),
                      "detail": f"screening {len(records)} records"})
@@ -415,7 +436,7 @@ def find_step(store, cfg: dict, cfg_path, *, query: str | None = None, retmax: i
     save_state(state, store)
     checkpoint_after(state, store, "find",
                      config={"retmax": retmax, "focus": ds.get("focus"), "mindate": mindate,
-                             "relevance_judge": cfg.get("relevance_judge") if or_key else None},
+                             "relevance_judge": cfg.get("relevance_judge") if judge else None},
                      counts=result, now=_now())
     return result
 
@@ -453,7 +474,24 @@ def extraction_models(cfg: dict) -> tuple[dict[str, str], bool]:
     return models, vf.get("enabled") is not False
 
 
-def build_extractor(cfg: dict, api_key: str, models: dict[str, str]):
+def extraction_in_use(cfg: dict) -> list[str]:
+    """The models an extraction calls: verification can be off."""
+    models, verify = extraction_models(cfg)
+    checking = ("verifier_a", "verifier_b", "verify_judge")
+    return [model for role, model in models.items() if verify or role not in checking]
+
+
+def extraction_access(cfg: dict) -> ModelAccess:
+    return _access(cfg, "extraction", extraction_in_use(cfg))
+
+
+def build_verifier(access: ModelAccess, models: dict[str, str]):
+    from living_evidence.agent.dual_verifier import DualVerifier
+    return DualVerifier(api_key=access, verifier_a_model=models["verifier_a"],
+                        verifier_b_model=models["verifier_b"], judge_model=models["verify_judge"])
+
+
+def build_extractor(cfg: dict, api_key: str | ModelAccess, models: dict[str, str]):
     from living_evidence.agent.dual_extractor import DualExtractorReconciler
     ex = cfg.get("extract", {})
     chunking = ex.get("chunking", {})
@@ -483,21 +521,16 @@ def extract_step(store, cfg: dict, *, dry_run: bool = False, force_extract: bool
     from living_evidence.tools.sources import doi_oa, pmc_cloud, pubmed
     from living_evidence.tools.state.io import load_state, save_state
     from living_evidence.tools.state.ledger import record_extract
-    or_key = cfg.get("openrouter_api_key") if dry_run else _require_key(cfg, "extraction")
+    access = "dry-run" if dry_run else extraction_access(cfg)
     models, verify_enabled = extraction_models(cfg)
-    extractor = build_extractor(cfg, or_key or "dry-run", models)
+    extractor = build_extractor(cfg, access, models)
     state = _state_of(store)
     scope = state.protocol.scope_string if state and state.protocol else None
     if dry_run:
         plan = plan_extract(store, extractor, scope=scope, study_ids=study_ids,
                             numeric_claims_only=cfg.get("extract", {}).get("numeric_claims_only") is True)
         return with_estimate(plan, models, price_table(cfg), verify=verify_enabled)
-    verifier = None
-    if verify_enabled:
-        from living_evidence.agent.dual_verifier import DualVerifier
-        verifier = DualVerifier(api_key=or_key, verifier_a_model=models["verifier_a"],
-                                verifier_b_model=models["verifier_b"],
-                                judge_model=models["verify_judge"])
+    verifier = build_verifier(access, models) if verify_enabled else None
     result = run_extract(store, extractor, scope=scope, fetch=pubmed._default_fetch,
                          api_key=cfg.get("ncbi_api_key"), verifier=verifier,
                          openalex_fetch=doi_oa._default_fetch,
@@ -525,6 +558,20 @@ def refine_model(cfg: dict) -> str:
     """The model that helps refine the research question."""
     models = cfg.get("models") or {}
     return models.get("intent") or models.get("classify") or REFINE_DEFAULT_MODEL
+
+
+def draft_model(cfg: dict) -> str:
+    """The model that drafts the search and the criteria on the Protocol page."""
+    return (cfg.get("protocol_draft") or {}).get("model", DRAFT_DEFAULT_MODEL)
+
+
+def models_in_use(cfg: dict) -> dict[str, list[str]]:
+    """Every model the pages and the default steps call, by what it is used for."""
+    return {"question refinement": [refine_model(cfg)], "protocol drafting": [draft_model(cfg)],
+            "screening": screening_in_use(cfg), "extraction": extraction_in_use(cfg),
+            "the abstract check": [fidelity_model(cfg)],
+            "standardizing terms": list(synthesis_models(cfg, "code").values()),
+            "classifying estimates": list(synthesis_models(cfg, "label").values())}
 
 
 def fidelity_estimate(store, cfg: dict, *, study_ids: list[str] | None = None) -> dict:
@@ -560,9 +607,9 @@ def fidelity_step(store, cfg: dict, *, on_progress=None, study_ids: list[str] | 
     from living_evidence.tools.schema.cli import checkpoint_after
     from living_evidence.tools.state.io import load_state, save_state
     from living_evidence.tools.state.ledger import record_fidelity
-    or_key = _require_key(cfg, "the abstract check")
     model = fidelity_model(cfg)
-    result = run_fidelity(store, OpenRouterFidelityJudge(or_key, model), now=_now(),
+    access = _access(cfg, "the abstract check", [model])
+    result = run_fidelity(store, OpenRouterFidelityJudge(access, model), now=_now(),
                           on_progress=on_progress, study_ids=study_ids)
     state = load_state(store)
     record_fidelity(state, result, now=_now())

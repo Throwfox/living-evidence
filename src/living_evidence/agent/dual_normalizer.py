@@ -12,8 +12,10 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
+from living_evidence.agent.model_call import as_access
 from living_evidence.agent.openrouter_judge import _default_post
 from living_evidence.agent.openrouter_normalizer import OpenRouterFieldNormalizer
+from living_evidence.tools.model_servers import ModelAccess
 from living_evidence.tools.normalize.vocab import Vocab
 
 
@@ -53,12 +55,13 @@ class DualFieldNormalizer:
     prompt_version = "dual-normalizer-v2"
     reconciliation_policy_version = "dual-reconciliation-v2"
 
-    def __init__(self, api_key: str, a_model: str, b_model: str,
+    def __init__(self, api_key: str | ModelAccess, a_model: str, b_model: str,
                  tiebreaker_model: str | None = None, tiebreaker_enabled: bool = True,
                  post: Callable[[str, dict, bytes], bytes] = _default_post):
-        self._a = OpenRouterFieldNormalizer(api_key, a_model, post=post)
-        self._b = OpenRouterFieldNormalizer(api_key, b_model, post=post)
-        self._tb = (OpenRouterFieldNormalizer(api_key, tiebreaker_model, post=post)
+        access = as_access(api_key)
+        self._a = OpenRouterFieldNormalizer(access, a_model, post=post)
+        self._b = OpenRouterFieldNormalizer(access, b_model, post=post)
+        self._tb = (OpenRouterFieldNormalizer(access, tiebreaker_model, post=post)
                     if (tiebreaker_enabled and tiebreaker_model) else None)
 
     @classmethod
