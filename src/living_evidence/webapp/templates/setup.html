@@ -10,7 +10,7 @@
     {% for check in checks %}
     <tr>
       <td><strong>{{ check.name }}</strong></td>
-      <td><span class="badge {{ 'step-done' if check.ok else 'step-out-of-date' }}">{{ 'ok' if check.ok else 'needs attention' }}</span></td>
+      <td><span class="badge {{ 'step-done' if check.ok else 'step-out-of-date' }}">{{ check.badge or ('ok' if check.ok else 'needs attention') }}</span></td>
       <td>{{ check.text }}{% if check.fix %}<br><span class="muted small">Fix: {{ check.fix }}</span>{% endif %}
         {% if check.can_build and not (build and build.running) %}
         <form method="post" action="/setup/athena/build" class="inline-form"><button type="submit" class="secondary">Build the index</button></form>

@@ -19,6 +19,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from living_evidence.tools.logo import LOGO_DIR
+from living_evidence.tools.model_servers import ModelServerError
 from living_evidence.webapp.auth import AuthStore
 
 TEMPLATES_DIR = Path(__file__).parent / "templates"
@@ -84,6 +85,7 @@ def create_app(stores_root: str = "stores", config_path: str = "config.json",
     app.state.stores_root = Path(stores_root)
     app.state.config_path = Path(config_path)
     app.state.pubmed_fetch = pubmed_fetch   # looks up first authors; None: never asks PubMed
+    app.state.models_fetch = None           # Setup asks a model server for its models; None: the real request
     app.state.bundles_root = Path(bundles_root)
     app.state.auth_enabled = (_env_bool("LE_AUTH_ENABLED", False)
                               if auth_enabled is None else auth_enabled)
@@ -98,6 +100,10 @@ def create_app(stores_root: str = "stores", config_path: str = "config.json",
 
     app.state.local_only = local_only
     app.state.show_file = _show_in_finder if local_only and sys.platform == "darwin" else None
+
+    @app.exception_handler(ModelServerError)
+    async def wrong_model_servers(request: Request, exc: ModelServerError):
+        return JSONResponse({"detail": str(exc)}, status_code=400)     # nothing was called
 
     @app.middleware("http")
     async def account_gate(request: Request, call_next):

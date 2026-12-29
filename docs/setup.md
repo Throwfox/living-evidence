@@ -71,11 +71,12 @@ filling in:
 |---|---|
 | `models.intent` | The question-refinement model (`intent-refine` and the Protocol page). It does not screen or extract. The older name, `models.classify`, still works. |
 | `design_screen.focus` | `rwd` (default) keeps observational real-world studies and searches PubMed only; `all` also keeps trials and reviews and searches ClinicalTrials.gov. |
-| `relevance_judge` | The two screening models and their tiebreaker. Without `openrouter_api_key`, `find` runs with screening off and nothing is screened out. |
+| `relevance_judge` | The two screening models and their tiebreaker. Without `openrouter_api_key`, `find` runs with screening off and nothing is screened out, unless these models are on a model server. |
 | `extract` | The two models that read each paper and the judge that reconciles them; the same three verify the findings unless a `verify` block names others. |
 | `extract.numeric_claims_only` | `true` leaves out findings reported in words only. The built-in default, when the setting is absent, is `false`. |
 | `standard_vocab` | Where the Athena files and their index are. |
 | `synthesis` | `code`: the models for `standardize-terms`. `label`: the models for `classify-estimates`. `profile`: the default grouping profile. |
+| `model_servers` | Sends the listed models to another OpenAI-compatible server instead of OpenRouter. One entry for each server: `base_url`, `api_key`, `models` and, if wanted, `timeout` in seconds. These models cost $0 unless `pricing` gives them a price, and `openrouter_api_key` is not needed when every model in use is on such a server. |
 
 - **Every paid command prints the settings it will use** before it starts, defaults included, on
   stderr. The web app shows them beside the estimate.

@@ -58,6 +58,8 @@ KNOWN_SETTINGS: dict[str, Any] = {
     "demo": _names("noindex"),                        # the app's public copy (--demo)
     "synthesis": {**_names("profile"), "code": _TWO_AND_A_JUDGE, "label": _TWO_AND_A_JUDGE},
     "pricing": ANY,                                   # one entry per model
+    # One entry per server; what its values must be is checked in model_servers.py.
+    "model_servers": {"*": _names("base_url", "api_key", "models", "timeout")},
     "legacy": LEGACY_SETTINGS,
 }
 
@@ -68,20 +70,22 @@ def _unread(block: dict[str, Any], known: dict[str, Any], prefix: str = "") -> l
         name = f"{prefix}{key}"
         if key.startswith("_") or known is ANY:       # a comment, or free names
             continue
-        if key not in known:
+        rule = known.get(key, known.get("*"))
+        if key not in known and "*" not in known:
             found.append(f"{name} is not a setting this version reads; it has no effect")
-        elif isinstance(known[key], dict):
+        elif isinstance(rule, dict):
             if isinstance(value, dict):
-                found.extend(_unread(value, known[key], f"{name}."))
+                found.extend(_unread(value, rule, f"{name}."))
             else:
                 found.append(f"{name} must be a block of settings, not a single value")
     return found
 
 
 def config_warnings(path: str | Path) -> list[str]:
-    """What in this config file has no effect, one line each. Names only, never a
-    value. A file that is absent or cannot be parsed gives none: the command that
-    needs it reports that itself."""
+    """What in this config file has no effect or cannot be used, one line each. Names
+    only, never a value. A file that is absent or cannot be parsed gives none: the
+    command that needs it reports that itself."""
+    from living_evidence.tools.model_servers import read_servers
     try:
         raw = json.loads(Path(path).read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -90,6 +94,8 @@ def config_warnings(path: str | Path) -> list[str]:
         return []
     older = [key for key in raw if key in LEGACY_SETTINGS]
     warnings = _unread(raw, {**KNOWN_SETTINGS, **LEGACY_SETTINGS})
+    named = {line.split(" ", 1)[0] for line in warnings}
+    warnings.extend(line for line in read_servers(raw)[1] if line.split(" ", 1)[0] not in named)
     if older:
         warnings.append(f"{', '.join(older)}: read only by the older normalize and crosswalk "
                         'commands; move to a "legacy" block, or remove')

@@ -23,6 +23,7 @@ from typing import Any
 
 from living_evidence.agent.figure_reader import READ_VERSION, FigureReader, agree, render
 from living_evidence.tools.cost.prices import PriceTable, price_table, token_cost
+from living_evidence.tools.model_servers import key_needed, model_access
 from living_evidence.tools.extract.figure_text import HEADING, figures_dir, load_readings, readings_path
 from living_evidence.tools.pipeline.extract_run import local_fulltext_path, uploaded_pdf_path
 from living_evidence.tools.schema.mdio import read_node
@@ -299,7 +300,7 @@ def figures_step(store_dir: str | Path, cfg: dict[str, Any], *, dry_run: bool = 
     models = figure_models(cfg)
     if dry_run:
         return plan_figures(store_dir, models, prices=price_table(cfg))
-    key = cfg.get("openrouter_api_key")
-    if not key:
-        raise ValueError("openrouter_api_key not set; reading figures needs a model")
-    return run_figures(store_dir, FigureReader(key, **models), on_progress=on_progress)
+    access = model_access(cfg, models.values())
+    if access is None:
+        raise ValueError(key_needed(cfg, "reading figures", models.values()))
+    return run_figures(store_dir, FigureReader(access, **models), on_progress=on_progress)

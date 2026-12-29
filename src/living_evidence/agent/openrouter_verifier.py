@@ -12,11 +12,12 @@ import time
 from collections.abc import Callable
 from typing import Any
 
-from living_evidence.agent.openrouter_extractor import _ENDPOINT
+from living_evidence.agent.model_call import as_access, send_chat
 from living_evidence.agent.openrouter_judge import _default_post, _strip_fences
 from living_evidence.tools.extract.chunks import claim_evidence_context
 from living_evidence.tools.extract.claims import source_disagreement
 from living_evidence.tools.extract.verifier import VerifierUnreachable
+from living_evidence.tools.model_servers import ModelAccess
 from living_evidence.tools.schema.models import Claim
 
 # "Prose first" (2026-12-18, the team's decision). Until then a table number
@@ -164,7 +165,7 @@ def _raw_response_snippet(raw: bytes) -> str:
     return text[:_MAX_RAW_RESPONSE_CHARS] + "…[truncated]"
 
 
-def _request_verdict(post, headers, payload, *, model: str,
+def _request_verdict(post, access, payload, *, model: str,
                      max_attempts: int, sleep, label: str):
     """Call and parse a verifier endpoint with a small, bounded retry budget."""
     if max_attempts < 1:
@@ -175,7 +176,7 @@ def _request_verdict(post, headers, payload, *, model: str,
     for attempt in range(1, max_attempts + 1):
         started = time.perf_counter()
         try:
-            raw = post(_ENDPOINT, headers, payload)
+            raw = send_chat(post, access, payload, sleep=sleep)
         except (OSError, ValueError) as exc:
             last_error = f"network error: {exc}"
             failure_type = "network_error"
@@ -208,7 +209,7 @@ def _request_verdict(post, headers, payload, *, model: str,
                     "usage": usage,
                 })
                 verdict["_meta"] = {
-                    "backend": "openrouter", "model": model,
+                    "backend": access.backend(model), "model": model,
                     "attempts": attempt, "failure_type": None,
                     "call_trace": call_trace,
                 }
@@ -217,7 +218,7 @@ def _request_verdict(post, headers, payload, *, model: str,
             sleep(min(2 ** (attempt - 1), 4))
     raise VerifierUnreachable(
         f"{label} failed after {max_attempts} attempt(s): {last_error}",
-        backend="openrouter", model=model, attempts=max_attempts,
+        backend=access.backend(model), model=model, attempts=max_attempts,
         failure_type=failure_type, call_trace=call_trace,
     )
 
@@ -258,11 +259,11 @@ def _claim_brief(c: Claim) -> str:
 
 
 class OpenRouterClaimVerifier:
-    def __init__(self, api_key: str, model: str,
+    def __init__(self, api_key: str | ModelAccess, model: str,
                  post: Callable[[str, dict, bytes], bytes] = _default_post,
                  *, max_attempts: int = 2,
                  sleep: Callable[[float], None] = time.sleep):
-        self._api_key = api_key
+        self._access = as_access(api_key)
         self._model = model
         self._post = post
         self._max_attempts = max_attempts
@@ -289,18 +290,16 @@ class OpenRouterClaimVerifier:
             f"SOURCE TEXT:\n{context}\n\n"
             "Verify the claim against the source as the specified JSON object."
         )
-        payload = json.dumps({
+        payload = {
             "model": self._model,
             "messages": [{"role": "system", "content": _SYSTEM},
                          {"role": "user", "content": user}],
             "temperature": 0,
             "response_format": _RESPONSE_FORMAT,
             "provider": {"require_parameters": True},
-        }).encode()
-        headers = {"Authorization": f"Bearer {self._api_key}",
-                   "Content-Type": "application/json"}
+        }
         return _request_verdict(
-            self._post, headers, payload, model=self._model,
+            self._post, self._access, payload, model=self._model,
             max_attempts=self._max_attempts,
             sleep=self._sleep, label="verifier",
         )

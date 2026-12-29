@@ -9,6 +9,8 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
+from living_evidence.tools.model_servers import served_models
+
 # USD per million tokens (input, output). These are the rates OpenRouter charged
 # in the project's October 2026 extraction runs, recovered from the recorded
 # cost of each call. Override or extend them under "pricing" in config.json.
@@ -28,8 +30,9 @@ PriceTable = Mapping[str, tuple[float, float]]
 
 def price_table(cfg: Mapping[str, Any] | None) -> dict[str, tuple[float, float]]:
     """Default prices, overridden by config: {"pricing": {"<model>":
-    {"input_per_mtok": 1.0, "output_per_mtok": 5.0}}}. Bad entries are ignored."""
-    table = dict(DEFAULT_PRICES)
+    {"input_per_mtok": 1.0, "output_per_mtok": 5.0}}}. Bad entries are ignored.
+    A model on a model server costs nothing unless a price is given for it."""
+    table = {**DEFAULT_PRICES, **dict.fromkeys(served_models(cfg), (0.0, 0.0))}
     overrides = (cfg or {}).get("pricing")
     if isinstance(overrides, Mapping):
         for model, entry in overrides.items():

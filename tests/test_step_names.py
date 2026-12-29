@@ -156,7 +156,7 @@ def test_the_question_refinement_model_is_models_intent_and_the_old_name_works(t
     path.write_text(json.dumps({"models": {"classify": "a/old"}}))
     assert config_warnings(path) == []
     assert effective_settings("intent-refine", {"models": {"classify": "a/old"}}) == [
-        ("question-refinement model", "a/old")]
+        ("question-refinement model", "a/old (OpenRouter)")]
 
 
 def test_the_example_config_uses_the_new_setting_name():

@@ -13,9 +13,9 @@ from __future__ import annotations
 import json
 from collections.abc import Callable
 
+from living_evidence.agent.model_call import as_access, send_chat
 from living_evidence.agent.openrouter_judge import _default_post, _strip_fences
-
-_ENDPOINT = "https://openrouter.ai/api/v1/chat/completions"
+from living_evidence.tools.model_servers import ModelAccess
 
 _QUERY_SYSTEM = (
     "You turn a research question and PICOS into a single PubMed advanced "
@@ -45,22 +45,21 @@ class DraftingUnreachable(RuntimeError):
 
 
 class OpenRouterProtocolDrafter:
-    def __init__(self, api_key: str, model: str,
+    def __init__(self, api_key: str | ModelAccess, model: str,
                  post: Callable[[str, dict, bytes], bytes] = _default_post):
-        self._api_key = api_key
+        self._access = as_access(api_key)
         self._model = model
         self._post = post
 
     def _call(self, system: str, user: str) -> dict:
-        payload = json.dumps({
+        payload = {
             "model": self._model,
             "messages": [{"role": "system", "content": system},
                          {"role": "user", "content": user}],
             "temperature": 0,
-        }).encode()
-        headers = {"Authorization": f"Bearer {self._api_key}", "Content-Type": "application/json"}
+        }
         try:
-            raw = self._post(_ENDPOINT, headers, payload)
+            raw = send_chat(self._post, self._access, payload)
         except (OSError, ValueError) as exc:
             raise DraftingUnreachable(f"network error: {exc}") from exc
         try:
@@ -97,13 +96,13 @@ class OpenRouterProtocolDrafter:
 
 
 def fallback_query(research_question: str, picos: dict) -> str:
-    """Deterministic query when no openrouter_api_key is configured."""
+    """Deterministic query when no model can be called."""
     terms = [v for v in (picos.get("intervention"), picos.get("outcome")) if v]
     return " AND ".join(terms) if terms else research_question
 
 
 def fallback_criteria(research_question: str, picos: dict) -> dict:
-    """Deterministic inclusion/exclusion when no openrouter_api_key is configured."""
+    """Deterministic inclusion/exclusion when no model can be called."""
     pop = picos.get("population") or "the target population"
     interv = picos.get("intervention") or "the intervention of interest"
     outcome = picos.get("outcome") or "the outcome of interest"

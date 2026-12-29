@@ -13,7 +13,7 @@ import time
 from collections.abc import Callable
 from typing import Any
 
-from living_evidence.agent.openrouter_extractor import _ENDPOINT
+from living_evidence.agent.model_call import as_access
 from living_evidence.agent.openrouter_judge import _default_post
 from living_evidence.agent.openrouter_verifier import (
     DISAGREEMENT_RULE, OpenRouterClaimVerifier, _RESPONSE_FORMAT, _claim_brief,
@@ -21,6 +21,7 @@ from living_evidence.agent.openrouter_verifier import (
 )
 from living_evidence.tools.extract.verifier import VerifierUnreachable
 from living_evidence.tools.extract.chunks import claim_evidence_context
+from living_evidence.tools.model_servers import ModelAccess
 from living_evidence.tools.schema.models import Claim
 
 # Worst-first: a disagreement with no judge resolves to the more-severe verdict.
@@ -69,22 +70,25 @@ def _exception_meta(exc: VerifierUnreachable) -> dict[str, Any]:
 
 
 class DualVerifier:
-    def __init__(self, api_key: str, verifier_a_model: str, verifier_b_model: str,
+    def __init__(self, api_key: str | ModelAccess, verifier_a_model: str, verifier_b_model: str,
                  judge_model: str, post: Callable[[str, dict, bytes], bytes] = _default_post,
                  *, max_attempts: int = 2,
                  sleep: Callable[[float], None] = time.sleep):
+        self._access = as_access(api_key)
         self._a = OpenRouterClaimVerifier(
-            api_key, verifier_a_model, post=post,
+            self._access, verifier_a_model, post=post,
             max_attempts=max_attempts, sleep=sleep,
         )
         self._b = OpenRouterClaimVerifier(
-            api_key, verifier_b_model, post=post,
+            self._access, verifier_b_model, post=post,
             max_attempts=max_attempts, sleep=sleep,
         )
-        self._api_key = api_key
         self._verifier_a_model = verifier_a_model
         self._verifier_b_model = verifier_b_model
         self._judge_model = judge_model
+        self._backend = "+".join(dict.fromkeys(
+            self._access.backend(model)
+            for model in (verifier_a_model, verifier_b_model, judge_model))) + "_dual"
         self._post = post
         self._max_attempts = max_attempts
         self._sleep = sleep
@@ -134,7 +138,7 @@ class DualVerifier:
             for entry in meta.get("call_trace") or []:
                 call_trace.append({**entry, "component": component})
         return VerifierUnreachable(
-            f"dual verifier failed: {cause}", backend="openrouter_dual",
+            f"dual verifier failed: {cause}", backend=self._backend,
             model=" | ".join(models), attempts=attempts,
             failure_type=cause.failure_type, call_trace=call_trace,
         )
@@ -151,7 +155,7 @@ class DualVerifier:
                 call_trace.append({**entry, "component": component})
         result = _public_verdict(verdict)
         result["_meta"] = {
-            "backend": "openrouter_dual",
+            "backend": self._backend,
             "model": " | ".join(models),
             "attempts": attempts,
             "failure_type": failure_type,
@@ -175,18 +179,16 @@ class DualVerifier:
             f"Verifier B: {json.dumps(_public_verdict(vb))}\n\n"
             "Adjudicate as the specified JSON object."
         )
-        payload = json.dumps({
+        payload = {
             "model": self._judge_model,
             "messages": [{"role": "system", "content": _JUDGE_SYSTEM},
                          {"role": "user", "content": user}],
             "temperature": 0,
             "response_format": _RESPONSE_FORMAT,
             "provider": {"require_parameters": True},
-        }).encode()
-        headers = {"Authorization": f"Bearer {self._api_key}",
-                   "Content-Type": "application/json"}
+        }
         return _request_verdict(
-            self._post, headers, payload, model=self._judge_model,
+            self._post, self._access, payload, model=self._judge_model,
             max_attempts=self._max_attempts,
             sleep=self._sleep, label="judge",
         )

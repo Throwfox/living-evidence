@@ -31,6 +31,7 @@ from living_evidence.tools.cost.meter import (
     BudgetExceeded, CostMeter, RunCancelled, metering_in_context,
 )
 from living_evidence.tools.cost.prices import price_table
+from living_evidence.tools.model_servers import served_models
 from living_evidence.tools.cost.session import total_spent
 from living_evidence.tools.progress import finalize_progress, make_emitter
 from living_evidence.tools.state.io import load_state, save_state, state_path
@@ -101,11 +102,11 @@ def _remaining_budget(store_dir: Path) -> float | None:
     return left
 
 
-def _record_spend(store_dir: Path, stage: str, spent: float) -> None:
-    if spent <= 0 or not state_path(store_dir).exists():
+def _record_spend(store_dir: Path, stage: str, meter: CostMeter) -> None:
+    if not meter.to_record or not state_path(store_dir).exists():
         return
     state = load_state(store_dir)
-    state.spend_usd[stage] = round(state.spend_usd.get(stage, 0.0) + spent, 6)
+    state.spend_usd[stage] = round(state.spend_usd.get(stage, 0.0) + meter.spent_usd, 6)
     save_state(state, store_dir)
 
 
@@ -135,7 +136,7 @@ class JobRegistry:
             if busy is not None:
                 raise JobBusy(busy)
             cap = _remaining_budget(store) if paid else 0.0
-            meter = CostMeter(cap_usd=cap, prices=price_table(cfg))
+            meter = CostMeter(cap_usd=cap, prices=price_table(cfg), served=served_models(cfg))
             job = Job(slug=slug, stage=stage, started=time.time(), meter=meter,
                       study_id=study_id)
             self._jobs[slug] = job
@@ -164,7 +165,7 @@ class JobRegistry:
             finally:
                 job.spent_usd = meter.spent_usd
                 try:
-                    _record_spend(store, stage, meter.spent_usd)
+                    _record_spend(store, stage, meter)
                 except (OSError, ValueError):
                     traceback.print_exc()
                 finalize_progress(store, stage)

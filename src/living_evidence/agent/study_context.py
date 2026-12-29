@@ -18,9 +18,10 @@ import time
 from collections.abc import Callable
 from typing import Any
 
-from living_evidence.agent.openrouter_extractor import _ENDPOINT
+from living_evidence.agent.model_call import as_access, send_chat
 from living_evidence.agent.openrouter_judge import _default_post, _strip_fences
 from living_evidence.tools.extract.extractor import ExtractorUnreachable
+from living_evidence.tools.model_servers import ModelAccess
 
 CONTEXT_PROMPT_VERSION = "study-context-v1"
 _MAX_RAW_CHARS = 2000
@@ -71,12 +72,13 @@ def card_text(card: dict[str, Any] | None) -> str | None:
 class OpenRouterStudyContext:
     """Writes the study context card with one model call (`post` is injected)."""
 
-    def __init__(self, api_key: str, model: str,
+    def __init__(self, api_key: str | ModelAccess, model: str,
                  post: Callable[[str, dict, bytes], bytes] = _default_post,
                  *, max_attempts: int = 1,
                  sleep: Callable[[float], None] = time.sleep):
-        self._api_key = api_key
+        self._access = as_access(api_key)
         self.model = model
+        self._backend = self._access.backend(model)
         self._post = post
         self._max_attempts = max(1, int(max_attempts))
         self._sleep = sleep
@@ -99,21 +101,19 @@ class OpenRouterStudyContext:
         comes back after the allowed attempts."""
         user = (f"Title: {title or '(no title)'}\n\n"
                 f"Title, abstract and methods:\n{source_text or '(no text)'}")
-        payload = json.dumps({
+        payload = {
             "model": self.model,
             "messages": [{"role": "system", "content": CONTEXT_SYSTEM},
                          {"role": "user", "content": user}],
             "temperature": 0,
-        }).encode()
-        headers = {"Authorization": f"Bearer {self._api_key}",
-                   "Content-Type": "application/json"}
+        }
         history: list[dict[str, Any]] = []
         last_error = "unknown error"
         for attempt in range(1, self._max_attempts + 1):
             started = time.perf_counter()
             raw: bytes | None = None
             try:
-                raw = self._post(_ENDPOINT, headers, payload)
+                raw = send_chat(self._post, self._access, payload, sleep=self._sleep)
                 data = json.loads(raw)
                 content = data["choices"][0]["message"]["content"]
                 if not isinstance(content, str):
@@ -133,7 +133,7 @@ class OpenRouterStudyContext:
                                 "latency_ms": latency})
                 usage = data.get("usage") if isinstance(data, dict) else None
                 return card, {
-                    "role": "study_context", "backend": "openrouter", "model": self.model,
+                    "role": "study_context", "backend": self._backend, "model": self.model,
                     "prompt_version": CONTEXT_PROMPT_VERSION, "attempt": attempt,
                     "latency_ms": sum(x["latency_ms"] for x in history),
                     "error": None, "output": card, "usage": usage,
@@ -143,7 +143,7 @@ class OpenRouterStudyContext:
             if attempt < self._max_attempts:
                 self._sleep(min(2 ** (attempt - 1), 4))
         self.last_failure_trace = {
-            "role": "study_context", "backend": "openrouter", "model": self.model,
+            "role": "study_context", "backend": self._backend, "model": self.model,
             "prompt_version": CONTEXT_PROMPT_VERSION, "attempt": self._max_attempts,
             "latency_ms": sum(x["latency_ms"] for x in history),
             "error": last_error, "output": None, "attempt_history": history,

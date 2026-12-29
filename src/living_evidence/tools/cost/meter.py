@@ -10,7 +10,7 @@ from __future__ import annotations
 import contextvars
 import json
 import threading
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import Callable, Iterable, Iterator, Mapping
 from contextlib import contextmanager
 from typing import Any
 
@@ -53,15 +53,19 @@ def _usage_tokens(usage: Mapping[str, Any]) -> tuple[float, float]:
 
 
 class CostMeter:
-    """Running total of what model calls cost, with an optional cap in USD."""
+    """Running total of what model calls cost, with an optional cap in USD. `served`
+    names the models on a model server, which are priced by the table alone."""
 
-    def __init__(self, cap_usd: float | None = None, prices: PriceTable | None = None):
+    def __init__(self, cap_usd: float | None = None, prices: PriceTable | None = None,
+                 served: Iterable[str] = ()):
         self.cap_usd = cap_usd
         self.spent_usd = 0.0
         self.calls = 0
         self.unpriced_calls = 0
         self.by_model: dict[str, dict[str, float]] = {}
         self._prices = dict(prices or {})
+        self._served = frozenset(served)
+        self.served_calls = 0
         self._lock = threading.Lock()
         self._cancelled = False
 
@@ -89,7 +93,17 @@ class CostMeter:
         response with no usage at all (an error payload) costs nothing. A call
         that used tokens but cannot be priced is counted, and stops a capped
         run: a cap that cannot see a cost cannot be enforced.
+
+        A model server may answer under another name or report a cost of its own, so
+        a call to one goes by the model that was asked for and the price table.
         """
+        asked = None
+        if self._served and request_body:
+            try:
+                asked = json.loads(request_body).get("model")
+            except (TypeError, ValueError, AttributeError):
+                pass
+        served = asked in self._served
         model = None
         usage: Mapping[str, Any] | None = None
         try:
@@ -105,12 +119,14 @@ class CostMeter:
                 model = json.loads(request_body).get("model")
             except (TypeError, ValueError, AttributeError):
                 model = None
+        if served:
+            model = asked
         label = str(model or "unknown")
 
         cost: float | None = 0.0
         if usage is not None:
             reported = usage.get("cost")
-            if isinstance(reported, (int, float)) and not isinstance(reported, bool):
+            if isinstance(reported, (int, float)) and not isinstance(reported, bool) and not served:
                 cost = float(reported)
             else:
                 prompt, completion = _usage_tokens(usage)
@@ -119,6 +135,7 @@ class CostMeter:
 
         with self._lock:
             self.calls += 1
+            self.served_calls += served
             entry = self.by_model.setdefault(label, {"calls": 0, "usd": 0.0})
             entry["calls"] += 1
             if cost is None:
@@ -131,6 +148,12 @@ class CostMeter:
                 self.spent_usd, self.cap_usd,
                 f"no price is known for model {label}, so the cost cap cannot be enforced; "
                 'add it under "pricing" in config.json')
+
+    @property
+    def to_record(self) -> bool:
+        """Whether this run's spend belongs in the project's ledger: it cost something, or
+        a model server did the work for nothing, which is recorded as $0."""
+        return self.spent_usd > 0 or self.served_calls > 0
 
     def summary(self) -> dict[str, Any]:
         return {

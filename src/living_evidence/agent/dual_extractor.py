@@ -29,8 +29,9 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from living_evidence.agent.model_call import as_access, send_chat
 from living_evidence.agent.openrouter_extractor import (
-    OpenRouterClaimExtractor, PROMPT_VERSION as _EXTRACTOR_PROMPT_VERSION, _ENDPOINT,
+    OpenRouterClaimExtractor, PROMPT_VERSION as _EXTRACTOR_PROMPT_VERSION,
 )
 from living_evidence.agent.openrouter_judge import _default_post, _strip_fences
 from living_evidence.agent.study_context import OpenRouterStudyContext, card_text
@@ -129,7 +130,7 @@ _CONTEXT_FILE = "_study_context.json"
 
 
 class DualExtractorReconciler:
-    def __init__(self, api_key: str, a_model: str, b_model: str, judge_model: str,
+    def __init__(self, api_key: str | ModelAccess, a_model: str, b_model: str, judge_model: str,
                  post: Callable[[str, dict, bytes], bytes] = _default_post,
                  *, max_chunk_chars: int = DEFAULT_MAX_CHARS,
                  overlap_chars: int = DEFAULT_OVERLAP_CHARS,
@@ -141,25 +142,26 @@ class DualExtractorReconciler:
                  judge_mode: str = "decisions"):
         if judge_mode not in JUDGE_MODES:
             raise ValueError(f"judge_mode must be one of {JUDGE_MODES}")
+        self._access = as_access(api_key)
         self._a = OpenRouterClaimExtractor(
-            api_key, a_model, post=post, max_chunk_chars=max_chunk_chars,
+            self._access, a_model, post=post, max_chunk_chars=max_chunk_chars,
             overlap_chars=overlap_chars, max_chunks=max_chunks,
             max_attempts=max_attempts, sleep=sleep, label_rules=study_context)
         self._b = OpenRouterClaimExtractor(
-            api_key, b_model, post=post, max_chunk_chars=max_chunk_chars,
+            self._access, b_model, post=post, max_chunk_chars=max_chunk_chars,
             overlap_chars=overlap_chars, max_chunks=max_chunks,
             max_attempts=max_attempts, sleep=sleep, label_rules=study_context)
         self._judge_mode = judge_mode
         self._context_writer = (
-            OpenRouterStudyContext(api_key, context_model or a_model, post=post,
+            OpenRouterStudyContext(self._access, context_model or a_model, post=post,
                                    max_attempts=max_attempts, sleep=sleep)
             if study_context else None)
         self._context: str | None = None   # card text read beside every chunk
         self.last_study_context: dict[str, Any] | None = None
         self.last_judge_notes: list[dict[str, Any]] = []
-        self._api_key = api_key
         self._judge_model = judge_model
-        self._post = post
+        self._judge_backend = self._access.backend(judge_model)
+        self._post, self._sleep = post, sleep
         self._max_chunk_chars = max_chunk_chars
         self._overlap_chars = overlap_chars
         self._max_chunks = max_chunks
@@ -501,7 +503,7 @@ class DualExtractorReconciler:
                         chunk_drafts = [anchor_draft(d, chunk) for d in final]
                     except ExtractorUnreachable as exc:
                         self.last_trace.extend(self._last_judge_trace or [{
-                            "role": "judge", "backend": "openrouter", "model": self._judge_model,
+                            "role": "judge", "backend": self._judge_backend, "model": self._judge_model,
                             "prompt_version": _JUDGE_PROMPT_VERSION, "attempt": 1,
                             "latency_ms": round((time.perf_counter() - judge_started) * 1000, 3),
                             "error": str(exc)[:500], "output": None, "chunk": chunk.reference(),
@@ -588,21 +590,19 @@ class DualExtractorReconciler:
                 "Reconcile into the final JSON array."
             )
             system, version = _JUDGE_SYSTEM, _JUDGE_PROMPT_VERSION
-        payload = json.dumps({
+        payload = {
             "model": self._judge_model,
             "messages": [
                 {"role": "system", "content": system},
                 {"role": "user", "content": user},
             ],
             "temperature": 0,
-        }).encode()
-        headers = {"Authorization": f"Bearer {self._api_key}",
-                   "Content-Type": "application/json"}
+        }
         started = time.perf_counter()
 
         def failure(error: str, raw: bytes | None) -> list[dict[str, Any]]:
             return [{
-                "role": "judge", "backend": "openrouter", "model": self._judge_model,
+                "role": "judge", "backend": self._judge_backend, "model": self._judge_model,
                 "prompt_version": version, "attempt": 1,
                 "latency_ms": round((time.perf_counter() - started) * 1000, 3),
                 "error": error[:500],
@@ -611,7 +611,7 @@ class DualExtractorReconciler:
             }]
 
         try:
-            raw = self._post(_ENDPOINT, headers, payload)
+            raw = send_chat(self._post, self._access, payload, sleep=self._sleep)
         except (OSError, ValueError) as exc:
             self._last_judge_trace = failure(str(exc), None)
             raise ExtractorUnreachable(f"judge network error: {exc}") from exc
@@ -641,7 +641,7 @@ class DualExtractorReconciler:
             self._last_judge_trace = failure(message, raw)
             raise ExtractorUnreachable(message)
         trace = [{
-            "role": "judge", "backend": "openrouter", "model": self._judge_model,
+            "role": "judge", "backend": self._judge_backend, "model": self._judge_model,
             "prompt_version": version, "attempt": 1,
             "latency_ms": round((time.perf_counter() - started) * 1000, 3),
             "error": None, "output": final, "chunk": chunk.reference(),

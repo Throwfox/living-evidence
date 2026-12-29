@@ -7,6 +7,7 @@ import time
 from collections.abc import Callable
 from typing import Any
 
+from living_evidence.agent.model_call import as_access, send_chat
 from living_evidence.agent.openrouter_judge import _default_post, _strip_fences
 from living_evidence.tools.extract.chunks import (
     DEFAULT_MAX_CHARS, DEFAULT_MAX_CHUNKS, DEFAULT_MAX_TABLE_ESTIMATES, DEFAULT_OVERLAP_CHARS,
@@ -14,8 +15,8 @@ from living_evidence.tools.extract.chunks import (
     repair_draft_evidence,
 )
 from living_evidence.tools.extract.extractor import ExtractorUnreachable
+from living_evidence.tools.model_servers import ModelAccess
 
-_ENDPOINT = "https://openrouter.ai/api/v1/chat/completions"
 PROMPT_VERSION = "claim-extraction-v6.1-all-outcomes"
 # With the study context card and the label rules (see agent/study_context.py).
 CONTEXT_PROMPT_VERSION = "claim-extraction-v11-all-outcomes"
@@ -279,7 +280,7 @@ def _raw_response_snippet(raw: bytes) -> str:
 
 
 class OpenRouterClaimExtractor:
-    def __init__(self, api_key: str, model: str,
+    def __init__(self, api_key: str | ModelAccess, model: str,
                  post: Callable[[str, dict, bytes], bytes] = _default_post,
                  *, max_chunk_chars: int = DEFAULT_MAX_CHARS,
                  overlap_chars: int = DEFAULT_OVERLAP_CHARS,
@@ -287,8 +288,9 @@ class OpenRouterClaimExtractor:
                  max_attempts: int = 1,
                  sleep: Callable[[float], None] = time.sleep,
                  label_rules: bool = False):
-        self._api_key = api_key
+        self._access = as_access(api_key)
         self._model = model
+        self._backend = self._access.backend(model)
         self._label_rules = bool(label_rules)
         self._post = post
         self._max_chunk_chars = max_chunk_chars
@@ -346,7 +348,7 @@ class OpenRouterClaimExtractor:
                 "characters": len(full_text or ""),
             }
             self.last_trace = [{
-                "role": "extractor", "backend": "openrouter", "model": self._model,
+                "role": "extractor", "backend": self._backend, "model": self._model,
                 "prompt_version": self.prompt_version, "attempt": 0,
                 "latency_ms": 0, "error": f"chunk_plan_error: {exc}", "output": None,
             }]
@@ -389,17 +391,13 @@ class OpenRouterClaimExtractor:
             f"Paper text:\n{text or '(no text)'}\n\n"
             "Extract the claims as the specified JSON array."
         )
-        payload = json.dumps({
+        payload = {
             "model": self._model,
             "messages": [
                 {"role": "system", "content": _system_for(study_type, self._label_rules)},
                 {"role": "user", "content": user},
             ],
             "temperature": 0,
-        }).encode()
-        headers = {
-            "Authorization": f"Bearer {self._api_key}",
-            "Content-Type": "application/json",
         }
         attempt_history: list[dict[str, Any]] = []
         last_error = "unknown error"
@@ -407,7 +405,7 @@ class OpenRouterClaimExtractor:
         for attempt in range(1, self._max_attempts + 1):
             started = time.perf_counter()
             try:
-                raw = self._post(_ENDPOINT, headers, payload)
+                raw = send_chat(self._post, self._access, payload, sleep=self._sleep)
             except (OSError, ValueError) as exc:
                 last_exception = exc
                 last_error = f"network error: {exc}"
@@ -444,7 +442,7 @@ class OpenRouterClaimExtractor:
                         "usage": data.get("usage") if isinstance(data, dict) else None,
                     })
                     trace = {
-                        "role": "extractor", "backend": "openrouter",
+                        "role": "extractor", "backend": self._backend,
                         "model": self._model, "prompt_version": self.prompt_version,
                         "attempt": attempt,
                         "latency_ms": sum(x["latency_ms"] for x in attempt_history),
@@ -457,7 +455,7 @@ class OpenRouterClaimExtractor:
                 self._sleep(min(2 ** (attempt - 1), 4))
 
         trace = {
-            "role": "extractor", "backend": "openrouter", "model": self._model,
+            "role": "extractor", "backend": self._backend, "model": self._model,
             "prompt_version": self.prompt_version, "attempt": self._max_attempts,
             "latency_ms": sum(x["latency_ms"] for x in attempt_history),
             "error": str(last_exception)[:500] if last_exception else last_error[:500],

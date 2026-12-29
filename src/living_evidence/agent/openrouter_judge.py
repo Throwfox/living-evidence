@@ -11,13 +11,15 @@ import json
 import time
 import urllib.request
 from collections.abc import Callable
+from functools import partial
 
+from living_evidence.agent.model_call import as_access, send_chat
 from living_evidence.tools.find.relevance import JudgeUnreachable, coerce_protocol
 from living_evidence.tools.schema.models import Relevance
 from living_evidence.tools.sources.design import STUDY_CLASSES, STUDY_DESIGNS
 from living_evidence.tools.cost.meter import metered_send
+from living_evidence.tools.model_servers import ModelAccess
 
-_ENDPOINT = "https://openrouter.ai/api/v1/chat/completions"
 PROMPT_VERSION = "screening-v1"
 
 _RESPONSE_FORMAT = {
@@ -55,16 +57,19 @@ _SYSTEM = (
 )
 
 
-def _send(url: str, headers: dict[str, str], body: bytes) -> bytes:
+TIMEOUT = 30                                   # seconds; a model server has its own in the settings
+
+
+def _send(url: str, headers: dict[str, str], body: bytes, timeout: float = TIMEOUT) -> bytes:
     req = urllib.request.Request(url, data=body, headers=headers, method="POST")
-    with urllib.request.urlopen(req, timeout=30) as resp:  # noqa: S310
+    with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310
         return resp.read()
 
 
-def _default_post(url: str, headers: dict[str, str], body: bytes) -> bytes:
+def _default_post(url: str, headers: dict[str, str], body: bytes, timeout: float = TIMEOUT) -> bytes:
     # Every real model call goes through the cost meter when one is active:
     # it refuses the call once a cap is reached and records what the call cost.
-    return metered_send(_send, url, headers, body)
+    return metered_send(partial(_send, timeout=timeout), url, headers, body)
 
 
 def _strip_fences(text: str) -> str:
@@ -79,10 +84,11 @@ def _strip_fences(text: str) -> str:
 
 
 class OpenRouterRelevanceJudge:
-    def __init__(self, api_key: str, model: str,
+    def __init__(self, api_key: str | ModelAccess, model: str,
                  post: Callable[[str, dict, bytes], bytes] = _default_post):
-        self._api_key = api_key
+        self._access = as_access(api_key)
         self._model = model
+        self._backend = self._access.backend(model)
         self._post = post
         self.last_trace: list[dict] = []
 
@@ -109,7 +115,7 @@ class OpenRouterRelevanceJudge:
             f"Abstract: {abstract or '(no abstract)'}"
             f"{adjudication}\n\n{question}"
         )
-        payload = json.dumps({
+        payload = {
             "model": self._model,
             "messages": [
                 {"role": "system", "content": _SYSTEM},
@@ -118,17 +124,13 @@ class OpenRouterRelevanceJudge:
             "temperature": 0,
             "response_format": _RESPONSE_FORMAT,
             "provider": {"require_parameters": True},
-        }).encode()
-        headers = {
-            "Authorization": f"Bearer {self._api_key}",
-            "Content-Type": "application/json",
         }
         started = time.perf_counter()
         try:
-            raw = self._post(_ENDPOINT, headers, payload)
+            raw = send_chat(self._post, self._access, payload)
         except (OSError, ValueError) as exc:
             self.last_trace = [{
-                "role": "reviewer", "backend": "openrouter", "model": self._model,
+                "role": "reviewer", "backend": self._backend, "model": self._model,
                 "prompt_version": PROMPT_VERSION, "outcome": "network_error",
                 "latency_ms": round((time.perf_counter() - started) * 1000, 3),
                 "error": str(exc)[:500], "output": None,
@@ -154,7 +156,7 @@ class OpenRouterRelevanceJudge:
                 raise TypeError("judge verdict reason is not text")
         except (json.JSONDecodeError, KeyError, IndexError, TypeError, ValueError) as exc:
             self.last_trace = [{
-                "role": "reviewer", "backend": "openrouter", "model": self._model,
+                "role": "reviewer", "backend": self._backend, "model": self._model,
                 "prompt_version": PROMPT_VERSION, "outcome": "parse_error",
                 "latency_ms": round((time.perf_counter() - started) * 1000, 3),
                 "error": str(exc)[:500], "output": raw.decode("utf-8", "replace")[:2000],
@@ -167,7 +169,7 @@ class OpenRouterRelevanceJudge:
         study_design = raw_design if (raw_design and raw_design in STUDY_DESIGNS) else None
 
         trace = [{
-            "role": "reviewer", "backend": "openrouter", "model": self._model,
+            "role": "reviewer", "backend": self._backend, "model": self._model,
             "prompt_version": PROMPT_VERSION, "outcome": "success",
             "latency_ms": round((time.perf_counter() - started) * 1000, 3),
             "error": None, "output": verdict,
@@ -180,6 +182,6 @@ class OpenRouterRelevanceJudge:
             judged_against=target,  # concise label, not the full render
             study_class=study_class,
             study_design=study_design,
-            backend="openrouter", model=self._model,
+            backend=self._backend, model=self._model,
             prompt_version=PROMPT_VERSION, decision_trace=trace,
         )

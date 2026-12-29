@@ -11,14 +11,14 @@ import json
 from collections.abc import Callable
 from typing import Any
 
+from living_evidence.agent.model_call import as_access, send_chat
 from living_evidence.agent.openrouter_judge import _default_post, _strip_fences
+from living_evidence.tools.model_servers import ModelAccess
 from living_evidence.tools.normalize.normalizer import NormalizerUnreachable
 from living_evidence.tools.normalize.prompting import (
     PROMPT_VERSION, SYSTEM_PROMPT, user_prompt,
 )
 from living_evidence.tools.normalize.vocab import Vocab
-
-_ENDPOINT = "https://openrouter.ai/api/v1/chat/completions"
 
 
 def _json_object(text: str) -> dict[str, Any]:
@@ -45,23 +45,22 @@ def _json_object(text: str) -> dict[str, Any]:
 class OpenRouterFieldNormalizer:
     prompt_version = PROMPT_VERSION
 
-    def __init__(self, api_key: str, model: str,
+    def __init__(self, api_key: str | ModelAccess, model: str,
                  post: Callable[[str, dict, bytes], bytes] = _default_post):
-        self._api_key = api_key
+        self._access = as_access(api_key)
         self._model = model
         self._post = post
 
     def normalize(self, label: str, dimension: str, vocab: Vocab) -> dict[str, Any]:
         user = user_prompt(label, dimension, vocab)
-        payload = json.dumps({
+        payload = {
             "model": self._model,
             "messages": [{"role": "system", "content": SYSTEM_PROMPT},
                          {"role": "user", "content": user}],
             "temperature": 0,
-        }).encode()
-        headers = {"Authorization": f"Bearer {self._api_key}", "Content-Type": "application/json"}
+        }
         try:
-            raw = self._post(_ENDPOINT, headers, payload)
+            raw = send_chat(self._post, self._access, payload)
         except (OSError, ValueError) as exc:
             raise NormalizerUnreachable(f"network error: {exc}") from exc
         try:
