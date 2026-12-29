@@ -76,6 +76,16 @@ def _dashboard_card(request: Request, slug: str, store: Path, status: dict) -> d
             "site_run": status if status.get("stage") == pipeline.PUBLIC_SITE else None}
 
 
+def _cancel_note(job) -> str:
+    """What a cancelled run is still doing: calls already sent are paid for, so they are
+    waited for."""
+    sent = job.meter.in_flight if job.meter is not None else 0
+    if not sent:
+        return "Cancelling. The run stops before its next model call."
+    return ("Cancelling. No new model calls start. Waiting for the "
+            f"{f'{sent} calls' if sent > 1 else 'one call'} already sent to come back.")
+
+
 def run_status(request: Request, slug: str, store: Path) -> dict:
     """What the run panel shows: the current or last run of this project."""
     job = request.app.state.jobs.get(slug)
@@ -95,6 +105,7 @@ def run_status(request: Request, slug: str, store: Path) -> dict:
                                       "step/dashboard#public-site" if job.stage == pipeline.PUBLIC_SITE else f"step/{job.stage}"),
         "frame": frame, "elapsed_s": round(job.elapsed(), 1), "spent_usd": round(spent, 4),
         "cancel_requested": job.cancel_requested,
+        "cancel_note": _cancel_note(job) if job.cancel_requested and not job.done else None,
         "restarts_on_rerun": bool(step and step.restarts_on_rerun),
         "summary": pipeline.summary(job.stage, job) if job.done else None,
         "error": job.error,
@@ -112,7 +123,7 @@ def run_cancel(request: Request, slug: str):
     job = request.app.state.jobs.get(slug)
     request.app.state.jobs.cancel(slug)
     key = job.stage if job is not None else "find"
-    if job is not None and job.study_id:
+    if job is not None and job.study_id and key in REDO:
         return RedirectResponse(f"/store/{slug}/studies/{job.study_id}/redo/{key}", status_code=303)
     return _back(slug, key if key in pipeline.STEP_BY_KEY else "find")
 
@@ -515,8 +526,9 @@ def study_page(request: Request, slug: str, study_id: str, show: str = "all"):
 
 
 @router.post("/store/{slug}/step/fulltext/upload")
-async def fulltext_upload(request: Request, slug: str, files: list[UploadFile]):
-    """File PDFs for studies without full text. Free: nothing is extracted."""
+async def fulltext_upload(request: Request, slug: str, files: list[UploadFile], study_id: str = Form("")):
+    """File PDFs for studies without full text. Free: nothing is extracted. Each PDF goes to
+    the study it names; one uploaded for `study_id` that is another study's paper says so."""
     from living_evidence.tools.ingest import run as ingest
     from living_evidence.webapp.routes.stages import _save_unique_upload
     store = _store(request, slug)
@@ -530,7 +542,38 @@ async def fulltext_upload(request: Request, slug: str, files: list[UploadFile]):
             saved.add(_save_unique_upload(dest, upload.filename, await upload.read()).name)
     if not saved:
         return _back(slug, "fulltext", "Choose one or more PDF files first.")
-    return _back(slug, "fulltext", _filing_note(ingest.run_ingest(str(store)), saved))
+    result = ingest.run_ingest(str(store))
+    note = _filing_note(result, saved)
+    elsewhere = [m for m in result.get("matched") or [] if m.get("pdf") in saved and m["study_id"] != study_id]
+    if study_id and elsewhere:
+        meant = _called(store, study_id)
+        note += "".join(f" {m['pdf']} is the paper of {_called(store, m['study_id'])}, so it was filed there "
+                        f"and not to {meant}." for m in elsewhere)
+    return _back(slug, "fulltext", note)
+
+
+def _called(store: Path, study_id: str) -> str:
+    """How a message names a study."""
+    from living_evidence.tools.step_summary import name
+    study = _study(store, study_id)
+    pmid = str((study.identifiers or {}).get("pmid") or "")
+    author = read_first_authors(store).get(pmid)
+    return (name({"study_id": study_id, "first_author": author, "year": study.year, "pmid": pmid}) if author else
+            f"PMID {pmid}" if pmid else f"“{study.title}”")
+
+
+@router.post("/store/{slug}/studies/{study_id}/fulltext-search")
+def fulltext_search(request: Request, slug: str, study_id: str):
+    """Look for one study's open full text again. Free."""
+    store, cfg = _store(request, slug), _config(request)
+    _study(store, study_id)
+    run = pipeline.runner("fulltext", store, cfg, request.app.state.config_path, study_id=study_id)
+    try:
+        request.app.state.jobs.start(slug, "fulltext", store, run, cfg=cfg, paid=False, study_id=study_id)
+    except JobBusy as busy:
+        return _back(slug, "fulltext", f"{pipeline.run_title(busy.job.stage)} is already running for this "
+                                       "project; wait for it or cancel it first.")
+    return _back(slug, "fulltext")
 
 
 _NOT_FILED = {

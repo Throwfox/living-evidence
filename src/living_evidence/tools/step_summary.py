@@ -2,9 +2,9 @@
 person, ranked by its effect on the dashboard. Reads what is saved; runs nothing.
 
 Text between ** is important. An item's `actions` say what a person can do about it:
-"term" (decide a wording), "abstract" (review or flag a study's abstract check), "see"
-(a list on a step's page), "study" (a study's own page) or "redo" (one study's step again, which
-asks before it costs anything).
+"term" (decide a wording), "abstract" (review or flag a study's abstract check), "search" (look for
+one study's full text again, free), "upload" (add its PDF), "see" (a list on a step's page), "study"
+(a study's own page) or "redo" (one study's step again, which asks before it costs anything).
 """
 from __future__ import annotations
 
@@ -95,6 +95,11 @@ def _counts_for(estimates: int, questions: int) -> str:
 
 def _see(text: str, step: str, anchor: str, **query) -> dict[str, Any]:
     return {"text": text, "do": "see", "step": step, "anchor": anchor, "query": query}
+
+
+def _full_list(text: str, step: str, anchor: str, **query) -> dict[str, Any]:
+    """A step's full list, which only its Detailed view has."""
+    return _see(f"{text} in Detailed", step, anchor, view="detailed", **query)
 
 
 def _item(effect: str, title_: str, text: str = "", *, strong: bool = False, detail: str = "",
@@ -209,10 +214,14 @@ def _full_text(store: Path, get: Callable) -> dict | None:
     if not found["studies"]:
         return None
     names = get("names")
-    rows = sorted(found["missing_studies"], key=lambda s: -len(reach.of_study.get(s["study_id"], ())))
-    attention = [_item("Not extracted", name(names.get(s["study_id"], s)), _short(s.get("title")),
+    rows = sorted(((len(reach.of_study.get(s["study_id"], ())), s) for s in found["missing_studies"]),
+                  key=lambda row: -row[0])
+    attention = [_item(f"In {count(questions, 'question')} with several studies" if questions else "Not extracted",
+                       name(names.get(s["study_id"], s)), _short(s.get("title")), strong=bool(questions),
                        detail="; ".join(s.get("reasons") or []), id=s["study_id"],
-                       actions=[_see("Add a PDF", "fulltext", "fulltext-add")]) for s in rows]
+                       actions=[{"text": "Search again (free)", "do": "search", "study_id": s["study_id"]},
+                                {"text": "Upload PDF", "do": "upload", "study_id": s["study_id"]}])
+                 for questions, s in rows]
     waiting = found.get("pending_extraction") or 0
     return _said(f"{found['available']:,} of {_studies(found['studies'])} have full text "
                  f"({_share(found['available'], found['studies'])}).",
@@ -300,7 +309,7 @@ def _abstracts(store: Path, get: Callable) -> dict | None:
             id=s["study_id"], actions=[
                 {"text": "Mark reviewed", "do": "abstract", "study_id": s["study_id"], "action": "review"},
                 {"text": "Flag on the dashboard", "do": "abstract", "study_id": s["study_id"], "action": "flag"},
-                _see("See why", "fidelity", f"study-{s['study_id']}", show="all")])))
+                _full_list("See why", "fidelity", f"study-{s['study_id']}", show="all")])))
     return _said(f"{supported:,} of {count(len(studies), 'abstract')} match their findings ({_share(supported, len(studies))}).",
                  [f"**{len(ranked) - changed:,}** to review, {count(found['flagged'], 'study', 'studies')} flagged on the dashboard."
                   if len(ranked) > changed or found["flagged"] else "Nothing is left to review.",
@@ -388,7 +397,8 @@ def _estimates(store: Path, get: Callable) -> dict | None:
         ranked.append(((-questions, -estimates), _item(
             _counts_for(estimates, questions), f"{name(first)}: {', '.join(reasons)}", _short(first["title"]),
             detail=f"For example {_short(first['outcome'], 70)}: {first['result']}.", id=study_id,
-            actions=[_see("See them", "label", "estimates", estimates="look", q=first["pmid"] or first["title"])])))
+            actions=[_full_list("See them", "label", "estimates", estimates="look",
+                                                q=first["pmid"] or first["title"])])))
     main = sum(len(v) for v in by_study.values())
     return _said(f"{clear:,} of {count(len(rows), 'estimate')} are fully classified ({_share(clear, len(rows))}).",
                  [f"{count(len(rows) - clear, 'estimate has', 'estimates have')} something the paper leaves unclear, and "
@@ -396,15 +406,16 @@ def _estimates(store: Path, get: Callable) -> dict | None:
                   if clear < len(rows) else "",
                   "An unclear type or adjustment is marked on the dashboard; it is never guessed."
                   if clear < len(rows) else ""],
-                 [item for _, item in sorted(ranked, key=lambda r: r[0])], progress=clear / len(rows))
+                 [item for _, item in sorted(ranked, key=lambda r: r[0])], progress=clear / len(rows),
+                 total=len(rows))
 
 
 _LEFT_OUT = {
-    "not_coded": ("A wording has no standard code", _see("See the terms", "code", "terms", terms="look")),
+    "not_coded": ("A wording has no standard code", _full_list("See the terms", "code", "terms", terms="look")),
     "direction_unknown": ("It is not known which group the ratio is relative to",
-                          _see("See the estimates", "label", "estimates", estimates="look")),
-    "invalid_value": ("The value cannot be right", _see("See the studies", "extract", "studies")),
-    "no_comparator": ("No comparison group is recorded", _see("See the studies", "extract", "studies")),
+                          _full_list("See the estimates", "label", "estimates", estimates="look")),
+    "invalid_value": ("The value cannot be right", _full_list("See the studies", "extract", "studies")),
+    "no_comparator": ("No comparison group is recorded", _full_list("See the studies", "extract", "studies")),
 }
 _LEFT_OUT_ON_PURPOSE = {"outside_question": "about other outcomes", "benign_or_precursor": "about benign or precursor conditions",
                         "within_class": "comparing drugs of the same class", "negative_control": "negative controls"}

@@ -20,6 +20,7 @@ from typing import Callable
 from living_evidence.tools.fidelity.judge import FidelityJudge, FidelityUnreachable
 from living_evidence.tools.claims.curation import active_claim_paths
 from living_evidence.tools.file_memory import shared_node
+from living_evidence.tools.parallel import side_by_side
 from living_evidence.tools.progress import _noop
 from living_evidence.tools.schema.mdio import read_node, write_node
 from living_evidence.tools.schema.models import HeadlineClaim, HeadlineFidelity
@@ -212,9 +213,11 @@ def load_rows(store) -> list[dict]:
 
 
 def run_fidelity(store_dir, judge: FidelityJudge, now: str | None = None, *,
-                 on_progress: Callable = _noop, study_ids: list[str] | None = None) -> dict:
+                 on_progress: Callable = _noop, study_ids: list[str] | None = None,
+                 workers: int = 1) -> dict:
     """Check every study, or only `study_ids` while the others keep their results.
-    The counts returned are always those of all studies."""
+    The counts returned are always those of all studies. `workers` studies are checked
+    at the same time; the files are written by this thread, in order."""
     store = Path(store_dir)
     now = now or _now()
     study_files = sorted((store / "studies").glob("s_*.json"))
@@ -227,22 +230,30 @@ def run_fidelity(store_dir, judge: FidelityJudge, now: str | None = None, *,
         rows = [row for row in load_rows(store) if row.get("study_id") not in set(study_ids)]
     by_study = claims_by_study(store)
     unreadable = 0
-    for k, sf in enumerate(study_files, 1):
-        on_progress({"phase": "fidelity", "i": k, "n": len(study_files), "item": sf.stem})
+
+    def check(path: Path):
         try:
-            study = read_node(sf)
+            study = read_node(path)
         except Exception:
-            unreadable += 1
-            continue                      # fail-soft: skip unloadable study file
+            return None                   # fail-soft: skip unloadable study file
         claims = by_study.get(study.study_id, [])
-        hf, reason = _check(store, study, claims, judge, now)
-        write_node(study.model_copy(update={"headline_fidelity": hf}), sf)
-        rows.append({"study_id": study.study_id, "title": study.title,
-                     "year": study.year, "study_type": study.study_type,
-                     "verdict": hf.verdict, "reason": reason, "fetched": hf.fetched, "note": hf.note,
-                     "checked_at": now, "method": METHOD,
-                     "compared_sha256": compared_sha256(study, claims),
-                     "headline_claims": [h.model_dump(mode="json") for h in hf.headline_claims]})
+        return study, claims, *_check(store, study, claims, judge, now)
+
+    with side_by_side(check, study_files, workers) as checked:
+        for k, sf in enumerate(study_files, 1):
+            on_progress({"phase": "fidelity", "i": k, "n": len(study_files), "item": sf.stem})
+            result = next(checked)
+            if result is None:
+                unreadable += 1
+                continue
+            study, claims, hf, reason = result
+            write_node(study.model_copy(update={"headline_fidelity": hf}), sf)
+            rows.append({"study_id": study.study_id, "title": study.title,
+                         "year": study.year, "study_type": study.study_type,
+                         "verdict": hf.verdict, "reason": reason, "fetched": hf.fetched, "note": hf.note,
+                         "checked_at": now, "method": METHOD,
+                         "compared_sha256": compared_sha256(study, claims),
+                         "headline_claims": [h.model_dump(mode="json") for h in hf.headline_claims]})
 
     order = {v: i for i, v in enumerate(WORST_FIRST + ("unjudged",))}
     rows.sort(key=lambda r: (order.get(r.get("verdict"), 99), r.get("study_id") or ""))

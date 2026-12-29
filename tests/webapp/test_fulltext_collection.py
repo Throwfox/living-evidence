@@ -109,7 +109,7 @@ def test_an_upload_that_cannot_be_used_is_missing_and_says_why(project):
 
 def test_the_full_text_page_resolves_the_collection(project):
     client, _ = project
-    page = client.get("/store/demo/step/fulltext").text
+    page = client.get("/store/demo/step/fulltext?view=detailed").text
     assert "2 of 3 studies have full text" in page
     automatic = page.split('id="fulltext-automatic"')[1].split("</details>")[0]
     uploaded = page.split('id="fulltext-uploaded"')[1].split("</details>")[0]

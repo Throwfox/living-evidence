@@ -59,6 +59,7 @@ class JsonChat:
         self._cache_path = Path(cache_path) if cache_path else None
         self._cache: dict[str, dict[str, Any]] = {}
         self._lock = threading.Lock()
+        self._asking: dict[str, threading.Lock] = {}
         self.calls = 0     # requests actually sent
         if self._cache_path and self._cache_path.exists():
             for line in self._cache_path.read_text(encoding="utf-8").splitlines():
@@ -84,7 +85,16 @@ class JsonChat:
         with self._lock:
             if key in self._cache:
                 return ChatAnswer(ok=True, json=self._cache[key], cached=True)
+            asking = self._asking.setdefault(key, threading.Lock())
+        # Another worker may be asking the same: wait for its answer, do not pay twice.
+        with asking:
+            with self._lock:
+                if key in self._cache:
+                    return ChatAnswer(ok=True, json=self._cache[key], cached=True)
+            return self._send(key, model, messages, prompt_version, max_tokens)
 
+    def _send(self, key: str, model: str, messages: list[dict[str, str]], prompt_version: str,
+              max_tokens: int) -> ChatAnswer:
         payload = {"model": model, "messages": messages, "temperature": 0,
                    "max_tokens": int(max_tokens), "usage": {"include": True},
                    "reasoning": {"effort": "low"}}

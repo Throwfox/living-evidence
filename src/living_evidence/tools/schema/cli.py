@@ -18,6 +18,7 @@ from living_evidence.tools.schema.mdio import read_node
 from living_evidence.tools.schema.validator import validate_file
 from living_evidence.tools.config import config_warnings, load_config, strip_placeholders
 from living_evidence.tools.model_servers import ModelAccess, ModelServerError, key_needed, model_access
+from living_evidence.tools.parallel import workers_in
 from living_evidence.tools.step_names import NAMES, command_name, current_step, internal_key, phase_name
 
 
@@ -291,8 +292,9 @@ def _main(argv: list[str] | None, session) -> int:
                               "cost; calls no model and writes nothing")
     p_label.add_argument("--max-cost", type=float, default=None, metavar="USD",
                          help=_MAX_COST_HELP)
-    p_label.add_argument("--workers", type=int, default=8,
-                         help="findings classified at the same time (default 8)")
+    p_label.add_argument("--workers", type=int, default=None,
+                         help="findings classified at the same time (default: the setting "
+                              "synthesis.label.workers, else 8)")
 
     p_vidx = sub.add_parser(
         "vocab-index", help="build or describe the standard-vocabulary index (Athena download)")
@@ -314,8 +316,9 @@ def _main(argv: list[str] | None, session) -> int:
     p_code.add_argument("--config", default="config.json")
     p_code.add_argument("--profile", default=None,
                         help="grouping profile: a shipped name or a path")
-    p_code.add_argument("--workers", type=int, default=8,
-                        help="terms standardized at the same time (default 8)")
+    p_code.add_argument("--workers", type=int, default=None,
+                        help="terms standardized at the same time (default: the setting "
+                             "synthesis.code.workers, else 8)")
     p_code.add_argument("--dry-run", action="store_true",
                         help="show how many terms would be standardized and the estimated cost; "
                              "calls no model and writes nothing")
@@ -718,7 +721,8 @@ def _main(argv: list[str] | None, session) -> int:
         from living_evidence.tools.effective_settings import announce
         try:
             announce(args.command, load_config(args.config), store=getattr(args, "store", None),
-                     focus=getattr(args, "focus", None), profile=getattr(args, "profile", None))
+                     focus=getattr(args, "focus", None), profile=getattr(args, "profile", None),
+                     workers=getattr(args, "workers", None))
         except (ValueError, OSError):
             pass                     # the command itself reports a config it cannot read
 
@@ -1137,7 +1141,7 @@ def _main(argv: list[str] | None, session) -> int:
                 judge=judge, query=query, scope=scope,
                 excluded_tiers=excluded_tiers,
                 review_min_confidence=review_min_conf,
-                retrieval_audit=retrieval_audit)
+                retrieval_audit=retrieval_audit, workers=workers_in(cfg, "find"))
         except GateUnreachable as exc:
             # Raised by the test lookup made before any screening call.
             print(json.dumps({"error": (
@@ -1250,6 +1254,7 @@ def _main(argv: list[str] | None, session) -> int:
                              on_progress=on_progress,
                              reextract_outdated=args.reextract_outdated,
                              study_ids=only, look_online=not only,
+                             workers=workers_in(cfg, "extract"),
                              numeric_claims_only=ex.get("numeric_claims_only") is True)
         finalize_progress(args.store, "extract")
 
@@ -1560,7 +1565,8 @@ def _main(argv: list[str] | None, session) -> int:
             judge_state = "off"
         from living_evidence.tools.progress import make_emitter, finalize_progress
         on_progress = make_emitter(args.store, quiet=args.quiet)
-        result = run_fidelity(args.store, judge, now=_now(), on_progress=on_progress, study_ids=only)
+        result = run_fidelity(args.store, judge, now=_now(), on_progress=on_progress, study_ids=only,
+                              workers=workers_in(cfg, "fidelity"))
         finalize_progress(args.store, "fidelity")
         if state_path(args.store).exists():
             state = load_state(args.store)

@@ -59,7 +59,7 @@ def reads(monkeypatch):
     return seen
 
 
-@pytest.mark.parametrize("page", PAGES)
+@pytest.mark.parametrize("page", [page + view for page in PAGES for view in ("", "?view=detailed")])
 def test_a_second_visit_reads_no_finding_again(project, reads, page):
     client, _ = project
     first = client.get(f"/store/demo{page}")

@@ -21,6 +21,17 @@ def total_spent(state) -> float:
     return float(sum(state.spend_usd.values()))
 
 
+def add_spend(store: str | Path, step: str, usd: float) -> float:
+    """Add what a run cost to the project's ledger; the step's new total. No spend is
+    lost when two runs end at the same moment."""
+    from living_evidence.tools.state.io import load_state, save_state, state_lock
+    with state_lock:
+        state = load_state(store)
+        total = state.spend_usd[step] = round(state.spend_usd.get(step, 0.0) + usd, 6)
+        save_state(state, store)
+    return total
+
+
 class CostSession:
     def __init__(self) -> None:
         self.meter: CostMeter | None = None
@@ -64,7 +75,7 @@ class CostSession:
 
     def end(self) -> None:
         """Stop metering and add this run's spend to the project's ledger."""
-        from living_evidence.tools.state.io import load_state, save_state, state_path
+        from living_evidence.tools.state.io import state_path
         meter, self.meter = self.meter, None
         deactivate()
         if meter is None or not meter.to_record:
@@ -75,8 +86,6 @@ class CostSession:
         if self._store is None or not state_path(self._store).exists():
             return
         try:
-            state = load_state(self._store)
+            add_spend(self._store, label, meter.spent_usd)
         except ValueError:
             return
-        state.spend_usd[label] = round(state.spend_usd.get(label, 0.0) + meter.spent_usd, 6)
-        save_state(state, self._store)

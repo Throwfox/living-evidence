@@ -21,6 +21,7 @@ from uuid import uuid4
 import hashlib
 import json
 import re
+import threading
 from collections import Counter
 
 from living_evidence.tools.extract.figure_text import transcription_text
@@ -41,6 +42,7 @@ from living_evidence.tools.extract.verifier import ClaimVerifier, VerifierUnreac
 from living_evidence.tools.file_memory import content_digest, made_from, remembered, shared_node
 from living_evidence.tools.ingest.pdf import IngestError, pdf_bytes_to_text
 from living_evidence.tools.ingest.pdf_structure import STRUCTURE_VERSION, pdf_structured_text
+from living_evidence.tools.parallel import copy_for_worker, side_by_side
 from living_evidence.tools.progress import _noop
 from living_evidence.tools.review.identity import study_content_key
 from living_evidence.tools.review.overlay import Overlay, apply_to_claim
@@ -1675,6 +1677,65 @@ def selected_studies(store: Path, study_ids: list[str] | None = None) -> list[Pa
     return [path for path in paths if path.stem in set(study_ids)]
 
 
+def _statuses() -> dict[str, int]:
+    return {"verified": 0, "mismatch": 0, "unsupported": 0, "technical_failure": 0}
+
+
+@dataclass
+class _Tally:
+    """What one study adds to the result of a run, and the sum of all of them."""
+    extracted: int = 0
+    partially_extracted: int = 0
+    skipped: int = 0
+    kept_outdated: int = 0
+    unreachable: int = 0
+    claims_written: int = 0
+    flagged_claims: int = 0
+    claims_without_number_dropped: int = 0
+    claims_with_unnamed_number_dropped: int = 0
+    claims_with_one_group_value_dropped: int = 0
+    claim_id_collision_claims: int = 0
+    verification_attempted: int = 0
+    verification_evaluable: int = 0
+    verify_mismatches: int = 0
+    verifier_technical_failures: int = 0
+    source_identity_quarantined_claims: int = 0
+    documents_with_chunk_plans: int = 0
+    chunks_planned: int = 0
+    chunks_successful: int = 0
+    chunks_failed: int = 0
+    chunk_checkpoints_reused: int = 0
+    source_evidence_spans: int = 0
+    invalid_source_evidence_spans: int = 0
+    study_metadata_conflicts: int = 0
+    llm_prompt_tokens: int = 0
+    llm_completion_tokens: int = 0
+    llm_total_tokens: int = 0
+    verification_status_counts: dict[str, int] = field(default_factory=_statuses)
+    verification_cause_counts: dict[str, int] = field(default_factory=dict)
+    fulltext_disposition_counts: dict[str, int] = field(default_factory=dict)
+    run_claims: list = field(default_factory=list)
+    needs_fulltext: list[dict] = field(default_factory=list)
+    pmc_errors: list[dict] = field(default_factory=list)
+    fulltext_errors: list[dict] = field(default_factory=list)
+    fulltext_resolutions: list[dict] = field(default_factory=list)
+    invalid_model_output: list[dict] = field(default_factory=list)
+    replaced_studies: set[str] = field(default_factory=set)
+
+    def add(self, other: "_Tally") -> None:
+        for name, more in vars(other).items():
+            mine = getattr(self, name)
+            if isinstance(mine, int):
+                setattr(self, name, mine + more)
+            elif isinstance(mine, list):
+                mine.extend(more)
+            elif isinstance(mine, set):
+                mine.update(more)
+            else:
+                for key, count in more.items():
+                    mine[key] = mine.get(key, 0) + count
+
+
 def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
                 scope: str | None = None, fetch=None, api_key: str | None = None,
                 sleep=None, verifier: "ClaimVerifier | None" = None,
@@ -1685,8 +1746,14 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
                 reextract_outdated: bool = False,
                 numeric_claims_only: bool = False,
                 look_online: bool = True,
-                study_ids: list[str] | None = None) -> dict:
+                study_ids: list[str] | None = None,
+                workers: int = 1) -> dict:
     """Extract claims for every accepted study that has full text available.
+
+    `workers` studies are read at the same time. Each is read and written by one
+    worker, in one piece, so a run that stops leaves whole studies, and the chunks
+    it finished, exactly as a run with one worker does. An extractor without
+    `for_worker` (see `copy_for_worker`) is used by one worker only.
 
     With `study_ids`, only those studies, each read again in full: its saved
     answers are set aside, and its findings are replaced once the reading is done.
@@ -1722,75 +1789,63 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
     run_id, run_dir = start_run(store, "extract")
     review_overlay = Overlay.load(reviews_path(store, store.name))
 
-    extracted = partially_extracted = claims_written = flagged_claims = 0
-    claims_without_number_dropped = 0
-    claims_with_unnamed_number_dropped = 0
-    claims_with_one_group_value_dropped = 0
-    unreachable = verify_mismatches = 0
-    verifier_technical_failures = claim_id_collision_claims = 0
-    verification_attempted = verification_evaluable = 0
-    verification_status_counts = {"verified": 0, "mismatch": 0, "unsupported": 0,
-                                  "technical_failure": 0}
-    verification_cause_counts: dict[str, int] = {}
-    run_claims = []
-    skipped = 0
-    needs_fulltext: list[dict] = []
-    pmc_errors: list[dict] = []
-    fulltext_errors: list[dict] = []
-    fulltext_disposition_counts: dict[str, int] = {}
-    fulltext_resolutions: list[dict] = []
-    source_identity_quarantined_claims = 0
-    documents_with_chunk_plans = chunks_planned = 0
-    chunks_successful = chunks_failed = chunk_checkpoints_reused = 0
-    source_evidence_spans = invalid_source_evidence_spans = 0
-    study_metadata_conflicts = 0
-    llm_prompt_tokens = llm_completion_tokens = llm_total_tokens = 0
-    invalid_model_output: list[dict] = []
-    kept_outdated = 0
-    replaced_studies: set[str] = set()
+    total = _Tally()
+    # What the studies share: the full-text index, the claims folder, the record of repeats.
+    # One study at a time looks for its text and writes its findings; the model calls
+    # between the two run side by side.
+    shared_files, starting = threading.Lock(), threading.Lock()
+    started_studies = 0
+    if copy_for_worker(extractor) is None:
+        workers = 1
 
     on_progress({"phase": "extract", "i": 0, "n": len(study_paths)})
-    for _k, study_path in enumerate(study_paths, 1):
-        on_progress({"phase": "extract", "i": _k, "n": len(study_paths),
-                     "item": study_path.stem})
+
+    def one_study(study_path: Path, extractor: ClaimExtractor) -> _Tally:
+        nonlocal started_studies
+        tally = _Tally()
+        with starting:
+            started_studies += 1
+            on_progress({"phase": "extract", "i": started_studies, "n": len(study_paths),
+                         "item": study_path.stem})
         study = read_node(study_path)
         old_claim_ids = set(study.claims)  # for stale-claim prune after re-extract
-        resolution = resolve_fulltext(
-            study, fulltext_dir, fetch, api_key, sleep=sleep,
-            run_dir=run_dir, run_id=run_id, oa_fetch=oa_fetch,
-            openalex_fetch=openalex_fetch,
-            pmc_cloud_fetch=pmc_cloud_fetch,
-            unpaywall_email=unpaywall_email, look_online=look_online)
-        quarantined_claim_ids: list[str] = []
-        source_identity_reset = False
-        if _has_invalid_local_source(resolution):
-            source_identity_reset = bool(study.claims)
-            study, quarantined_claim_ids = _quarantine_prior_claims(
-                study, study_path, claims_dir, run_dir)
-            source_identity_quarantined_claims += len(quarantined_claim_ids)
-        resolution_record = _resolution_record(
-            study, resolution, quarantined_claim_ids=quarantined_claim_ids, run_id=run_id)
-        fulltext_resolutions.append(resolution_record)
-        write_artifact(run_dir / "fulltext-resolution" / f"{study.study_id}.json",
-                       resolution_record)
-        if look_online:
-            update_fulltext_status(fulltext_dir, [resolution_record])
-        fulltext_disposition_counts[resolution.disposition] = (
-            fulltext_disposition_counts.get(resolution.disposition, 0) + 1)
+        with shared_files:
+            resolution = resolve_fulltext(
+                study, fulltext_dir, fetch, api_key, sleep=sleep,
+                run_dir=run_dir, run_id=run_id, oa_fetch=oa_fetch,
+                openalex_fetch=openalex_fetch,
+                pmc_cloud_fetch=pmc_cloud_fetch,
+                unpaywall_email=unpaywall_email, look_online=look_online)
+            quarantined_claim_ids: list[str] = []
+            source_identity_reset = False
+            if _has_invalid_local_source(resolution):
+                source_identity_reset = bool(study.claims)
+                study, quarantined_claim_ids = _quarantine_prior_claims(
+                    study, study_path, claims_dir, run_dir)
+                tally.source_identity_quarantined_claims += len(quarantined_claim_ids)
+            resolution_record = _resolution_record(
+                study, resolution, quarantined_claim_ids=quarantined_claim_ids, run_id=run_id)
+            tally.fulltext_resolutions.append(resolution_record)
+            write_artifact(run_dir / "fulltext-resolution" / f"{study.study_id}.json",
+                           resolution_record)
+            if look_online:
+                update_fulltext_status(fulltext_dir, [resolution_record])
+        tally.fulltext_disposition_counts[resolution.disposition] = (
+            tally.fulltext_disposition_counts.get(resolution.disposition, 0) + 1)
         text, source, pmcid = resolution.text, resolution.source, resolution.pmcid
         if text is None:
             entry = {"study_id": study.study_id, "pmid": study.identifiers.get("pmid"),
                      "doi": study.identifiers.get("doi"), "title": study.title,
                      "disposition": resolution.disposition}
             if resolution.disposition == "transient_error":
-                fulltext_errors.append(entry)
+                tally.fulltext_errors.append(entry)
                 if any(a.get("source") == "pmc" and
                        a.get("disposition") == "transient_error"
                        for a in resolution.attempts):
-                    pmc_errors.append(entry)  # backward-compatible PMC counter
+                    tally.pmc_errors.append(entry)  # backward-compatible PMC counter
             else:
-                needs_fulltext.append(entry)
-            continue
+                tally.needs_fulltext.append(entry)
+            return tally
         if pmcid and "pmcid" not in study.identifiers:
             study = study.model_copy(update={"identifiers": {**study.identifiers, "pmcid": pmcid}})
             write_node(study, study_path)
@@ -1818,9 +1873,9 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
                    protocol_forces(protocol, previous_coverage)),
             reextract_outdated=reextract_outdated)
         if not should_extract:
-            skipped += 1
-            kept_outdated += int(reason == KEPT_OUTDATED)
-            continue
+            tally.skipped += 1
+            tally.kept_outdated += int(reason == KEPT_OUTDATED)
+            return tally
         source_path = resolution.source_path or fulltext_dir / f"{study.study_id}.txt"
         checkpoint_root = None
         set_checkpoint_context = getattr(extractor, "set_checkpoint_context", None)
@@ -1835,20 +1890,20 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
         try:
             drafts = extractor.extract(text, scope, study.title, study_type=study.study_type)
         except ExtractorUnreachable as exc:
-            unreachable += 1
+            tally.unreachable += 1
             chunk_plan = getattr(extractor, "last_chunk_plan", None)
             chunk_completion = getattr(extractor, "last_chunk_completion", None)
             if chunk_plan is not None:
                 write_artifact(run_dir / "chunk-plans" / f"{study.study_id}.json", chunk_plan)
-                documents_with_chunk_plans += 1
-                chunks_planned += int(chunk_plan.get("chunk_count") or 0)
+                tally.documents_with_chunk_plans += 1
+                tally.chunks_planned += int(chunk_plan.get("chunk_count") or 0)
             if isinstance(chunk_completion, dict):
                 write_artifact(
                     run_dir / "chunk-completion" / f"{study.study_id}.json",
                     chunk_completion)
-                chunks_successful += int(chunk_completion.get("successful_chunks") or 0)
-                chunks_failed += len(chunk_completion.get("failed_chunks") or [])
-                chunk_checkpoints_reused += sum(
+                tally.chunks_successful += int(chunk_completion.get("successful_chunks") or 0)
+                tally.chunks_failed += len(chunk_completion.get("failed_chunks") or [])
+                tally.chunk_checkpoints_reused += sum(
                     bool(entry.get("checkpoint_reused"))
                     for entry in (getattr(extractor, "last_trace", []) or []))
             write_artifact(run_dir / "calls" / f"extractor-{study.study_id}.json", {
@@ -1865,15 +1920,15 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
                 "call_trace": getattr(extractor, "last_trace", []),
                 "final_node_links": [],
             })
-            continue
+            return tally
         chunk_plan = getattr(extractor, "last_chunk_plan", None)
         chunk_completion = getattr(extractor, "last_chunk_completion", None)
         if chunk_plan is not None:
             write_artifact(run_dir / "chunk-plans" / f"{study.study_id}.json", chunk_plan)
-            documents_with_chunk_plans += 1
-            chunks_planned += int(chunk_plan.get("chunk_count") or 0)
+            tally.documents_with_chunk_plans += 1
+            tally.chunks_planned += int(chunk_plan.get("chunk_count") or 0)
             if not chunk_plan.get("coverage_complete"):
-                unreachable += 1
+                tally.unreachable += 1
                 write_artifact(run_dir / "calls" / f"extractor-{study.study_id}.json", {
                     "component": "extractor", "study_id": study.study_id,
                     "input_reference": text_reference(source_path, text),
@@ -1881,19 +1936,19 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
                     "call_trace": getattr(extractor, "last_trace", []),
                     "final_node_links": [],
                 })
-                continue
+                return tally
         if isinstance(chunk_completion, dict):
             write_artifact(
                 run_dir / "chunk-completion" / f"{study.study_id}.json",
                 chunk_completion)
-            chunks_successful += int(chunk_completion.get("successful_chunks") or 0)
-            chunks_failed += len(chunk_completion.get("failed_chunks") or [])
-            chunk_checkpoints_reused += sum(
+            tally.chunks_successful += int(chunk_completion.get("successful_chunks") or 0)
+            tally.chunks_failed += len(chunk_completion.get("failed_chunks") or [])
+            tally.chunk_checkpoints_reused += sum(
                 bool(entry.get("checkpoint_reused"))
                 for entry in (getattr(extractor, "last_trace", []) or []))
         metadata_conflicts = list(getattr(extractor, "last_metadata_conflicts", []) or [])
         if metadata_conflicts:
-            study_metadata_conflicts += len(metadata_conflicts)
+            tally.study_metadata_conflicts += len(metadata_conflicts)
             reasons = [*study.review_reasons,
                        *[f"extraction metadata conflict: {x}" for x in metadata_conflicts]]
             study = study.model_copy(update={
@@ -1904,9 +1959,9 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
         trace = getattr(extractor, "last_trace", [])
         for entry in trace:
             usage = entry.get("usage") or {}
-            llm_prompt_tokens += int(usage.get("prompt_tokens") or 0)
-            llm_completion_tokens += int(usage.get("completion_tokens") or 0)
-            llm_total_tokens += int(usage.get("total_tokens") or 0)
+            tally.llm_prompt_tokens += int(usage.get("prompt_tokens") or 0)
+            tally.llm_completion_tokens += int(usage.get("completion_tokens") or 0)
+            tally.llm_total_tokens += int(usage.get("total_tokens") or 0)
         extractor_models = sorted({x.get("model") for x in trace if x.get("model")})
         extractor_backends = sorted({x.get("backend") for x in trace if x.get("backend")})
         extractor_prompt_versions = sorted(
@@ -1914,11 +1969,11 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
         claim_drafts = drafts
         if numeric_claims_only:
             claim_drafts = [draft for draft in drafts if draft_has_number(draft)]
-            claims_without_number_dropped += len(drafts) - len(claim_drafts)
+            tally.claims_without_number_dropped += len(drafts) - len(claim_drafts)
             named = [draft for draft in claim_drafts if not draft_number_is_unnamed(draft)]
-            claims_with_unnamed_number_dropped += len(claim_drafts) - len(named)
+            tally.claims_with_unnamed_number_dropped += len(claim_drafts) - len(named)
             compared = [draft for draft in named if not draft_is_one_group_value(draft)]
-            claims_with_one_group_value_dropped += len(named) - len(compared)
+            tally.claims_with_one_group_value_dropped += len(named) - len(compared)
             claim_drafts = compared
         try:
             claims = build_claims(study.study_id, claim_drafts, fetched="full-text",
@@ -1939,7 +1994,7 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
             # nothing cached is reused, and carry on with the other studies.
             detail = " ".join(line.strip() for line in str(exc).splitlines()[:3])[:300]
             error = f"invalid model output: {type(exc).__name__}: {detail}"
-            invalid_model_output.append({
+            tally.invalid_model_output.append({
                 "study_id": study.study_id, "pmid": study.identifiers.get("pmid"),
                 "error": error,
                 "cached_chunks_discarded": mark_chunk_checkpoints_failed(checkpoint_root, error),
@@ -1951,9 +2006,9 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
                 "error": error, "output": drafts, "call_trace": trace,
                 "final_node_links": [],
             })
-            continue
-        source_evidence_spans += sum(len(c.evidence) for c in claims)
-        invalid_source_evidence_spans += sum(
+            return tally
+        tally.source_evidence_spans += sum(len(c.evidence) for c in claims)
+        tally.invalid_source_evidence_spans += sum(
             not evidence.valid for c in claims for evidence in c.evidence)
         write_artifact(run_dir / "calls" / f"extractor-{study.study_id}.json", {
             "component": "extractor", "study_id": study.study_id,
@@ -1972,7 +2027,7 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
         if collision_audit:
             write_artifact(run_dir / "quarantine" / f"{study.study_id}.json",
                            collision_audit)
-        claim_id_collision_claims += sum(
+        tally.claim_id_collision_claims += sum(
             any(reason.startswith("claim identity collision:")
                 for reason in claim.review_reasons)
             for claim in claims
@@ -2002,26 +2057,26 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
         completed_claims = []
         for c in claims:
             if verifier is not None:
-                verification_attempted += 1
+                tally.verification_attempted += 1
                 claim_input_ref = {
                     **input_ref,
                     "evidence": [e.model_dump(mode="json") for e in c.evidence],
                 }
                 c, mismatched, technical_failure = _verify_claim(
                     c, text, verifier, input_reference=claim_input_ref)
-                verify_mismatches += int(mismatched)
-                verifier_technical_failures += int(technical_failure)
+                tally.verify_mismatches += int(mismatched)
+                tally.verifier_technical_failures += int(technical_failure)
                 status = c.extraction_check.status or "technical_failure"
-                verification_status_counts[status] = verification_status_counts.get(status, 0) + 1
+                tally.verification_status_counts[status] = tally.verification_status_counts.get(status, 0) + 1
                 cause = c.extraction_check.cause or "unclassified"
-                verification_cause_counts[cause] = verification_cause_counts.get(cause, 0) + 1
+                tally.verification_cause_counts[cause] = tally.verification_cause_counts.get(cause, 0) + 1
                 for entry in c.extraction_check.call_trace:
                     usage = entry.get("usage") or {}
-                    llm_prompt_tokens += int(usage.get("prompt_tokens") or 0)
-                    llm_completion_tokens += int(usage.get("completion_tokens") or 0)
-                    llm_total_tokens += int(usage.get("total_tokens") or 0)
+                    tally.llm_prompt_tokens += int(usage.get("prompt_tokens") or 0)
+                    tally.llm_completion_tokens += int(usage.get("completion_tokens") or 0)
+                    tally.llm_total_tokens += int(usage.get("total_tokens") or 0)
                 if status in ("verified", "mismatch", "unsupported") and not technical_failure:
-                    verification_evaluable += 1
+                    tally.verification_evaluable += 1
                 write_artifact(run_dir / "calls" / f"verifier-{c.claim_id}.json", {
                     "component": "verifier", "claim_id": c.claim_id,
                     "backend": c.extraction_check.backend,
@@ -2079,39 +2134,49 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
         if set(new_ids) != old_claim_ids and not source_identity_reset:
             upd["version"] = study.version + 1
         study = study.model_copy(update=upd)
-        # Persist only after the whole study has crossed the completion gate;
-        # rollback restores every touched file if any commit step fails.
-        study = _commit_claim_set(
-            study, study_path, claims_dir, old_claim_ids, completed_claims)
-        if checkpoint_root is not None and coverage_status == "complete":
-            finish_redo(checkpoint_root)
-        forget_study(store, study.study_id)
-        replaced_studies.add(study.study_id)
+        with shared_files:
+            # Persist only after the whole study has crossed the completion gate;
+            # rollback restores every touched file if any commit step fails.
+            study = _commit_claim_set(
+                study, study_path, claims_dir, old_claim_ids, completed_claims)
+            if checkpoint_root is not None and coverage_status == "complete":
+                finish_redo(checkpoint_root)
+            forget_study(store, study.study_id)
+        tally.replaced_studies.add(study.study_id)
         for c in completed_claims:
-            run_claims.append(c)
-            claims_written += 1
+            tally.run_claims.append(c)
+            tally.claims_written += 1
             if c.needs_review:
-                flagged_claims += 1
+                tally.flagged_claims += 1
         if coverage_status == "complete":
             try:
-                _mark_fulltext_extracted(
-                    fulltext_dir, study.study_id, source_path, run_id)
+                with shared_files:
+                    _mark_fulltext_extracted(
+                        fulltext_dir, study.study_id, source_path, run_id)
             except OSError as exc:
-                fulltext_errors.append({
+                tally.fulltext_errors.append({
                     "study_id": study.study_id,
                     "pmid": study.identifiers.get("pmid"),
                     "doi": study.identifiers.get("doi"), "title": study.title,
                     "disposition": "transient_error",
                     "error": f"fulltext_finalize_failed: {exc}",
                 })
-            extracted += 1
+            tally.extracted += 1
         else:
-            partially_extracted += 1
+            tally.partially_extracted += 1
+        return tally
+
+    def next_study(study_path: Path) -> _Tally:
+        return one_study(study_path, copy_for_worker(extractor) if workers > 1 else extractor)
+
+    with side_by_side(next_study, study_paths, workers) as results:
+        for of_study in results:
+            total.add(of_study)
 
     # One finding per estimate, before the steps that cost money per finding.
     repeats = {"set_aside": 0, "conflicts": 0}
-    if replaced_studies and active_claims_dir(store) == claims_dir:
-        repeats = set_repeats_aside(store, study_ids=replaced_studies)
+    if total.replaced_studies and active_claims_dir(store) == claims_dir:
+        repeats = set_repeats_aside(store, study_ids=total.replaced_studies)
     hierarchy = _sync_claim_hierarchy(store)
     integrity = _store_integrity(store)
     hierarchy_check = hierarchy_integrity(store)
@@ -2120,53 +2185,53 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
         integrity["errors"].extend(hierarchy_check["failures"])
     integrity["claim_hierarchy"] = hierarchy_check
     write_artifact(run_dir / "store-integrity.json", integrity)
-    result = {"studies_extracted": extracted,
-            "studies_partially_extracted": partially_extracted,
-            "claims": claims_written,
+    result = {"studies_extracted": total.extracted,
+            "studies_partially_extracted": total.partially_extracted,
+            "claims": total.claims_written,
             "repeats_set_aside": repeats["set_aside"],
             "conflicts_found": repeats["conflicts"],
             "numeric_claims_only": bool(numeric_claims_only),
-            "claims_without_number_dropped": claims_without_number_dropped,
-            "claims_with_unnamed_number_dropped": claims_with_unnamed_number_dropped,
-            "claims_with_one_group_value_dropped": claims_with_one_group_value_dropped,
-            "flagged_claims": flagged_claims, "verify_mismatches": verify_mismatches,
-            "verifier_technical_failures": verifier_technical_failures,
-            "verification_attempted": verification_attempted,
-            "verification_evaluable": verification_evaluable,
-            "verification_accuracy_denominator": verification_evaluable,
-            "verification_status_counts": verification_status_counts,
-            "verification_cause_counts": verification_cause_counts,
-            "claim_dispositions": disposition_counts(run_claims),
-            "claim_id_collision_claims": claim_id_collision_claims,
+            "claims_without_number_dropped": total.claims_without_number_dropped,
+            "claims_with_unnamed_number_dropped": total.claims_with_unnamed_number_dropped,
+            "claims_with_one_group_value_dropped": total.claims_with_one_group_value_dropped,
+            "flagged_claims": total.flagged_claims, "verify_mismatches": total.verify_mismatches,
+            "verifier_technical_failures": total.verifier_technical_failures,
+            "verification_attempted": total.verification_attempted,
+            "verification_evaluable": total.verification_evaluable,
+            "verification_accuracy_denominator": total.verification_evaluable,
+            "verification_status_counts": total.verification_status_counts,
+            "verification_cause_counts": total.verification_cause_counts,
+            "claim_dispositions": disposition_counts(total.run_claims),
+            "claim_id_collision_claims": total.claim_id_collision_claims,
             "claim_hierarchy": hierarchy,
             "claim_id_identical_merged": sum(
                 1 for p in (run_dir / "quarantine").glob("*.json")
                 for x in json.loads(p.read_text(encoding="utf-8"))
                 if x.get("disposition") == "identical_merged"),
             "store_integrity_errors": len(integrity["errors"]),
-            "extractor_unreachable": unreachable, "skipped": skipped,
+            "extractor_unreachable": total.unreachable, "skipped": total.skipped,
             # Skipped studies that were extracted with an earlier version or
             # recipe; `reextract_outdated` redoes them.
-            "kept_outdated": kept_outdated,
-            "invalid_model_output": invalid_model_output,
+            "kept_outdated": total.kept_outdated,
+            "invalid_model_output": total.invalid_model_output,
             "looked_online": look_online,
-            "needs_fulltext": needs_fulltext, "pmc_errors": pmc_errors,
-            "fulltext_errors": fulltext_errors,
-            "source_identity_quarantined_claims": source_identity_quarantined_claims,
-            "documents_with_chunk_plans": documents_with_chunk_plans,
-            "chunks_planned": chunks_planned,
-            "chunks_successful": chunks_successful,
-            "chunks_failed": chunks_failed,
-            "chunk_checkpoints_reused": chunk_checkpoints_reused,
-            "source_evidence_spans": source_evidence_spans,
-            "invalid_source_evidence_spans": invalid_source_evidence_spans,
-            "study_metadata_conflicts": study_metadata_conflicts,
-            "llm_prompt_tokens": llm_prompt_tokens,
-            "llm_completion_tokens": llm_completion_tokens,
-            "llm_total_tokens": llm_total_tokens,
-            "fulltext_disposition_counts": fulltext_disposition_counts,
-            "fulltext_recovery_disposition_counts": _recovery_disposition_counts(fulltext_resolutions),
-            "fulltext_resolutions": fulltext_resolutions,
+            "needs_fulltext": total.needs_fulltext, "pmc_errors": total.pmc_errors,
+            "fulltext_errors": total.fulltext_errors,
+            "source_identity_quarantined_claims": total.source_identity_quarantined_claims,
+            "documents_with_chunk_plans": total.documents_with_chunk_plans,
+            "chunks_planned": total.chunks_planned,
+            "chunks_successful": total.chunks_successful,
+            "chunks_failed": total.chunks_failed,
+            "chunk_checkpoints_reused": total.chunk_checkpoints_reused,
+            "source_evidence_spans": total.source_evidence_spans,
+            "invalid_source_evidence_spans": total.invalid_source_evidence_spans,
+            "study_metadata_conflicts": total.study_metadata_conflicts,
+            "llm_prompt_tokens": total.llm_prompt_tokens,
+            "llm_completion_tokens": total.llm_completion_tokens,
+            "llm_total_tokens": total.llm_total_tokens,
+            "fulltext_disposition_counts": total.fulltext_disposition_counts,
+            "fulltext_recovery_disposition_counts": _recovery_disposition_counts(total.fulltext_resolutions),
+            "fulltext_resolutions": total.fulltext_resolutions,
             "run_id": run_id}
     write_artifact(run_dir / "result.json", result)
     return result

@@ -9,15 +9,17 @@ At most one run per project: two concurrent runs would both rewrite the same
 files and pay twice for the same model calls.
 
 Each run owns a cost meter, capped at what is left of the project's budget. A
-cancel request flags that meter, so the run stops before its next model call
-(or its next progress report, for steps that call no model) the way a cost cap
-stops it: work already finished is kept. Whatever the run spent is added to the
+cancel request flags that meter, so no model call starts any more (or, for steps
+that call no model, the run stops at its next progress report). The calls in
+flight are finished, and the run ends the way a cost cap ends it: work already
+finished is kept. Whatever the run spent is added to the
 project's ledger under the step's name, however it ends.
 
 Adapted from `webapp/jobs.py` on the lit-search-embase-wos branch.
 """
 from __future__ import annotations
 
+import sys
 import threading
 import time
 import traceback
@@ -32,9 +34,9 @@ from living_evidence.tools.cost.meter import (
 )
 from living_evidence.tools.cost.prices import price_table
 from living_evidence.tools.model_servers import served_models
-from living_evidence.tools.cost.session import total_spent
+from living_evidence.tools.cost.session import add_spend, total_spent
 from living_evidence.tools.progress import finalize_progress, make_emitter
-from living_evidence.tools.state.io import load_state, save_state, state_path
+from living_evidence.tools.state.io import load_state, state_path
 
 
 @dataclass
@@ -105,9 +107,7 @@ def _remaining_budget(store_dir: Path) -> float | None:
 def _record_spend(store_dir: Path, stage: str, meter: CostMeter) -> None:
     if not meter.to_record or not state_path(store_dir).exists():
         return
-    state = load_state(store_dir)
-    state.spend_usd[stage] = round(state.spend_usd.get(stage, 0.0) + meter.spent_usd, 6)
-    save_state(state, store_dir)
+    add_spend(store_dir, stage, meter.spent_usd)
 
 
 class JobRegistry:
@@ -185,6 +185,17 @@ class JobRegistry:
         if job.meter is not None:
             job.meter.cancel()
         return True
+
+    def close(self, timeout: float = 60) -> None:
+        """The app is closing: cancel what runs, and wait a while for the calls already
+        sent, so that they are finished and their cost is recorded."""
+        running = [job for job in list(self._jobs.values()) if self.cancel(job.slug)]
+        until = time.monotonic() + timeout
+        for job in running:
+            print(f"Stopping the {job.stage} run of {job.slug}: waiting for the model calls already sent.",
+                  file=sys.stderr)
+            if job.thread is not None:
+                job.thread.join(max(0.0, until - time.monotonic()))
 
     def wait(self, slug: str, timeout: float = 30) -> Job | None:
         """Block until this project's run finishes (tests, shutdown)."""

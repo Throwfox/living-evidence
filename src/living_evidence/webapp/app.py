@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import os
 import sys
+from contextlib import asynccontextmanager
 from pathlib import Path
 from urllib.parse import quote
 
@@ -79,7 +80,13 @@ def create_app(stores_root: str = "stores", config_path: str = "config.json",
     name, and never asks PubMed."""
     if read_only:
         auth_enabled, local_only, pubmed_fetch = False, False, None
-    app = FastAPI(title="Living Evidence")
+
+    @asynccontextmanager
+    async def life(app: FastAPI):
+        yield
+        app.state.jobs.close()
+
+    app = FastAPI(title="Living Evidence", lifespan=life)
     from living_evidence.webapp import demo
     app.state.read_only = demo.read_settings(config_path) if read_only else None
     app.state.stores_root = Path(stores_root)

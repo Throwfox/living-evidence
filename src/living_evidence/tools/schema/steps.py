@@ -15,6 +15,7 @@ from pathlib import Path
 
 from living_evidence.tools.model_servers import (
     ModelAccess, ModelServerError, key_needed, model_access)
+from living_evidence.tools.parallel import workers_in
 
 
 def _now() -> str:
@@ -103,8 +104,9 @@ def citation_gate(cfg: dict, cfg_path):
 
 
 def code_step(store, cfg: dict, cfg_path, *, profile_name: str | None = None,
-              workers: int = 8, dry_run: bool = False, on_progress=None) -> dict:
-    """Standardize terms (`code`), shared by the command and by refresh."""
+              workers: int | None = None, dry_run: bool = False, on_progress=None) -> dict:
+    """Standardize terms (`code`), shared by the command and by refresh. `workers`
+    comes before the setting."""
     from living_evidence.agent.concept_coder import ConceptCoder
     from living_evidence.agent.json_chat import JsonChat
     from living_evidence.tools.cost.prices import price_table
@@ -124,7 +126,7 @@ def code_step(store, cfg: dict, cfg_path, *, profile_name: str | None = None,
         plan = plan_codes(store, coder, profile, index, prices=price_table(cfg))
         return {**plan, "models": models, "vocabulary_release": index.release()}
     result = run_codes(store, coder, profile, index,
-                       vocabulary_release=index.release(), workers=workers,
+                       vocabulary_release=index.release(), workers=workers or workers_in(cfg, "code"),
                        on_progress=on_progress)
     if state is not None:
         state = load_state(store)
@@ -140,9 +142,10 @@ def code_step(store, cfg: dict, cfg_path, *, profile_name: str | None = None,
     return {**result, "profile": profile.name, "vocabulary_release": index.release()}
 
 
-def label_step(store, cfg: dict, *, workers: int = 8, dry_run: bool = False,
+def label_step(store, cfg: dict, *, workers: int | None = None, dry_run: bool = False,
                on_progress=None) -> dict:
-    """Classify estimates (`label`), shared by the command and by refresh."""
+    """Classify estimates (`label`), shared by the command and by refresh. `workers`
+    comes before the setting."""
     from living_evidence.agent.estimate_labeler import EstimateLabeler, StudyDesignLabeler
     from living_evidence.agent.json_chat import JsonChat
     from living_evidence.tools.cost.prices import price_table
@@ -155,7 +158,7 @@ def label_step(store, cfg: dict, *, workers: int = 8, dry_run: bool = False,
     labeler = EstimateLabeler(chat, **models)
     if dry_run:
         return {**plan_labels(store, labeler, prices=price_table(cfg)), "models": models}
-    return run_labels(store, labeler, workers=workers, on_progress=on_progress,
+    return run_labels(store, labeler, workers=workers or workers_in(cfg, "label"), on_progress=on_progress,
                       study_labeler=StudyDesignLabeler(chat, models["model_a"], models["model_b"]))
 
 
@@ -428,7 +431,7 @@ def find_step(store, cfg: dict, cfg_path, *, query: str | None = None, retmax: i
         records, trials, gate=gate_module.SubprocessGate(setup.cmd, env=setup.env),
         store_dir=str(store), judge=judge, query=chosen, scope=scope, excluded_tiers=excluded,
         review_min_confidence=rf.get("min_confidence", find_digest.DEFAULT_REVIEW_MIN_CONFIDENCE),
-        retrieval_audit=audit, on_progress=on_progress)
+        retrieval_audit=audit, on_progress=on_progress, workers=workers_in(cfg, "find"))
     result = note_unscreened(result, audit, retmax)
     state = load_state(store)
     state.query = chosen
@@ -441,8 +444,8 @@ def find_step(store, cfg: dict, cfg_path, *, query: str | None = None, retmax: i
     return result
 
 
-def fulltext_step(store, cfg: dict, *, on_progress=None) -> dict:
-    """Look for open full text for accepted studies (no model call)."""
+def fulltext_step(store, cfg: dict, *, study_ids: list[str] | None = None, on_progress=None) -> dict:
+    """Look for open full text for accepted studies, or only for `study_ids` (no model call)."""
     from living_evidence.tools.pipeline.extract_run import run_acquire_fulltext
     from living_evidence.tools.sources import doi_oa, pmc_cloud, pubmed
     from living_evidence.tools.state.io import load_state, save_state, state_path
@@ -453,7 +456,7 @@ def fulltext_step(store, cfg: dict, *, on_progress=None) -> dict:
         store, fetch=pubmed._default_fetch, api_key=cfg.get("ncbi_api_key"),
         oa_fetch=doi_oa._default_fetch, openalex_fetch=doi_oa._default_fetch,
         pmc_cloud_fetch=pmc_cloud._default_fetch, unpaywall_email=cfg.get("unpaywall_email"),
-        **({"on_progress": on_progress} if on_progress else {}))
+        study_ids=study_ids, **({"on_progress": on_progress} if on_progress else {}))
     if state_path(store).exists():
         state = load_state(store)
         record_fulltext_acquisition(state, result, now=_now())
@@ -538,6 +541,7 @@ def extract_step(store, cfg: dict, *, dry_run: bool = False, force_extract: bool
                          unpaywall_email=cfg.get("unpaywall_email"),
                          force_extract=force_extract, on_progress=on_progress,
                          look_online=look_online and not study_ids, study_ids=study_ids,
+                         workers=workers_in(cfg, "extract"),
                          numeric_claims_only=cfg.get("extract", {}).get("numeric_claims_only") is True)
     state = load_state(store)
     record_extract(state, result, now=_now(), one_study=bool(study_ids))
@@ -610,7 +614,8 @@ def fidelity_step(store, cfg: dict, *, on_progress=None, study_ids: list[str] | 
     model = fidelity_model(cfg)
     access = _access(cfg, "the abstract check", [model])
     result = run_fidelity(store, OpenRouterFidelityJudge(access, model), now=_now(),
-                          on_progress=on_progress, study_ids=study_ids)
+                          on_progress=on_progress, study_ids=study_ids,
+                          workers=workers_in(cfg, "fidelity"))
     state = load_state(store)
     record_fidelity(state, result, now=_now())
     save_state(state, store)

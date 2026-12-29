@@ -4,7 +4,8 @@ Every model is called through OpenRouter, unless config.json lists it under anot
 OpenAI-compatible server:
 
     "model_servers": {"campus": {"base_url": "https://llm.example.org/v1", "api_key": "...",
-                                 "models": ["demo-27b", "demo-120b"], "timeout": 300}}
+                                 "models": ["demo-27b", "demo-120b"], "timeout": 300,
+                                 "max_parallel": 4}}
 
 This module only reads the settings and says, for a model, the address, the headers and the
 fields of its request (`ModelAccess.route`). Sending is `agent/model_call.py`. A block that
@@ -18,10 +19,11 @@ from dataclasses import dataclass, field
 from typing import Any
 from urllib.parse import urlsplit
 
-from living_evidence.tools.config import PLACEHOLDERS
+from living_evidence.tools.config import PLACEHOLDERS, is_count
 
 OPENROUTER = "OpenRouter"
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
+DEFAULT_MAX_PARALLEL = 4                       # calls one server gets at the same time
 DEFAULT_TIMEOUT = 300.0                        # seconds; a reply comes only when it is complete
 _ONLY_OPENROUTER = frozenset({"provider", "usage", "reasoning"})
 
@@ -41,6 +43,7 @@ class ModelServer:
     models: tuple[str, ...]
     api_key: str = field(default="", repr=False)
     timeout: float = DEFAULT_TIMEOUT
+    max_parallel: int = DEFAULT_MAX_PARALLEL
 
     @property
     def headers(self) -> dict[str, str]:
@@ -53,6 +56,7 @@ class Route:
     url: str
     headers: Mapping[str, str] = field(repr=False)
     server: ModelServer | None = None
+    max_parallel: int = DEFAULT_MAX_PARALLEL
 
     def fields(self, payload: Mapping[str, Any]) -> dict[str, Any]:
         """The request in the words this server knows. OpenRouter gets it unchanged."""
@@ -75,6 +79,10 @@ def _is_address(value: Any) -> bool:
         return False
 
 
+def _count_problem(value: Any, name: str) -> str | None:
+    return None if is_count(value) else f"{name} must be a whole number, 1 or more"
+
+
 def _read_one(name: str, entry: Any) -> ModelServer | str:
     """The server, or what is wrong with its entry (never its value)."""
     where = f"model_servers.{name}"
@@ -93,19 +101,28 @@ def _read_one(name: str, entry: Any) -> ModelServer | str:
     timeout = entry.get("timeout", DEFAULT_TIMEOUT)
     if isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or not timeout > 0:
         return f"{where}.timeout must be a number of seconds above zero"
+    at_once = entry.get("max_parallel", DEFAULT_MAX_PARALLEL)
+    if problem := _count_problem(at_once, f"{where}.max_parallel"):
+        return problem
     return ModelServer(name, entry["base_url"].strip().rstrip("/"), tuple(m.strip() for m in models),
-                       "" if key in PLACEHOLDERS else key, float(timeout))
+                       "" if key in PLACEHOLDERS else key, float(timeout), at_once)
+
+
+def openrouter_max_parallel(cfg: Mapping[str, Any] | None) -> int:
+    return (cfg or {}).get("openrouter_max_parallel", DEFAULT_MAX_PARALLEL)
 
 
 def read_servers(cfg: Mapping[str, Any] | None) -> tuple[list[ModelServer], list[str]]:
-    """The servers in the settings, and what is wrong with the block, one line each."""
+    """The servers in the settings, and what is wrong with where and how calls are sent,
+    one line each."""
+    wrong = _count_problem(openrouter_max_parallel(cfg), "openrouter_max_parallel")
+    servers: list[ModelServer] = []
+    problems: list[str] = [wrong] if wrong else []
     block = (cfg or {}).get("model_servers")
     if block is None:
-        return [], []
+        return servers, problems
     if not isinstance(block, Mapping):
-        return [], ["model_servers must be a block with one entry for each server"]
-    servers: list[ModelServer] = []
-    problems: list[str] = []
+        return servers, [*problems, "model_servers must be a block with one entry for each server"]
     taken: dict[str, str] = {}
     for name, entry in block.items():
         if name.startswith("_"):                 # a comment
@@ -127,6 +144,13 @@ def served_models(cfg: Mapping[str, Any] | None) -> set[str]:
     return {model for server in read_servers(cfg)[0] for model in server.models}
 
 
+def places(cfg: Mapping[str, Any] | None, models: Iterable[str]) -> dict[str, int]:
+    """The servers these models are called on, and how many calls each gets at once."""
+    servers = {model: server for server in read_servers(cfg)[0] for model in server.models}
+    return {servers[m].name if m in servers else OPENROUTER:
+            servers[m].max_parallel if m in servers else openrouter_max_parallel(cfg) for m in models}
+
+
 def with_server(cfg: Mapping[str, Any] | None, model: str) -> str:
     """The model and the server it is called on, as the settings of a run show it."""
     names = {m: server.name for server in read_servers(cfg)[0] for m in server.models}
@@ -138,8 +162,10 @@ def with_server(cfg: Mapping[str, Any] | None, model: str) -> str:
 class ModelAccess:
     """What the model calls of one run need: the OpenRouter key and the model servers."""
 
-    def __init__(self, openrouter_key: str | None, servers: Iterable[ModelServer] = ()):
+    def __init__(self, openrouter_key: str | None, servers: Iterable[ModelServer] = (),
+                 openrouter_max_parallel: int = DEFAULT_MAX_PARALLEL):
         self._key = openrouter_key
+        self._openrouter_max_parallel = openrouter_max_parallel
         self._servers = {model: server for server in servers for model in server.models}
         # Models whose server refused a response_format, so that it is not offered on every call.
         self.without_format: set[str] = set()
@@ -157,10 +183,11 @@ class ModelAccess:
     def route(self, model: str) -> Route:
         server = self._servers.get(model)
         if server is not None:
-            return Route(f"{server.base_url}/chat/completions", server.headers, server)
+            return Route(f"{server.base_url}/chat/completions", server.headers, server,
+                         server.max_parallel)
         if self._key is None:
             raise ModelServerError(f"openrouter_api_key not set, and no model server lists {model}")
-        return Route(OPENROUTER_URL, _headers(self._key))
+        return Route(OPENROUTER_URL, _headers(self._key), None, self._openrouter_max_parallel)
 
 
 def model_access(cfg: Mapping[str, Any], models: Iterable[str]) -> ModelAccess | None:
@@ -170,7 +197,7 @@ def model_access(cfg: Mapping[str, Any], models: Iterable[str]) -> ModelAccess |
     if problems:
         raise ModelServerError("; ".join(problems))
     key = cfg.get("openrouter_api_key") or None
-    access = ModelAccess(key, servers)
+    access = ModelAccess(key, servers, openrouter_max_parallel(cfg))
     if key is None and any(access.server(model) is None for model in models):
         return None
     return access

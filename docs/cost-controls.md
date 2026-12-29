@@ -27,6 +27,10 @@ record their spend. `--max-cost` is command-line only.
   `status` shows what has been spent. A run that reaches a cap exits with code 3. `extract` keeps
   the studies and chunks it finished and continues from there when run again; the other stages
   start again from the beginning, so raise the cap before re-running them.
+- **Several calls at the same time.** With more than one worker (see `workers` in
+  [Setup](setup.md)), a call starts only when the money left also covers the expected cost of the
+  calls already sent. What a call really costs is known when it comes back, so a run can still go
+  over its cap, by at most the calls that were in flight. With one worker that is one call.
 
 Spend is what OpenRouter reports for each call (the `claude-cli` backend for `normalize` has no
 per-call cost and is not counted). Estimates use averages recorded on this project's October 2026

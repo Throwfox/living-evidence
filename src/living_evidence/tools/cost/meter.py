@@ -4,6 +4,11 @@ Every model request made through the agents' default transport passes through
 the active meter: it refuses the request once the cap is reached, and records
 the cost of each response. Nothing here knows about pipeline stages; the
 command line turns a meter on for the length of a command.
+
+Several workers may call at the same time. A call then starts only when the money
+left also covers what the calls already sent are expected to cost; what they really
+cost is known when they come back, so a run can go over its cap by at most the cost
+of the calls that were in flight.
 """
 from __future__ import annotations
 
@@ -15,6 +20,10 @@ from contextlib import contextmanager
 from typing import Any
 
 from living_evidence.tools.cost.prices import PriceTable, token_cost
+
+
+# Tokens a call is taken to write until this run has seen what its model writes.
+_WRITTEN = 1_000
 
 
 class BudgetExceeded(BaseException):
@@ -37,7 +46,7 @@ class BudgetExceeded(BaseException):
 class RunCancelled(BudgetExceeded):
     """The person running the step asked it to stop. Raised before the next
     model call (or progress report), so the run ends the way a cost stop does:
-    work already finished is kept."""
+    calls in flight are finished, and work already finished is kept."""
 
     def __init__(self, spent_usd: float = 0.0):
         super().__init__(spent_usd, None, reason="cancelled")
@@ -52,9 +61,17 @@ def _usage_tokens(usage: Mapping[str, Any]) -> tuple[float, float]:
         return 0.0, 0.0
 
 
+def _asked_model(request_body: bytes | None) -> Any:
+    try:
+        return json.loads(request_body or b"{}").get("model")
+    except (TypeError, ValueError, AttributeError):
+        return None
+
+
 class CostMeter:
     """Running total of what model calls cost, with an optional cap in USD. `served`
-    names the models on a model server, which are priced by the table alone."""
+    names the models on a model server, which are priced by the table alone. Safe to
+    use from several threads."""
 
     def __init__(self, cap_usd: float | None = None, prices: PriceTable | None = None,
                  served: Iterable[str] = ()):
@@ -66,12 +83,18 @@ class CostMeter:
         self._prices = dict(prices or {})
         self._served = frozenset(served)
         self.served_calls = 0
-        self._lock = threading.Lock()
+        self.in_flight = 0                        # calls sent and not yet answered
+        self._expected = 0.0                      # what those are expected to cost
+        self._typical: dict[Any, tuple[int, float]] = {}      # model asked for -> calls, USD
+        self._stop: str | None = None             # why no call may start any more
+        self._turn = threading.Condition()        # guards all of the above
         self._cancelled = False
 
     def cancel(self) -> None:
-        """Stop the run at its next model call."""
-        self._cancelled = True
+        """Stop the run: no call starts any more, the ones in flight are finished."""
+        with self._turn:
+            self._cancelled = True
+            self._turn.notify_all()
 
     @property
     def cancelled(self) -> bool:
@@ -82,8 +105,55 @@ class CostMeter:
         the cap has been reached."""
         if self._cancelled:
             raise RunCancelled(self.spent_usd)
+        if self._stop is not None:
+            raise BudgetExceeded(self.spent_usd, self.cap_usd, self._stop)
         if self.cap_usd is not None and self.spent_usd >= self.cap_usd:
             raise BudgetExceeded(self.spent_usd, self.cap_usd)
+
+    def rest(self, seconds: float) -> None:
+        """Wait this long, or raise as soon as no call may start any more."""
+        def over() -> bool:
+            return (self._cancelled or self._stop is not None
+                    or (self.cap_usd is not None and self.spent_usd >= self.cap_usd))
+        with self._turn:
+            if self._turn.wait_for(over, timeout=seconds):
+                self.check()
+
+    def _estimate(self, request_body: bytes | None) -> float:
+        """About what a call will cost: by the size of its question and the price table,
+        or what this model's calls have cost so far in this run when that is more."""
+        try:
+            request = json.loads(request_body or b"{}")
+            model, limit = request.get("model"), request.get("max_tokens")
+        except (TypeError, ValueError, AttributeError):
+            return 0.0
+        written = min(limit, _WRITTEN) if isinstance(limit, (int, float)) and limit > 0 else _WRITTEN
+        by_size = token_cost(model, len(request_body or b"") / 4, written, self._prices) or 0.0
+        calls, usd = self._typical.get(model, (0, 0.0))
+        return max(by_size, usd / calls if calls else 0.0)
+
+    @contextmanager
+    def call(self, request_body: bytes | None) -> Iterator[None]:
+        """Around sending one request. Waits while the calls in flight may use up what is
+        left of the cap, and raises when no call may start any more. With nothing in
+        flight a call starts as long as anything is left, as a run without workers does."""
+        estimate = self._estimate(request_body) if self.cap_usd is not None else 0.0
+        with self._turn:
+            while True:
+                self.check()
+                if (self.cap_usd is None or not self.in_flight
+                        or self.spent_usd + self._expected + estimate <= self.cap_usd):
+                    break
+                self._turn.wait()
+            self.in_flight += 1
+            self._expected += estimate
+        try:
+            yield
+        finally:
+            with self._turn:
+                self.in_flight -= 1
+                self._expected = self._expected - estimate if self.in_flight else 0.0
+                self._turn.notify_all()
 
     def record(self, request_body: bytes | None, response_body: bytes) -> None:
         """Add the cost of one finished call.
@@ -97,12 +167,7 @@ class CostMeter:
         A model server may answer under another name or report a cost of its own, so
         a call to one goes by the model that was asked for and the price table.
         """
-        asked = None
-        if self._served and request_body:
-            try:
-                asked = json.loads(request_body).get("model")
-            except (TypeError, ValueError, AttributeError):
-                pass
+        asked = _asked_model(request_body)
         served = asked in self._served
         model = None
         usage: Mapping[str, Any] | None = None
@@ -114,12 +179,7 @@ class CostMeter:
                     usage = parsed["usage"]
         except (TypeError, ValueError):
             pass
-        if not model and request_body:
-            try:
-                model = json.loads(request_body).get("model")
-            except (TypeError, ValueError, AttributeError):
-                model = None
-        if served:
+        if served or not model:
             model = asked
         label = str(model or "unknown")
 
@@ -133,7 +193,7 @@ class CostMeter:
                 cost = (token_cost(model, prompt, completion, self._prices)
                         if prompt or completion else 0.0)
 
-        with self._lock:
+        with self._turn:
             self.calls += 1
             self.served_calls += served
             entry = self.by_model.setdefault(label, {"calls": 0, "usd": 0.0})
@@ -143,11 +203,14 @@ class CostMeter:
             else:
                 self.spent_usd += cost
                 entry["usd"] += cost
+                calls, usd = self._typical.get(asked, (0, 0.0))
+                self._typical[asked] = calls + 1, usd + cost
+            if cost is None and self.cap_usd is not None:
+                self._stop = (
+                    f"no price is known for model {label}, so the cost cap cannot be enforced; "
+                    'add it under "pricing" in config.json')
         if cost is None and self.cap_usd is not None:
-            raise BudgetExceeded(
-                self.spent_usd, self.cap_usd,
-                f"no price is known for model {label}, so the cost cap cannot be enforced; "
-                'add it under "pricing" in config.json')
+            raise BudgetExceeded(self.spent_usd, self.cap_usd, self._stop)
 
     @property
     def to_record(self) -> bool:
@@ -215,9 +278,9 @@ def metered_send(send: Callable[[str, dict, bytes], bytes],
                  url: str, headers: dict, body: bytes) -> bytes:
     """Send one model request through the active meter, if there is one."""
     meter = active_meter()
-    if meter is not None:
-        meter.check()
-    raw = send(url, headers, body)
-    if meter is not None:
+    if meter is None:
+        return send(url, headers, body)
+    with meter.call(body):
+        raw = send(url, headers, body)
         meter.record(body, raw)
     return raw

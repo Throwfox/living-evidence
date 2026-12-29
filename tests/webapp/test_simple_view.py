@@ -41,11 +41,12 @@ def test_the_choice_is_kept_for_the_next_page(client):
     assert 'aria-current="true">Simple<' in client.get("/store/demo/step/code").text
 
 
-def test_simple_leads_with_the_summary_and_folds_the_lists(client):
+def test_simple_leads_with_the_summary_and_leaves_the_lists_to_detailed(client):
     page = client.get("/store/demo/step/fidelity").text
     assert "1 of 3 abstracts" in page and "Needs your attention" in page
-    assert page.index("Needs your attention") < page.index('class="card fold') < page.index('id="abstract-results"')
-    assert "1 of 3 abstracts" not in client.get("/store/demo/step/fidelity?view=detailed").text
+    assert page.index("Needs your attention") < page.index('class="card full-list"') and "All 3 abstracts" in page
+    detailed = client.get("/store/demo/step/fidelity?view=detailed").text
+    assert "1 of 3 abstracts" not in detailed and 'id="abstract-results"' in detailed and 'id="abstract-results"' not in page
 
 
 def test_a_step_that_still_has_to_run_shows_its_cost_and_not_folded(client, monkeypatch):
@@ -87,8 +88,7 @@ def test_an_abstract_is_reviewed_from_the_summary(client):
     done = _post(client, "/studies/s_1/abstract-review", action="review", show="all")
     assert done.status_code == 303
     page = client.get("/store/demo/step/fidelity").text
-    top = page[:page.index('class="card fold')]
-    assert "studies/s_4/abstract-review" in top and "studies/s_1/abstract-review" not in top
+    assert "studies/s_4/abstract-review" in page and "studies/s_1/abstract-review" not in page
 
 
 def test_a_button_without_a_note_field_keeps_the_note(client):

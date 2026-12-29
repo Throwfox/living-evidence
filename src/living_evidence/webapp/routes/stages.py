@@ -31,6 +31,7 @@ from living_evidence.tools.review.workload import (
 from living_evidence.tools.claims.curation import active_claim_paths
 from living_evidence.tools.schema.cli import _build_normalizer, checkpoint_after
 from living_evidence.tools.file_memory import shared_node
+from living_evidence.tools.parallel import workers_in
 from living_evidence.tools.schema.mdio import read_node
 from living_evidence.tools.sources.fulltext_identity import normalize_doi, normalize_pmid
 from living_evidence.tools.state.io import load_state, save_state, state_path
@@ -869,7 +870,8 @@ def find_run(request: Request, slug: str, query: str = Form(...), retmax: int = 
                                                   query=query, scope=scope, excluded_tiers=excluded_tiers,
                                                   review_min_confidence=rf.get("min_confidence",
                                                                                _find_digest.DEFAULT_REVIEW_MIN_CONFIDENCE),
-                                                  retrieval_audit=retrieval_audit)
+                                                  retrieval_audit=retrieval_audit,
+                                                  workers=workers_in(cfg, "find"))
     except GateUnreachable as exc:
         # Raised by the test lookup made before any screening call.
         raise HTTPException(
@@ -1170,6 +1172,7 @@ def _run_extract(request: Request, store: Path):
                              openalex_fetch=doi_oa._default_fetch,
                              pmc_cloud_fetch=pmc_cloud._default_fetch,
                              unpaywall_email=cfg.get("unpaywall_email"),
+                             workers=workers_in(cfg, "extract"),
                              numeric_claims_only=ex.get("numeric_claims_only") is True)
     record_extract(state, result, now=_now())
     save_state(state, store)
@@ -2207,7 +2210,7 @@ def _run_fidelity(request: Request, store: Path):
         judge_state = "off"
 
     with project_budget(store, cfg, "fidelity"):
-        result = run_fidelity(str(store), judge, now=_now())
+        result = run_fidelity(str(store), judge, now=_now(), workers=workers_in(cfg, "fidelity"))
     state = load_state(store)
     record_fidelity(state, result, now=_now())
     save_state(state, store)

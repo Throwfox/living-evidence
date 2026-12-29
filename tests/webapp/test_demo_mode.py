@@ -283,7 +283,8 @@ def every_page(client):
         found[slug] = client.get(f"/store/demo/dashboard/q/{slug}").text
     for name in ("questions", "estimates", "studies"):
         found[name] = client.get(f"/store/demo/dashboard/data/{name}.csv").text
-    for query in ("?show=all", "?estimates=look", "?show=overclaim", "?view=detailed&show=possible", "?q=1"):
+    for query in ("?show=all", "?estimates=look", "?show=overclaim", "?view=detailed&show=possible", "?q=1",
+                  "?view=detailed&estimates=look", "?view=detailed&show=overclaim", "?view=detailed&q=1"):
         for page in STEP_PAGES:
             found[page + query] = client.get(page + query).text
     return found

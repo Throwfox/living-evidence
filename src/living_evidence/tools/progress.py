@@ -7,9 +7,13 @@ from __future__ import annotations
 import json
 import os
 import sys
+import threading
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable
+
+
+_writing = threading.Lock()                    # one line and one file at a time
 
 
 def _noop(event: dict) -> None:
@@ -41,24 +45,26 @@ def make_emitter(store_dir, *, quiet: bool = False,
                  now: Callable[[], str] = _utc_now) -> Callable[[dict], None]:
     """Return on_progress(event) that writes a human stderr line (unless quiet)
     and atomically rewrites <store>/.progress.json with the latest event plus a
-    recent ring (cap 8), pct, and updated timestamp. All I/O errors swallowed."""
+    recent ring (cap 8), pct, and updated timestamp. All I/O errors swallowed.
+    Safe to call from several threads."""
     path = Path(store_dir) / ".progress.json"
     recent: list[str] = []
 
     def on_progress(event: dict) -> None:
         try:
             line = _human(event)
-            recent.append(line)
-            del recent[:-8]
-            if not quiet:
-                print(line, file=sys.stderr, flush=True)
             i, n = event.get("i"), event.get("n")
             pct = (round(100 * i / n)
                    if isinstance(i, int) and isinstance(n, int) and n else None)
-            _atomic_write(path, {
-                "phase": event.get("phase"), "i": i, "n": n,
-                "item": event.get("item"), "detail": event.get("detail"),
-                "pct": pct, "updated": now(), "done": False, "recent": list(recent)})
+            with _writing:
+                recent.append(line)
+                del recent[:-8]
+                if not quiet:
+                    print(line, file=sys.stderr, flush=True)
+                _atomic_write(path, {
+                    "phase": event.get("phase"), "i": i, "n": n,
+                    "item": event.get("item"), "detail": event.get("detail"),
+                    "pct": pct, "updated": now(), "done": False, "recent": list(recent)})
         except (OSError, ValueError, TypeError):
             pass
 
@@ -68,7 +74,8 @@ def make_emitter(store_dir, *, quiet: bool = False,
 def finalize_progress(store_dir, phase: str, *, now: Callable[[], str] = _utc_now) -> None:
     """Write a terminal done:true frame so a post-run poll reads 'done'."""
     try:
-        _atomic_write(Path(store_dir) / ".progress.json",
-                      {"phase": phase, "done": True, "updated": now()})
+        with _writing:
+            _atomic_write(Path(store_dir) / ".progress.json",
+                          {"phase": phase, "done": True, "updated": now()})
     except (OSError, ValueError, TypeError):
         pass

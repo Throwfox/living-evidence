@@ -13,14 +13,13 @@ from __future__ import annotations
 
 import re
 from collections import Counter
-from concurrent.futures import ThreadPoolExecutor
-from contextvars import copy_context
 from pathlib import Path
 from typing import Any
 
 from living_evidence.tools.claims.curation import active_claim_paths
 from living_evidence.tools.cost.prices import PriceTable, price_table, token_cost
 from living_evidence.tools.file_memory import shared_node
+from living_evidence.tools.parallel import side_by_side
 from living_evidence.tools.schema.mdio import read_node
 from living_evidence.tools.synthesis.codes import CodedFacet, StandardCodes, write_codes
 from living_evidence.tools.synthesis.profile import Profile, resolve
@@ -137,11 +136,7 @@ def run_codes(store_dir: str | Path, coder, profile: Profile, vocabulary: Vocabu
             return key, None, f"{type(exc).__name__}: {exc}"
 
     # A cost stop raised in a worker surfaces here, from the iterator.
-    with ThreadPoolExecutor(max_workers=max(1, int(workers))) as pool:
-        # Each task runs in a copy of this context, so a meter set for this run
-        # (a web run's budget) also meters the calls made on the worker threads.
-        jobs = [(copy_context(), key) for key in for_models]     # copied here, not in the worker
-        tasks = pool.map(lambda job: job[0].run(code_one, job[1]), jobs)
+    with side_by_side(code_one, for_models, workers) as tasks:
         for done, (key, code, error) in enumerate(tasks, 1):
             if on_progress is not None:
                 on_progress({"phase": "code", "i": done, "n": len(for_models), "item": key[1][:60]})
