@@ -1,11 +1,9 @@
-"""OpenRouter-backed headline-fidelity judge (agent/ layer).
+"""OpenRouter-backed side of the completeness check (agent/ layer).
 
-`judge`: the study title + abstract + its full-text claims -> the statements they
-make, each with its kind; a result is mapped to claim ids and gets a verdict
-(supported|overclaim|unsupported|caveat_omitted) and a rationale. `locate`: for the
-results no claim backs, whether the paper itself reports them. Network via an
-injected `post` (testable offline). Network failure raises FidelityUnreachable
-(fail-open); an unparseable body returns None.
+`settle`: numbers from a study's title and abstract that code could not match alone, with
+the study's findings -> for each number whether it is a result of this study and which
+findings report the same result. Network via an injected `post` (testable offline). Network
+failure raises FidelityUnreachable (fail-open); an unparseable body returns None.
 """
 from __future__ import annotations
 
@@ -15,42 +13,21 @@ from collections.abc import Callable
 from living_evidence.agent.model_call import as_access, send_chat
 from living_evidence.agent.openrouter_judge import _default_post, _strip_fences
 from living_evidence.tools.fidelity.judge import FidelityUnreachable
+from living_evidence.tools.fidelity.results import number_text
 from living_evidence.tools.model_servers import ModelAccess
 
-_SYSTEM = """You audit whether a study's title and abstract are faithful to what the study found, for a living evidence synthesis. You get the title, the abstract, and the list of FINDINGS extracted from the full text. Use the study's own population, interventions and outcomes; do not assume a disease area or treatment.
+_SYSTEM = """You compare numbers printed in a study's title and abstract with the findings extracted from its full text, for a living evidence synthesis. You get the title, the abstract, numbered NUMBERS from them, each with the sentence it stands in, and the FINDINGS. Use the study's own population, interventions and outcomes; do not assume a disease area or treatment.
 
-1. Split the title and abstract into their distinct statements. State the same thing once.
+For each number say what it is ("is"):
+- "result": an estimate this study reports for an effect, an association or a difference between groups.
+- "one_group": the rate, share, mean or count of one group alone.
+- "other": not a result of this study, such as a number from earlier literature, an assumption, a threshold or a description of the sample.
 
-2. Give each statement a kind:
-- "result": what this study found about an effect, an association or a difference between groups, or that there was none, including the authors' conclusion that a treatment raises, lowers or does not change a risk.
-- "sample": who or what was studied: sample size, demographics, how many events or reports there were, follow-up, data source, design.
-- "other": background, earlier literature, the aim or a hypothesis, mechanisms, limitations, what clinicians should do, calls for more research, opinions on what the results mean for practice.
-Only a "result" gets a verdict.
+For a "result" give in "claim_ids" the ids of the findings that report the same result: the same groups compared, the same outcome, and the same population, time window and analysis where the abstract names them. What counts is what the number is about. A finding with an equal number about another outcome or comparison is not the same result. A finding about the same result belongs in the list even when its value differs. Use only ids from the list, and give an empty list when no finding reports this result. For "one_group" and "other" the list is empty.
 
-3. Mark "main": true on each result that answers the study's main question (its primary outcome and comparison, or the conclusion drawn from it). Usually one to three statements; false on all others.
+In "note" say in one plain sentence which groups and outcome the number is about, and, when no finding reports it, that none does.
 
-4. Map each result to the ids of the findings that bear on it. Use only ids from the list; never invent one. Each finding gives its time window (time), the analysis it comes from (analysis) and who was analysed (in) where known: use them for statements about a period of follow-up, a latency, sensitivity or subgroup analysis.
-
-5. Give each result one verdict:
-- "supported": the findings bear it out, in direction and size.
-- "overclaim": findings on it exist, but it is stronger than they are (a larger effect, more certainty, a wider population or outcome), or they point the other way.
-- "caveat_omitted": the findings bear it out, but it leaves out something in the findings that changes how it should be read, such as an effect seen only in a subgroup or a null primary result.
-- "unsupported": no finding in the list reports this result.
-In "rationale" give the reason in one or two plain sentences, with the numbers that matter.
-
-A statement of kind "sample" or "other" needs only "text" and "kind"; leave out its other fields.
-
-Respond with ONLY a JSON object: {"headline_claims": [{"text": str, "kind": "result"|"sample"|"other", "main": bool, "effect": str|null, "direction": str|null, "population": str|null, "outcome": str|null, "mapped_claim_ids": [str], "verdict": str|null, "rationale": str}]}"""
-
-_LOCATE_SYSTEM = """You get numbered statements of results from a paper's abstract, and the paper's text. For each statement say how the paper itself reports that result, outside its title and abstract:
-- "numbers": the text, a table or the text read from a figure prints a number for this result: an estimate, an interval, a P value, or the event counts of the groups compared.
-- "words": the text reports this result, but prints no number for it. It may point to a figure, a table or a supplement for the numbers: "(Figure 3; Table S5)" is a pointer, not a number.
-- "absent": the text does not report this result.
-A general remark in the discussion is not enough when the statement is about a specific group, period or comparison.
-
-For "numbers" and "words" copy into "quote" one passage of at most 300 characters that reports the result, exactly as it stands in the text, character for character, with no ellipsis. For "numbers" the passage must hold the number. Never copy it from the title or the abstract. For "absent" quote is null. In "rationale" say in one plain sentence what you found, and name the table, figure or supplement if there is one.
-
-Respond with ONLY a JSON object: {"statements": [{"n": int, "reported": "numbers"|"words"|"absent", "quote": str|null, "rationale": str}]}"""
+Respond with ONLY a JSON object: {"numbers": [{"n": int, "is": "result"|"one_group"|"other", "claim_ids": [str], "note": str}]}"""
 
 
 def _claims_brief(claims: list[dict]) -> str:
@@ -69,14 +46,15 @@ def _claims_brief(claims: list[dict]) -> str:
     return "\n".join(lines) or "(no findings)"
 
 
-def _judge_prompt(title: str, abstract: str, claims: list[dict]) -> str:
-    return (f"TITLE: {title}\n\nABSTRACT: {abstract}\n\n"
+def _prompt(title: str, abstract: str, numbers: list[dict], claims: list[dict]) -> str:
+    listed = "\n".join(f"{n['n']}. {number_text(n)}\n   Sentence: {n['text']}" for n in numbers)
+    return (f"TITLE: {title}\n\nABSTRACT: {abstract}\n\nNUMBERS:\n{listed}\n\n"
             f"FINDINGS:\n{_claims_brief(claims)}\n\nReturn the JSON object.")
 
 
-def prompt_chars(title: str, abstract: str, claims: list[dict]) -> int:
-    """How much one check sends, for the estimate."""
-    return len(_SYSTEM) + len(_judge_prompt(title, abstract, claims))
+def prompt_chars(title: str, abstract: str, numbers: list[dict], claims: list[dict]) -> int:
+    """How much one study's question sends, for the estimate."""
+    return len(_SYSTEM) + len(_prompt(title, abstract, numbers, claims))
 
 
 class OpenRouterFidelityJudge:
@@ -105,17 +83,8 @@ class OpenRouterFidelityJudge:
             return None
         return out if isinstance(out, dict) else None
 
-    def judge(self, title: str, abstract: str, claims: list[dict]) -> dict | None:
-        out = self._ask(_SYSTEM, _judge_prompt(title, abstract, claims))
-        if out is None or not isinstance(out.get("headline_claims"), list):
+    def settle(self, title: str, abstract: str, numbers: list[dict], claims: list[dict]) -> list[dict] | None:
+        out = self._ask(_SYSTEM, _prompt(title, abstract, numbers, claims))
+        if out is None or not isinstance(out.get("numbers"), list):
             return None
-        return {"headline_claims": [h for h in out["headline_claims"] if isinstance(h, dict)],
-                "fetched": out.get("fetched")}
-
-    def locate(self, statements: list[str], paper: str) -> list[dict] | None:
-        numbered = "\n".join(f"{n}. {text}" for n, text in enumerate(statements, 1))
-        out = self._ask(_LOCATE_SYSTEM, f"STATEMENTS:\n{numbered}\n\nPAPER:\n{paper}\n\n"
-                                        "Return the JSON object.")
-        if out is None or not isinstance(out.get("statements"), list):
-            return None
-        return [entry for entry in out["statements"] if isinstance(entry, dict)]
+        return [entry for entry in out["numbers"] if isinstance(entry, dict)]

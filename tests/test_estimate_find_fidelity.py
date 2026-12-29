@@ -1,4 +1,4 @@
-"""What a search would screen and what screening and the fidelity check would cost, before any call."""
+"""What a search would screen and what screening and the completeness check would cost, before any call."""
 import json
 from urllib.parse import parse_qs, urlparse
 
@@ -32,13 +32,7 @@ def test_screening_estimate_scales_with_records():
     assert small["per_record"] > 0 and small["records"] == 24 and small["basis"]
 
 
-def test_fidelity_estimate_is_one_call_per_study_and_some_second_calls():
-    one = estimate_fidelity(1, "fidelity/m", PRICES)
-    six = estimate_fidelity(6, "fidelity/m", PRICES)
-    assert 6 <= six["calls"] <= 12 and abs(six["expected"] - one["expected"] * 6) < 0.001
-
-
 def test_an_unpriced_model_is_reported_not_guessed():
     estimate = estimate_screening(10, {**MODELS, "tiebreaker": "judge/unknown"}, PRICES)
     assert estimate["unpriced_models"] == ["judge/unknown"]
-    assert estimate_fidelity(3, "nobody/knows", PRICES)["unpriced_models"] == ["nobody/knows"]
+    assert estimate_fidelity(3, "nobody/knows", PRICES, prompt_chars=9_000, numbers=3)["unpriced_models"] == ["nobody/knows"]

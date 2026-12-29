@@ -1,5 +1,5 @@
-"""A person's notes on the abstract check: which studies were looked at, and which to
-flag on the dashboard. Kept beside the other review decisions in reviews/<slug>.json,
+"""A person's notes on the completeness check: which numbers of an abstract were looked at,
+and which studies to flag on the dashboard. Kept beside the other review decisions in reviews/<slug>.json,
 by the study's PMID or DOI, so they survive a new check and a new extraction."""
 from __future__ import annotations
 
@@ -38,8 +38,9 @@ def record_abstract_review(store_dir, study_id: str, *, reviewed: bool | None = 
                            flagged: bool | None = None, note: str | None = None,
                            now: str | None = None) -> dict:
     """Set what is given and keep the rest; an entry neither reviewed nor flagged is
-    removed. Records the verdict the person was looking at."""
-    from living_evidence.tools.fidelity.run import load_rows
+    removed. A review covers the numbers that needed a look at that time, so one that
+    turns up later is shown again."""
+    from living_evidence.tools.fidelity.results import completeness_results
     store = Path(store_dir)
     path = store / "studies" / f"{study_id}.json"
     if "/" in study_id or not path.is_file():
@@ -54,8 +55,8 @@ def record_abstract_review(store_dir, study_id: str, *, reviewed: bool | None = 
     if note is not None:
         entry["note"] = note.strip()
     if reviewed or flagged or note is not None:
-        entry["verdict"] = next((row.get("verdict") for row in load_rows(store)
-                                 if row.get("study_id") == study_id), None)
+        study = next((s for s in completeness_results(store)["studies"] if s["study_id"] == study_id), None)
+        entry["numbers"] = [n["result"] for n in (*study["missing"], *study["different"])] if study else []
         entry["at"] = now or datetime.now(timezone.utc).isoformat()
     if entry.get("reviewed") or entry.get("flagged"):
         section[key] = entry

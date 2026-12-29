@@ -61,9 +61,10 @@
     <h3>{% if estimate.too_many %}Too many records for one search{% else %}Nothing to do{% endif %}</h3>
     <p>{{ estimate.detail }}</p>
     {% elif estimate %}
-    <h3>Estimated cost: {{ money(estimate.expected) }} <span class="muted">(at most {{ money(estimate.high) }})</span></h3>
+    {% set free = estimate.calls == 0 and not estimate.expected %}
+    <h3>{% if free %}This run is free{% else %}Estimated cost: {{ money(estimate.expected) }} <span class="muted">(at most {{ money(estimate.high) }})</span>{% endif %}</h3>
     <p>{{ estimate.detail }}</p>
-    <p class="muted small">About {{ estimate.calls }} model calls{% if estimate.calls_detail %}: {{ estimate.calls_detail }}{% endif %}.
+    <p class="muted small">{% if free %}No model calls.{% else %}About {{ estimate.calls }} model call{{ "" if estimate.calls == 1 else "s" }}.{% endif %}
       {% if estimate.remaining_budget is not none %}Budget left: {{ money(estimate.remaining_budget) }}.{% else %}No project budget is set.{% endif %}
       {% if step.restarts_on_rerun %}{{ restart_note }}{% else %}{{ keep_note }}{% endif %}</p>
     {% if estimate.unpriced_models %}
@@ -82,7 +83,7 @@
       <input type="hidden" name="confirm" value="yes">
       {% if step.key == "find" %}<input type="hidden" name="query" value="{{ query }}">
       <input type="hidden" name="retmax" value="{{ estimate.records }}">{% endif %}
-      <div class="actions"><button type="submit">{% if estimate.calls == 0 and not estimate.expected %}Run (no model calls needed){% else %}Confirm and run{% endif %}</button></div>
+      <div class="actions"><button type="submit">{% if free %}Run (no model calls needed){% else %}Confirm and run{% endif %}</button></div>
     </form>
     {% elif estimate_error %}
     <p class="find-warning">The estimate could not be made: {{ estimate_error }}</p>
@@ -137,7 +138,7 @@
 {% elif estimates %}{% include "pipeline/_estimates.html" %}{% endif %}
 {% if step.key == "extract" and status != "waiting" %}{% if said and repeats %}{{ full_list(repeats.set_aside, "repeated finding set aside", "repeated findings set aside", "and the pairs to look at", detailed, "repeats", "") }}
 {% else %}{% call fold("Repeated findings", "what was set aside, and pairs to look at") %}{% include "pipeline/_repeats.html" %}{% endcall %}{% endif %}{% endif %}
-{% if results and results.total and said %}{{ full_list(results.total, "abstract", "abstracts", "each result compared with the findings" if read_only else "each result compared with the findings, with notes", detailed, "abstract-results") }}
+{% if results and results.total and said %}{{ full_list(results.total, "study checked", "studies checked", "each number of the abstract beside its finding" if read_only else "each number of the abstract beside its finding, with notes", detailed, "abstract-results") }}
 {% elif results and results.total %}{% include "pipeline/_abstract_results.html" %}{% endif %}
 {% if later_steps and said %}{{ full_list(later_steps|length, "step after the search", "steps after the search", "the status of each", detailed, "refresh-next") }}
 {% elif later_steps %}

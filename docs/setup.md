@@ -23,7 +23,7 @@ Python 3.11+ environment, then build the citation gate's environment as describe
 
 ## 2. Add your OpenRouter key
 
-Every paid step (screening, extraction, the abstract check, `standardize-terms`,
+Every paid step (screening, extraction, the completeness check, `standardize-terms`,
 `classify-estimates`) calls models through OpenRouter. Create a key at https://openrouter.ai/keys
 and put it in `config.json` (git-ignored; never commit it) as `"openrouter_api_key"`. An NCBI key
 (https://www.ncbi.nlm.nih.gov/account/) is optional and raises PubMed's rate limit.
@@ -77,7 +77,7 @@ filling in:
 | `standard_vocab` | Where the Athena files and their index are. |
 | `synthesis` | `code`: the models for `standardize-terms`. `label`: the models for `classify-estimates`. `profile`: the default grouping profile. |
 | `model_servers` | Sends the listed models to another OpenAI-compatible server instead of OpenRouter. One entry for each server: `base_url`, `api_key`, `models` and, if wanted, `timeout` in seconds and `max_parallel`. These models cost $0 unless `pricing` gives them a price, and `openrouter_api_key` is not needed when every model in use is on such a server. |
-| `workers`, inside `extract`, `relevance_judge`, `fidelity_judge`, `synthesis.code` or `synthesis.label` | How many studies, records, terms or estimates the step works on at the same time. It changes how long the step takes, not what it asks or what it costs. Without the setting it is 1 for extraction, screening and the abstract check, and 8 for `standardize-terms` and `classify-estimates`. With more than 1, `extract` also asks the two models that read a passage at the same time. |
+| `workers`, inside `extract`, `relevance_judge`, `fidelity_judge`, `synthesis.code` or `synthesis.label` | How many studies, records, terms or estimates the step works on at the same time. It changes how long the step takes, not what it asks or what it costs. Without the setting it is 1 for extraction, screening and the completeness check, and 8 for `standardize-terms` and `classify-estimates`. With more than 1, `extract` also asks the two models that read a passage at the same time. |
 | `max_parallel`, inside an entry of `model_servers` | The most calls that server gets at the same time, whatever the number of workers. The default is 4. When a server answers that it gets too many requests, all workers wait before they send it another. The app and a command in a terminal each count their own calls. |
 | `openrouter_max_parallel` | The same limit for OpenRouter. The default is 4. |
 

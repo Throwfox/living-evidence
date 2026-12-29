@@ -72,6 +72,9 @@ def _result(store: Path, name: str) -> Any:
     if name == "extract results":
         from living_evidence.tools.extract.results import extract_results
         return answer(store, name, lambda: extract_results(store, _claim_inventory(store)[0]), audit=True)
+    if name == "waiting for full text":
+        from living_evidence.tools.extract.results import waiting_for_full_text
+        return answer(store, name, lambda: waiting_for_full_text(store, _claim_inventory(store)[0]))
     if name == "estimates":
         from living_evidence.tools.synthesis.results import estimate_results
         return answer(store, name, lambda: estimate_results(store, _claim_inventory(store)[0]))
@@ -113,7 +116,9 @@ def extract_view(store: Path, query, spent: float | None) -> dict[str, Any]:
         ("rounding", "Rounding only", lambda s: s["rounding"] > 0),
         ("no_fulltext", "No full text", lambda s: not s["fulltext"]),
         ("no_place", "Place not recorded", lambda s: s["no_place"] > 0),
-        ("no_findings", "No findings", lambda s: not s["findings"]),
+        ("no_findings", "Read, no findings", lambda s: not s["findings"] and s["state"] == "read"),
+        ("to_extract", "To extract", lambda s: s["state"] == "to_extract"),
+        ("by_hand", "Added by hand", lambda s: s["by_hand"] > 0),
         ("again", "Extracted more than once", lambda s: len(s["runs"]) > 1)], query, "studies", "sp")
     return {"extracted": {"totals": found["totals"], "list": studies, "spent": spent}}
 

@@ -11,7 +11,9 @@ import pytest
 from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
 
+from living_evidence.tools.claims.added import add_finding
 from living_evidence.tools.dashboard.build import build_dashboard
+from living_evidence.tools.fidelity.run import run_fidelity
 from living_evidence.tools.schema.mdio import read_node, write_node
 from living_evidence.tools.schema.models import EvidenceSpan
 from living_evidence.tools.state.io import load_state, save_state
@@ -37,6 +39,12 @@ def words(name, n):
     return " ".join(f"{name}{chr(97 + i // 26)}{chr(97 + i % 26)}" for i in range(n))
 
 
+class Noted:
+    """A model that finds no finding for a number, and names findings by their IDs in its note."""
+    def settle(self, title, abstract, numbers, claims):
+        return [{"n": n["n"], "is": "result", "claim_ids": [], "note": "Findings c_702bc247a3 and c_c9580395d5 differ."} for n in numbers]
+
+
 PAPER = {name: words(name, 60) for name in ("abstract", "quote", "statement", "located")}
 
 
@@ -48,7 +56,7 @@ def stores(tmp_path, _project):                                       # noqa: F8
     store = _project.rename(root / "demo")
     path = store / "studies" / "s_1.json"
     study = read_node(path)
-    study.body = PAPER["abstract"]
+    study.body = f"{PAPER['abstract']} HR 0.44 (0.33 to 0.55) {PAPER['statement']}."
     write_node(study, path)
     for claim_id in ("c_1", "c_2", "c_3"):
         path = store / "claims" / f"{claim_id}.json"
@@ -57,13 +65,11 @@ def stores(tmp_path, _project):                                       # noqa: F8
         write_node(claim.model_copy(update={"evidence": [EvidenceSpan(
             field="finding", section="Results", chunk_id="ch_0123456789", document_sha256="d", quote=PAPER["quote"])]}), path)
     (store / "fulltext").mkdir()
-    (store / "fulltext" / "s_1.txt").write_text(" ".join(PAPER.values()), encoding="utf-8")
-    said = {"text": PAPER["statement"], "kind": "result", "main": True, "rationale": "Findings c_702bc247a3 and c_c9580395d5 differ.", "verdict": "overclaim",
-            "mapped_claim_ids": ["c_1"], "paper_quote": PAPER["located"]}
-    fine = {**said, "verdict": "supported"}
-    (store / "fidelity" / "map.json").write_text(json.dumps({"studies": [
-        {"study_id": "s_1", "verdict": "overclaim", "headline_claims": [said, fine, {"text": PAPER["abstract"], "kind": "other"}]},
-        {"study_id": "s_2", "verdict": "supported", "headline_claims": [fine]}]}))
+    (store / "fulltext" / "s_1.txt").write_text(f"{PAPER['quote']}. {PAPER['located']} HR 0.71 (0.61 to 0.81).", encoding="utf-8")
+    run_fidelity(store, Noted())
+    added = add_finding(store, "s_1", passage=f"{PAPER['located']} HR 0.71 (0.61 to 0.81).", effect="HR", value="0.71", low="0.61", high="0.81",
+                        outcome="thyroid cancer", intervention="GLP-1 RA", comparator="DPP-4 inhibitors", population="adults", note="privatenote three")
+    assert added
     state = load_state(store)
     state.project_name, state.budget_usd = "GLP-1 and cancer", 47.31
     state.spend_usd = {"extract": 21.58, "fidelity": 16.01}
@@ -283,8 +289,8 @@ def every_page(client):
         found[slug] = client.get(f"/store/demo/dashboard/q/{slug}").text
     for name in ("questions", "estimates", "studies"):
         found[name] = client.get(f"/store/demo/dashboard/data/{name}.csv").text
-    for query in ("?show=all", "?estimates=look", "?show=overclaim", "?view=detailed&show=possible", "?q=1",
-                  "?view=detailed&estimates=look", "?view=detailed&show=overclaim", "?view=detailed&q=1"):
+    for query in ("?show=all", "?estimates=look", "?show=missing", "?view=detailed&show=possible", "?q=1",
+                  "?view=detailed&estimates=look", "?view=detailed&show=missing", "?view=detailed&q=1"):
         for page in STEP_PAGES:
             found[page + query] = client.get(page + query).text
     return found

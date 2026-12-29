@@ -123,24 +123,18 @@ def _sentence_with(abstract: str, value: float, interval: list[float] | None) ->
     return None
 
 
-def abstract_status(abstract: str | None, reported: dict[str, Any], tied: list[dict[str, Any]]) -> dict[str, str] | None:
+def abstract_status(abstract: str | None, reported: dict[str, Any], match: dict[str, Any] | None) -> dict[str, str] | None:
     """Whether the abstract gives this number: "same", "different" or "not", with its words.
 
-    `tied` are the abstract's statements that the abstract check tied to this one finding.
-    A number counts as the same when its interval stands beside it, or when such a statement
-    prints it; as different only when such a statement prints another number."""
+    `match` is what the completeness check found for this one finding, if anything. A number
+    counts as the same without it when one sentence prints it with its interval."""
     value, interval = reported.get("value"), reported.get("interval")
     if not (abstract or "").strip() or value is None:
         return None
     if interval and (sentence := _sentence_with(abstract, value, interval)):
         return {"status": "same", "quote": sentence}
-    ratio = re.compile(r"\b(?:a?HR|a?OR|a?RR|IRR|hazard ratio|odds ratio|risk ratio)\b[^0-9]{0,25}(\d+[.·]\d+)", re.I)
-    for statement in tied:
-        printed = ratio.search(statement.get("text") or "")
-        if printed is None:
-            continue
-        same = abs(float(printed.group(1).replace("·", ".")) - value) < 0.005
-        return {"status": "same" if same else "different", "quote": statement["text"].strip()}
+    if match and match.get("status") in ("same", "different"):
+        return {"status": match["status"], "quote": (match.get("text") or "").strip()}
     return {"status": "not", "quote": ""}
 
 
@@ -162,6 +156,8 @@ def _where(claim, estimate: dict[str, Any]) -> dict[str, str]:
     from living_evidence.tools.claims.repeats import place
     if claim.finding is None:
         return {"kind": "", "text": "Not recorded"}
+    if claim.added_by_hand and claim.added_by_hand.place != "full text":
+        return {"kind": "text", "text": f"The {claim.added_by_hand.place}"}
     kind = place(claim)
     span = next((s for s in claim.evidence or [] if s.field == "finding"), None)
     heading = ((span.section if span else "") or "").strip().lstrip("# ").strip()
@@ -191,8 +187,8 @@ def _estimate(claim, estimate: dict[str, Any], study, context: dict[str, Any]) -
     labels, arms = estimate.get("labels") or {}, claim.intervention.label if claim.intervention else ""
     analysis_id = attributes.analysis_id if attributes else None
     within = attributes.analysis_population if attributes else None
-    by_hand = context["corrections"].get((claim.review_keys or {}).get("estimate") or "")
-    fixed = (by_hand or {}).get("field_corrections") or {}
+    reviewed = context["corrections"].get((claim.review_keys or {}).get("estimate") or "")
+    fixed = (reviewed or {}).get("field_corrections") or {}
     use = length_of_use(arms, analysis_id, within) if kind_of == "subgroup" else None
     part = group_name(analysis_id, within, labels.get("population")) if kind_of == "subgroup" and not use else None
     # A person can say which part of the population an estimate is for (`reviews record`).
@@ -205,7 +201,6 @@ def _estimate(claim, estimate: dict[str, Any], study, context: dict[str, Any]) -
     features = [f for f in (rwe.design_features if rwe else None) or [] if f]
     quote = plain_passage(estimate.get("source_quote") or estimate.get("quote"))
     reported, value, interval = estimate.get("reported") or {}, estimate.get("value"), estimate.get("interval")
-    tied = [s for s in context["statements"].get(claim.study_id, []) if s.get("mapped_claim_ids") == [claim.claim_id]]
     in_paper = [{"result": o["result"], "place": o["place"], "note": o.get("note") or ""}
                 for o in context["two_values"].get(claim.claim_id, [])]
     corrected = [{"field": path.split(".")[-1], "was": change.get("was"), "now": _now(change)}
@@ -228,8 +223,9 @@ def _estimate(claim, estimate: dict[str, Any], study, context: dict[str, Any]) -
         "reported": reported, "in_words": estimate.get("in_words"), "inverted": bool(estimate.get("inverted")),
         "subdistribution": bool(estimate.get("subdistribution")), "direction": estimate.get("direction_source"),
         "population_basis": estimate.get("population_basis"), "invalid": bool(estimate.get("invalid_value")),
-        "abstract": abstract_status(study.body, reported, tied) if value is not None else None,
-        "also_printed": in_paper, "corrected": corrected, "review_note": (by_hand or {}).get("note") or "",
+        "abstract": abstract_status(study.body, reported, context["in_abstract"].get(claim.claim_id)) if value is not None else None,
+        "also_printed": in_paper, "corrected": corrected, "review_note": (reviewed or {}).get("note") or "",
+        "by_hand": {"place": added.place, "note": added.note or ""} if (added := claim.added_by_hand) else None,
         "source_check": claim.extraction_check.status if claim.extraction_check else None, "bin": estimate.get("bin"),
         "networks": data_networks(rwe.data_source_name if rwe else None),
     }
@@ -243,12 +239,6 @@ def _search_record(store: Path) -> dict[str, Any]:
     except Exception:                       # a project without a readable screening record
         return {"date": None, "sources": None}
     return {"date": found.get("search_date") or None, "sources": found.get("sources") or None}
-
-
-def _statements(studies: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
-    return {study_id: [{"text": s.text, "mapped_claim_ids": list(s.mapped_claim_ids or [])}
-                       for s in study.headline_fidelity.headline_claims or []]
-            for study_id, study in studies.items() if study.headline_fidelity}
 
 
 def _corrections(store: Path) -> dict[str, dict[str, Any]]:
@@ -335,6 +325,8 @@ def _row_labels(estimate: dict[str, Any], single_drug: str | None) -> list[dict[
         found.append(("inferred", "Direction inferred"))
     if estimate["corrected"]:
         found.append(("corrected", "Corrected by hand"))
+    if estimate["by_hand"]:
+        found.append(("by-hand", "Added by hand"))
     if estimate["also_printed"]:
         found.append(("two-values", "Values differ in paper"))
     return [{"kind": kind, "text": text} for kind, text in found]
@@ -373,6 +365,8 @@ def _notes(estimate: dict[str, Any], row: dict[str, Any], names: _Names) -> list
         notes.append(f"The paper also prints {other['result']} ({other['place']}).")
     if estimate["corrected"]:
         notes.append("A reviewer checked this value against the paper and corrected it by hand.")
+    if estimate["by_hand"]:
+        notes.append(f"The extraction missed this result. A reviewer added it by hand from the paper's {estimate['by_hand']['place']}.")
     return notes
 
 
@@ -382,6 +376,7 @@ def build_model(store_dir: str | Path) -> dict[str, Any] | None:
     from living_evidence.tools.dashboard.build import _project_name, _synthesis_staleness
     from living_evidence.tools.extract.results import two_values
     from living_evidence.tools.fidelity.results import study_flags
+    from living_evidence.tools.fidelity.run import abstract_matches
     from living_evidence.tools.file_memory import shared_node
     from living_evidence.tools.pipeline.extract_run import local_fulltext_path
     from living_evidence.tools.sources.first_authors import read_first_authors
@@ -423,7 +418,10 @@ def build_model(store_dir: str | Path) -> dict[str, Any] | None:
                         "flagged": study_id in flags})
     # Two studies of one author and year are told apart by their PMID, which every row shows.
 
-    context = {"order": order, "statements": _statements(nodes), "corrections": _corrections(store),
+    by_study = defaultdict(list)
+    for claim in claims.values():
+        by_study[claim.study_id].append(claim)
+    context = {"order": order, "in_abstract": abstract_matches(store, nodes, by_study), "corrections": _corrections(store),
                "two_values": two_values(store, list(claims.values()))}
     estimates = {claim_id: _estimate(claims[claim_id], estimate, nodes[estimate["study_id"]], context)
                  for claim_id, estimate in synthesis["estimates"].items()
@@ -548,7 +546,11 @@ def build_model(store_dir: str | Path) -> dict[str, Any] | None:
     from datetime import date
     search, grouped = _search_record(store), str(synthesis.get("generated") or "")[:10]
     counts = synthesis.get("counts") or {}
-    read = sum(local_fulltext_path(store / "fulltext", study.study_id, study=study) is not None for study in nodes.values())
+    has_text = {study_id for study_id, study in nodes.items()
+                if local_fulltext_path(store / "fulltext", study_id, study=study) is not None}
+    read = {study_id for study_id, claims in by_study.items() if any(c.added_by_hand is None for c in claims)}
+    for study in studies:
+        study["used"] = study["id"] in by_study
     return {
         "format": FORMAT, "store": store.name,
         "project": {"name": _project_name(store), "topic": names.words["topic"], "index": names.words["index"],
@@ -557,7 +559,9 @@ def build_model(store_dir: str | Path) -> dict[str, Any] | None:
                     "stale": _synthesis_staleness(store, synthesis), "types": synthesis["labels"].get("outcome_type") or {}},
         "counts": {"studies": counts.get("studies", len(studies)), "findings": counts.get("findings"),
                    "in_questions": counts.get("in_questions"), "questions": counts.get("questions", len(by_class)),
-                   "several": counts.get("multi_study_questions"), "full_text": read, "binned": counts.get("binned") or {},
+                   "several": counts.get("multi_study_questions"), "full_text": len(has_text & read),
+                   # Not on the dashboard yet: nothing was read, because there is no full text.
+                   "waiting": len(set(nodes) - has_text - read), "binned": counts.get("binned") or {},
                    "direction": counts.get("direction") or {}},
         "studies": studies, "estimates": estimates, "questions": found, "vocabulary": vocabulary,
         "phrases": _phrases(names, vocabulary), "filler": sorted(names.words.get("filler") or [], key=lambda w: -len(w)),

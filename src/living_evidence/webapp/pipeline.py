@@ -41,7 +41,7 @@ STEPS: tuple[Step, ...] = (
          "Fetch open full text for accepted studies, or add a PDF."),
     Step("extract", "Extract", True, False,
          "Read each full text and record its findings."),
-    _renamed("fidelity", paid=True, restarts_on_rerun=True),
+    _renamed("fidelity", paid=True, restarts_on_rerun=False),
     _renamed("code", paid=True, restarts_on_rerun=False),
     _renamed("label", paid=True, restarts_on_rerun=False),
     _renamed("synthesize", paid=False, restarts_on_rerun=False),
@@ -124,10 +124,6 @@ def cost_if_found(missing: int, cfg: dict) -> dict:
             "unpriced_models": found["unpriced_models"]}
 
 
-def second_look_note(studies: int, second: int) -> str:
-    return f"{_studies(studies)} + about {second} second look{'' if second == 1 else 's'}"
-
-
 def _outside(store: Path, cfg: dict, cfg_path: Path) -> tuple:
     """What an estimate rests on besides the project's own files: the settings, the
     vocabulary index and the grouping profile."""
@@ -181,12 +177,11 @@ def _estimate(key: str, store: Path, cfg: dict, cfg_path: Path, **params: Any) -
         study_ids = [params["study_id"]] if params.get("study_id") else None
         raw = steps.fidelity_estimate(store, cfg, study_ids=study_ids)
         expected, high, calls = raw["expected"], raw["high"], raw["calls"]
-        second = raw["calls"] - raw["studies"]
-        detail = (f"One call for each of the {_studies(raw['studies'])} with findings, plus about "
-                  f"{second} second call{'' if second == 1 else 's'}, with the full text, for studies "
-                  "with a result no finding backs.")
-        extra = {"nothing_to_do": not raw["studies"],
-                 "calls_detail": second_look_note(raw["studies"], second)}
+        asked = raw["asked"]
+        detail = f"The abstracts of {_studies(raw['studies'])} are compared with their findings, which is free. " + (
+            f"A model is asked about {asked:,} of them, for numbers that code cannot settle." if asked else
+            "Code settles every number, so no model is asked.")
+        extra = {"nothing_to_do": not raw["studies"]}
     elif key in ("code", "label"):
         raw = (steps.code_step(store, cfg, cfg_path, dry_run=True) if key == "code"
                else steps.label_step(store, cfg, dry_run=True))
@@ -286,35 +281,19 @@ def _elapsed(job) -> str:
     return f"{seconds // 60} min {seconds % 60} s" if seconds >= 60 else f"{seconds} s"
 
 
-def _abstract_check_counts(result: dict) -> str:
-    """Every study once: its verdict, or why it has none."""
+def _completeness_counts(result: dict) -> str:
+    """What a run of the completeness check found, and what it could not look at."""
     def n(name: str) -> int:
         return int(result.get(name, 0) or 0)
-
-    def verb(count: int, one: str, many: str) -> str:
-        return f"{count} {one if count == 1 else many}"
-
-    from living_evidence.tools.fidelity.run import VERDICTS
-    judged = sum(n(name) for name in VERDICTS)
-    parts = [f"{n('supported')} supported",
-             verb(n("caveat_omitted"), "leaves", "leave") + " out a caveat",
-             f"{n('overclaim')} overclaimed"]
-    parts += [f"{n(name)} with {what}" for name, what in (
-        ("not_extracted", "a result that was not extracted"),
-        ("words_only", "a result the paper gives only in words"),
-        ("not_in_paper", "a result not in the paper's text")) if n(name)]
-    parts.append(f"{n('unsupported')} unsupported")
-    text = (f"Checked {judged} of {judged + n('unjudged') + n('unreadable')} studies: "
-            f"{', '.join(parts)}.")
-    reasons = [(n("no_full_text"), "with no full text"),
-               (n("no_findings"), "with full text but no findings"),
-               (n("no_statement"), "with no statement to check in the abstract"),
-               (n("no_answer"), "where the model gave no usable answer")]
-    unexplained = n("unjudged") - sum(count for count, _ in reasons)
-    reasons += [(unexplained, "for a reason not recorded"),
-                (n("unreadable"), "whose study file could not be read")]
-    left_out = ", ".join(f"{count} {why}" for count, why in reasons if count > 0)
-    return f"{text} Not checked: {left_out}." if left_out else text
+    text = (f"Checked {_studies(n('checked'))}: {n('matched'):,} of {n('numbers'):,} numeric results in the abstracts have a "
+            f"matching finding, {n('missing'):,} {'has' if n('missing') == 1 else 'have'} none and {n('different'):,} "
+            f"{'has' if n('different') == 1 else 'have'} another value.")
+    reasons = [(n("no_full_text"), "no full text"), (n("to_extract"), "not extracted yet"),
+               (n("unreadable"), "the study file could not be read")]
+    text += "".join(f" {count:,} not checked: {why}." for count, why in reasons if count)
+    if n("no_answer"):
+        text += f" The model gave no usable answer for {_studies(n('no_answer'))}."
+    return text
 
 
 # Runs that are not steps: what the "Back up & share" page does.
@@ -366,7 +345,7 @@ def summary(key: str, job) -> str:
     if key == "fidelity" and job.study_id:
         return f"Checked this study again. {_cost(job)}"
     if key == "fidelity":
-        return f"{_abstract_check_counts(r)} {_cost(job)}"
+        return f"{_completeness_counts(r)} {_cost(job)}"
     if key == "code":
         return (f"Every term standardized for {r.get('claims_fully_coded', 0)} of "
                 f"{r.get('claims', 0)} findings; {len(r.get('labels_failed') or [])} terms "

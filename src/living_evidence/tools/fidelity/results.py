@@ -1,24 +1,22 @@
-"""The abstract check's saved results, arranged for a person to read: studies worst
-first, each with the statements that need a look, the findings they were compared
-with, and any note a person left. Reads the project only; calls no model."""
+"""The completeness check's saved results, arranged for a person to read: studies with a
+number no finding reports first, each number with its sentence, the findings it was tied
+to and any note a person left. Reads the project only; calls no model."""
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 
-from living_evidence.tools.fidelity.run import (
-    WORST_FIRST, check_is_current, claims_by_study, load_rows)
-from living_evidence.tools.review.abstract import load_abstract_reviews, review_key
-from living_evidence.tools.schema.mdio import read_node
+from living_evidence.tools.fidelity.compare import STATUSES
+from living_evidence.tools.fidelity.numbers import words_only
 
-VERDICT_TEXT = {
-    "supported": "supported", "caveat_omitted": "leaves out a caveat", "overclaim": "overclaimed",
-    "not_extracted": "not extracted", "words_only": "only in words",
-    "not_in_paper": "not in the paper", "unsupported": "not settled", "unjudged": "no verdict",
+STATUS_TEXT = {
+    "missing": "no matching finding", "different": "another value", "matched": "matched",
+    "one_group": "one group's own number", "not_a_result": "not a result of this study",
 }
 REASON_TEXT = {
-    "no_full_text": "No full text.", "no_findings": "Full text, but no findings to compare with.",
-    "no_statement": "The abstract states no result.",
-    "no_answer": "The model gave no usable answer. Check this study again.",
+    "no_abstract": "The study has no abstract.",
+    "no_number": "The abstract prints no ratio and no difference between groups.",
+    "no_answer": "The model has not answered yet for some of its numbers. Check this study again.",
 }
 
 
@@ -32,7 +30,14 @@ def finding_text(finding) -> str:
     return f"{finding.effect or ''} {finding.value}{interval}".strip()
 
 
-def _finding(claim) -> dict:
+def number_text(number: dict[str, Any]) -> str:
+    """A number of an abstract, as printed: "HR 0.95 (0.85 to 1.06)"."""
+    sign = "%" if number.get("percent") else ""
+    interval = f" ({number['low']} to {number['high']})" if number.get("low") is not None else ""
+    return f"{number.get('measure') or ''} {number['value']}{sign}{interval}".strip()
+
+
+def finding_brief(claim) -> dict:
     attributes, estimand = claim.estimate_attributes, claim.estimand
     return {
         "claim_id": claim.claim_id, "outcome": claim.outcome.label,
@@ -45,91 +50,81 @@ def _finding(claim) -> dict:
     }
 
 
-def _statement(raw: dict, claims: dict) -> dict:
-    return {
-        "text": raw.get("text") or "", "main": raw.get("main") is True, "verdict": raw.get("verdict"),
-        "verdict_text": VERDICT_TEXT.get(raw.get("verdict"), "no verdict"),
-        "rationale": raw.get("rationale"), "paper_quote": raw.get("paper_quote"),
-        "paper_note": raw.get("paper_note"),
-        "findings": [_finding(claims[cid]) for cid in raw.get("mapped_claim_ids") or []
-                     if cid in claims],
-    }
+def completeness_results(store_dir) -> dict:
+    """Every checked study, those with a missing number first, then those with another value.
 
-
-def abstract_results(store_dir) -> dict:
-    """Every checked study, worst verdict first; `words_only` lists the studies with a
-    result the paper gives only in words, main results first."""
-    store = Path(store_dir)
-    rows = load_rows(store)
-    if not rows:
-        return {"studies": [], "counts": {}, "words_only": [], "reviewed": 0, "flagged": 0}
-    by_study, reviews = claims_by_study(store), load_abstract_reviews(store)
-    from living_evidence.tools.claims.repeats_store import set_aside_claims
-    aside = {claim.claim_id: claim for claim in set_aside_claims(store)}
-    rank = {verdict: i for i, verdict in enumerate((*WORST_FIRST, "unjudged"))}
+    A number's `needs_look` is False once a person marked it reviewed. Studies without full
+    text are counted (`counts["no_full_text"]`) and not listed."""
+    from living_evidence.tools.fidelity.run import (
+        NOT_CHECKED, _aside_by_study, _reason_not_checked, check_is_current, checked_numbers, claims_by_study, load_rows)
+    from living_evidence.tools.file_memory import shared_node
+    from living_evidence.tools.review.abstract import load_abstract_reviews, review_key
     from living_evidence.tools.sources.first_authors import read_first_authors
-    authors, studies, counts = read_first_authors(store), [], {}
-    for row in rows:
-        path = store / "studies" / f"{row.get('study_id')}.json"
-        if not path.is_file():
-            continue                                  # removed from the project since the check
-        study = read_node(path)
-        claims = by_study.get(study.study_id, [])
-        known = {**aside, **{claim.claim_id: claim for claim in claims}}
-        verdict = row.get("verdict") if row.get("verdict") in rank else "unjudged"
-        counts[verdict] = counts.get(verdict, 0) + 1
-        results, others = [], []
-        for raw in row.get("headline_claims") or []:
-            # A check from before kinds were kept has only results.
-            (results if raw.get("kind", "result") == "result" else others).append(
-                _statement(raw, known))
-        problems = [s for s in results if s["verdict"] != "supported"]
-        problems.sort(key=lambda s: (rank.get(s["verdict"], 99), not s["main"]))
+    store = Path(store_dir)
+    rows = {row.get("study_id"): row for row in load_rows(store)}
+    if not rows:
+        return {"studies": [], "counts": {}, "reviewed": 0, "flagged": 0}
+    by_study, aside, reviews = claims_by_study(store), _aside_by_study(store), load_abstract_reviews(store)
+    authors, studies = read_first_authors(store), []
+    counts = {"checked": 0, "numbers": 0, **{status: 0 for status in STATUSES}, "words_only": 0,
+              "no_full_text": 0, "to_extract": 0, "to_check": 0}
+    for path in sorted((store / "studies").glob("s_*.json")):
+        try:
+            study = shared_node(path)
+        except (OSError, ValueError):
+            continue
+        claims, others, row = by_study.get(study.study_id, []), aside.get(study.study_id, []), rows.get(study.study_id)
+        waits = _reason_not_checked(store, study, claims)
+        if waits is not None or row is None or row.get("reason") in NOT_CHECKED:
+            counts[waits or "to_check"] += 1
+            continue
+        numbers = checked_numbers(row, study, claims, others)
+        review = reviews.get(review_key(study))
+        seen = set((review or {}).get("numbers") or []) if (review or {}).get("reviewed") else set()
+        known = {claim.claim_id: claim for claim in (*others, *claims)}
+        listed = [{**n, "result": number_text(n), "status_text": STATUS_TEXT[n["status"]],
+                   "findings": [finding_brief(known[cid]) for cid in n["claim_ids"] if cid in known],
+                   "needs_look": n["status"] in ("missing", "different") and number_text(n) not in seen}
+                  for n in numbers]
+        by_status = {status: [n for n in listed if n["status"] == status] for status in STATUSES}
+        for status, some in by_status.items():
+            counts[status] += len(some)
+        in_words = words_only(study.body)
+        counts["checked"] += 1
+        counts["words_only"] += in_words
+        reason = ("no_abstract" if not (study.body or "").strip() else
+                  "no_number" if not any(by_status[s] for s in ("missing", "different", "matched")) else
+                  "no_answer" if row.get("reason") == "no_answer" else None)
         identifiers = study.identifiers or {}
         studies.append({
             "study_id": study.study_id, "title": study.title or study.study_id, "year": study.year,
             "pmid": identifiers.get("pmid"), "doi": identifiers.get("doi"),
             "first_author": authors.get(str(identifiers.get("pmid"))),
-            "verdict": verdict, "verdict_text": VERDICT_TEXT[verdict],
-            "reason": REASON_TEXT.get(row.get("reason")) if verdict == "unjudged" else None,
-            "checked_at": row.get("checked_at"),
-            "changed": not check_is_current(row, study, claims,
-                [c for c in aside.values() if c.study_id == study.study_id]),
-            "problems": problems, "supported": [s for s in results if s["verdict"] == "supported"],
-            "not_results": others, "review": reviews.get(review_key(study)),
+            "reason": reason, "reason_text": REASON_TEXT.get(reason), "checked_at": row.get("checked_at"),
+            "changed": not check_is_current(row, study, claims, others),
+            "numbers": listed, **{status: by_status[status] for status in ("missing", "different", "matched")},
+            "one_group": len(by_status["one_group"]), "words_only": in_words, "findings": len(claims),
+            "needs_look": any(n["needs_look"] for n in listed), "review": review,
         })
-    studies.sort(key=lambda s: (rank[s["verdict"]], s["study_id"]))
-    words = []
-    for study in studies:
-        found = [s for s in study["problems"] if s["verdict"] == "words_only"]
-        if found:
-            words.append({"study_id": study["study_id"], "title": study["title"],
-                          "pmid": study["pmid"], "main": any(s["main"] for s in found),
-                          "statements": found})
-    words.sort(key=lambda w: (not w["main"], w["study_id"]))
-    return {"studies": studies, "words_only": words,
-            "counts": {v: counts[v] for v in rank if v in counts},
+    counts["numbers"] = sum(counts[status] for status in ("matched", "different", "missing"))
+    studies.sort(key=lambda s: (not s["missing"], not s["different"], not s["matched"], s["study_id"]))
+    return {"studies": studies, "counts": counts,
             "reviewed": sum(bool((s["review"] or {}).get("reviewed")) for s in studies),
             "flagged": sum(bool((s["review"] or {}).get("flagged")) for s in studies)}
 
 
 def study_flags(store_dir) -> dict[str, dict]:
-    """The studies a person flagged, for the dashboard: verdict in words and the note."""
+    """The studies a person flagged, for the dashboard, with the note."""
+    from living_evidence.tools.file_memory import shared_node
+    from living_evidence.tools.review.abstract import load_abstract_reviews, review_key
     store = Path(store_dir)
-    flagged = {key: entry for key, entry in load_abstract_reviews(store).items()
-               if entry.get("flagged")}
-    if not flagged:
-        return {}
-    verdicts = {row.get("study_id"): row.get("verdict") for row in load_rows(store)}
-    out = {}
-    for path in sorted((store / "studies").glob("s_*.json")):
+    flagged = {key: entry for key, entry in load_abstract_reviews(store).items() if entry.get("flagged")}
+    out: dict[str, dict] = {}
+    for path in sorted((store / "studies").glob("s_*.json")) if flagged else []:
         try:
-            study = read_node(path)
+            study = shared_node(path)
         except (OSError, ValueError):
             continue
-        entry = flagged.get(review_key(study))
-        if entry:
-            verdict = verdicts.get(study.study_id, entry.get("verdict"))
-            out[study.study_id] = {"verdict": VERDICT_TEXT.get(verdict, "no verdict"),
-                                   "note": entry.get("note", "")}
+        if entry := flagged.get(review_key(study)):
+            out[study.study_id] = {"note": entry.get("note", "")}
     return out

@@ -196,6 +196,9 @@ def place_text(claim) -> str | None:
     span = next((s for s in claim.evidence or [] if s.field == "finding"), None)
     if span is None or claim.finding is None:
         return None
+    if claim.added_by_hand:
+        return "the " + claim.added_by_hand.place + (
+            f", {span.section}" if claim.added_by_hand.place == "full text" and span.section else "")
     section = (span.section or "").strip().lstrip("# ").strip()
     where = place(claim) if claim.finding.quote else "text"
     return f"{where}, {section}" if section and not section.lower().startswith(where) else section or where
@@ -252,6 +255,7 @@ def finding_rows(store_dir, study_id: str, claims: list | None = None) -> list[d
             "comparator": claim.comparator.label if claim.comparator else None,
             "analysis": claim.estimate_attributes.analysis_id if claim.estimate_attributes else None,
             "quote": claim.finding.quote if claim.finding else None, "place": place_text(claim),
+            "by_hand": claim.added_by_hand.model_dump() if claim.added_by_hand else None,
             "two_values": twice.get(claim.claim_id, []),
             "written_value": written_value(claim, record["decided"]),
             "disagreement": _disagreement(claim, record["decided"]),
@@ -260,6 +264,36 @@ def finding_rows(store_dir, study_id: str, claims: list | None = None) -> list[d
             "repeats": [{"result": o.get("result"), "place": o.get("place"), "kind": o.get("kind")}
                         for o in also.get(claim.claim_id, [])]})
     return rows
+
+
+def reading_state(store: Path, study, extracted: bool) -> str:
+    """Where a study's reading stands: "waiting" (no full text, so it was never read),
+    "to_extract" or "read". `extracted`: it has findings a model extracted."""
+    from living_evidence.tools.pipeline.extract_run import (
+        extraction_decision, fulltext_extraction_pending, local_fulltext_path)
+    fulltext = store / "fulltext"
+    if local_fulltext_path(fulltext, study.study_id, study=study) is None:
+        return "read" if extracted else "waiting"           # its text may have stayed with who shared it
+    waits, _ = extraction_decision(study, has_fulltext=True,
+                                   source_changed=fulltext_extraction_pending(fulltext, study.study_id))
+    return "to_extract" if waits else "read"
+
+
+def waiting_for_full_text(store_dir, claims: list | None = None) -> int:
+    """How many studies were never read, because there is no full text of them."""
+    from living_evidence.tools.file_memory import shared_node
+    store = Path(store_dir)
+    claims = [shared_node(path) for path in active_claim_paths(store)] if claims is None else claims
+    read = {c.study_id for c in claims if c.added_by_hand is None}
+    waiting = 0
+    for path in sorted((store / "studies").glob("s_*.json")):
+        if path.stem in read:
+            continue
+        try:
+            waiting += reading_state(store, shared_node(path), False) == "waiting"
+        except (OSError, ValueError):
+            continue
+    return waiting
 
 
 def extract_results(store_dir, claims: list | None = None) -> dict[str, Any]:
@@ -303,11 +337,18 @@ def extract_results(store_dir, claims: list | None = None) -> dict[str, Any]:
                      "disagree": sum(c.claim_id in twice for c in mine),
                      "to_check": noted["differs"], "rounding": noted["rounding"],
                      "no_place": sum(place_text(c) is None for c in mine),
+                     "by_hand": sum(c.added_by_hand is not None for c in mine),
+                     "state": reading_state(store, study, any(c.added_by_hand is None for c in mine)),
                      "cost_here": cost["here"], "cost_before": cost["before"], "runs": cost["runs"]})
     totals = {name: sum(row[name] for row in rows) for name in
               ("findings", "with_number", "in_words", "set_aside", "disagree", "to_check", "rounding", "no_place")}
     return {"studies": rows, "totals": {
         **totals, "studies": len(rows), "no_fulltext": sum(not row["fulltext"] for row in rows),
+        "with_findings": sum(row["findings"] > 0 for row in rows),
+        "waiting": sum(row["state"] == "waiting" for row in rows),
+        "to_extract": sum(row["state"] == "to_extract" and not row["findings"] for row in rows),
+        "to_extract_again": sum(row["state"] == "to_extract" and row["findings"] > 0 for row in rows),
+        "by_hand": sum(row["by_hand"] for row in rows),
         "again": sum(len(row["runs"]) > 1 for row in rows), "imported": bool(imported_at),
         "cost_here": costs["here"], "cost_before": costs["before"],
         "unassigned": costs["unassigned"], "without_usage": costs["without_usage"]}}

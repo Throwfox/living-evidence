@@ -27,8 +27,8 @@ def test_steps_are_in_pipeline_order():
     assert paid == {"find", "extract", "fidelity", "code", "label"}
 
 
-@pytest.mark.parametrize("stage", ["find", "fidelity"])
-def test_find_and_fidelity_say_a_rerun_pays_again_when_cancelled(stage):
+@pytest.mark.parametrize("stage", ["find"])
+def test_find_says_a_rerun_pays_again_when_cancelled(stage):
     assert pipeline.STEP_BY_KEY[stage].restarts_on_rerun
     for stopped in ("cancelled", "budget"):
         text = pipeline.summary(stage, _job(stage, stopped=stopped, spent=0.42,
@@ -36,8 +36,8 @@ def test_find_and_fidelity_say_a_rerun_pays_again_when_cancelled(stage):
         assert "starts over and pays again" in text and "$0.42" in text
 
 
-@pytest.mark.parametrize("stage", ["extract", "code", "label"])
-def test_extract_code_and_label_say_work_is_kept_when_cancelled(stage):
+@pytest.mark.parametrize("stage", ["extract", "fidelity", "code", "label"])
+def test_the_other_paid_steps_say_work_is_kept_when_cancelled(stage):
     text = pipeline.summary(stage, _job(stage, stopped="cancelled", spent=0.1))
     assert "Finished work is kept" in text and "pays again" not in text
 
@@ -51,35 +51,21 @@ def test_success_and_failure_summaries_are_plain():
     assert failed.startswith("Did not finish: ") and "no vocabulary index" in failed
 
 
-def test_the_abstract_check_summary_names_every_verdict():
-    text = pipeline.summary("fidelity", _job("fidelity", spent=0.5, result={
-        "studies": 109, "supported": 16, "overclaim": 12, "unsupported": 25,
-        "caveat_omitted": 56, "unjudged": 0}))
-    assert text == ("Checked 109 of 109 studies: 16 supported, 56 leave out a caveat, "
-                    "12 overclaimed, 25 unsupported. Cost $0.50.")
+def test_the_completeness_summary_counts_the_numbers():
+    text = pipeline.summary("fidelity", _job("fidelity", spent=0.06, result={
+        "studies": 109, "checked": 109, "numbers": 336, "matched": 334, "missing": 2, "different": 0}))
+    assert text == ("Checked 109 studies: 334 of 336 numeric results in the abstracts have a matching finding, "
+                    "2 have none and 0 have another value. Cost $0.06.")
 
 
-def test_the_abstract_check_summary_tells_extraction_gaps_from_claims_not_in_the_paper():
-    text = pipeline.summary("fidelity", _job("fidelity", result={
-        "studies": 7, "supported": 1, "not_extracted": 3, "words_only": 2, "not_in_paper": 1}))
-    assert text.startswith("Checked 7 of 7 studies: 1 supported, 0 leave out a caveat, 0 overclaimed, "
-                           "3 with a result that was not extracted, 2 with a result the paper gives "
-                           "only in words, 1 with a result not in the paper's text, 0 unsupported.")
-
-
-def test_the_abstract_check_summary_says_why_studies_were_not_checked():
-    result = {"studies": 11, "supported": 2, "overclaim": 0, "unsupported": 1,
-              "caveat_omitted": 1, "unjudged": 7, "no_full_text": 3, "no_findings": 1,
-              "no_statement": 1, "no_answer": 2, "unreadable": 1}
-    text = pipeline.summary("fidelity", _job("fidelity", spent=0.0, result=result))
-    assert text == ("Checked 4 of 12 studies: 2 supported, 1 leaves out a caveat, 0 overclaimed, "
-                    "1 unsupported. Not checked: 3 with no full text, 1 with full text but no "
-                    "findings, 1 with no statement to check in the abstract, 2 where the model "
-                    "gave no usable answer, 1 whose study file could not be read. Cost $0.00.")
-    # A result without the reasons still adds up.
-    plain = pipeline.summary("fidelity", _job("fidelity", result={
-        "studies": 5, "supported": 3, "unjudged": 2}))
-    assert "Checked 3 of 5 studies" in plain and "Not checked: 2 for a reason not recorded" in plain
+def test_the_completeness_summary_says_why_studies_were_not_checked():
+    text = pipeline.summary("fidelity", _job("fidelity", spent=0.0, result={
+        "studies": 39, "checked": 20, "numbers": 5, "matched": 3, "missing": 1, "different": 1,
+        "no_full_text": 17, "to_extract": 2, "no_answer": 1, "unreadable": 1}))
+    assert text == ("Checked 20 studies: 3 of 5 numeric results in the abstracts have a matching finding, 1 has none "
+                    "and 1 has another value. 17 not checked: no full text. 2 not checked: not extracted yet. "
+                    "1 not checked: the study file could not be read. The model gave no usable answer for 1 study. "
+                    "Cost $0.00.")
 
 
 def _store(tmp_path):
@@ -262,8 +248,8 @@ def test_a_failed_run_says_what_it_spent_and_whether_a_rerun_pays_again():
 
 
 def test_a_budget_stop_on_a_step_that_starts_over_does_not_say_continue():
-    text = pipeline.summary("fidelity", _job("fidelity", stopped="budget", spent=0.42,
-                                             error="cost cap reached"))
+    text = pipeline.summary("find", _job("find", stopped="budget", spent=0.42,
+                                         error="cost cap reached"))
     assert "to continue" not in text and "run it again" in text
 
 
@@ -286,11 +272,15 @@ def test_an_estimate_carries_the_models_with_no_price(tmp_path, monkeypatch):
     assert estimate["unpriced_models"] == ["acme/new-model"]
 
 
-def test_the_abstract_check_estimate_does_not_count_second_calls_as_studies(tmp_path, monkeypatch):
+def test_the_completeness_estimate_says_what_code_does_and_what_a_model_is_asked(tmp_path, monkeypatch):
     from living_evidence.tools.schema import steps
     from living_evidence.webapp import pipeline
-    monkeypatch.setattr(steps, "fidelity_estimate", lambda store, cfg, study_ids=None: {
-        "studies": 109, "calls": 136, "expected": 7.05, "high": 11.22, "unpriced_models": []})
-    found = pipeline.estimate("fidelity", tmp_path, {}, tmp_path / "config.json")
-    assert "each of the 109 studies" in found["detail"] and "27 second calls" in found["detail"]
-    assert "136" not in found["detail"] and found["calls"] == 136
+
+    def detail(asked):
+        project = tmp_path / str(asked)
+        project.mkdir(exist_ok=True)
+        monkeypatch.setattr(steps, "fidelity_estimate", lambda store, cfg, study_ids=None: {
+            "studies": 109, "asked": asked, "calls": asked, "expected": 0.05 * asked, "high": 0.1 * asked, "unpriced_models": []})
+        return pipeline.estimate("fidelity", project, {}, tmp_path / "config.json")["detail"]
+    assert "109 studies" in detail(4) and "A model is asked about 4 of them" in detail(4)
+    assert "no model is asked" in detail(0)

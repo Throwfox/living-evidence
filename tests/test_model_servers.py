@@ -20,6 +20,7 @@ from living_evidence.tools.schema.cli import main
 from living_evidence.tools.schema.models import Claim, Facet, Finding
 from living_evidence.tools.state.io import load_state
 from tests.test_cli_extract_budget import project  # noqa: F401  (fixture)
+from tests.test_completeness_check import needs_a_model
 
 KEY = "sk-campus-SECRET"
 CHAT = "https://llm.example.org/v1/chat/completions"
@@ -191,9 +192,10 @@ def _intent(access, post):
     OpenRouterIntentRefiner(access, A, post=post).refine_picos({}, "q")
 
 
-def _abstract(access, post):
+def _completeness(access, post):
     from living_evidence.agent.openrouter_fidelity import OpenRouterFidelityJudge
-    OpenRouterFidelityJudge(access, A, post=post).judge("t", "a", [])
+    OpenRouterFidelityJudge(access, A, post=post).settle("t", "a", [
+        {"n": 1, "kind": "ratio", "measure": "HR", "value": "0.8", "low": None, "high": None, "percent": False, "text": "HR 0.8"}], [])
 
 
 def _normalizer(access, post):
@@ -245,7 +247,7 @@ def _drafting(access, post):
     OpenRouterProtocolDrafter(access, A, post=post)._call("s", "u")
 
 
-CALLERS = [_judge, _intent, _abstract, _normalizer, _verifier, _verify_judge, _extractor, _extraction_judge,
+CALLERS = [_judge, _intent, _completeness, _normalizer, _verifier, _verify_judge, _extractor, _extraction_judge,
            _context_card, _figures, _terms, _drafting]
 
 
@@ -474,14 +476,15 @@ def _with_a_finding(store):
     claim = _claim()
     claim.claim_id, claim.study_id = "c_1", "s_1"
     write_node(claim, store / "claims" / "c_1.json")
+    needs_a_model(store)
 
 
-def test_the_term_steps_and_the_abstract_check_run_with_only_a_model_server(project, monkeypatch, capsys):  # noqa: F811
+def test_the_term_steps_and_the_completeness_check_run_with_only_a_model_server(project, monkeypatch, capsys):  # noqa: F811
     store, cfg = project
     _with_a_finding(store)
     cfg.write_text(json.dumps(ONLY_SERVERS), encoding="utf-8")
     sent = _fake_urlopen(monkeypatch, lambda body: _reply(
-        '{"headline_claims": []}' if "headline_claims" in body["messages"][0]["content"] else ANSWERS["label"]))
+        '{"numbers": []}' if "NUMBERS" in body["messages"][0]["content"] else ANSWERS["label"]))
     assert main(["label", "--store", str(store), "--config", str(cfg)]) == 0
     assert json.loads(capsys.readouterr().out)["labelled"] == 1
     labelled = len(sent)
@@ -562,8 +565,8 @@ def test_the_settings_name_the_server_of_every_model(command):
 
 def test_a_model_on_no_list_is_shown_with_openrouter():
     assert effective_settings("fidelity", SERVERS) == [
-        ("abstract check model", "anthropic/claude-sonnet-4.6 (OpenRouter)"),
-        ("workers for the abstract check", "1"), ("max_parallel", "OpenRouter 4")]
+        ("completeness check model", "anthropic/claude-sonnet-4.6 (OpenRouter)"),
+        ("workers for the completeness check", "1"), ("max_parallel", "OpenRouter 4")]
 
 
 def test_screening_without_the_key_is_shown_as_on_when_the_server_has_its_models():

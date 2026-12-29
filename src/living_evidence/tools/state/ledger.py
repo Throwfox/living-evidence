@@ -259,8 +259,8 @@ def record_fidelity(state: ProjectState, result: dict, now: str) -> None:
     state.phases["fidelity"] = PhaseState(
         status=PhaseStatus.done,
         counts={k: int(result.get(k, 0)) for k in
-                ("studies", "supported", "overclaim", "unsupported", "caveat_omitted",
-                 "not_extracted", "words_only", "not_in_paper", "unjudged")},
+                ("studies", "checked", "numbers", "matched", "missing", "different",
+                 "one_group", "words_only", "no_full_text", "asked")},
         last_run=now)
     state.lineage.append(LineageEvent(date=now, kind="fidelity", detail=json.dumps(result)))
     state.updated = now
@@ -372,8 +372,9 @@ _NEXT_AFTER_EXTRACTION = {
                  "Next, run `acquire-fulltext` (no model cost)."),
     "extract": ("Some studies have full text that has not been extracted: "
                 "run `extract` with --dry-run to see the cost, then `extract`."),
-    "fidelity": ("Findings are extracted. Next, check that each study's abstract matches them: "
-                 "run `abstract-check` with --dry-run to see the cost, then `abstract-check`."),
+    "fidelity": ("Findings are extracted. Next, check that every numeric result of the abstracts is "
+                 "among them: run `completeness-check` with --dry-run to see the cost, then "
+                 "`completeness-check`."),
     "code": ("Next, map the findings' populations, drugs and outcomes to standard terms: "
              "run `standardize-terms` with --dry-run to see the cost, then `standardize-terms`."),
     "label": ("Next, record each estimate's analysis type, adjustment and direction: "

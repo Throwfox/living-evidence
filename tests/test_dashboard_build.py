@@ -71,33 +71,6 @@ def test_empty_comparison_clusters_are_reported_separately(tmp_path):
     assert payload["counts"]["empty_comparison_clusters"] == 1
 
 
-def test_headline_join_flags_overclaim_on_concordant(tmp_path):
-    store = _store(tmp_path)        # cluster s_1 concordant; fidelity s_1 = overclaim
-    p = assemble_payload(store)
-    cl = p["mismatch"]["clusters"][0]
-    assert cl["headline"]["by_study"]["s_1"] == "overclaim"
-    assert cl["headline"]["overclaim_on_concordant"] is True
-    assert "s_1" in cl["headline"]["concern_studies"]
-
-
-def test_headline_join_divergent_and_failsoft(tmp_path):
-    import json as _json
-    from living_evidence.tools.dashboard.build import _join_headlines
-    # two studies, same cluster, different headline verdicts -> divergent
-    mm = {"clusters": [{"cluster_id": 0, "comparison": [
-        {"study_id": "s_1"}, {"study_id": "s_2"}], "agreement": {"verdict": "mixed"}}]}
-    fid = {"studies": [{"study_id": "s_1", "verdict": "supported"},
-                       {"study_id": "s_2", "verdict": "overclaim"}]}
-    _join_headlines(mm, fid)
-    hl = mm["clusters"][0]["headline"]
-    assert hl["divergent"] is True
-    assert hl["overclaim_on_concordant"] is False        # agreement is mixed, not concordant
-    # fail-soft: empty fidelity -> no headline block added, no crash
-    mm2 = {"clusters": [{"cluster_id": 0, "comparison": [{"study_id": "s_1"}]}]}
-    _join_headlines(mm2, {"studies": []})
-    assert "headline" not in mm2["clusters"][0]
-
-
 def test_build_writes_self_contained_html(tmp_path):
     store = _store(tmp_path)
     res = build_dashboard(store)

@@ -69,7 +69,7 @@ def test_the_project_page_shows_statuses_next_step_and_synthesis_currency(demo):
     page = client.get("/store/demo").text
     assert "Do GLP-1 RAs change cancer risk?" in page
     assert 'href="/store/demo/step/fidelity"' in page and "Next step" in page
-    assert "Abstract check" in page and "to run" in page and "done" in page
+    assert "Completeness check" in page and "to run" in page and "done" in page
     assert "The question groups are current." in page
 
 
@@ -132,7 +132,7 @@ def test_spend_is_listed_by_step_title_in_pipeline_order(demo):
     save_state(state, store)
     page = client.get("/store/demo").text
     table = page.split("Budget and spend", 1)[1].split("</table>", 1)[0]
-    names = ["Find &amp; screen", "Extract", "Abstract check", "Standardize terms",
+    names = ["Find &amp; screen", "Extract", "Completeness check", "Standardize terms",
              "Classify estimates", "Refresh"]
     positions = [table.index(f"<td>{name}</td>") for name in names]
     assert positions == sorted(positions)

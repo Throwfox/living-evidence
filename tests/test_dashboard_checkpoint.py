@@ -78,7 +78,7 @@ def test_a_bundle_at_the_dashboard_stage_opens_after_import_with_no_model(tmp_pa
     result = build_dashboard(target)                 # rebuilt after import: still current
     assert result["tabs"] == ["questions"] and result.get("synthesis_stale") is None
     assert step_statuses(target, load_state(target))["synthesize"] == "done"
-    assert "`abstract-check`" in next_action(load_state(target), target)     # never run there
+    assert "`completeness-check`" in next_action(load_state(target), target)     # never run there
 
 
 def test_the_bundle_and_the_importer_agree_on_which_phases_travel():

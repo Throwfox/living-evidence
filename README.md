@@ -46,7 +46,7 @@ A project goes through ten steps, from a protocol to a dashboard. In the web app
 | **Find & screen** | Searches PubMed (and ClinicalTrials.gov when trials are included), removes duplicates and screens every record. A study is accepted only after its identifiers are verified. | Two models and a tiebreaker, then a citation check |
 | **Full text** | Collects open full text from PubMed Central and open-access copies, and the PDFs you upload. | Free |
 | **Extract** | Records every estimate each paper reports, with where it was printed. An estimate printed in several places is kept once. | Two models and a judge |
-| **Abstract check** | Checks that the results in each title and abstract match the findings from the full text. | A model |
+| **Completeness check** | Checks that every ratio printed in a title or abstract is among the findings, so that a missed result is found. | Fixed rules, and a model for what they cannot settle |
 | **Standardize terms** | Maps every population, drug, comparator and outcome to SNOMED CT, RxNorm and ATC. | Two models and a judge, choosing from the vocabulary |
 | **Classify estimates** | Labels each estimate: main, sensitivity or subgroup analysis, how fully it is adjusted, and which way round the ratio is. | Two models and a judge |
 | **Group by question** | Groups the estimates into clinical questions (population, drug class, comparator, outcome) and picks one per study. | Fixed rules, no model, no cost |
@@ -108,7 +108,7 @@ living-evidence find --query-file query.txt --store "$STORE" --config config.jso
 living-evidence find --query-file query.txt --store "$STORE" --config config.json
 living-evidence acquire-fulltext   --store "$STORE" --config config.json
 living-evidence extract            --store "$STORE" --config config.json
-living-evidence abstract-check     --store "$STORE" --config config.json
+living-evidence completeness-check --store "$STORE" --config config.json
 living-evidence standardize-terms  --store "$STORE" --config config.json --profile diabetes-drugs-fracture
 living-evidence classify-estimates --store "$STORE" --config config.json
 living-evidence group-by-question  --store "$STORE" --config config.json

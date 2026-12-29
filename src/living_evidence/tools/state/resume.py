@@ -19,7 +19,7 @@ _STAGE_PHASE = {
 _STAGE_ACTION = {
     "find": "Continue the imported project with `find`.",
     "extract": "Continue the imported project with `extract`.",
-    "fidelity": "Continue the imported project with `abstract-check`.",
+    "fidelity": "Continue the imported project with `completeness-check`.",
     "code": "Continue the imported project with `standardize-terms`.",
     "synthesize": "Continue the imported project with `group-by-question`.",
     "dashboard": "Continue the imported project with `dashboard`.",

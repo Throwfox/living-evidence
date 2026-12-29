@@ -1,17 +1,15 @@
-{% macro statement(s, study_id) %}
-<div class="check-statement">
-  <div><span class="badge check-{{ s.verdict or 'unjudged' }}">{{ s.verdict_text }}</span>
-    {% if s.main %}<span class="badge">main result</span>{% endif %} {{ s.text|passage }}</div>
-  {% if s.rationale %}<p class="small"><strong>Why:</strong> {{ s.rationale|said }}</p>{% endif %}
-  {% if s.paper_quote %}<blockquote class="small">“{{ s.paper_quote|passage }}”</blockquote>{% endif %}
-  {% if s.paper_note %}<p class="muted small">In the paper: {{ s.paper_note|said }}</p>{% endif %}
-  {% if s.findings %}
-  <table class="small"><tr><th>Finding compared</th><th>Result</th><th>Time window</th><th>Analysis</th></tr>
-    {% for f in s.findings %}<tr><td><a href="/store/{{ slug }}/studies/{{ study_id }}#{{ f.claim_id }}">{{ f.outcome }}</a>
+{% macro number(n, study_id) %}
+<div class="check-statement{% if n.status == "matched" %} fine{% endif %}">
+  <div><span class="badge check-{{ n.status }}">{{ n.status_text }}</span> <strong>{{ n.result }}</strong> <span class="muted">in the {{ n.where }}</span></div>
+  <blockquote class="small">“{{ n.text|passage }}”</blockquote>
+  {% if n.findings %}
+  <table class="small"><tr><th>{{ "Finding for this result" if n.status == "different" else "Matching finding" }}</th><th>Result</th><th>Time window</th><th>Analysis</th></tr>
+    {% for f in n.findings %}<tr><td><a href="/store/{{ slug }}/studies/{{ study_id }}#{{ f.claim_id }}">{{ f.outcome }}</a>
       <span class="muted">{{ f.intervention }}{% if f.comparator %} vs {{ f.comparator }}{% endif %} · {{ f.population }}</span></td>
       <td>{{ f.result }}</td><td>{{ f.time_frame or "–" }}</td><td>{{ f.analysis or "–" }}</td></tr>{% endfor %}
   </table>
   {% endif %}
+  {% if n.note %}<p class="muted small">{{ n.note|said }}</p>{% endif %}
 </div>
 {% endmacro %}
 <style>
@@ -20,45 +18,42 @@
 .check-filters a.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .check-study{padding:16px 0;border-top:1px solid var(--line)}
 .check-study h4{margin:0 0 3px;font-size:14px}
-.check-statement{margin:10px 0;padding-left:12px;border-left:3px solid var(--line)}
-.check-statement p{margin:4px 0}.check-statement blockquote{margin:5px 0 5px 12px}
+.check-statement{margin:10px 0;padding-left:12px;border-left:3px solid var(--amber)}.check-statement.fine{border-color:var(--line)}
+.check-statement p{margin:4px 0}.check-statement blockquote{margin:5px 0}
 .check-statement table{width:100%;border-collapse:collapse;margin-top:5px}
 .check-statement th,.check-statement td{text-align:left;vertical-align:top;padding:4px 10px 4px 0;border-top:1px solid var(--line-soft)}
-.check-supported{color:var(--green);background:var(--green-soft)}
-.check-overclaim,.check-not_in_paper{color:var(--red);background:var(--red-soft)}
-.check-caveat_omitted,.check-not_extracted,.check-words_only,.check-unsupported{color:var(--amber);background:var(--amber-soft)}
+.check-matched{color:var(--green);background:var(--green-soft)}
+.check-missing,.check-different{color:var(--amber);background:var(--amber-soft)}
 .check-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
 .check-actions form{display:contents}.check-actions input[type=text]{flex:1;min-width:220px;width:auto;margin:0}
-.check-study summary,#words-only summary{cursor:pointer;color:var(--accent);font-size:12px}
+.check-study summary{cursor:pointer;color:var(--accent);font-size:12px}
 </style>
+{% macro many(n, one, more) %}{{ "{:,}".format(n) }} {{ one if n == 1 else more }}{% endmacro %}
+{% set c = results.counts %}
 <section class="card" id="abstract-results">
   <h3>Results by study</h3>
-  <p class="muted small">{{ results.reviewed }} of {{ results.total }} reviewed. A study takes the worst verdict of the
-    results in its abstract. The verdicts are a model's reading: they show where to look, and no later step uses them.
-    {% if results.words_only %}<a href="#words-only">Results given only in words ({{ results.words_only|length }})</a>{% endif %}</p>
+  <p>{{ many(c.numbers, "numeric result", "numeric results") }} in the titles and abstracts of {{ many(c.checked, "study", "studies") }}: {{ "{:,}".format(c.matched) }} with a matching finding, {{ "{:,}".format(c.missing) }} without one, {{ "{:,}".format(c.different) }} with another value.{% if c.no_full_text %} {{ "{:,}".format(c.no_full_text) }} not checked: no full text.{% endif %}{% if c.to_extract %} {{ "{:,}".format(c.to_extract) }} not checked: not extracted yet.{% endif %}</p>
+  <p class="muted small">Not compared: {{ many(c.one_group, "rate or count of a single group", "rates or counts of a single group") }}, and {{ many(c.words_only, "result given only in words", "results given only in words") }}.
+    {{ results.reviewed }} of {{ results.total }} reviewed. The dashboard's “In the abstract” line comes from this check.</p>
   <nav class="check-filters" aria-label="Filter studies">
     {% for key, name, n in filters %}<a href="/store/{{ slug }}/step/fidelity?show={{ key }}#abstract-results"{% if key == show %} class="on" aria-current="true"{% endif %}>{{ name }} {{ n }}</a>{% endfor %}
   </nav>
   {% for s in results.studies %}{% set review = s.review or {} %}
   <article class="check-study" id="study-{{ s.study_id }}">
     <h4><a href="/store/{{ slug }}/studies/{{ s.study_id }}">{{ s.title }}</a></h4>
-    <div class="small"><span class="badge check-{{ s.verdict }}">{{ s.verdict_text }}</span>
+    <div class="small">
       {% if review.reviewed %}<span class="badge">reviewed</span>{% endif %}
       {% if review.flagged %}<span class="badge">flagged on the dashboard</span>{% endif %}
       <span class="muted">{% if s.first_author %}{{ s.first_author }} {% endif %}{% if s.year %}{{ s.year }} · {% endif %}{% if s.pmid %}<a href="https://pubmed.ncbi.nlm.nih.gov/{{ s.pmid }}/" target="_blank" rel="noopener">PMID {{ s.pmid }}</a>{% elif s.doi %}<a href="https://doi.org/{{ s.doi }}" target="_blank" rel="noopener">DOI {{ s.doi }}</a>{% endif %}</span></div>
     {% if s.changed %}<p class="find-warning">This study's findings changed since this check.
       <a href="/store/{{ slug }}/studies/{{ s.study_id }}/redo/fidelity">Check it again</a>.</p>{% endif %}
-    {% if s.reason %}<p class="small">{{ s.reason|said }}</p>{% endif %}
-    {% for item in s.problems %}{{ statement(item, s.study_id) }}{% endfor %}
-    {% if s.supported or s.not_results %}<details><summary>{{ s.supported|length }} supported result{{ "" if s.supported|length == 1 else "s" }}{% if s.not_results %}, {{ s.not_results|length }} other statement{{ "" if s.not_results|length == 1 else "s" }} not judged{% endif %}</summary>
-      <ul class="small">{% for item in s.supported %}<li>{{ item.text|passage }}{% if item.main %} <span class="badge">main result</span>{% endif %}
-        <span class="muted">{{ item.rationale|said }} Compared with {{ item.findings|length }} finding{{ "" if item.findings|length == 1 else "s" }}.</span></li>{% endfor %}</ul>
-      {% if s.not_results %}<p class="muted small">Not judged (background, sample, recommendations):</p>
-      <ul class="small">{% for item in s.not_results %}<li>{{ item.text|passage }}</li>{% endfor %}</ul>{% endif %}
-    </details>{% endif %}
+    {% if s.reason_text %}<p class="small">{{ s.reason_text }}</p>{% endif %}
+    {% for n in s.missing + s.different %}{{ number(n, s.study_id) }}{% endfor %}
+    {% if s.matched %}<details><summary>{{ many(s.matched|length, "matched result", "matched results") }}</summary>
+      {% for n in s.matched %}{{ number(n, s.study_id) }}{% endfor %}</details>{% endif %}
     {% if review.note and not read_only %}<p class="small"><strong>Your note:</strong> {{ review.note }}
-      <span class="muted">({{ (review.at or "")[:10] }}{% if review.verdict and review.verdict != s.verdict %}; the verdict was “{{ verdict_text.get(review.verdict, review.verdict) }}” then{% endif %})</span></p>{% endif %}
-    <div class="check-actions">
+      <span class="muted">({{ (review.at or "")[:10] }})</span></p>{% endif %}
+    {% if s.missing or s.different or review or s.changed or s.reason == "no_answer" %}<div class="check-actions">
       <form method="post" action="/store/{{ slug }}/studies/{{ s.study_id }}/abstract-review">
         <input type="hidden" name="show" value="{{ show }}">
         <input type="text" name="note" value="{{ '' if read_only else review.note or '' }}" placeholder="Note (optional)" aria-label="Note on {{ s.title }}">
@@ -68,20 +63,9 @@
         {% else %}<button type="submit" class="secondary" name="action" value="flag">Flag on the dashboard</button>{% endif %}
       </form>
       <a class="btn secondary" href="/store/{{ slug }}/studies/{{ s.study_id }}/redo/extract">Extract again…</a>
+      <a class="btn secondary" href="/store/{{ slug }}/studies/{{ s.study_id }}/findings/new{% if s.missing %}?n={{ s.missing[0].n }}{% endif %}">Add a finding by hand</a>
       <a class="btn secondary" href="/store/{{ slug }}/studies/{{ s.study_id }}/redo/fidelity">Check again…</a>
-    </div>
+    </div>{% endif %}
   </article>
   {% else %}<p class="muted">No study here.</p>{% endfor %}
 </section>
-{% if results.words_only %}
-<section class="card" id="words-only">
-  <h3>Results given only in words ({{ results.words_only|length }} {{ "study" if results.words_only|length == 1 else "studies" }})</h3>
-  <p class="muted small">The paper reports these results without printing a number, so an extraction that keeps numbers
-    only stores no finding for them. Studies whose main result is only in words come first.</p>
-  {% for w in results.words_only %}
-  <div class="check-study"><h4><a href="/store/{{ slug }}/studies/{{ w.study_id }}">{{ w.title }}</a></h4>
-    {% if w.pmid %}<span class="muted small">PMID {{ w.pmid }}</span>{% endif %}
-    {% for item in w.statements %}{{ statement(item, w.study_id) }}{% endfor %}</div>
-  {% endfor %}
-</section>
-{% endif %}

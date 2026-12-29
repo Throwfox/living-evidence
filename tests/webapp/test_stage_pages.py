@@ -207,7 +207,7 @@ def test_extract_page_get_and_post(app_client, monkeypatch):
     assert r.status_code == 200
     assert _state(store)["phases"]["extract"]["counts"]["claims"] == 2
     assert _state(store)["phases"]["fidelity"]["status"] == "done"
-    assert "Extraction and its abstract check are complete" in r.text
+    assert "Extraction and its completeness check are complete" in r.text
 
 
 def test_normalize_page_get_and_post(app_client, monkeypatch):

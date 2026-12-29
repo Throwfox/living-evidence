@@ -25,7 +25,7 @@
   <div class="sec">Where the number comes from</div>
   <p class="passage">{% if row.passage %}<span data-passage data-paper>{{ row.passage }}</span> {% endif %}<span class="loc"><span data-f="where">{{ row.where }}</span>{% if row.reader %} · <a href="{{ row.reader }}">Open in reader view</a>{% endif %}</span></p>
   {% if row.abstract %}
-  <div class="sec">Abstract check</div>
+  <div class="sec">In the abstract</div>
   <div class="check" data-f="abstract" data-v="{{ row.abstract.text }}">{% if row.abstract.status == "same" %}{{ ui.icon("check", "#1F7A53", 2.5) }}{% elif row.abstract.status == "different" %}{{ ui.icon("differs", "#5B6F7D", 2) }}{% else %}{{ ui.icon("dash", "#5B6F7D", 2.5) }}{% endif %}<span>{{ row.abstract.text }}{% if row.abstract.quote %}: <q data-passage data-paper>{{ row.abstract.quote }}</q>{% else %}.{% endif %}</span></div>
   {% endif %}
   </div>
@@ -167,6 +167,7 @@
         <div><span class="label">Unadjusted</span>crude estimate, no adjustment</div>
         <div><span class="label">Direction inferred</span>which group comes first is taken from the study’s other results</div>
         <div><span class="label">Corrected by hand</span>a reviewer checked and fixed it</div>
+        <div><span class="label">Added by hand</span>the extraction missed it and a reviewer added it</div>
         <div><span class="label">Values differ in paper</span>table and text disagree</div>
       </div>
       {% endif %}

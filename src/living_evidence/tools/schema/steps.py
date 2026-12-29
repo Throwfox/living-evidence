@@ -573,47 +573,40 @@ def models_in_use(cfg: dict) -> dict[str, list[str]]:
     """Every model the pages and the default steps call, by what it is used for."""
     return {"question refinement": [refine_model(cfg)], "protocol drafting": [draft_model(cfg)],
             "screening": screening_in_use(cfg), "extraction": extraction_in_use(cfg),
-            "the abstract check": [fidelity_model(cfg)],
+            "the completeness check": [fidelity_model(cfg)],
             "standardizing terms": list(synthesis_models(cfg, "code").values()),
             "classifying estimates": list(synthesis_models(cfg, "label").values())}
 
 
 def fidelity_estimate(store, cfg: dict, *, study_ids: list[str] | None = None) -> dict:
-    """What checking every study that has findings, or only `study_ids`, would cost."""
+    """What the completeness check would cost for every study, or only `study_ids`. Most
+    studies are compared without a model: `asked` is how many need a call."""
     from living_evidence.agent.openrouter_fidelity import prompt_chars
     from living_evidence.tools.cost.estimate import estimate_fidelity
     from living_evidence.tools.cost.prices import price_table
-    from living_evidence.tools.fidelity.run import _claim_brief, _full_text, claims_by_study
-    from living_evidence.tools.schema.mdio import read_node
-    store = Path(store)
-    by_study = claims_by_study(store)
-    chars = studies = 0
-    papers = 0 if study_ids is not None else None
-    for study_id, claims in by_study.items():
-        path = store / "studies" / f"{study_id}.json"
-        if (study_ids is not None and study_id not in study_ids) or not path.is_file():
-            continue
-        study = read_node(path)
-        studies += 1
-        chars += prompt_chars(study.title or "", study.body or "", [_claim_brief(c) for c in claims])
-        if study_ids is not None:
-            papers += len(_full_text(store, study) or "")
-    return {"studies": studies, **estimate_fidelity(studies, fidelity_model(cfg), price_table(cfg),
-                                                    prompt_chars=chars, paper_chars=papers)}
+    from living_evidence.tools.fidelity.run import _claim_brief, studies_to_ask
+    plan = studies_to_ask(store, study_ids=study_ids)
+    chars = sum(prompt_chars(study.title or "", study.body or "", numbers, [_claim_brief(c) for c in claims])
+                for study, claims, numbers in plan["ask"])
+    return {"studies": plan["studies"], "asked": len(plan["ask"]), **estimate_fidelity(
+        len(plan["ask"]), fidelity_model(cfg), price_table(cfg), prompt_chars=chars,
+        numbers=sum(len(numbers) for *_, numbers in plan["ask"]))}
 
 
 def fidelity_step(store, cfg: dict, *, on_progress=None, study_ids: list[str] | None = None) -> dict:
-    """The abstract check (`fidelity`): each study's abstract against its findings.
+    """The completeness check (`fidelity`): the numbers of each abstract against its findings.
     With `study_ids` only those are checked again; no checkpoint is made then (a
-    checkpoint copies the whole project, and no later step reads the verdicts)."""
+    checkpoint copies the whole project). No model is needed when code settles all numbers."""
     from living_evidence.agent.openrouter_fidelity import OpenRouterFidelityJudge
-    from living_evidence.tools.fidelity.run import run_fidelity
+    from living_evidence.tools.fidelity.judge import FakeFidelityJudge
+    from living_evidence.tools.fidelity.run import run_fidelity, studies_to_ask
     from living_evidence.tools.schema.cli import checkpoint_after
     from living_evidence.tools.state.io import load_state, save_state
     from living_evidence.tools.state.ledger import record_fidelity
     model = fidelity_model(cfg)
-    access = _access(cfg, "the abstract check", [model])
-    result = run_fidelity(store, OpenRouterFidelityJudge(access, model), now=_now(),
+    judge = (OpenRouterFidelityJudge(_access(cfg, "the completeness check", [model]), model)
+             if studies_to_ask(store, study_ids=study_ids)["ask"] else FakeFidelityJudge())
+    result = run_fidelity(store, judge, now=_now(),
                           on_progress=on_progress, study_ids=study_ids,
                           workers=workers_in(cfg, "fidelity"))
     state = load_state(store)

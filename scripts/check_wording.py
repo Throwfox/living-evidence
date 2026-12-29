@@ -31,6 +31,8 @@ READ = (
     "src/living_evidence/tools/dashboard/*.py",
     "src/living_evidence/tools/dashboard/template.html",
     "src/living_evidence/tools/review/template.html",
+    "src/living_evidence/tools/claims/added.py",
+    "src/living_evidence/tools/fidelity/results.py",
     "src/living_evidence/tools/step_names.py",
     "src/living_evidence/tools/step_summary.py",
     "src/living_evidence/webapp/**/*.py",

@@ -7,7 +7,7 @@ from living_evidence.tools.claims.repeats_store import (
     decide, plan_repeats, read_record, restore_repeats, review_rows, set_aside_by_hand,
     set_aside_claims, set_repeats_aside)
 from living_evidence.tools.fidelity.run import check_is_current, claims_by_study, load_rows, run_fidelity
-from living_evidence.tools.fidelity.results import abstract_results
+from living_evidence.tools.fidelity.results import completeness_results
 from living_evidence.tools.pipeline.extract_run import run_extract
 from living_evidence.tools.schema.cli import main
 from living_evidence.tools.schema.mdio import read_node, write_node
@@ -82,19 +82,20 @@ def test_a_group_can_grow_and_the_earlier_repeats_stay_recorded(store):
     assert {o["claim_id"] for o in read_record(store)["kept"]["c_txt"]} == {"c_abs", "c_img", "c_late"}
 
 
-def test_a_finished_abstract_check_stays_valid(store):
+def test_a_finished_completeness_check_stays_valid(store):
     class Judge:
-        def judge(self, title, abstract, claims):
-            return {"headline_claims": [{"text": "x", "kind": "result", "verdict": "overclaim",
-                                         "mapped_claim_ids": ["c_abs"]}]}
+        def settle(self, title, abstract, numbers, claims):
+            return [{"n": n["n"], "is": "result", "claim_ids": ["c_abs"]} for n in numbers]
+    path = store / "studies" / "s_1.json"
+    write_node(read_node(path).model_copy(update={"body": "Ovarian cancer was rarer (HR 0.31)."}), path)
     run_fidelity(store, Judge())
     set_repeats_aside(store)
     study = read_node(store / "studies" / "s_1.json")
     row = load_rows(store)[0]
     assert check_is_current(row, study, claims_by_study(store)["s_1"], set_aside_claims(store))
     assert "fidelity" not in {s["key"] for s in study_steps_waiting(store, "s_1")}
-    shown = abstract_results(store)["studies"][0]
-    assert not shown["changed"] and shown["problems"][0]["findings"][0]["claim_id"] == "c_abs"
+    shown = completeness_results(store)["studies"][0]
+    assert not shown["changed"] and shown["different"][0]["findings"][0]["claim_id"] == "c_abs"
     write_node(claim("c_new", outcome="Lung cancer"), store / "claims" / "c_new.json")
     assert not check_is_current(row, study, claims_by_study(store)["s_1"], set_aside_claims(store))
 

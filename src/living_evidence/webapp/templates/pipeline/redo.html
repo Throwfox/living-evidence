@@ -23,16 +23,18 @@
 {% if not (run and run.running) and not other_run %}
 <section class="card" id="redo-action">
   {% if estimate and estimate.nothing_to_do %}
-  <p>{% if key == "extract" %}This study has no full text to read.{% else %}This study has no findings to compare its abstract with.{% endif %}</p>
+  <p>{% if key == "extract" %}This study has no full text to read.{% else %}This study has no full text that was extracted, so there is nothing to compare its abstract with.{% endif %}</p>
   {% elif estimate %}
   <h3>Estimated cost: {{ money(estimate.expected) }} <span class="muted">(at most {{ money(estimate.high) }})</span></h3>
   {% if key == "extract" %}
   <p>The whole paper is read again from its stored text. The {{ findings }} finding{{ "" if findings == 1 else "s" }} stored
-    for this study {{ "is" if findings == 1 else "are" }} replaced, so an estimate found before can be missing afterwards.</p>
+    for this study {{ "is" if findings == 1 else "are" }} replaced, so an estimate found before can be missing afterwards.{% if by_hand %}
+    {{ by_hand }} finding{{ "" if by_hand == 1 else "s" }} added by hand stay{{ "s" if by_hand == 1 else "" }}.{% endif %}</p>
   <p>Afterwards this study needs {{ later[:-1]|join(", ") }} and then {{ later[-1] }} again.</p>
   {% else %}
-  <p>The abstract is compared again with this study's {{ findings }} finding{{ "" if findings == 1 else "s" }}. The other
-    studies keep their results, and no later step needs a rerun.</p>
+  <p>The numbers of the abstract are compared again with this study's {{ findings + by_hand }} finding{{ "" if findings + by_hand == 1 else "s" }}.
+    A model is asked only about numbers that code cannot settle. The other studies keep their results, and no later step
+    needs a rerun.</p>
   {% endif %}
   {% if estimate.remaining_budget is not none %}<p class="muted small">Budget left: {{ money(estimate.remaining_budget) }}.</p>{% endif %}
   {% if estimate.unpriced_models %}<p class="find-warning">No price is known for {{ estimate.unpriced_models|join(", ") }}, so the estimate leaves those calls out.</p>{% endif %}

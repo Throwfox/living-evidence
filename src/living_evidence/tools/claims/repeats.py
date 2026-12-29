@@ -392,7 +392,7 @@ def _preference(claim, reviewed: set[str]) -> tuple:
     f, e = claim.finding, claim.estimate_attributes
     status = claim.extraction_check.status if claim.extraction_check else None
     span = next((s for s in claim.evidence or [] if s.field == "finding"), None)
-    return (not f.ci, claim.content_key not in reviewed,
+    return (not f.ci, claim.content_key not in reviewed, claim.added_by_hand is not None,
             not _interval_fits(f),
             str(getattr(status, "value", status)) in ("mismatch", "unsupported"),
             place(claim) == "figure or table image", -_decimals([f.value, *(f.ci or [])]),

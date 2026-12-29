@@ -43,16 +43,17 @@ def test_the_choice_is_kept_for_the_next_page(client):
 
 def test_simple_leads_with_the_summary_and_leaves_the_lists_to_detailed(client):
     page = client.get("/store/demo/step/fidelity").text
-    assert "1 of 3 abstracts" in page and "Needs your attention" in page
-    assert page.index("Needs your attention") < page.index('class="card full-list"') and "All 3 abstracts" in page
+    assert "2 of 4 numeric results" in page and "Needs your attention" in page
+    assert page.index("Needs your attention") < page.index('class="card full-list"') and "All 4 studies checked" in page
     detailed = client.get("/store/demo/step/fidelity?view=detailed").text
-    assert "1 of 3 abstracts" not in detailed and 'id="abstract-results"' in detailed and 'id="abstract-results"' not in page
+    assert "2 of 4 numeric results" not in detailed and 'id="abstract-results"' in detailed and 'id="abstract-results"' not in page
 
 
 def test_a_step_that_still_has_to_run_shows_its_cost_and_not_folded(client, monkeypatch):
     from living_evidence.webapp import pipeline
     monkeypatch.setattr(pipeline, "estimate", lambda *a, **k: {
         "expected": 1.25, "high": 2.5, "calls": 9, "detail": "x", "remaining_budget": 3.0})
+    (client.app.state.stores_root / "demo" / "fidelity" / "map.json").unlink()
     page = client.get("/store/demo/step/fidelity").text
     before = page[:page.index('id="step-action"')]
     assert before.count("<details") == before.count("</details>")
@@ -84,16 +85,16 @@ def test_wording_from_a_paper_is_shown_as_text(client):
     assert "a &lt;b&gt; group" in page and "a <b> group" not in page
 
 
-def test_an_abstract_is_reviewed_from_the_summary(client):
+def test_a_reviewed_study_leaves_the_summary(client):
     done = _post(client, "/studies/s_1/abstract-review", action="review", show="all")
     assert done.status_code == 303
     page = client.get("/store/demo/step/fidelity").text
-    assert "studies/s_4/abstract-review" in page and "studies/s_1/abstract-review" not in page
+    assert "Title of s_4" in page and "Title of s_1" not in page and "(PMID 1)" not in page
 
 
 def test_a_button_without_a_note_field_keeps_the_note(client):
-    from living_evidence.tools.fidelity.results import abstract_results
-    note = lambda: next(s["review"]["note"] for s in abstract_results(                     # noqa: E731
+    from living_evidence.tools.fidelity.results import completeness_results
+    note = lambda: next(s["review"]["note"] for s in completeness_results(                 # noqa: E731
         client.app.state.stores_root / "demo")["studies"] if s["study_id"] == "s_4")
     _post(client, "/studies/s_4/abstract-review", action="review", note="read it")
     _post(client, "/studies/s_4/abstract-review", action="flag", back="attention")

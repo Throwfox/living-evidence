@@ -124,11 +124,15 @@ def import_reviews(store_dir: str | Path, export_file: str | Path, slug: str) ->
             prior = merged.get(key) or {}
             merged[key] = {**prior, **entry}
         current[section] = merged
-    # Notes and flags on the abstract check; screening decisions and counts given by hand.
-    for section in ("abstract_checks", "screening", "hand_counts"):
+    # Notes and flags on the completeness check; screening decisions and counts given by
+    # hand; findings added by hand, which are then written into this project too.
+    for section in ("abstract_checks", "screening", "hand_counts", "added_findings"):
         if incoming.get(section):
             current[section] = {**(current.get(section) or {}), **incoming[section]}
     rp.write_text(json.dumps(current, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    if incoming.get("added_findings"):
+        from living_evidence.tools.claims.added import put_back_added
+        put_back_added(store_dir)
     return {section: len(incoming.get(section) or {}) for section in
             ("studies", "claim_families", "estimands", "claims")}
 

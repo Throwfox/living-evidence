@@ -286,8 +286,9 @@ class Pages:
             if not q["kinds"]:
                 entry["m"] = self._measures(q)
             questions.append(entry)
-        designs = Counter(s["design"] for s in model["studies"])
-        years = sorted({s["year"] for s in model["studies"] if s["year"]}, reverse=True)
+        used = [s for s in model["studies"] if s.get("used", True)]       # the others have no finding yet
+        designs = Counter(s["design"] for s in used)
+        years = sorted({s["year"] for s in used if s["year"]}, reverse=True)
         return {"page_size": PAGE_SIZE, "arm": words["arm"],
                 "rollup": f"Any {words['arm']} or tirzepatide" if model["project"]["rollup"] else "",
                 "studies": [[s["name"], s["year"], s["design"] or "none", s["pmid"]] for s in model["studies"]],
@@ -361,6 +362,8 @@ class Pages:
         for change in estimate["corrected"]:
             made["internal_notes"].append(f"Corrected by hand: {change['field']} from {change['was']} to {change['now']}."
                                           + (f" {estimate['review_note']}" if estimate["review_note"] else ""))
+        if (estimate.get("by_hand") or {}).get("note"):
+            made["internal_notes"].append(f"On adding it by hand: {estimate['by_hand']['note']}")
         if estimate["part_by_hand"] and estimate["review_note"]:
             made["internal_notes"].append(f"Label added by hand. {estimate['review_note']}")
         made["internal_notes"] += [f"On the second value: {o['note']}" for o in estimate["also_printed"] if o["note"]]
@@ -544,6 +547,7 @@ class Pages:
                 if reported.get("value") is not None else e["in_words"] or "in words")
             return {"study": study, "link": f"{links.app}/studies/{study['id']}#{claim_id}", "result": result.strip(),
                     "here": f"{e['kind']} {number(e['value'])}" if e["inverted"] and e["value"] is not None else "",
+                    "by_hand": bool(e.get("by_hand")),
                     "comparison": e["intervention"] + (f" vs {e['comparator']}" if e["comparator"] else ""), "outcome": e["outcome"],
                     "population": e["population"], "analysis": f"{_ANALYSIS[e['analysis']]}, {_ADJUSTED[e['adjustment']]}" if reported.get("value") is not None else "—",
                     "which": e["which"], "direction": _DIRECTION.get(e["direction"] or "", ""), "question": home.get(claim_id),
@@ -593,4 +597,12 @@ def read_model(path: str | Path) -> dict[str, Any] | None:
     found = re.search(r'id="le-model">([A-Za-z0-9+/=]+)</script>', text)
     if not found:
         return None
-    return json.loads(gzip.decompress(base64.b64decode(found.group(1))))
+    model = json.loads(gzip.decompress(base64.b64decode(found.group(1))))
+    # A dashboard stays as it was built until the step runs again, so what a later version added
+    # can be missing. Its pages still have to open.
+    model["counts"].setdefault("waiting", 0)
+    for study in model["studies"]:
+        study.setdefault("used", True)
+    for estimate in model["estimates"].values():
+        estimate.setdefault("by_hand", None)
+    return model

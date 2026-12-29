@@ -13,7 +13,7 @@
   <p>Studies in one question can still differ, for example in the age of the people or in other illnesses they have. Each row therefore shows the study’s own population and data source.</p>
 
   <h2>Where the numbers come from</h2>
-  <p>Results are read from the {{ "full text" if counts.full_text == counts.studies else "full text, or the abstract where no full text was available," }} of each paper, including its tables and figures. Two language models read each paper and a third settles where they differ. Every number is kept with the passage it was read from. Models also match terms to standard vocabularies and sort each estimate as a main, subgroup or sensitivity analysis. They do not decide which studies answer the same question.</p>
+  <p>Results are read from the full text of each paper, including its tables and figures. Two language models read each paper and a third settles where they differ. Every number is kept with the passage it was read from. Models also match terms to standard vocabularies and sort each estimate as a main, subgroup or sensitivity analysis. They do not decide which studies answer the same question.</p>
 
   <h2>One estimate per study</h2>
   <p>A paper often gives several estimates for one question. For each question and each kind of ratio, one estimate per study is shown. It is chosen by these rules, in this order:</p>
@@ -43,7 +43,7 @@
   <h2>Nothing is combined</h2>
   <p>There is no overall estimate, no weighting and no count of studies for or against. The bars on the list of questions run from the lowest to the highest estimate and say nothing about certainty. Some studies use the same database, so they can include some of the same people; the question’s page names those databases.</p>
 
-  <h2>The abstract check</h2>
+  <h2>The number in the abstract</h2>
   <p>For each value, the page says whether the paper’s abstract gives the same number, a different one, or none. This helps if you know a study only from its abstract.</p>
 
   {% if project.searched or project.sources %}
@@ -55,7 +55,7 @@
   <ul>
     <li>Most of the studies are observational. Differences between the groups other than the drug may explain a result, even after adjustment.</li>
     <li>The studies are not rated for quality here.</li>
-    <li>Numbers were read by language models. They were checked against the passages they came from, and some were corrected by hand, but not every value was checked by a person. Go to the paper before relying on a number.</li>
+    <li>Numbers were read by language models. They were checked against the passages they came from, and some were corrected or added by hand, but not every value was checked by a person. A result the models missed and a person added is labelled “Added by hand”. Go to the paper before relying on a number.</li>
     <li>Studies in one question can differ in who was included, how long people were followed and how the outcome was recorded.</li>
     <li>Results that a paper gives only in words cannot be drawn.</li>
     <li>The questions were last grouped on {{ project.grouped_long }}. Later papers are not included.</li>

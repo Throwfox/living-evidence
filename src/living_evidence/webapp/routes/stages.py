@@ -306,18 +306,9 @@ def _extract_inventory(store: Path, *, q: str, status: str, page: int,
 
 
 def _fidelity_inventory(store: Path) -> dict:
-    path = store / "fidelity" / "map.json"
-    try:
-        payload = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
-        return {"available": False, "studies": [], "counts": {}}
-    studies = list(payload.get("studies") or [])
-    counts = dict(payload.get("counts") or {})
-    if not counts:
-        for row in studies:
-            verdict = row.get("verdict") or "unjudged"
-            counts[verdict] = counts.get(verdict, 0) + 1
-    return {"available": True, "studies": studies, "counts": counts}
+    from living_evidence.tools.fidelity.results import completeness_results
+    results = completeness_results(store)
+    return {"available": bool(results["studies"]), "studies": results["studies"], "counts": results["counts"]}
 
 
 def _facet_view(facet) -> dict[str, str | None]:
@@ -1095,7 +1086,7 @@ def _extract_context(store: Path, state, slug: str, *, q: str = "", status: str 
             store, q=q, status=status, page=page, page_size=page_size, slug=slug),
         "version_rows": _versions(state, [
             ("Extract", "extract"), ("Human review", "review"),
-            ("Abstract check", "fidelity"), ("Find (upstream)", "find")]),
+            ("Completeness check", "fidelity"), ("Find (upstream)", "find")]),
         **extra,
     }
 
@@ -1182,12 +1173,12 @@ def _extract_next_stage(slug: str, result: dict) -> dict:
     if result.get("needs_fulltext"):
         return {"message": (f"{len(result['needs_fulltext'])} studies still need a usable source. "
                             "See what each source gave, run Find full text again, or upload a copy. "
-                            "The abstract check covers what has been extracted so far."),
+                            "The completeness check covers what has been extracted so far."),
                 "links": [("Review available claims", f"/store/{slug}/extract#review"),
-                         ("View abstract check results", f"/store/{slug}/extract#fidelity")]}
-    return {"message": "Extraction and its abstract check are complete. Decide on any claims that need a scientific review, then go on to Normalize.",
+                         ("View completeness check results", f"/store/{slug}/extract#fidelity")]}
+    return {"message": "Extraction and its completeness check are complete. Decide on any claims that need a scientific review, then go on to Normalize.",
            "links": [("Review claims", f"/store/{slug}/extract#review"),
-                     ("View abstract check results", f"/store/{slug}/extract#fidelity"),
+                     ("View completeness check results", f"/store/{slug}/extract#fidelity"),
                      ("Normalize", f"/store/{slug}/normalize")]}
 
 
@@ -1202,7 +1193,7 @@ def _run_fidelity_after_extract(request: Request, store: Path) -> tuple[object, 
         return state, result, None
     except Exception as exc:  # the configured remote judge can raise backend-specific errors
         return load_state(store), None, (
-            "Extraction completed. The automatic abstract check needs a retry: "
+            "Extraction completed. The automatic completeness check needs a retry: "
             f"{type(exc).__name__}: {exc}"
         )
 
@@ -1216,8 +1207,8 @@ def extract_run(request: Request, slug: str):
         state = load_state(store)
         return _render(request, slug, "extract", "stages/extract.html", _extract_context(
             store, state, slug, result=replay, fidelity_result=fidelity_replay,
-            next_stage={"message": "Saved extraction and abstract check results are loaded. Continue to Normalize.",
-                        "links": [("View abstract check results", f"/store/{slug}/extract#fidelity"),
+            next_stage={"message": "Saved extraction and completeness check results are loaded. Continue to Normalize.",
+                        "links": [("View completeness check results", f"/store/{slug}/extract#fidelity"),
                                   ("Normalize", f"/store/{slug}/normalize")]},
         ))
     state, result = _run_extract(request, store)
@@ -2147,8 +2138,8 @@ def mismatch_run(request: Request, slug: str, threshold: float = Form(0.25), mod
                    ))
 
 
-FIDELITY_DESCRIPTION = ("Compares the results stated in each paper's title and abstract with its extracted "
-                       "findings, and flags overclaiming, dropped caveats, and results no finding backs.")
+FIDELITY_DESCRIPTION = ("Compares every ratio and group difference in each paper's title and abstract with its "
+                       "extracted findings, and lists those without a matching finding.")
 
 
 @router.get("/store/{slug}/fidelity")
@@ -2195,13 +2186,13 @@ def fidelity_run(request: Request, slug: str):
         state = load_state(store)
         return _render(request, slug, "extract", "stages/extract.html", _extract_context(
             store, state, slug, fidelity_result=replay,
-            next_stage={"message": "Saved abstract check results are loaded. Continue to Normalize.",
+            next_stage={"message": "Saved completeness check results are loaded. Continue to Normalize.",
                         "links": [("Normalize", f"/store/{slug}/normalize")]},
         ))
     state, result = _run_fidelity(request, store)
     return _render(request, slug, "extract", "stages/extract.html", _extract_context(
         store, state, slug, fidelity_result=result,
-        next_stage={"message": "The abstract check is complete. Continue to Normalize.",
+        next_stage={"message": "The completeness check is complete. Continue to Normalize.",
                     "links": [("Normalize", f"/store/{slug}/normalize")]},
     ))
 

@@ -39,12 +39,11 @@ def _when(value: Any):
 def _waiting_work(store: Path, state) -> dict[str, int]:
     """What each step still has to do, read from the store as the steps' own dry
     runs decide it (no network, no model): studies whose full text was never
-    sought, studies to extract, studies with findings but no abstract check (or
+    sought, studies to extract, studies whose abstract was not checked (or
     whose findings changed since), findings without current codes or labels."""
     import json
     from living_evidence.tools.claims.curation import active_claim_paths
-    from living_evidence.tools.claims.repeats_store import set_aside_claims
-    from living_evidence.tools.fidelity.run import check_is_current, load_rows
+    from living_evidence.tools.fidelity.run import studies_to_check
     from living_evidence.tools.pipeline.extract_run import (
         extraction_decision, fulltext_extraction_pending, fulltext_source_expected)
     from living_evidence.tools.file_memory import shared_node
@@ -96,20 +95,13 @@ def _waiting_work(store: Path, state) -> dict[str, int]:
     by_study: dict[str, list] = {}
     for claim in claims:
         by_study.setdefault(claim.study_id, []).append(claim)
-    aside: dict[str, list] = {}
-    for claim in set_aside_claims(store):
-        aside.setdefault(claim.study_id, []).append(claim)
-    judged = {row.get("study_id") for row in load_rows(store)
-              if row.get("study_id") not in studies or check_is_current(
-                  row, studies[row["study_id"]], by_study.get(row["study_id"], []),
-                  aside.get(row["study_id"], []))}
     uncoded = 0
     for claim in claims:
         codes = read_codes(store, claim.claim_id)
         uncoded += not (codes is not None and _codes_match(codes, claim))
     numeric = [c for c in claims if c.finding is not None and c.finding.value is not None]
     return {"unsought_fulltext": unsought, "to_extract": to_extract, "findings": len(claims),
-            "unchecked_studies": len(by_study.keys() - judged),
+            "unchecked_studies": len(studies_to_check(store, studies=studies, by_study=by_study)),
             "uncoded": uncoded,
             "unlabelled": sum(not label_is_current(read_label(store, c.claim_id), c)
                               for c in numeric)}
@@ -119,7 +111,7 @@ def study_steps_waiting(store: Path, study_id: str) -> list[dict[str, Any]]:
     """The steps after extraction that one study still needs, in order, each with how
     many of its findings wait there. Grouping covers the whole project at once."""
     from living_evidence.tools.claims.repeats_store import set_aside_claims
-    from living_evidence.tools.fidelity.run import check_is_current, claims_by_study, load_rows
+    from living_evidence.tools.fidelity.run import claims_by_study, is_checked, load_rows
     from living_evidence.tools.file_memory import shared_node
     from living_evidence.tools.synthesis.codes import read_codes
     from living_evidence.tools.synthesis.label_run import label_is_current
@@ -129,8 +121,7 @@ def study_steps_waiting(store: Path, study_id: str) -> list[dict[str, Any]]:
     study = shared_node(store / "studies" / f"{study_id}.json")
     claims = claims_by_study(store).get(study_id, [])
     row = next((r for r in load_rows(store) if r.get("study_id") == study_id), None)
-    unchecked = len(claims) if row is None or not check_is_current(
-        row, study, claims, set_aside_claims(store, study_id)) else 0
+    unchecked = 0 if is_checked(store, row, study, claims, set_aside_claims(store, study_id)) else max(1, len(claims))
     uncoded = 0
     for claim in claims:
         codes = read_codes(store, claim.claim_id)

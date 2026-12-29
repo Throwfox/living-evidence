@@ -25,6 +25,7 @@ import pytest  # noqa: E402
 
 from living_evidence.tools.schema.cli import main  # noqa: E402
 from living_evidence.tools.state.io import load_state  # noqa: E402
+from tests.test_completeness_check import add_claim, needs_a_model
 from tests.test_cli_extract_budget import project  # noqa: E402,F401  (fixture)
 
 
@@ -52,6 +53,10 @@ def test_a_paid_step_without_a_key_is_refused_before_it_starts(project):
     store, _ = project
     with pytest.raises(steps.StepError, match="openrouter_api_key"):
         steps.extract_step(store, {})
+    # Code compares the numbers; only what it cannot settle needs a model.
+    assert steps.fidelity_step(store, {})["asked"] == 0
+    add_claim(store, "c_1", "s_1")
+    needs_a_model(store)
     with pytest.raises(steps.StepError, match="openrouter_api_key"):
         steps.fidelity_step(store, {})
 
@@ -98,10 +103,12 @@ def test_the_find_step_searches_screens_and_keeps_the_query(project, monkeypatch
     assert state.query == "glp-1 AND fracture" and state.phases["find"].status.value == "done"
 
 
-def test_the_fidelity_estimate_is_one_call_per_study_with_findings(project):
+def test_the_completeness_estimate_is_one_call_per_study_a_model_is_asked_about(project):
     store, cfg = project
-    estimate = steps.fidelity_estimate(store, json.loads(cfg.read_text()))
-    assert estimate["calls"] == 0          # no study has findings yet
+    assert steps.fidelity_estimate(store, json.loads(cfg.read_text()))["calls"] == 0          # no study has findings yet
+    add_claim(store, "c_1", "s_1")
+    needs_a_model(store)
+    assert steps.fidelity_estimate(store, json.loads(cfg.read_text()))["calls"] == 1
 
 
 # --- the search a new Find or a Refresh starts from -------------------------------

@@ -14,7 +14,7 @@ def _next(store):
 
 
 def _store(tmp_path):
-    """Findings with current codes and labels, and every abstract checked."""
+    """Findings with current codes and labels, and every study checked."""
     store = _built(tmp_path)
     studies = {json.loads(path.read_text(encoding="utf-8"))["study_id"]
                for path in (store / "claims").glob("*.json")}

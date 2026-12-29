@@ -20,6 +20,7 @@ from living_evidence.tools.claims.hierarchy import (
     build_hierarchy_nodes,
 )
 from living_evidence.tools.dashboard.build import build_dashboard
+from living_evidence.tools.fidelity.judge import FakeFidelityJudge
 from living_evidence.tools.fidelity.run import run_fidelity
 from living_evidence.tools.mismatch.cluster import build_clusters
 from living_evidence.tools.mismatch.compute import build_distance_map
@@ -152,31 +153,6 @@ _REPLAY_STAGE_FILES = {
     "fidelity": (),
     "dashboard": ("dashboard.html",),
 }
-
-
-class _DemoFidelityJudge:
-    """Return deterministic study-specific examples without an API call."""
-
-    def judge(self, title: str, abstract: str, claims: list[dict]) -> dict:
-        mapped = [row["claim_id"] for row in claims]
-        if "Tirzepatide" in title:
-            verdict = "overclaim"
-            rationale = "The synthetic headline is stronger than its interval estimate."
-        elif "Thyroid" in title:
-            verdict = "caveat_omitted"
-            rationale = "The synthetic headline omits the short follow-up caveat."
-        else:
-            verdict = "supported"
-            rationale = "The synthetic headline agrees with the structured result."
-        return {
-            "fetched": "full-text",
-            "headline_claims": [{
-                "text": title,
-                "verdict": verdict,
-                "mapped_claim_ids": mapped,
-                "rationale": rationale,
-            }],
-        }
 
 
 def _study(study_id: str, title: str, year: int, pmid: str) -> Study:
@@ -543,7 +519,7 @@ def build_demo_store(store_dir: str | Path, *, project_name: str, now: str) -> d
                 "demo_version": DEMO_VERSION},
         counts=mismatch_result, now=now)
 
-    fidelity_result = run_fidelity(store, _DemoFidelityJudge(), now=now)
+    fidelity_result = run_fidelity(store, FakeFidelityJudge(), now=now)
     state = load_state(store)
     record_fidelity(state, fidelity_result, now)
     save_state(state, store)
