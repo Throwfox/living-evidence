@@ -39,7 +39,11 @@ the port and `--no-open` leaves the browser closed.
   budget is used up; free steps run whatever the budget.
 - **Full text** is where full text is collected. It lists what the automatic search found, the
   PDFs you uploaded, and the studies still missing with the reason. Fetching open full text is
-  free; you can also upload a PDF you have access to. Extract, run from the app, reads only what is
+  free. You can also add all your PDFs at once, by drag and drop or by choosing several files.
+  Each PDF goes to the study whose DOI or PMID it prints near its start. One that prints only the
+  title waits until you press **Confirm**, and says so when it prints another DOI, as a comment on
+  the paper does. A summary counts what was filed, and what was not stays listed until you remove
+  it. `ingest --confirm FILE.pdf --study-id ID` does the same as Confirm. Extract, run from the app, reads only what is
   collected here, so its estimate covers everything it will extract. (The `extract` command also
   looks online for missing full text.)
 - **Dashboard** opens the same pages as `dashboard.html` inside the app, marked "Internal view".
@@ -56,9 +60,10 @@ Every step page has two views, chosen with the switch at its top and remembered 
 **Simple**, shown first, says where the step stands in one line and lists what needs a person,
 ranked by its effect on the dashboard, with buttons to act. It shows each study, finding and term
 once: in place of a step's full list there is one line with the count and a link to Detailed. On
-Full text, each study without full text has **Search again**, which looks for that study only, and
-**Upload PDF**; both are free. A step that still has to run shows its cost unfolded. **Detailed**
-shows everything at once, with the full lists. On the command
+Full text, a reason that holds for every missing study is given once at the top with what to do,
+and each study links to its article. A step that still has to run shows its cost unfolded.
+**Detailed** shows everything at once, with the full lists, and has an upload for one study, for a
+PDF that could not be matched. On the command
 line, `summary <step>` prints the same as JSON (`--format text` to read it); it is free and changes
 nothing.
 

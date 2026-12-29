@@ -23,6 +23,7 @@
 {% if read_only %}
 <section class="card" id="step-action">
   <div class="actions"><button type="button" disabled>{% if step.key == "fulltext" %}Fetch open full text{% elif step.key == "dashboard" %}Rebuild the dashboard{% elif step.key == "refresh" %}Search for new papers{% else %}Run {{ step.title|lower }}{% endif %}</button></div>
+  {% if said and said.for_all %}{% for r in said.for_all if not r.setting %}<p class="muted small">All {{ fulltext.missing }} studies: {{ r.reasons|join("; ") }}.</p>{% endfor %}{% endif %}
   <p class="muted small">{{ read_only.notice }} <a href="{{ read_only.readme }}">Read how to set it up</a>.</p>
 </section>
 {% elif not (run and run.running) %}
@@ -100,6 +101,7 @@
       about {{ money(fulltext.if_all_found.expected) }} (at most {{ money(fulltext.if_all_found.high) }}){% if fulltext.if_all_found.unpriced_models %}, not counting models with no known price{% endif %}.
       Extract shows its own estimate and asks before it runs.</p>
     {% endif %}
+    {% if said and said.for_all %}<ul class="for-all">{% for r in said.for_all %}<li>{% if not r.setting %}All {{ fulltext.missing }}: {% endif %}<b>{{ r.reasons|join("; ") }}.</b> {{ r.fix }}</li>{% endfor %}</ul>{% endif %}
     {% elif fulltext.studies %}
     <p>Every study has full text.</p>
     {% endif %}
@@ -117,10 +119,13 @@
 {% endmacro %}
 {% if said %}{{ summary_card(said, "Nothing to run: this step is up to date." if status == "done" and step.key != "refresh" and not run_open else "") }}{% endif %}
 {% if not said or run_open or read_only %}{{ run_card() }}{% endif %}
-{% if said %}{{ attention_card(slug, said.attention) }}{% endif %}
+{% if pdfs %}{% include "pipeline/_fulltext_pdfs.html" %}{% endif %}
+{% if said and fulltext and fulltext.missing %}{% call attention_card(slug, said.attention) %}{% include "pipeline/_fulltext_add.html" %}
+{% if said.above %}<p class="small">{{ said.above }} more {{ "study has" if said.above == 1 else "studies have" }} a PDF to confirm above.</p>{% endif %}{% endcall %}
+{% elif said %}{{ attention_card(slug, said.attention) }}{% endif %}
 {% if said and step.key == "code" %}{% include "pipeline/_term_decisions.html" %}{% endif %}
 {% set detailed = view_link("detailed") %}
-{% if fulltext and said %}{% if fulltext.missing %}{% include "pipeline/_fulltext_add.html" %}{{ full_list(fulltext.missing, "study still missing", "studies still missing", "the full list, and the source of each full text found", detailed, "fulltext-missing", "") }}
+{% if fulltext and said %}{% if fulltext.missing %}{{ full_list(fulltext.missing, "study still missing", "studies still missing", "the full list, an upload for one study, and the source of each full text found", detailed, "fulltext-missing", "") }}
 {% else %}{{ full_list(fulltext.available, "full text", "full texts", "the source of each, and adding PDFs", detailed, "fulltext-collected") }}{% endif %}
 {% elif fulltext %}{% include "pipeline/_fulltext.html" %}{% endif %}
 {% if screening %}{% call fold("Every record", "searches, flow of records, reasons and changes by hand") %}{% include "pipeline/_screening.html" %}{% endcall %}{% endif %}

@@ -294,6 +294,12 @@ def _indexed_entry(fulltext_dir: Path, study_id: str) -> dict:
     return entry if isinstance(entry, dict) else {}
 
 
+def _confirmed(fulltext_dir: Path, study_id: str) -> bool:
+    """Whether a person said that the uploaded PDF is this study's paper."""
+    match = _indexed_entry(fulltext_dir, study_id).get("identity_match")
+    return isinstance(match, dict) and match.get("confirmed") is True
+
+
 def _indexed_location(fulltext_dir: Path, study_id: str
                       ) -> tuple[Path | None, str | None, bool]:
     index = _load_fulltext_index(fulltext_dir)
@@ -414,8 +420,8 @@ def local_fulltext(fulltext_dir: Path, study_id: str, *, study=None) -> str | No
         if study is not None:
             automated = path.suffix.lower() in {".xml", ".pdf"} or path == indexed
             if not check_identity(
-                    study, _metadata_for(path, text),
-                    automated=automated)["extraction_allowed"]:
+                    study, _metadata_for(path, text), automated=automated,
+                    confirmed=path == indexed and _confirmed(fulltext_dir, study_id))["extraction_allowed"]:
                 continue
         return text
     return None
@@ -436,8 +442,8 @@ def local_fulltext_path(fulltext_dir: Path, study_id: str, *, study=None) -> Pat
         if study is not None:
             automated = path.suffix.lower() in {".xml", ".pdf"} or path == indexed
             if not check_identity(
-                    study, _metadata_for(path, text),
-                    automated=automated)["extraction_allowed"]:
+                    study, _metadata_for(path, text), automated=automated,
+                    confirmed=path == indexed and _confirmed(fulltext_dir, study_id))["extraction_allowed"]:
                 continue
         return path
     return None
@@ -820,7 +826,8 @@ def resolve_fulltext(study, fulltext_dir: Path, fetch, api_key, sleep=None, *,
         # so it must satisfy the strict automated gate. Text/Markdown files are
         # deliberate manual placements and count as user attestation.
         pending = bool(path == indexed and indexed_entry.get("extraction_pending"))
-        decision = check_identity(study, metadata, automated=automated)
+        decision = check_identity(study, metadata, automated=automated,
+                                  confirmed=path == indexed and _confirmed(fulltext_dir, study.study_id))
         if not text.strip():
             decision = {**decision, "disposition": "invalid_fulltext",
                         "extraction_allowed": False, "error": "empty rendered text"}

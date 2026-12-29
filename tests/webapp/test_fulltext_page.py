@@ -61,8 +61,8 @@ def test_an_uploaded_pdf_is_filed_and_nothing_is_extracted(project, monkeypatch)
     import living_evidence.tools.pipeline.extract_run as er
     client, store = project
     filed = []
-    monkeypatch.setattr(ingest, "run_ingest", lambda store_dir, **kw: filed.append(store_dir) or {
-        "matched": [{"pdf": "closed-study.pdf", "study_id": "s_2", "method": "doi", "score": 1.0}],
+    monkeypatch.setattr(ingest, "run_ingest", lambda store_dir, dry_run=False, **kw: filed.append((store_dir, dry_run)) or {
+        "matched": [] if dry_run else [{"pdf": "closed-study.pdf", "study_id": "s_2", "method": "doi", "score": 1.0}],
         "unmatched": [], "ambiguous": [], "errors": []})
 
     def no_extraction(*args, **kwargs):
@@ -73,26 +73,8 @@ def test_an_uploaded_pdf_is_filed_and_nothing_is_extracted(project, monkeypatch)
                            files=[("files", ("closed-study.pdf", b"%PDF-1.4 test", "application/pdf"))],
                            follow_redirects=True)
     assert (store / "fulltext" / "ingest" / "closed-study.pdf").is_file()
-    assert filed == [str(store)]
+    assert [where.resolve() for where, dry_run in filed if not dry_run] == [store.resolve()]
     assert "Extract will include it after you confirm its estimate" in response.text
-
-
-def test_pdfs_that_were_not_filed_are_named_and_not_promised_to_extract(project, monkeypatch):
-    import living_evidence.tools.ingest.run as ingest
-    client, _ = project
-    monkeypatch.setattr(ingest, "run_ingest", lambda store_dir, **kw: {
-        "matched": [], "unmatched": ["stray.pdf"],
-        "ambiguous": [{"pdf": "maybe.pdf", "candidates": ["s_2"],
-                       "reason": "title_only_requires_confirmation", "score": 0.91}],
-        "errors": [{"pdf": "broken.pdf", "error": "empty-text"}]})
-    page = client.post("/store/demo/step/fulltext/upload", files=[
-        ("files", ("stray.pdf", b"%PDF-1.4", "application/pdf")),
-        ("files", ("maybe.pdf", b"%PDF-1.4", "application/pdf")),
-        ("files", ("broken.pdf", b"%PDF-1.4", "application/pdf"))], follow_redirects=True).text
-    assert "Extract will include" not in page and "Filed 0" not in page
-    assert "stray.pdf matched no study" in page
-    assert "maybe.pdf matched a study by its title only" in page
-    assert "broken.pdf could not be read" in page
 
 
 def test_a_full_text_fetch_shows_progress_and_stops_on_cancel(project, monkeypatch):

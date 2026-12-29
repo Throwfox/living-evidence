@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 from urllib.parse import quote
 
-from fastapi import APIRouter, Form, HTTPException, Request, UploadFile
+from fastapi import APIRouter, Form, HTTPException, Request
 from fastapi.responses import JSONResponse, RedirectResponse
 
 from living_evidence.tools.config import strip_placeholders
@@ -102,7 +102,8 @@ def run_status(request: Request, slug: str, store: Path) -> dict:
         "running": not job.done, "done": job.done, "stage": job.stage, "study_id": job.study_id,
         "title": pipeline.run_title(job.stage),
         "href": f"/store/{slug}/" + ("saved" if job.stage in pipeline.SAVING else
-                                      "step/dashboard#public-site" if job.stage == pipeline.PUBLIC_SITE else f"step/{job.stage}"),
+                                      "step/dashboard#public-site" if job.stage == pipeline.PUBLIC_SITE else
+                                      "step/fulltext" if job.stage == pipeline.FILING else f"step/{job.stage}"),
         "frame": frame, "elapsed_s": round(job.elapsed(), 1), "spent_usd": round(spent, 4),
         "cancel_requested": job.cancel_requested,
         "cancel_note": _cancel_note(job) if job.cancel_requested and not job.done else None,
@@ -123,7 +124,9 @@ def run_cancel(request: Request, slug: str):
     job = request.app.state.jobs.get(slug)
     request.app.state.jobs.cancel(slug)
     key = job.stage if job is not None else "find"
-    if job is not None and job.study_id and key in REDO:
+    if key == pipeline.FILING:
+        return _back(slug, "fulltext")
+    if job is not None and job.study_id:
         return RedirectResponse(f"/store/{slug}/studies/{job.study_id}/redo/{key}", status_code=303)
     return _back(slug, key if key in pipeline.STEP_BY_KEY else "find")
 
@@ -150,7 +153,10 @@ def _step_page(request: Request, slug: str, step: pipeline.Step, store: Path, no
     cfg = _config(request)
     status = run_status(request, slug, store)
     this_run = status if status.get("stage") == key else None
-    other_run = (status if status.get("running") and status.get("stage") != key
+    filing = key == "fulltext" and status.get("stage") == pipeline.FILING
+    if filing and (status["running"] or status["error"]):       # once filed, its own summary says more
+        this_run = status
+    other_run = (status if status.get("running") and status.get("stage") != key and not filing
                  and not (key == "dashboard" and status["stage"] == pipeline.PUBLIC_SITE) else None)
     estimate_value, estimate_error = None, None
     watermark = state.watermarks.get("pubmed")
@@ -166,15 +172,23 @@ def _step_page(request: Request, slug: str, step: pipeline.Step, store: Path, no
                                                    **params)
             except Exception as exc:     # shown on the page: no index, no protocol, offline
                 estimate_error = f"{type(exc).__name__}: {exc}"
-    fulltext = None
+    fulltext = pdfs = None
     if key == "fulltext":
         from living_evidence.webapp.routes import stages as stage_pages
         fulltext = dict(answer(store, "fulltext", lambda: stage_pages._fulltext_inventory(store)))
         if fulltext["missing"] and not public:
             fulltext["if_all_found"] = pipeline.cost_if_found(fulltext["missing"], cfg)
+        if not public and not (filing and status["running"]):
+            from living_evidence.webapp.added_pdfs import added_pdfs
+            pdfs = added_pdfs(store, request.app.state.uploads.get(slug))
     statuses = pipeline.project_statuses(store)      # worked out once for the page
     said = (step_results.summary(store, key, cfg, request.app.state.config_path)
             if view_of(request) == "simple" else None)
+    if key == "fulltext" and said is not None:
+        from living_evidence.tools.sources.fulltext_reasons import with_fixes
+        listed = [i for i in said["attention"] if not pdfs or i["id"] not in pdfs["to_confirm"]]      # shown with its PDF
+        said = {**said, "attention": listed, "above": len(said["attention"]) - len(listed),
+                "for_all": with_fixes(said["for_all"], email_set=bool(cfg.get("unpaywall_email")))}
     templates = request.app.state.templates
     from living_evidence.tools.effective_settings import effective_settings
     return templates.TemplateResponse(request, "pipeline/step.html", {
@@ -182,7 +196,7 @@ def _step_page(request: Request, slug: str, step: pipeline.Step, store: Path, no
                                    or bool(fulltext and fulltext["missing"])),
         "settings": (effective_settings(pipeline.settings_key(key), cfg, store=store)
                      if step.paid and not public else []),
-        "fulltext": fulltext, "has_dashboard": (store / "dashboard.html").is_file(),
+        "fulltext": fulltext, "pdfs": pdfs, "has_dashboard": (store / "dashboard.html").is_file(),
         **(_dashboard_card(request, slug, store, status) if key == "dashboard" else {}),
         "watermark": watermark, "search": search, "query_typed": bool(query),
         "find_last_run": (state.phases["find"].last_run or "")[:10] if "find" in state.phases else "",
@@ -523,88 +537,6 @@ def study_page(request: Request, slug: str, study_id: str, show: str = "all"):
         "has_fulltext": local_fulltext_path(store / "fulltext", study_id, study=study) is not None,
         "abstract": study.body, "findings": [f for f in findings if keep is None or keep(f)],
         "total": len(findings), "filters": [f for f in filters if f[2]], "show": show if keep else "all"})
-
-
-@router.post("/store/{slug}/step/fulltext/upload")
-async def fulltext_upload(request: Request, slug: str, files: list[UploadFile], study_id: str = Form("")):
-    """File PDFs for studies without full text. Free: nothing is extracted. Each PDF goes to
-    the study it names; one uploaded for `study_id` that is another study's paper says so."""
-    from living_evidence.tools.ingest import run as ingest
-    from living_evidence.webapp.routes.stages import _save_unique_upload
-    store = _store(request, slug)
-    if request.app.state.jobs.running(slug):
-        return _back(slug, "fulltext", "Wait for the current run to finish before filing PDFs.")
-    dest = store / "fulltext" / "ingest"
-    dest.mkdir(parents=True, exist_ok=True)
-    saved: set[str] = set()
-    for upload in files:
-        if upload.filename:
-            saved.add(_save_unique_upload(dest, upload.filename, await upload.read()).name)
-    if not saved:
-        return _back(slug, "fulltext", "Choose one or more PDF files first.")
-    result = ingest.run_ingest(str(store))
-    note = _filing_note(result, saved)
-    elsewhere = [m for m in result.get("matched") or [] if m.get("pdf") in saved and m["study_id"] != study_id]
-    if study_id and elsewhere:
-        meant = _called(store, study_id)
-        note += "".join(f" {m['pdf']} is the paper of {_called(store, m['study_id'])}, so it was filed there "
-                        f"and not to {meant}." for m in elsewhere)
-    return _back(slug, "fulltext", note)
-
-
-def _called(store: Path, study_id: str) -> str:
-    """How a message names a study."""
-    from living_evidence.tools.step_summary import name
-    study = _study(store, study_id)
-    pmid = str((study.identifiers or {}).get("pmid") or "")
-    author = read_first_authors(store).get(pmid)
-    return (name({"study_id": study_id, "first_author": author, "year": study.year, "pmid": pmid}) if author else
-            f"PMID {pmid}" if pmid else f"“{study.title}”")
-
-
-@router.post("/store/{slug}/studies/{study_id}/fulltext-search")
-def fulltext_search(request: Request, slug: str, study_id: str):
-    """Look for one study's open full text again. Free."""
-    store, cfg = _store(request, slug), _config(request)
-    _study(store, study_id)
-    run = pipeline.runner("fulltext", store, cfg, request.app.state.config_path, study_id=study_id)
-    try:
-        request.app.state.jobs.start(slug, "fulltext", store, run, cfg=cfg, paid=False, study_id=study_id)
-    except JobBusy as busy:
-        return _back(slug, "fulltext", f"{pipeline.run_title(busy.job.stage)} is already running for this "
-                                       "project; wait for it or cancel it first.")
-    return _back(slug, "fulltext")
-
-
-_NOT_FILED = {
-    "title_only_requires_confirmation": "matched a study by its title only, which needs "
-                                        "confirming",
-    "duplicate": "is for the same study as another PDF",
-    "existing_fulltext_requires_resolution": "is for a study that already has full text",
-}
-
-
-def _filing_note(result: dict, uploaded: set[str]) -> str:
-    """What happened to each PDF of this upload: filed to its study, or not and why.
-    Only filed PDFs are promised to Extract."""
-    filed = [item for item in result.get("matched") or [] if item.get("pdf") in uploaded]
-    parts = []
-    if filed:
-        n = len(filed)
-        parts.append(f"Filed {n} PDF{'s' if n != 1 else ''} to "
-                     f"{'its study' if n == 1 else 'their studies'}. Extract will include "
-                     f"{'it' if n == 1 else 'them'} after you confirm its estimate.")
-    for name in result.get("unmatched") or []:
-        if name in uploaded:
-            parts.append(f"{name} matched no study in this project and was not filed.")
-    for item in result.get("ambiguous") or []:
-        if item.get("pdf") in uploaded:
-            why = _NOT_FILED.get(item.get("reason"), "matched more than one study")
-            parts.append(f"{item['pdf']} {why}, and was not filed.")
-    for item in result.get("errors") or []:
-        if item.get("pdf") in uploaded:
-            parts.append(f"{item['pdf']} could not be read, and was not filed.")
-    return " ".join(parts) or "The PDFs were not filed."
 
 
 @router.post("/store/{slug}/step/{key}/run")

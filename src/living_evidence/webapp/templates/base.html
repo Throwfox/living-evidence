@@ -507,6 +507,14 @@ ul.plain li{padding:4px 0}
 .fold{padding:0 20px}.fold>summary{cursor:pointer;padding:13px 0;font-size:14px}.fold>summary b{font-weight:600}.fold>summary span{color:var(--mut)}
 .fold[open]{padding-bottom:12px}.fold .card{border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none;padding:14px 0;margin:0}
 .full-list{padding:13px 20px;font-size:14px}.full-list b{font-weight:600}.full-list span{color:var(--mut)}.full-list a{margin-left:6px;font-weight:600;white-space:nowrap}
+.drop{margin:12px 0 16px}.drop-zone{position:relative;display:grid;justify-items:center;gap:6px;margin:0 0 8px;padding:20px 18px;border:1.5px dashed var(--mut-dim);border-radius:10px;text-align:center;color:var(--ink);cursor:pointer}
+.drop-zone b{font-size:14.5px;font-weight:600}.drop-zone span{max-width:640px;color:var(--mut)}.drop-zone .btn{margin-top:6px;color:var(--ink)}
+.drop-zone input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}.drop-zone.sent{opacity:.5;pointer-events:none}
+.drop-zone:hover,.over .drop-zone,.drop-zone:focus-within{border-color:var(--accent);background:var(--accent-soft)}fieldset[disabled] .drop-zone{opacity:.5;pointer-events:none}
+.for-all{margin:12px 0 0;padding-left:18px;font-size:13.5px}.for-all li{margin:4px 0}.counts{font-size:15px}
+.drop-hint{display:none;position:fixed;z-index:20;left:50%;bottom:28px;transform:translateX(-50%);margin:0;padding:12px 20px;border-radius:9px;background:var(--accent);color:var(--accent-ink);font-weight:600;pointer-events:none}.over .drop-hint{display:block}
+#fulltext-pdfs>details{margin:0 0 14px}#fulltext-pdfs>h4{margin:18px 0 2px;font-size:14px}#fulltext-pdfs .warn{color:var(--amber)}.files{list-style:none;margin:6px 0 10px;padding:0;font-size:13.5px}
+.files li{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:6px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}.files button,.file-btn.small{padding:5px 12px;font-size:12.5px;white-space:nowrap}
 .file-btn{position:relative;overflow:hidden;cursor:pointer;margin:0}.file-btn input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 .file-btn:focus-within{outline:2px solid var(--accent);outline-offset:2px}fieldset[disabled] .file-btn{opacity:.5}fieldset[disabled] .file-btn input{cursor:not-allowed}
 .stage-header h1{margin:0 0 5px;font-size:29px;letter-spacing:-.035em}

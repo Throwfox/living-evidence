@@ -116,3 +116,47 @@ def test_a_doi_on_the_third_page_or_after_8000_characters_cannot_match():
 def test_a_reference_list_on_the_second_page_cannot_match():
     letter = "A short letter.\nSome text.\nReferences\n1. Someone. 10.1210/clinem/dgag223"
     assert match_study(letter, _STUDIES).study_id is None
+
+
+# ---- by title: only when the title itself is printed near the start ----
+
+_ALIKE = [
+    ("s_1", {}, "GLP-1 receptor agonists and the risk of thyroid cancer"),
+    ("s_2", {}, "GLP-1 receptor agonists and the risk of pancreatic cancer in adults with type 2 diabetes"),
+    ("s_3", {}, "Glucagon-like peptide-1 receptor agonists and cancer risk: a cohort study of adults with diabetes"),
+    ("s_4", {}, "Risk of thyroid cancer with GLP-1 receptor agonists compared with DPP-4 inhibitors in adults"),
+]
+_BODY = ("We studied adults with type 2 diabetes who started a glucagon-like peptide-1 receptor agonist and the risk "
+         "of cancer, compared with DPP-4 inhibitors, in a cohort study. ") * 20
+
+
+def test_a_printed_title_is_told_from_others_about_the_same_subject():
+    for sid, _, title in _ALIKE:
+        result = match_study(f"Journal of Examples\n{title}\nA. Author\n{_BODY}", _ALIKE)
+        assert (result.study_id, result.method) == (sid, "title"), title
+
+
+def test_a_paper_of_no_study_does_not_match_because_its_words_are_common():
+    result = match_study(f"SGLT2 inhibitors and fractures in older adults\nA. Author\n{_BODY}", _ALIKE)
+    assert (result.study_id, result.candidates) == (None, [])
+
+
+def test_a_title_broken_over_lines_still_matches():
+    text = "GLP-1 Receptor Ago-\nnists and the Risk\nof Thyroid Can\u00adcer\n" + _BODY
+    assert match_study(text, _ALIKE).study_id == "s_1"
+    assert match_study("Eﬃcacy and safety of semaglutide in adults\n", [("s_9", {}, "Efficacy and safety of semaglutide in adults")]).study_id == "s_9"
+
+
+def test_a_title_with_a_word_or_two_changed_still_matches():
+    text = ("Glucagon-like peptide-1 receptor agonists and cancer risk: a cohort study* of US adults with diabetes\n" + _BODY)
+    result = match_study(text, _ALIKE)
+    assert (result.study_id, result.method) == ("s_3", "title") and 0.9 <= result.score < 1
+
+
+def test_a_short_title_inside_another_title_does_not_compete_with_it():
+    studies = [("s_1", {}, "GLP-1 receptor agonists and cancer"), ("s_2", {}, "GLP-1 receptor agonists and cancer in older adults")]
+    assert match_study("GLP-1 receptor agonists and cancer in older adults\nText", studies).study_id == "s_2"
+
+
+def test_a_title_of_a_word_or_two_never_matches():
+    assert match_study("Reply\nThyroid cancer is common.", [("s_1", {}, "Reply"), ("s_2", {}, "Thyroid cancer")]).study_id is None

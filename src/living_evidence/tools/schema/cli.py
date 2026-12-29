@@ -557,7 +557,11 @@ def _main(argv: list[str] | None, session) -> int:
     p_ingest = sub.add_parser("ingest",
                               help="convert dropped PDFs in fulltext/ingest/ and match to studies")
     p_ingest.add_argument("--store", required=True)
-    p_ingest.add_argument("--dry-run", action="store_true")
+    p_ingest.add_argument("--dry-run", action="store_true",
+                          help="only say where each waiting PDF stands; nothing is filed")
+    p_ingest.add_argument("--confirm", metavar="FILE.pdf", default=None,
+                          help="file one waiting PDF to the study named with --study-id, as a person's decision")
+    p_ingest.add_argument("--study-id", default=None)
 
     p_reviewui = sub.add_parser("review-ui", help="generate the review HTML for the store")
     p_reviewui.add_argument("--store", required=True)
@@ -1871,8 +1875,18 @@ def _main(argv: list[str] | None, session) -> int:
         return 0
 
     if args.command == "ingest":
-        from living_evidence.tools.ingest.run import run_ingest
+        from living_evidence.tools.ingest.run import NotFiled, file_pdf, run_ingest
         from living_evidence.tools.state.io import state_path, load_state, save_state
+        if args.confirm or args.study_id:
+            if not (args.confirm and args.study_id) or args.dry_run:
+                print(json.dumps({"error": "--confirm and --study-id go together, without --dry-run"}))
+                return 1
+            try:
+                print(json.dumps(file_pdf(args.store, args.confirm, args.study_id)))
+            except NotFiled as exc:
+                print(json.dumps({"error": str(exc)}))
+                return 1
+            return 0
         result = run_ingest(args.store, dry_run=args.dry_run)
         if not args.dry_run and state_path(args.store).exists():
             state = load_state(args.store)

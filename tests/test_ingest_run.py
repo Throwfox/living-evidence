@@ -208,3 +208,131 @@ def test_tampered_original_uploaded_pdf_invalidates_derived_active_text(tmp_path
     assert resolution.text is None
     assert resolution.disposition == "invalid_fulltext"
     assert resolution.attempts[0]["error"] == "source_content_hash_mismatch"
+
+
+# ---- what a person decides about a PDF that waits ----
+
+def _readable(st, study_id="s_1"):
+    from living_evidence.tools.pipeline.extract_run import local_fulltext_path, resolve_fulltext
+    from living_evidence.tools.schema.mdio import read_node
+    study = read_node(st / "studies" / f"{study_id}.json")
+    found = resolve_fulltext(study, st / "fulltext", fetch=None, api_key=None, look_online=False)
+    assert (found.text is not None) == (local_fulltext_path(st / "fulltext", study_id, study=study) is not None)
+    return found
+
+
+def test_a_title_only_pdf_is_filed_when_a_person_confirms_it_and_extract_reads_it(tmp_path):
+    from living_evidence.tools.ingest.run import file_pdf
+    st = _store(tmp_path, [("s_1", {"doi": _DOI}, _TITLE)])
+    _drop(st, "scan.pdf")
+    read = _fake({"scan.pdf": f"{_TITLE}\nMethods and results"})
+    filed = file_pdf(st, "scan.pdf", "s_1", pdf_to_text=read)
+    assert filed == {"pdf": "scan.pdf", "study_id": "s_1", "method": "title", "score": 1.0}
+    entry = json.loads((st / "fulltext" / "index.json").read_text())["s_1"]
+    assert entry["identity_match"] == {"method": "title", "score": 1.0, "confirmed": True}
+    assert entry["source_filename"] == "scan.pdf" and entry["extraction_pending"] is True
+    assert (st / "fulltext" / "ingest" / "processed" / "s_1.pdf").exists()
+    found = _readable(st)
+    assert found.disposition == "local_user_attested" and "Methods and results" in found.text
+
+
+def test_a_title_only_match_says_when_the_pdf_prints_another_doi(tmp_path):
+    """A published comment prints the paper's title and its own DOI."""
+    from living_evidence.tools.ingest.run import file_pdf
+    st = _store(tmp_path, [("s_1", {"doi": _DOI}, _TITLE)])
+    _drop(st, "comment.pdf")
+    read = _fake({"comment.pdf": f"Comment on\n{_TITLE}\nhttps://doi.org/10.1234/other.9"})
+    row = run_ingest(st, pdf_to_text=read)["ambiguous"][0]
+    assert row["other_dois"] == ["10.1234/other.9"] and row["candidates"] == ["s_1"]
+    file_pdf(st, "comment.pdf", "s_1", pdf_to_text=read)               # the person saw that, and confirmed
+    assert _readable(st).disposition == "local_user_attested"
+
+
+def test_a_file_nobody_confirmed_is_still_refused_by_its_identifiers(tmp_path):
+    st = _store(tmp_path, [("s_1", {"doi": _DOI}, _TITLE)])
+    _drop(st, "a.pdf")
+    run_ingest(st, pdf_to_text=_fake({"a.pdf": _DOI_TEXT}))
+    index = st / "fulltext" / "index.json"
+    entry = json.loads(index.read_text())
+    assert "confirmed" not in entry["s_1"]["identity_match"]
+    text = st / "fulltext" / entry["s_1"]["active_path"]
+    text.write_text(f"{_TITLE}\nhttps://doi.org/10.1234/other.9")
+    import hashlib
+    entry["s_1"]["sha256"] = hashlib.sha256(text.read_bytes()).hexdigest()
+    index.write_text(json.dumps(entry))
+    assert _readable(st).disposition == "identity_mismatch"
+
+
+def test_a_person_can_file_a_pdf_that_matches_nothing(tmp_path):
+    from living_evidence.tools.ingest.run import file_pdf
+    st = _store(tmp_path, [("s_1", {"doi": _DOI}, _TITLE)])
+    _drop(st, "scan.pdf")
+    filed = file_pdf(st, "scan.pdf", "s_1", pdf_to_text=_fake({"scan.pdf": "Poorly recognised text"}))
+    assert filed["method"] == "person" and _readable(st).text == "Poorly recognised text"
+
+
+def test_what_cannot_be_filed_is_refused_and_stays(tmp_path):
+    import pytest
+    from living_evidence.tools.ingest.run import NotFiled, file_pdf
+    st = _store(tmp_path, [("s_1", {"doi": _DOI}, _TITLE), ("s_2", {"doi": "10.1234/two"}, "Another study of something else")])
+    for name in ("a.pdf", "b.pdf", "empty.pdf"):
+        _drop(st, name)
+    read = _fake({"a.pdf": _DOI_TEXT, "b.pdf": _TITLE, "empty.pdf": " "})
+    file_pdf(st, "a.pdf", "s_1", pdf_to_text=read)
+    for name, study, why in (("b.pdf", "s_1", "already has full text"), ("empty.pdf", "s_2", "no text"),
+                             ("gone.pdf", "s_2", "no longer waiting"), ("../../state.json", "s_2", "no longer waiting"),
+                             ("b.pdf", "s_7", "not in this project")):
+        with pytest.raises(NotFiled, match=why):
+            file_pdf(st, name, study, pdf_to_text=read)
+    assert {p.name for p in (st / "fulltext" / "ingest").glob("*.pdf")} == {"b.pdf", "empty.pdf"}
+
+
+def test_a_title_only_match_to_a_study_with_full_text_has_nothing_to_confirm(tmp_path):
+    st = _store(tmp_path, [("s_1", {"doi": _DOI}, _TITLE)])
+    _drop(st, "a.pdf")
+    _drop(st, "b.pdf")
+    result = run_ingest(st, pdf_to_text=_fake({"a.pdf": _DOI_TEXT, "b.pdf": _TITLE}))
+    assert result["ambiguous"][0]["reason"] in ("duplicate", "existing_fulltext_requires_resolution")
+    result = run_ingest(st, pdf_to_text=_fake({"b.pdf": _TITLE}))
+    assert result["ambiguous"][0]["reason"] == "existing_fulltext_requires_resolution"
+
+
+def test_a_pdf_replaces_an_upload_that_can_no_longer_be_read(tmp_path):
+    """The study is listed as missing, so "already has full text" would be wrong. The old PDF is kept."""
+    st = _store(tmp_path, [("s_1", {"doi": _DOI}, _TITLE)])
+    _drop(st, "a.pdf")
+    run_ingest(st, pdf_to_text=_fake({"a.pdf": _DOI_TEXT}))
+    processed = st / "fulltext" / "ingest" / "processed"
+    (processed / "s_1.pdf").write_bytes(b"changed afterwards")
+    assert _readable(st).text is None
+    (st / "fulltext" / "ingest" / "again.pdf").write_bytes(b"%PDF-1.4 again")
+    result = run_ingest(st, pdf_to_text=_fake({"again.pdf": _DOI_TEXT + " again"}))
+    assert [m["pdf"] for m in result["matched"]] == ["again.pdf"] and _readable(st).text.endswith("again")
+    assert (processed / "s_1.pdf").read_bytes() == b"%PDF-1.4 again"
+    assert [p.read_bytes() for p in processed.glob("s_1.replaced-*.pdf")] == [b"changed afterwards"]
+
+
+def test_added_pdfs_are_kept_once_and_other_files_are_not_kept(tmp_path):
+    from living_evidence.tools.ingest.run import add_pdf, remove_pdf
+    st = tmp_path / "store"
+    (st / "studies").mkdir(parents=True)
+    assert add_pdf(st, "a.pdf", b"%PDF-1.4 one") == "a.pdf"
+    assert add_pdf(st, "a.pdf", b"%PDF-1.4 two") == "a-1.pdf"          # another file with the same name
+    assert add_pdf(st, "copy.pdf", b"%PDF-1.4 one") == "a.pdf"         # the same file again
+    assert add_pdf(st, "download", b"\n%PDF-1.4 three") == "download.pdf"
+    assert add_pdf(st, "../../x/evil.pdf", b"%PDF-1.4 four") == "evil.pdf"
+    assert add_pdf(st, "login.pdf", b"<html>Sign in</html>") is None
+    ingest = st / "fulltext" / "ingest"
+    assert {p.name for p in ingest.iterdir()} == {"a.pdf", "a-1.pdf", "download.pdf", "evil.pdf"}
+    assert remove_pdf(st, "a.pdf") and not remove_pdf(st, "a.pdf")
+    (st / "state.json").write_text("{}")
+    assert not remove_pdf(st, "../../state.json") and (st / "state.json").exists()
+
+
+def test_filing_reports_its_progress(tmp_path):
+    st = _store(tmp_path, [("s_1", {"doi": _DOI}, _TITLE)])
+    _drop(st, "a.pdf")
+    _drop(st, "b.pdf")
+    seen = []
+    run_ingest(st, pdf_to_text=_fake({"a.pdf": _DOI_TEXT, "b.pdf": "x"}), on_progress=seen.append)
+    assert [(e["i"], e["n"], e["detail"]) for e in seen] == [(1, 2, "a.pdf"), (2, 2, "b.pdf")]

@@ -146,22 +146,10 @@ def test_repeats_can_still_be_looked_for_in_simple(client):
     assert "Look for repeats (free)" in _get(client, "extract")
 
 
-# ---- Full text: what can be done about one study ----
+# ---- Full text: the order of the missing studies (adding PDFs: test_fulltext_pdfs.py) ----
 
 def _rows(page):
     return re.findall(r'<article class="needs-item">.*?</article>', page, re.S)
-
-
-def test_each_missing_study_can_be_searched_for_again_or_given_its_pdf(client):
-    rows = _rows(_get(client, "fulltext"))
-    assert len(rows) == 5
-    for row in rows:
-        study = re.search(r"Title of (s_\d)", row).group(1)
-        assert f'action="/store/demo/studies/{study}/fulltext-search"' in row and "Search again" in row
-        upload = re.search(r'<form[^>]*action="/store/demo/step/fulltext/upload"[^>]*>.*?</form>', row, re.S).group(0)
-        assert 'enctype="multipart/form-data"' in upload and "Upload PDF" in upload
-        assert f'name="study_id" value="{study}"' in upload and 'type="file"' in upload
-    assert 'id="fulltext-add"' in _get(client, "fulltext")              # several PDFs at once
 
 
 def test_the_studies_that_matter_most_to_the_dashboard_come_first(client):
@@ -169,56 +157,3 @@ def test_the_studies_that_matter_most_to_the_dashboard_come_first(client):
     order = [re.search(r"Title of (s_\d)", row).group(1) for row in rows]
     assert set(order[:3]) == {"s_1", "s_2", "s_3"} and "In 1 question with several studies" in rows[0]
     assert "In no question" not in rows[-1] and "Not extracted" in rows[-1]
-
-
-def _search(client, study="s_5"):
-    return client.post(f"/store/demo/studies/{study}/fulltext-search", follow_redirects=False)
-
-
-@pytest.mark.parametrize("found, said", [
-    ("fulltext_verified", "Full text found for PMID 5."),
-    ("needs_fulltext", "No open full text was found for PMID 5. You can upload its PDF."),
-    ("fulltext_errors", "A source did not answer, so the search for PMID 5 is not complete.")])
-def test_searching_again_looks_for_that_study_only(client, monkeypatch, found, said):
-    from living_evidence.tools.pipeline import extract_run
-    asked = []
-
-    def acquire(store, *, study_ids=None, **_more):
-        asked.append(study_ids)
-        entry = {"study_id": "s_5", "pmid": "5", "title": "Title of s_5"}
-        return {"fulltext_verified": 0, "needs_fulltext": [], "fulltext_errors": [], "studies_total": 1,
-                "selected_study_ids": study_ids, "fulltext_resolutions": [entry],
-                found: 1 if found == "fulltext_verified" else [entry]}
-    monkeypatch.setattr(extract_run, "run_acquire_fulltext", acquire)
-    done = _search(client)
-    assert done.status_code == 303 and done.headers["location"].startswith("/store/demo/step/fulltext")
-    job = client.app.state.jobs.wait("demo")
-    assert asked == [["s_5"]] and job.error is None and job.spent_usd == 0
-    assert said in _get(client, "fulltext")
-
-
-def test_a_search_for_one_study_can_be_cancelled_and_waits_for_other_runs(client, monkeypatch):
-    import threading
-    from living_evidence.webapp import pipeline
-    go = threading.Event()
-    monkeypatch.setattr(pipeline, "runner", lambda *a, **k: lambda control: go.wait(5))
-    _search(client)
-    assert "already" in _search(client).headers["location"]
-    stopped = client.post("/store/demo/run/cancel", follow_redirects=False)
-    assert stopped.headers["location"].startswith("/store/demo/step/fulltext")
-    go.set()
-    client.app.state.jobs.wait("demo")
-    assert _search(client, "s_77").status_code == 404
-
-
-@pytest.mark.parametrize("matched, said", [
-    ("s_5", "Filed 1 PDF to its study."),
-    ("s_4", "paper.pdf is the paper of PMID 4, so it was filed there and not to PMID 5.")])
-def test_a_pdf_from_a_studys_row_says_so_when_it_is_another_paper(client, monkeypatch, matched, said):
-    import living_evidence.tools.ingest.run as ingest
-    monkeypatch.setattr(ingest, "run_ingest", lambda store, **kw: {
-        "matched": [{"pdf": "paper.pdf", "study_id": matched, "method": "doi", "score": 1.0}],
-        "unmatched": [], "ambiguous": [], "errors": []})
-    page = client.post("/store/demo/step/fulltext/upload", data={"study_id": "s_5"},
-                       files=[("files", ("paper.pdf", b"%PDF-1.4", "application/pdf"))]).text
-    assert said in page

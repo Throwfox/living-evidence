@@ -16,6 +16,7 @@ from urllib.parse import quote, urlencode
 from fastapi import APIRouter, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import RedirectResponse
 
+from living_evidence.tools.ingest.run import save_unique as _save_unique_upload
 from living_evidence.tools.review.workload import (
     EXCLUDED_RESOLVED,
     HUMAN_REQUIRED,
@@ -34,6 +35,7 @@ from living_evidence.tools.file_memory import shared_node
 from living_evidence.tools.parallel import workers_in
 from living_evidence.tools.schema.mdio import read_node
 from living_evidence.tools.sources.fulltext_identity import normalize_doi, normalize_pmid
+from living_evidence.tools.sources.fulltext_reasons import LABELS
 from living_evidence.tools.state.io import load_state, save_state, state_path
 from living_evidence.tools.state.materialized import effective_phase, materialized_facts
 from living_evidence.tools.state.resume import imported_checkpoint_context
@@ -93,21 +95,6 @@ def _render(request: Request, slug: str, active: str, template: str, ctx: dict):
 
 def _versions(state, rows: list[tuple[str, str]]) -> list[dict]:
     return _version_rows(state, rows)
-
-
-def _save_unique_upload(directory: Path, filename: str, raw: bytes) -> Path:
-    """Sanitize and save an upload without a check-then-write race."""
-    name = Path(filename).name
-    candidate = directory / name
-    counter = 1
-    while True:
-        try:
-            with candidate.open("xb") as stream:
-                stream.write(raw)
-            return candidate
-        except FileExistsError:
-            candidate = directory / f"{Path(name).stem}-{counter}{Path(name).suffix}"
-            counter += 1
 
 
 def _screening_reason_display(reason: str) -> tuple[str, str]:
@@ -923,27 +910,6 @@ EXTRACT_DESCRIPTION = ("Reads every accepted study and records its findings as s
                       "claim is checked against the source text.")
 
 
-_SOURCE_DISPOSITION_LABELS = {
-    "tdm_only": "TDM-only source",
-    "transient_error": "Temporary retrieval failure",
-    "access_denied": "Automated access denied",
-    "not_found": "No available source found",
-    "identity_mismatch": "Source belongs to a different study",
-    "identity_ambiguous": "Source identity needs review",
-    "invalid_fulltext": "Source has no usable full text",
-    "license_unknown": "Source license needs review",
-    "not_open_access": "No open-access copy found",
-    "closed_access": "No open-access copy found",
-    "license_ambiguous": "Source license needs review",
-    "oa_landing_only": "Repository page found; no usable document",
-    "doi_oa_not_configured": "Unpaywall contact email not configured",
-    "invalid_source_url": "Source link is invalid",
-    "not_checked": "No saved source check",
-    "source_file_missing": "Previously recorded source file is missing",
-    "index_unreadable": "Saved source index could not be read",
-    "upload_unusable": "Uploaded file changed, or does not match this study",
-}
-
 _FULLTEXT_SOURCE_LABELS = {
     "pmc": "PubMed Central", "pmc_cloud": "PubMed Central",
     "doi_oa": "Open-access PDF (by DOI)", "openalex_oa": "Open-access PDF (OpenAlex)",
@@ -1027,7 +993,7 @@ def _fulltext_inventory(store: Path, *, receipt_override: dict | None = None) ->
             return False
 
     def disposition_label(value):
-        return _SOURCE_DISPOSITION_LABELS.get(value, value.replace("_", " ").capitalize())
+        return LABELS.get(value, value.replace("_", " ").capitalize())
 
     for study in studies:
         sid = study["study_id"]
@@ -1081,7 +1047,7 @@ def _fulltext_inventory(store: Path, *, receipt_override: dict | None = None) ->
         if not observed:
             observed.add("not_checked")
         checked_at = checked_time(record)
-        missing.append({**study, "reasons": [disposition_label(v) for v in sorted(observed)],
+        missing.append({**study, "reasons": list(dict.fromkeys(disposition_label(v) for v in sorted(observed))),
                         "source_outcomes": source_outcomes,
                         "checked_at": (checked_at.astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
                                        if checked_at else None)})
