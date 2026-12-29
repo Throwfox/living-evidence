@@ -1,11 +1,15 @@
-"""The abstract check: per study, compare the statements of the title and abstract
-with the study's extracted findings.
+"""The completeness check: per study, is every ratio or difference its title and abstract
+print among its extracted findings?
 
-Only statements of results are judged; background, recommendations and sample
-descriptions are kept without a verdict. A result no finding backs is looked for
-in the stored full text, which tells an extraction gap from a claim the paper does
-not make. Fail-OPEN (judge unreachable -> unjudged) and fail-SOFT (an unloadable
-claim or one study erroring never aborts the run).
+Code compares the numbers (`compare.py`). A model is asked only about the ones code cannot
+settle: a number printed without its interval, or one no finding says. Its answers are kept,
+so a later run asks again only where the findings changed. Fail-OPEN (model unreachable ->
+the rule's reading stands, marked "not settled") and fail-SOFT (an unloadable claim or one
+study erroring never aborts the run).
+
+`fidelity/map.json` holds each study with its numbers, `fidelity/matches.json` what the
+abstract says about each finding. A check made before 2026-12-29 judged the authors' wording;
+its verdicts stay in the file and only its ties between sentences and findings are still read.
 """
 from __future__ import annotations
 
@@ -15,39 +19,21 @@ import re
 from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Callable
+from typing import Any, Callable
 
+from living_evidence.tools.fidelity.compare import NOT_SETTLED, STATUSES, compare, matches_by_finding
 from living_evidence.tools.fidelity.judge import FidelityJudge, FidelityUnreachable
+from living_evidence.tools.fidelity.numbers import read_numbers, words_only
 from living_evidence.tools.claims.curation import active_claim_paths
 from living_evidence.tools.file_memory import shared_node
 from living_evidence.tools.parallel import side_by_side
 from living_evidence.tools.progress import _noop
-from living_evidence.tools.schema.mdio import read_node, write_node
-from living_evidence.tools.schema.models import HeadlineClaim, HeadlineFidelity
+from living_evidence.tools.schema.mdio import read_node
 
-METHOD = "abstract-check-v2"
-# Worst-first: index 0 is the worst verdict. "not_extracted" and "words_only" say
-# something about the extraction, not about the abstract.
-WORST_FIRST = ("not_in_paper", "unsupported", "overclaim", "not_extracted", "words_only",
-               "caveat_omitted", "supported")
-VERDICTS = ("supported", "caveat_omitted", "overclaim", "not_extracted", "words_only",
-            "not_in_paper", "unsupported")
-KINDS = ("result", "sample", "other")
-# Why a study was not judged. The first four add up to "unjudged"; "unreadable"
-# counts study files that could not be opened, which are in no other count.
-NOT_JUDGED = ("no_full_text", "no_findings", "no_statement", "no_answer", "unreadable")
-# Digits that are no result: pointers to a figure, table or supplement, names (GLP-1,
-# T2D, S21) and lengths of time.
-_NOT_A_RESULT = re.compile(
-    r"\b(?:supplementa\w+\s+|online\s+|e)?(?:fig(?:ure)?s?|tables?|appendi(?:x|ces)|files?)\.?\s*"
-    r"[A-Z]?\d+[A-Za-z]?(?:\s*(?:[-–,;&]|and|to)\s*[A-Z]?\d+[A-Za-z]?\b)*"
-    r"|[A-Za-z]-?\d+"
-    r"|\b\d+(?:\s*(?:[-–]|to)\s*\d+)?[\s-]*(?:years?|months?|weeks?|days?)\b", re.IGNORECASE)
-
-
-def rollup_verdict(verdicts) -> str:
-    present = set(verdicts)
-    return next((v for v in WORST_FIRST if v in present), "unjudged")
+METHOD = "completeness-check-v1"
+# Why a study has no numbers compared, or not all of them settled.
+REASONS = ("no_full_text", "to_extract", "no_abstract", "no_number", "no_answer")
+NOT_CHECKED = ("no_full_text", "to_extract")
 
 
 def _now() -> str:
@@ -108,99 +94,132 @@ def _full_text(store: Path, study) -> str | None:
     return local_fulltext(store / "fulltext", study.study_id, study=study)
 
 
-def _provenance(briefs) -> str:
-    vals = {b.get("fetched") for b in briefs if b.get("fetched")}
-    if not vals:
-        return "none"
-    if vals == {"full-text"}:
-        return "full-text"
-    if vals == {"abstract"}:
-        return "abstract"
-    return "mixed"
-
-
-def _statement(raw: dict, valid_ids: set[str]) -> HeadlineClaim:
-    kind = raw.get("kind") if raw.get("kind") in KINDS else "result"
-    judged = kind == "result"
-    return HeadlineClaim(
-        text=raw.get("text") or "", effect=raw.get("effect"), direction=raw.get("direction"),
-        population=raw.get("population"), outcome=raw.get("outcome"), kind=kind,
-        main=judged and raw.get("main") is True,
-        mapped_claim_ids=[m for m in raw.get("mapped_claim_ids") or [] if m in valid_ids],
-        verdict=raw.get("verdict") if judged else None, rationale=raw.get("rationale"))
-
-
-def _passage(paper: str, study, quote) -> str | None:
-    """The quote, when it stands in the paper outside its title and abstract."""
-    from living_evidence.tools.extract.chunks import source_quote_matches
-    if not isinstance(quote, str) or not quote.strip():
+def _reason_not_checked(store: Path, study, claims: list) -> str | None:
+    """Why a study's abstract cannot be compared yet. A study whose full text was read and
+    gave no finding can be: every number of its abstract is then missing."""
+    from living_evidence.tools.extract.results import reading_state
+    if any(claim.added_by_hand is None for claim in claims):
         return None
-    found = source_quote_matches(paper, quote)
-    own = f"{study.title or ''}\n{study.body or ''}"
-    if not found or (len(found) == 1 and source_quote_matches(own, quote)):
-        return None
-    return paper[found[-1][0]:found[-1][1]]
+    return {"waiting": "no_full_text", "to_extract": "to_extract"}.get(reading_state(store, study, False))
 
 
-def _look_in_paper(judge, study, paper: str, statements: list[HeadlineClaim]) -> list[HeadlineClaim]:
-    """Settle results no finding backs. The paper decides: an answer counts only with
-    a passage that is really in it, and the result is "in numbers" only if that
-    passage prints one; a passage without a number shows it in words."""
+def is_checked(store: Path, row: dict | None, study, claims: list, aside=()) -> bool:
+    """Whether nothing is left to check for this study: its check is current, or there is
+    nothing to compare its abstract with yet."""
+    if _reason_not_checked(store, study, claims) is not None:
+        return True
+    # An older check had no finding to compare with, and a study without full text no number.
+    return (row is not None and row.get("reason") not in (*NOT_CHECKED, "no_findings")
+            and check_is_current(row, study, claims, aside))
+
+
+# --- what an earlier answer still says ---------------------------------------------------------
+
+def _older_answers(row: dict, numbers: list[dict], claims: list) -> dict[int, dict]:
+    """A check that judged wording tied each sentence to findings. Where such a finding has
+    the number printed in the sentence, that settles a number given without its interval."""
+    by_id, answers = {c.claim_id: c for c in claims}, {}
+    for number in numbers:
+        printed = re.compile(rf"(?<![\d.]){re.escape(number['value'])}(?!\d)")
+        ids = {cid for s in row.get("headline_claims") or [] if s.get("kind", "result") == "result"
+               and printed.search((s.get("text") or "").replace("·", ".")) for cid in s.get("mapped_claim_ids") or []}
+        if ids & by_id.keys():
+            answer = {"is": "result", "claim_ids": sorted(ids), "how": "earlier check"}
+            if compare([number], claims, {number["n"]: answer})[0]["status"] == "matched":
+                answers[number["n"]] = answer
+    return answers
+
+
+def _answers(row: dict | None, numbers: list[dict], claims: list, *, current: bool) -> dict[int, dict]:
+    """The answers of a study's saved check that still hold. An answer that names no finding
+    holds while the findings are those it was given for."""
+    if row is None:
+        return {}
+    if "numbers" not in row:
+        return _older_answers(row, numbers, claims)
+    key = lambda n: (n["value"], n["low"], n["high"], n["text"])        # noqa: E731
+    saved = {key(n): n for n in row["numbers"] if n.get("how") in ("model", "earlier check")}
+    here, answers = {c.claim_id for c in claims}, {}
+    for number in numbers:
+        old = saved.get(key(number))
+        if old is None:
+            continue
+        kind = {"one_group": "one_group", "not_a_result": "other"}.get(old["status"], "result")
+        if kind == "result" and not (set(old["claim_ids"]) <= here and (old["claim_ids"] or current)):
+            continue
+        answers[number["n"]] = {"is": kind, "claim_ids": old["claim_ids"], "note": old.get("note"), "how": old["how"]}
+    return answers
+
+
+def checked_numbers(row: dict | None, study, claims: list, aside=(), *, keep_missing: bool = False) -> list[dict]:
+    """The numbers of a study's title and abstract compared with its findings as they are
+    now, using the answers of its saved check. Calls no model. `keep_missing`: a number no
+    finding reported stays so although the findings changed (one was added by hand)."""
+    numbers, all_ = read_numbers(study.title, study.body), [*claims, *aside]
+    current = keep_missing or (row is not None and check_is_current(row, study, claims, aside))
+    return compare(numbers, all_, _answers(row, numbers, all_, current=current))
+
+
+# --- the run -------------------------------------------------------------------------------------
+
+def _ask(judge, study, open_: list[dict], claims: list) -> dict[int, dict]:
     try:
-        answers = judge.locate([s.text for s in statements], paper)
+        answers = judge.settle(study.title or "", study.body or "", open_, [_claim_brief(c) for c in claims])
     except FidelityUnreachable:
         answers = None
-    by_number = {a.get("n"): a for a in answers or [] if isinstance(a, dict)}
-    settled = []
-    for number, statement in enumerate(statements, 1):
-        answer = by_number.get(number) or {}
-        reported, note = answer.get("reported"), answer.get("rationale")
-        update: dict = {"paper_note": "Not settled: the look in the paper gave no usable answer."}
-        if reported == "absent":
-            update = {"verdict": "not_in_paper",
-                      "paper_note": note or "The stored full text does not report this result."}
-        elif reported in ("numbers", "words"):
-            passage = _passage(paper, study, answer.get("quote"))
-            if passage is None:
-                update = {"paper_note": "Not settled: the passage given is not in the paper's own text."}
-            else:
-                printed = reported == "numbers" and re.search(r"\d", _NOT_A_RESULT.sub("", passage))
-                update = {"verdict": "not_extracted" if printed else "words_only",
-                          "paper_quote": passage, "paper_note": note or "Found in the paper."}
-        settled.append(statement.model_copy(update=update))
-    return settled
+    asked = {n["n"] for n in open_}
+    return {a["n"]: {"is": a["is"], "claim_ids": [c for c in a.get("claim_ids") or [] if isinstance(c, str)],
+                     "note": a.get("note") if isinstance(a.get("note"), str) else None}
+            for a in answers or [] if isinstance(a, dict) and a.get("n") in asked
+            and a.get("is") in ("result", "one_group", "other")}
 
 
-def _check(store: Path, study, claims: list, judge, now: str) -> tuple[HeadlineFidelity, str | None]:
-    """One study's result, and why it has no verdict (None when it has one)."""
-    if not claims:
-        reason = "no_findings" if _full_text(store, study) is not None else "no_full_text"
-        return HeadlineFidelity(verdict="unjudged", fetched="none", judged_at=now,
-                                note="no full-text claims to compare"), reason
-    briefs = [_claim_brief(c) for c in claims]
-    fetched = _provenance(briefs)
-    try:
-        answer = judge.judge(study.title or "", study.body or "", briefs)
-    except FidelityUnreachable:
-        answer = None
-    if answer is None:
-        return HeadlineFidelity(verdict="unjudged", note="judge unreachable", judged_at=now,
-                                fetched=fetched), "no_answer"
-    ids = {b["claim_id"] for b in briefs}
-    statements = [_statement(raw, ids) for raw in answer.get("headline_claims") or []]
-    open_ = [i for i, s in enumerate(statements) if s.verdict == "unsupported"]
-    if open_ and callable(getattr(judge, "locate", None)):
-        paper = _full_text(store, study)
-        if paper:
-            for i, settled in zip(open_, _look_in_paper(judge, study, paper,
-                                                        [statements[i] for i in open_])):
-                statements[i] = settled
-    verdict = rollup_verdict([s.verdict for s in statements])
-    reason = None
-    if verdict == "unjudged":
-        reason = "no_answer" if any(s.kind == "result" for s in statements) else "no_statement"
-    return HeadlineFidelity(verdict=verdict, headline_claims=statements, fetched=fetched,
-                            judged_at=now), reason
+def _unsettled(numbers: list[dict]) -> list[dict]:
+    return [n for n in numbers if n["how"] == NOT_SETTLED]
+
+
+def _row(study, claims: list, reason: str | None, numbers: list[dict], now: str) -> dict:
+    if reason is None:
+        if not (study.body or "").strip():
+            reason = "no_abstract"
+        elif _unsettled(numbers):
+            reason = "no_answer"
+        elif not any(n["status"] in ("matched", "different", "missing") for n in numbers):
+            reason = "no_number"
+    return {"study_id": study.study_id, "title": study.title, "year": study.year, "study_type": study.study_type,
+            "reason": reason, "checked_at": now, "method": METHOD, "compared_sha256": compared_sha256(study, claims),
+            "numbers": numbers, "words_only": 0 if reason in NOT_CHECKED else words_only(study.body)}
+
+
+def count_rows(rows: list[dict]) -> dict[str, int]:
+    """The numbers of all studies checked. Studies without full text or still to extract are
+    counted apart and are in no other count."""
+    counts = {"studies": len(rows), "checked": 0, "numbers": 0, **{status: 0 for status in STATUSES},
+              "words_only": 0, **{reason: 0 for reason in REASONS}}
+    for row in rows:
+        if row.get("reason") in counts:
+            counts[row["reason"]] += 1
+        if row.get("reason") in NOT_CHECKED:
+            continue
+        counts["checked"] += 1
+        counts["words_only"] += row.get("words_only") or 0
+        for number in row.get("numbers") or []:
+            counts[number["status"]] += 1
+    counts["numbers"] = counts["matched"] + counts["different"] + counts["missing"]
+    return counts
+
+
+def _kept_for(store: Path) -> dict[str, str]:
+    from living_evidence.tools.claims.repeats_store import read_record
+    return {other["claim_id"]: keep for keep, others in read_record(store)["kept"].items() for other in others}
+
+
+def _aside_by_study(store: Path) -> dict[str, list]:
+    from living_evidence.tools.claims.repeats_store import set_aside_claims
+    found: dict[str, list] = defaultdict(list)
+    for claim in set_aside_claims(store):
+        found[claim.study_id].append(claim)
+    return found
 
 
 def load_rows(store) -> list[dict]:
@@ -212,66 +231,197 @@ def load_rows(store) -> list[dict]:
         return []
 
 
+def _write(path: Path, value: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_suffix(".tmp")
+    temporary.write_text(json.dumps(value, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    temporary.replace(path)
+
+
+def _load_matches(store: Path) -> dict[str, dict]:
+    try:
+        saved = json.loads((store / "fidelity" / "matches.json").read_text(encoding="utf-8"))["studies"]
+        return saved if isinstance(saved, dict) else {}
+    except (OSError, ValueError, KeyError, TypeError):
+        return {}
+
+
+def abstract_matches(store_dir, studies: dict[str, Any], by_study: dict[str, list]) -> dict[str, dict[str, Any]]:
+    """What the abstract says about each finding in use, for the dashboard: as the last check
+    stored it, and worked out again by the same rules where the findings changed since or
+    the check is an older one. Calls no model and writes nothing."""
+    store = Path(store_dir)
+    saved, rows = _load_matches(store), {row.get("study_id"): row for row in load_rows(store)}
+    aside, kept_for, found = _aside_by_study(store), _kept_for(store), {}
+    for study_id, study in studies.items():
+        claims, others = by_study.get(study_id, []), aside.get(study_id, [])
+        if not claims:
+            continue
+        entry = saved.get(study_id)
+        if entry and entry.get("compared_sha256") in (compared_sha256(study, claims),
+                                                      compared_sha256(study, [*claims, *others])):
+            here = {c.claim_id for c in claims}
+            found.update({cid: match for cid, match in (entry.get("findings") or {}).items() if cid in here})
+        else:
+            found.update(matches_by_finding(checked_numbers(rows.get(study_id), study, claims, others),
+                                            claims, kept_for))
+    return found
+
+
+def _save(store: Path, rows: list[dict], studies: dict[str, Any], by_study: dict, aside: dict) -> dict[str, int]:
+    """Write every study's row, and the match per finding of the studies just checked."""
+    rank = {status: i for i, status in enumerate(STATUSES)}
+    worst = lambda row: min((rank[n["status"]] for n in row.get("numbers") or []), default=99)       # noqa: E731
+    rows = sorted(rows, key=lambda row: (worst(row), row.get("study_id") or ""))
+    counts, kept_for = count_rows(rows), _kept_for(store)
+    here = {row.get("study_id") for row in rows}
+    matches = {study_id: entry for study_id, entry in _load_matches(store).items() if study_id in here}
+    by_id = {row.get("study_id"): row for row in rows}
+    for study_id, study in studies.items():
+        claims, row = by_study.get(study_id, []), by_id[study_id]
+        matches[study_id] = {"compared_sha256": row["compared_sha256"],
+                             "findings": matches_by_finding(row["numbers"], claims, kept_for)}
+    _write(store / "fidelity" / "map.json", {"studies": rows, "counts": counts})
+    _write(store / "fidelity" / "matches.json", {"studies": dict(sorted(matches.items()))})
+    return counts
+
+
+def studies_to_check(store_dir, *, studies: dict[str, Any] | None = None,
+                     by_study: dict[str, list] | None = None) -> list[str]:
+    """The studies whose abstract waits to be compared with their findings. A page that has
+    already read the studies and findings passes them."""
+    store = Path(store_dir)
+    if studies is None:
+        studies = {}
+        for path in sorted((store / "studies").glob("s_*.json")):
+            try:
+                studies[path.stem] = shared_node(path)
+            except (OSError, ValueError):
+                continue
+    by_study = claims_by_study(store) if by_study is None else by_study
+    rows, aside = {row.get("study_id"): row for row in load_rows(store)}, _aside_by_study(store)
+    return [study_id for study_id, study in studies.items()
+            if not is_checked(store, rows.get(study_id), study, by_study.get(study_id, []), aside.get(study_id, []))]
+
+
+def studies_to_ask(store_dir, *, study_ids: list[str] | None = None) -> dict[str, Any]:
+    """What a run would ask a model: `studies` it compares, and in `ask` those with a number
+    code cannot settle, each as (study, findings, numbers). Calls no model."""
+    store, ask, compared = Path(store_dir), [], 0
+    rows, by_study, aside = {r.get("study_id"): r for r in load_rows(store)}, claims_by_study(store), _aside_by_study(store)
+    for path in sorted((store / "studies").glob("s_*.json")):
+        if study_ids is not None and path.stem not in study_ids:
+            continue
+        try:
+            study = shared_node(path)
+        except (OSError, ValueError):
+            continue
+        claims, others = by_study.get(study.study_id, []), aside.get(study.study_id, [])
+        if _reason_not_checked(store, study, claims) is not None:
+            continue
+        compared += 1
+        row = rows.get(study.study_id) if study_ids is None else None
+        if open_ := _unsettled(checked_numbers(row, study, claims, others)):
+            ask.append((study, [*claims, *others], open_))
+    return {"studies": compared, "ask": ask}
+
+
 def run_fidelity(store_dir, judge: FidelityJudge, now: str | None = None, *,
                  on_progress: Callable = _noop, study_ids: list[str] | None = None,
                  workers: int = 1) -> dict:
-    """Check every study, or only `study_ids` while the others keep their results.
-    The counts returned are always those of all studies. `workers` studies are checked
-    at the same time; the files are written by this thread, in order."""
+    """Compare every study's abstract with its findings, or only `study_ids` while the others
+    keep their results. A run of all keeps the answers a model gave before; `study_ids` are
+    asked about afresh. The counts returned are always those of all studies. `workers` studies
+    are checked at the same time; the files are written by this thread, in order."""
     store = Path(store_dir)
     now = now or _now()
     study_files = sorted((store / "studies").glob("s_*.json"))
+    saved = {row.get("study_id"): row for row in load_rows(store)}
     rows: list[dict] = []
     if study_ids is not None:
         unknown = sorted(set(study_ids) - {f.stem for f in study_files})
         if unknown:
             raise ValueError(f"no such study in this project: {', '.join(unknown)}")
         study_files = [f for f in study_files if f.stem in set(study_ids)]
-        rows = [row for row in load_rows(store) if row.get("study_id") not in set(study_ids)]
-    by_study = claims_by_study(store)
-    unreadable = 0
+    by_study, aside = claims_by_study(store), _aside_by_study(store)
+    if study_ids is not None:
+        rows = [_as_now(store, row, by_study, aside) for key, row in saved.items() if key not in set(study_ids)]
+    unreadable = asked = 0
+    on_progress = on_progress or (lambda event: None)
 
     def check(path: Path):
         try:
             study = read_node(path)
         except Exception:
             return None                   # fail-soft: skip unloadable study file
-        claims = by_study.get(study.study_id, [])
-        return study, claims, *_check(store, study, claims, judge, now)
+        claims, others = by_study.get(study.study_id, []), aside.get(study.study_id, [])
+        reason = _reason_not_checked(store, study, claims)
+        if reason is not None:
+            return study, _row(study, claims, reason, [], now), 0
+        row = None if study_ids is not None else saved.get(study.study_id)
+        numbers = checked_numbers(row, study, claims, others)
+        open_ = _unsettled(numbers)
+        if open_:
+            answers = {**_answers(row, numbers, [*claims, *others],
+                                  current=row is not None and check_is_current(row, study, claims, others)),
+                       **_ask(judge, study, open_, [*claims, *others])}
+            numbers = compare(read_numbers(study.title, study.body), [*claims, *others], answers)
+        return study, _row(study, claims, None, numbers, now), bool(open_)
 
-    with side_by_side(check, study_files, workers) as checked:
-        for k, sf in enumerate(study_files, 1):
-            on_progress({"phase": "fidelity", "i": k, "n": len(study_files), "item": sf.stem})
-            result = next(checked)
-            if result is None:
-                unreadable += 1
-                continue
-            study, claims, hf, reason = result
-            write_node(study.model_copy(update={"headline_fidelity": hf}), sf)
-            rows.append({"study_id": study.study_id, "title": study.title,
-                         "year": study.year, "study_type": study.study_type,
-                         "verdict": hf.verdict, "reason": reason, "fetched": hf.fetched, "note": hf.note,
-                         "checked_at": now, "method": METHOD,
-                         "compared_sha256": compared_sha256(study, claims),
-                         "headline_claims": [h.model_dump(mode="json") for h in hf.headline_claims]})
-
-    order = {v: i for i, v in enumerate(WORST_FIRST + ("unjudged",))}
-    rows.sort(key=lambda r: (order.get(r.get("verdict"), 99), r.get("study_id") or ""))
-    counts = {k: 0 for k in (*VERDICTS, "unjudged")}
-    reasons = {k: 0 for k in NOT_JUDGED}
-    for row in rows:
-        counts[row.get("verdict") if row.get("verdict") in counts else "unjudged"] += 1
-        if row.get("reason") in reasons:
-            reasons[row["reason"]] += 1
-    reasons["unreadable"] = unreadable
-    fdir = store / "fidelity"
-    fdir.mkdir(parents=True, exist_ok=True)
-    target = fdir / "map.json"
-    temporary = target.with_suffix(".tmp")
-    temporary.write_text(json.dumps({"studies": rows, "counts": counts}, indent=2,
-                                    ensure_ascii=False) + "\n", encoding="utf-8")
-    temporary.replace(target)
-    summary = {"studies": len(rows), **counts, **reasons}
+    checked: dict[str, Any] = {}
+    try:
+        with side_by_side(check, study_files, workers) as results:
+            for k, sf in enumerate(study_files, 1):
+                on_progress({"phase": "fidelity", "i": k, "n": len(study_files), "item": sf.stem})
+                result = next(results)
+                if result is None:
+                    unreadable += 1
+                    continue
+                study, row, sent = result
+                asked += sent
+                checked[study.study_id] = study
+                rows.append(row)
+    except BaseException:                 # cancelled, or the budget is used up: what is done stays
+        if checked:
+            here = {row.get("study_id") for row in rows}
+            _save(store, [*rows, *(_as_now(store, row, by_study, aside) for key, row in saved.items() if key not in here)],
+                  checked, by_study, aside)
+        raise
+    summary = {**_save(store, rows, checked, by_study, aside), "asked": asked, "unreadable": unreadable}
     if study_ids is not None:
         summary["rechecked"] = sorted(set(study_ids))
     return summary
+
+
+def _as_now(store: Path, row: dict, by_study: dict, aside: dict) -> dict:
+    """A saved row in the present form. One of an older check gets its numbers compared by
+    rule; what that check said stays beside them."""
+    if "numbers" in row:
+        return row
+    path = store / "studies" / f"{row.get('study_id')}.json"
+    try:
+        study = read_node(path)
+    except (OSError, ValueError):
+        return {**row, "numbers": []}
+    claims = by_study.get(study.study_id, [])
+    reason = _reason_not_checked(store, study, claims)
+    numbers = [] if reason else checked_numbers(row, study, claims, aside.get(study.study_id, []))
+    now = _row(study, claims, reason, numbers, row.get("checked_at") or _now())
+    return {**row, **now, "method": row.get("method"), "compared_sha256": row.get("compared_sha256")}
+
+
+def refresh_study(store_dir, study_id: str) -> None:
+    """Compare one study again without a model, after a person added or removed a finding.
+    What a model said about its other numbers is kept."""
+    store = Path(store_dir)
+    saved = {row.get("study_id"): row for row in load_rows(store)}
+    if study_id not in saved:
+        return                            # never checked: the step does it when it runs
+    study = read_node(store / "studies" / f"{study_id}.json")
+    by_study, aside = claims_by_study(store), _aside_by_study(store)
+    claims = by_study.get(study_id, [])
+    numbers = checked_numbers(saved[study_id], study, claims, aside.get(study_id, []), keep_missing=True)
+    reason = _reason_not_checked(store, study, claims)
+    row = _row(study, claims, reason, [] if reason else numbers, _now())
+    _save(store, [row, *(_as_now(store, r, by_study, aside) for key, r in saved.items() if key != study_id)],
+          {study_id: study}, by_study, aside)

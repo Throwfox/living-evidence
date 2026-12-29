@@ -16,11 +16,13 @@ class StepName:
     title: str
     command: str
     description: str
+    earlier: tuple[str, ...] = ()        # names the command had before; they still work
 
 
 NAMES: dict[str, StepName] = {
-    "fidelity": StepName("Abstract check", "abstract-check",
-                         "Check that each study's abstract matches its extracted findings."),
+    "fidelity": StepName("Completeness check", "completeness-check",
+                         "Check that every numeric result in a study's abstract is among its findings.",
+                         ("abstract-check",)),
     "code": StepName("Standardize terms", "standardize-terms",
                      "Map populations, drugs and outcomes to SNOMED CT, RxNorm and ATC."),
     "label": StepName("Classify estimates", "classify-estimates",
@@ -29,7 +31,7 @@ NAMES: dict[str, StepName] = {
                            "Group findings into clinical questions and pick one estimate per "
                            "study. Nothing is pooled."),
 }
-_KEYS = {name.command: key for key, name in NAMES.items()}
+_KEYS = {command: key for key, name in NAMES.items() for command in (name.command, *name.earlier)}
 
 # The ledger phases these steps record themselves as, and a count only this step
 # (not the older command that used the same phase) writes there.

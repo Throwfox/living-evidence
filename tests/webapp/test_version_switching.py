@@ -127,7 +127,7 @@ def test_extract_workspace_shows_separate_extract_and_review_statuses():
         review_summary=SimpleNamespace(human_review_required=37),
         summary=SimpleNamespace(studies=109, studies_with_claims=56, claims=1415,
                                 read_errors=0),
-        fidelity={"studies": []}, page_data={"items": [], "page": 1, "pages": 1,
+        fidelity={"studies": [], "counts": {"checked": 0}}, page_data={"items": [], "page": 1, "pages": 1,
                                              "total": 0},
         status_filter="all", q="", version_rows=[], imported_results=True,
         result=None, ingest_result=None, next_stage=None, review_html=None,
@@ -137,8 +137,8 @@ def test_extract_workspace_shows_separate_extract_and_review_statuses():
     assert 'Review</span><strong class="badge b-running">Current' in html
     assert '<span>Extract evidence</span><span class="badge b-done">Complete' in html
     assert '<span>Review evidence</span><span class="badge b-running">Current' in html
-    assert 'Abstract check</span><strong class="badge b-done">Complete' in html
-    assert '<span>Abstract check</span><span class="badge b-done">Complete' in html
+    assert 'Completeness check</span><strong class="badge b-done">Complete' in html
+    assert '<span>Completeness check</span><span class="badge b-done">Complete' in html
 
 
 def test_mismatch_page_shows_active_version_as_static_provenance(app_client):

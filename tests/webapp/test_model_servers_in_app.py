@@ -6,6 +6,7 @@ from urllib.error import HTTPError, URLError
 import pytest
 
 import living_evidence.tools.digest.gate as gate
+from tests.test_completeness_check import needs_a_model
 from tests.test_model_servers import A, B, C, CAMPUS, CHAT, KEY, ONLY_SERVERS, SERVERS, _reply
 from tests.webapp.conftest import seed_store
 
@@ -119,6 +120,7 @@ def test_a_step_page_shows_no_price_warning_and_names_the_server(app):
 def test_a_wrong_block_does_not_break_the_step_pages(app):
     client = app({**ONLY_SERVERS, "model_servers": {"campus": {**CAMPUS, "models": []}}})
     seed_store(app.stores_root / "demo")
+    needs_a_model(app.stores_root / "demo")
     assert client.get("/store/demo/step/fidelity").status_code == 200
     client.post("/store/demo/step/fidelity/run", data={"confirm": "yes"})
     job = client.app.state.jobs.wait("demo")

@@ -32,6 +32,7 @@ from living_evidence.tools.claim_policy import (
     default_verification_cause, disposition_counts, verification_cause_valid,
 )
 from living_evidence.tools.claims.curation import active_claims_dir
+from living_evidence.tools.claims.added import put_back_added
 from living_evidence.tools.claims.repeats_store import forget_study, set_repeats_aside
 from living_evidence.tools.claims.hierarchy import build_hierarchy_nodes, hierarchy_integrity
 from living_evidence.tools.audit import start_run, text_reference, write_artifact
@@ -1438,6 +1439,13 @@ def _restore_file(path: Path, content: bytes | None) -> None:
     tmp.replace(path)
 
 
+def _added_by_hand(path: Path) -> bool:
+    try:
+        return read_node(path).added_by_hand is not None
+    except (OSError, ValueError, AttributeError):
+        return False
+
+
 def _commit_claim_set(study, study_path: Path, claims_dir: Path,
                       old_claim_ids: set[str], completed_claims: list):
     """Replace one Study's Claim set as one rollback-protected commit.
@@ -1445,8 +1453,13 @@ def _commit_claim_set(study, study_path: Path, claims_dir: Path,
     All model work has already crossed the completion gate.  Each node write is
     atomic and, if any write/prune fails, every touched Claim plus the Study node
     is restored to its pre-commit bytes before the exception is re-raised.
+
+    A finding a person added by hand is not the extraction's to replace: it stays.
     """
     new_ids = [claim.claim_id for claim in completed_claims]
+    by_hand = sorted(claim_id for claim_id in old_claim_ids - set(new_ids)
+                     if _added_by_hand(claims_dir / f"{claim_id}.json"))
+    old_claim_ids = old_claim_ids - set(by_hand)
     claim_paths = {
         claim_id: claims_dir / f"{claim_id}.json"
         for claim_id in old_claim_ids | set(new_ids)
@@ -1456,7 +1469,7 @@ def _commit_claim_set(study, study_path: Path, claims_dir: Path,
         for path in claim_paths.values()
     }
     study_snapshot = study_path.read_bytes()
-    committed_study = study.model_copy(update={"claims": new_ids})
+    committed_study = study.model_copy(update={"claims": [*new_ids, *by_hand]})
     try:
         for claim in completed_claims:
             write_node(claim, claim_paths[claim.claim_id])
@@ -2183,6 +2196,8 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
     # One finding per estimate, before the steps that cost money per finding.
     repeats = {"set_aside": 0, "conflicts": 0}
     if total.replaced_studies and active_claims_dir(store) == claims_dir:
+        # One added by hand that was set aside as a repeat of a finding now gone.
+        put_back_added(store, study_ids=total.replaced_studies)
         repeats = set_repeats_aside(store, study_ids=total.replaced_studies)
     hierarchy = _sync_claim_hierarchy(store)
     integrity = _store_integrity(store)

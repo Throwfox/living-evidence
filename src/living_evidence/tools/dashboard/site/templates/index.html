@@ -79,7 +79,7 @@
   <div class="more" id="more"{% if rows | length <= page_size %} hidden{% endif %}><button class="btn" type="button">Show {{ [rows | length - page_size, page_size] | min }} more questions</button></div>
 
   <div class="band">
-    <div><div class="big">{{ "{:,}".format(counts.studies) }} studies</div><div class="small">{% if counts.full_text == counts.studies %}All read in full text{% elif counts.full_text %}{{ "{:,}".format(counts.full_text) }} read in full text, the others from their abstract{% else %}Each with its own page of results{% endif %}</div></div>
+    <div><div class="big">{{ "{:,}".format(counts.studies) }} studies</div><div class="small">{% if counts.full_text %}{% if counts.full_text < counts.studies %}{{ "{:,}".format(counts.full_text) }} read{% else %}Read{% endif %} in full text{% if counts.waiting %}. {{ "{:,}".format(counts.waiting) }} more {{ "waits for its" if counts.waiting == 1 else "wait for their" }} full text.{% endif %}{% else %}Each with its own page of results{% endif %}</div></div>
     <div><div class="big">{{ "{:,}".format(counts.findings) }} findings</div><div class="small">In use after checks and de-duplication</div></div>
     <div><div class="big">Fixed rules</div><div class="small">No model decides how questions are grouped</div></div>
     <div><div class="big">Never pooled</div><div class="small">Studies are listed side by side, with their sources</div></div>

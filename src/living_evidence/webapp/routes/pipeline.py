@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import re
+from collections import Counter
 from pathlib import Path
 from urllib.parse import quote
 
@@ -18,8 +19,8 @@ from living_evidence.webapp.first_look import page_or_checking
 from living_evidence.webapp.jobs import BudgetUsedUp, JobBusy
 from living_evidence.webapp.view_mode import keep_view, view_of
 
-# What can be done again for one study, from the abstract check's results.
-REDO = {"extract": "Extract this study again", "fidelity": "Check this abstract again"}
+# What can be done again for one study, from the completeness check's results.
+REDO = {"extract": "Extract this study again", "fidelity": "Check this study again"}
 
 router = APIRouter()
 
@@ -330,30 +331,26 @@ def screening_flow(request: Request, slug: str, kind: str):
                              "X-Content-Type-Options": "nosniff"})
 
 
+def _completeness(store: Path) -> dict:
+    from living_evidence.tools.fidelity.results import completeness_results
+    return answer(store, "completeness", lambda: completeness_results(store))
+
+
 def _abstract_results(store: Path, show: str) -> dict:
-    """The abstract check's results for the page, filtered: a verdict, "open" (needs a
-    look and not reviewed yet) or "flagged"; anything else shows every study."""
-    from living_evidence.tools.fidelity.results import VERDICT_TEXT, abstract_results
-    results = answer(store, "abstract results", lambda: abstract_results(store))
+    """The completeness check's results for the page, filtered: "open" (a number needs a look
+    and nobody reviewed it), a status of a number, or "flagged"; anything else shows every study."""
+    results = _completeness(store)
     studies = results["studies"]
-    reviewed = lambda s: bool((s["review"] or {}).get("reviewed"))        # noqa: E731
-    filters = [("all", "All", len(studies)),
-               ("open", "To review", sum(s["verdict"] != "supported" and not reviewed(s)
-                                         for s in studies))]
-    filters += [(verdict, VERDICT_TEXT[verdict].capitalize(), n)
-                for verdict, n in results["counts"].items()]
-    if results["flagged"]:
-        filters.append(("flagged", "Flagged", results["flagged"]))
-    if show not in {key for key, _, _ in filters}:
-        show = "all"
-    if show == "open":
-        studies = [s for s in studies if s["verdict"] != "supported" and not reviewed(s)]
-    elif show == "flagged":
-        studies = [s for s in studies if (s["review"] or {}).get("flagged")]
-    elif show != "all":
-        studies = [s for s in studies if s["verdict"] == show]
-    return {"results": {**results, "studies": studies, "total": len(results["studies"])},
-            "filters": filters, "show": show, "verdict_text": VERDICT_TEXT}
+    tests = [("all", "All", lambda s: True), ("open", "To look at", lambda s: s["needs_look"]),
+             ("missing", "No matching finding", lambda s: bool(s["missing"])),
+             ("different", "Another value", lambda s: bool(s["different"])),
+             ("matched", "All matched", lambda s: bool(s["matched"]) and not s["missing"] and not s["different"]),
+             ("none", "No number to compare", lambda s: not (s["matched"] or s["missing"] or s["different"])),
+             ("flagged", "Flagged", lambda s: bool((s["review"] or {}).get("flagged")))]
+    filters = [(key, name, sum(map(test, studies))) for key, name, test in tests]
+    keep = next((test for key, _, test in tests if key == show), None)
+    return {"results": {**results, "studies": [s for s in studies if keep is None or keep(s)], "total": len(studies)},
+            "filters": [f for f in filters if f[2] or f[0] in ("all", "open")], "show": show if keep else "all"}
 
 
 REPEAT_LISTS = (("conflicts", "Numbers that disagree"), ("time_window", "Time window on one side only"),
@@ -424,8 +421,8 @@ def _study(store: Path, study_id: str):
 @router.post("/store/{slug}/studies/{study_id}/abstract-review")
 def abstract_review(request: Request, slug: str, study_id: str, action: str = Form(""),
                     note: str = Form(""), show: str = Form("all"), back: str = Form("")):
-    """Mark a study's check as reviewed, or flag it on the dashboard. Free. The buttons of
-    the Simple view and of a question's page (`back`) carry no note, so one already there stays."""
+    """Mark a study's check as reviewed, or flag it on the dashboard. Free. The buttons of a
+    question's page (`back`) carry no note, so one already there stays."""
     from living_evidence.tools.dashboard.build import build_dashboard
     from living_evidence.tools.review.abstract import record_abstract_review
     store = _store(request, slug)
@@ -449,8 +446,6 @@ def abstract_review(request: Request, slug: str, study_id: str, action: str = Fo
                 notice = "Saved. Rebuild the dashboard after the current run to show the change."
     if re.fullmatch(rf"/store/{re.escape(slug)}/dashboard/q/[a-z0-9-]+(?:#study=\d+)?", back):
         return RedirectResponse(back, status_code=303)           # the page shows it at once
-    if back == "attention":               # from the Simple view's list: stay on it
-        return _back(slug, "fidelity", notice or "Saved.")
     target = f"/store/{slug}/step/fidelity?show={quote(show)}"
     if notice:
         target += "&notice=" + quote(notice)
@@ -460,6 +455,7 @@ def abstract_review(request: Request, slug: str, study_id: str, action: str = Fo
 @router.get("/store/{slug}/studies/{study_id}/redo/{key}")
 def redo_page(request: Request, slug: str, study_id: str, key: str, notice: str | None = None):
     """One study again: the estimate, a confirm button, then what it leaves to rerun."""
+    from living_evidence.tools.claims.added import added_findings
     from living_evidence.tools.fidelity.run import claims_by_study
     from living_evidence.tools.state.step_status import study_steps_waiting
     store = _store(request, slug)
@@ -482,7 +478,8 @@ def redo_page(request: Request, slug: str, study_id: str, key: str, notice: str 
     return request.app.state.templates.TemplateResponse(request, "pipeline/redo.html", {
         "slug": slug, "project_name": load_state(store).project_name, "active": "fidelity",
         "current_path": str(request.url.path), "key": key, "heading": REDO[key], "study": study,
-        "findings": len(claims_by_study(store).get(study_id, [])),
+        "findings": sum(c.added_by_hand is None for c in claims_by_study(store).get(study_id, [])),
+        "by_hand": sum(entry["study_id"] == study_id for entry in added_findings(store)),
         "later": [pipeline.STEP_BY_KEY[k].title for k in ("fidelity", "code", "label", "synthesize")],
         "run": status if mine else None, "notice": notice,
         "other_run": status if running and not mine else None,
@@ -511,7 +508,7 @@ def redo_run(request: Request, slug: str, study_id: str, key: str, confirm: str 
 
 
 @router.get("/store/{slug}/studies/{study_id}")
-def study_page(request: Request, slug: str, study_id: str, show: str = "all"):
+def study_page(request: Request, slug: str, study_id: str, show: str = "all", notice: str | None = None):
     """One study: its identifiers, abstract and findings, each with its quote and place."""
     from living_evidence.tools.extract.results import finding_rows
     from living_evidence.tools.pipeline.extract_run import local_fulltext_path
@@ -519,8 +516,13 @@ def study_page(request: Request, slug: str, study_id: str, show: str = "all"):
     store = _store(request, slug)
     study = _study(store, study_id)
     findings = finding_rows(store, study_id, _claim_inventory(store)[0])
+    checked = next((s for s in _completeness(store)["studies"] if s["study_id"] == study_id), None) or {}
+    said = {found["claim_id"]: n for n in checked.get("different", []) for found in n["findings"]}
+    findings = [{**f, "in_abstract": said.get(f["claim_id"])} for f in findings]
     kind = lambda f: (f["disagreement"] or {}).get("kind")        # noqa: E731
     tests = [("all", "All", lambda f: True), ("disagree", "One result, two values", lambda f: bool(f["two_values"])),
+             ("in_abstract", "Another value in the abstract", lambda f: bool(f["in_abstract"])),
+             ("by_hand", "Added by hand", lambda f: bool(f["by_hand"])),
              ("to_check", "Another number to check", lambda f: kind(f) == "differs"),
              ("rounding", "Rounding only", lambda f: kind(f) == "rounding"),
              ("check", "Not confirmed in the paper", lambda f: bool(f["check"])),
@@ -531,12 +533,93 @@ def study_page(request: Request, slug: str, study_id: str, show: str = "all"):
     keep = next((test for key, _, test in tests if key == show), None)
     identifiers = study.identifiers or {}
     return request.app.state.templates.TemplateResponse(request, "study.html", {
-        "slug": slug, "project_name": load_state(store).project_name, "active": "dashboard",
+        "slug": slug, "project_name": load_state(store).project_name, "active": "dashboard", "notice": notice,
         "first_author": read_first_authors(store).get(str(identifiers.get("pmid"))),
         "study": study, "pmid": identifiers.get("pmid"), "doi": identifiers.get("doi"),
         "has_fulltext": local_fulltext_path(store / "fulltext", study_id, study=study) is not None,
         "abstract": study.body, "findings": [f for f in findings if keep is None or keep(f)],
         "total": len(findings), "filters": [f for f in filters if f[2]], "show": show if keep else "all"})
+
+
+# ---- a finding the extraction missed, added by hand ----
+
+_FIELDS = ("passage", "effect", "value", "low", "high", "outcome", "intervention", "comparator", "population",
+           "time_frame", "analysis", "data_source", "adjustment", "note")
+
+
+def _add_page(request: Request, slug: str, store: Path, study, given: dict[str, str], *, error: str | None = None,
+              status: int = 200):
+    """The form, with what the abstract prints or what was typed. The wordings the study's
+    findings already use are offered: one of those needs no new standard term."""
+    from living_evidence.tools.claims.added import MEASURES
+    from living_evidence.tools.claims.repeats_store import set_aside_claims
+    from living_evidence.tools.fidelity.run import claims_by_study
+    claims = [*claims_by_study(store).get(study.study_id, []), *set_aside_claims(store, study.study_id)]
+    facets = lambda name: [node for node in (getattr(c, name) for c in claims) if node is not None and node.label]    # noqa: E731
+    used = {name: [label for label, _ in Counter(node.label for node in facets(name)).most_common()]
+            for name in ("outcome", "intervention", "comparator", "population")}
+    used["data_source"] = list(dict.fromkeys(c.rwe.data_source_name for c in claims if c.rwe and c.rwe.data_source_name))
+    used["adjustment"] = list(dict.fromkeys(c.rwe.confounding_adjustment_method for c in claims
+                                            if c.rwe and c.rwe.confounding_adjustment_method))
+    checked = next((s for s in _completeness(store)["studies"] if s["study_id"] == study.study_id), None) or {}
+    identifiers = study.identifiers or {}
+    return request.app.state.templates.TemplateResponse(request, "pipeline/add_finding.html", {
+        "slug": slug, "project_name": load_state(store).project_name, "active": "fidelity", "study": study,
+        "first_author": read_first_authors(store).get(str(identifiers.get("pmid"))), "pmid": identifiers.get("pmid"),
+        "doi": identifiers.get("doi"), "given": given, "used": used, "measures": MEASURES, "error": error,
+        "missing": checked.get("missing") or []}, status_code=status)
+
+
+@router.get("/store/{slug}/studies/{study_id}/findings/new")
+def add_finding_page(request: Request, slug: str, study_id: str, n: int | None = None):
+    store = _store(request, slug)
+    study = _study(store, study_id)
+    from living_evidence.tools.fidelity.numbers import read_numbers
+    number = next((x for x in read_numbers(study.title, study.body) if x["n"] == n), None) or {}
+    given = {"passage": number.get("text"), "effect": number.get("measure"), "value": number.get("value"),
+             "low": number.get("low"), "high": number.get("high")}
+    return _add_page(request, slug, store, study, {k: v or "" for k, v in given.items()} | {"n": n})
+
+
+@router.post("/store/{slug}/studies/{study_id}/findings")
+def add_finding_save(request: Request, slug: str, study_id: str, passage: str = Form(""), effect: str = Form(""),
+                     value: str = Form(""), low: str = Form(""), high: str = Form(""), outcome: str = Form(""),
+                     intervention: str = Form(""), comparator: str = Form(""), population: str = Form(""),
+                     time_frame: str = Form(""), analysis: str = Form(""), data_source: str = Form(""),
+                     adjustment: str = Form(""), note: str = Form("")):
+    """Save a finding by hand. Free. Without a passage that stands in the abstract or the
+    stored full text nothing is saved."""
+    from living_evidence.tools.claims.added import add_finding
+    store = _store(request, slug)
+    study = _study(store, study_id)
+    given = dict(zip(_FIELDS, (passage, effect, value, low, high, outcome, intervention, comparator, population,
+                               time_frame, analysis, data_source, adjustment, note)))
+    if request.app.state.jobs.running(slug):
+        return _add_page(request, slug, store, study, given, status=409,
+                         error="Wait for the current run to finish, then save again.")
+    try:
+        add_finding(store, study_id, **given)
+    except ValueError as exc:
+        return _add_page(request, slug, store, study, given, error=str(exc), status=400)
+    return _back(slug, "fidelity", "The finding is saved, marked as added by hand. It reaches the dashboard after "
+                                   "Standardize terms, Classify estimates and Group by question have run again.")
+
+
+@router.post("/store/{slug}/studies/{study_id}/findings/{claim_id}/remove")
+def added_finding_remove(request: Request, slug: str, study_id: str, claim_id: str):
+    """Take a finding that was added by hand out again. Free."""
+    from living_evidence.tools.claims.added import remove_added
+    store = _store(request, slug)
+    _study(store, study_id)
+    page = f"/store/{slug}/studies/{study_id}"
+    if request.app.state.jobs.running(slug):
+        return RedirectResponse(f"{page}?notice=" + quote("Wait for the current run to finish, then try again."), status_code=303)
+    try:
+        remove_added(store, claim_id)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    return RedirectResponse(f"{page}?notice=" + quote("Removed. Run Group by question again to bring the dashboard up to date."),
+                            status_code=303)
 
 
 @router.post("/store/{slug}/step/{key}/run")

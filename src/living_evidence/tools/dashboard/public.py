@@ -22,12 +22,12 @@ PASSAGE_WORDS = 20
 STRETCH = 40        # words in a row from a paper that no page may hold, whatever they are used for
 _ESTIMATE = ("study", "kind", "value", "low", "high", "analysis", "adjustment", "which", "population", "design",
              "sizes", "total", "where", "outcome", "intervention", "comparator", "networks")
-_STUDY = ("name", "author", "year", "title", "pmid", "doi", "design", "data", "networks")
+_STUDY = ("name", "author", "year", "title", "pmid", "doi", "design", "data", "networks", "used")
 _QUESTION = ("slug", "hash", "key", "level", "outcome", "type", "people", "index", "versus", "title", "subtitle", "comparators",
              "n_studies", "kinds", "several", "studies", "definition", "lists", "ranges", "main_kind")
 _ROW = ("study", "kind", "picked", "why", "among", "labels", "notes")
 _PROJECT = ("topic", "index", "rollup", "version", "grouped", "searched", "sources")
-_COUNTS = ("studies", "findings", "questions", "several", "full_text")
+_COUNTS = ("studies", "findings", "questions", "several", "full_text", "waiting")
 
 
 def _only(item: dict[str, Any], names: Iterable[str]) -> dict[str, Any]:
@@ -52,6 +52,8 @@ def public_model(model: dict[str, Any], *, passage_words: int = PASSAGE_WORDS) -
         kept["reported"] = _only(estimate["reported"], ("effect", "value", "interval"))
         kept["in_words"] = excerpt(estimate["in_words"] or "", passage_words)
         kept["data"] = estimate["data"]
+        added = estimate.get("by_hand")
+        kept["by_hand"] = {"place": added["place"]} if added else None          # the note stays inside
         found = estimate["abstract"]
         kept["abstract"] = found and {"status": found["status"], "quote": excerpt(found["quote"], passage_words, value)}
         estimates[renamed[claim_id]] = kept
@@ -265,9 +267,10 @@ def _tables(model: dict[str, Any]) -> list[tuple[str, str, list[dict[str, Any]],
                 "outcome_in_paper": e["outcome"], "population": e["population"], "data": e["data"] or s["data"], "design": e["design"],
                 "people": e["total"], "where_in_paper": e["where"]["text"], "passage": e["passage"],
                 "in_abstract": {"same": "same value", "different": "different value", "not": "not reported"}.get(found.get("status"), "no abstract"),
+                "added_by_hand": "yes" if e.get("by_hand") else "no",
                 "notes": " ".join(row["notes"])})
     papers = [{"pmid": s["pmid"], "doi": s["doi"], "first_author": s["author"], "year": s["year"], "title": s["title"],
-               "design": s["design"].replace("_", "-"), "data": s["data"]} for s in studies]
+               "design": s["design"].replace("_", "-"), "data": s["data"]} for s in studies if s.get("used", True)]
     return [("questions.csv", "One row per question: its parts, how many studies it has, and the lowest and highest estimate for each kind of ratio.",
              questions, list(questions[0]) if questions else ["question"]),
             ("estimates.csv", "One row per estimate in a question: the study, the ratio with its interval, the kind of analysis, and where the number is in the paper.",
@@ -323,7 +326,7 @@ def _write(folder: Path, model: dict[str, Any], settings: dict[str, Any]) -> dic
     put("_headers", _HEADERS)
     put(MARK, json.dumps({"made_by": "living-evidence export-site", "version": pages.project["version"],
                           "grouped": model["project"]["grouped"], "questions": len(model["questions"]),
-                          "studies": len(model["studies"])}, indent=1) + "\n")
+                          "studies": model["counts"]["studies"]}, indent=1) + "\n")
     return sizes
 
 
@@ -373,5 +376,5 @@ def export_site(store: str | Path, out: str | Path | None = None, *, settings: d
         shutil.rmtree(made, ignore_errors=True)
     files = [p for p in folder.rglob("*") if p.is_file()]
     return {"path": str(folder), "files": len(files), "bytes": sum(p.stat().st_size for p in files),
-            "questions": len(model["questions"]), "studies": len(model["studies"]), "tables": tables,
+            "questions": len(model["questions"]), "studies": model["counts"]["studies"], "tables": tables,
             "passage_words": limit, "report_link": bool(report), "privacy_check": "passed"}

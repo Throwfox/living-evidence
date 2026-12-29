@@ -14,6 +14,7 @@ from living_evidence.tools.schema.models import Study
 from living_evidence.tools.state.io import load_state, save_state
 from living_evidence.tools.state.ledger import new_state
 from tests.fake_models import FakeModels, paper, project_files, scrubbed
+from tests.test_completeness_check import needs_a_model
 
 NOW = "2026-01-01T00:00:00+00:00"
 SERVER = "openrouter.ai"
@@ -314,7 +315,7 @@ def test_a_judge_that_keeps_notes_is_copied_for_every_record(tmp_path):
     assert all(entry["decisions"][0]["title"] == entry["input"]["title"] for entry in ledger)
 
 
-# ---- the abstract check, the terms and the estimates -------------------------------------
+# ---- the completeness check, the terms and the estimates ----------------------------------
 
 @pytest.fixture
 def extracted(tmp_path, monkeypatch):
@@ -323,6 +324,8 @@ def extracted(tmp_path, monkeypatch):
     FakeModels().install(monkeypatch)
     first = _project(tmp_path / "first", studies=6)
     _extract(first, 4)
+    for path in (first / "studies").glob("s_*.json"):
+        needs_a_model(first, path.stem)
 
     def copy(name):
         shutil.copytree(first, tmp_path / name)
@@ -330,7 +333,7 @@ def extracted(tmp_path, monkeypatch):
     return copy
 
 
-def test_the_abstract_check_gives_the_same_with_one_worker_and_with_four(extracted, monkeypatch):
+def test_the_completeness_check_gives_the_same_with_one_worker_and_with_four(extracted, monkeypatch):
     models, made = FakeModels(delay=0.01).install(monkeypatch), {}
     for workers in (1, 4):
         store, events = extracted(f"check{workers}"), []
@@ -338,11 +341,11 @@ def test_the_abstract_check_gives_the_same_with_one_worker_and_with_four(extract
         result = steps.fidelity_step(store, _cfg(workers), on_progress=events.append)
         made[workers] = scrubbed([result, project_files(store, "studies", "fidelity"), events])
         assert models.most[SERVER] == workers
-    # `checked_at` and `judged_at` differ; everything else is the same.
-    assert made[1] == made[4] and made[1][0]["studies"] == 6 and made[1][0]["supported"] == 6
+    # `checked_at` differs; everything else is the same.
+    assert made[1] == made[4] and made[1][0]["checked"] == made[1][0]["asked"] == made[1][0]["missing"] == 6
 
 
-def test_a_cancelled_abstract_check_waits_for_its_calls(extracted, monkeypatch):
+def test_a_cancelled_completeness_check_waits_for_its_calls(extracted, monkeypatch):
     store, meter = extracted("cancelled"), CostMeter()
     models = FakeModels(delay=0.02, on_call=lambda n: meter.cancel() if n == 2 else None).install(monkeypatch)
     with metering_in_context(meter), pytest.raises(RunCancelled):

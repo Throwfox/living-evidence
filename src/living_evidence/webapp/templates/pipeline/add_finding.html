@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Add a finding by hand · {{ project_name or slug }}{% endblock %}
+{% macro words(name, label, required=True, help="") %}<label>{{ label }}<input type="text" name="{{ name }}" value="{{ given[name] or "" }}"{% if used.get(name) %} list="used-{{ name }}"{% endif %}{% if required %} required{% endif %} autocomplete="off">
+  {% if used.get(name) %}<datalist id="used-{{ name }}">{% for label in used[name] %}<option value="{{ label }}">{% endfor %}</datalist>{% endif %}
+  {% if help %}<span class="muted small">{{ help }}</span>{% endif %}</label>{% endmacro %}
+{% block content %}
+<style>
+.add-finding label{display:block;margin:0 0 14px}.add-finding .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:0 14px}
+.add-finding input,.add-finding select,.add-finding textarea{width:100%;margin:4px 0 0}
+.add-finding .row.wide{grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr))}
+.add-finding .error{color:var(--red);background:var(--red-soft);padding:10px 14px;border-radius:8px}
+</style>
+<div class="stage-header"><div><h1>Add a finding by hand</h1>
+  <p><a href="/store/{{ slug }}/studies/{{ study.study_id }}">{{ study.title or study.study_id }}</a><br>
+  {% if first_author %}{{ first_author }} {% endif %}{% if study.year %}{{ study.year }} · {% endif %}{% if pmid %}<a href="https://pubmed.ncbi.nlm.nih.gov/{{ pmid }}/" target="_blank" rel="noopener">PMID {{ pmid }}</a>{% elif doi %}<a href="https://doi.org/{{ doi }}" target="_blank" rel="noopener">DOI {{ doi }}</a>{% endif %}</p></div></div>
+<section class="card add-finding">
+  {% if error %}<p class="error" role="alert">Nothing was saved. {{ error }}</p>{% endif %}
+  {% if missing|length > 1 or (missing and not given.n) %}<p class="small">Results of this abstract with no matching finding: {% for m in missing %}{% if given.n == m.n %}<strong>{{ m.result }}</strong>{% else %}<a href="?n={{ m.n }}">{{ m.result }}</a>{% endif %}{% if not loop.last %}, {% endif %}{% endfor %}. Add them one at a time.</p>{% endif %}
+  <form method="post" action="/store/{{ slug }}/studies/{{ study.study_id }}/findings">
+    <label>The passage it stands in<textarea name="passage" rows="4" required>{{ given.passage or "" }}</textarea>
+      <span class="muted small">The sentence of the abstract or the full text, copied as it is. Its place is found when you save. A passage that is not in either, or does not print the numbers below, is refused.</span></label>
+    <div class="row">
+      <label>Measure<select name="effect" required><option value="">Choose</option>{% for key, text in measures.items() %}<option value="{{ key }}"{% if given.effect == key %} selected{% endif %}>{{ text }}{% if text != key %} ({{ key }}){% endif %}</option>{% endfor %}</select></label>
+      {% for name, label, needed in (("value", "Value", True), ("low", "Lower end of the interval", False), ("high", "Upper end of the interval", False)) %}<label>{{ label }}<input type="text" inputmode="decimal" name="{{ name }}" value="{{ given[name] or "" }}"{% if needed %} required{% endif %} autocomplete="off"></label>
+      {% endfor %}
+    </div>
+    <p class="muted small">The value compares the drug with the comparison group: a ratio above 1 means more frequent with the drug. If the paper gives it the other way round, enter the group it names first as the drug.</p>
+    <div class="row wide">
+      {{ words("outcome", "Outcome") }}
+      {{ words("intervention", "Drug studied") }}
+      {{ words("comparator", "Compared with") }}
+      {{ words("population", "Population") }}
+    </div>
+    <p class="muted small">The fields offer the wordings this study’s findings already use. With one of those, Standardize terms has nothing new to look up.</p>
+    <details{% if given.time_frame or given.analysis or given.data_source or given.adjustment %} open{% endif %}><summary>More about the result, if the paper says so</summary>
+      <div class="row wide">
+        {{ words("analysis", "Name of the analysis", False) }}
+        {{ words("time_frame", "Time window", False) }}
+        {{ words("data_source", "Database or registry", False, "Left empty, it is taken from the study’s other findings where they all agree.") }}
+        {{ words("adjustment", "How it was adjusted", False, "Left empty, it is taken from the study’s other findings where they all agree.") }}
+      </div></details>
+    <label>Note (only seen in the app)<input type="text" name="note" value="{{ given.note or "" }}" autocomplete="off"></label>
+    <div class="actions"><button type="submit">Save this finding (free)</button> <a class="btn secondary" href="/store/{{ slug }}/step/fidelity">Cancel</a></div>
+  </form>
+  <p class="muted small">The finding is marked “Added by hand” in the app, on the dashboard and on the public site, with its passage. Extracting the study again does not delete it.</p>
+</section>
+{% if study.body %}<section class="card"><h3>Abstract</h3><p>{{ study.body }}</p></section>{% endif %}
+{% endblock %}

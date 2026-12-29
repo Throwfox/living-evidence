@@ -201,7 +201,7 @@ def _main(argv: list[str] | None, session) -> int:
     def _renamed_step(key: str):
         """A step known by its new command name; its old name is an alias."""
         name = NAMES[key]
-        return sub.add_parser(name.command, aliases=[key], help=name.description,
+        return sub.add_parser(name.command, aliases=[*name.earlier, key], help=name.description,
                               description=name.description)
 
     p_validate = sub.add_parser("validate", help="validate a store .md file")
@@ -487,14 +487,15 @@ def _main(argv: list[str] | None, session) -> int:
     p_screen.add_argument("--sources", default=None, help="with --counts; left out: not recorded")
 
     p_results = sub.add_parser(
-        "abstract-results", help="list the abstract check's results, worst first, and the "
-                                 "studies with a result the paper gives only in words (free)")
+        "completeness-results", aliases=["abstract-results"],
+        help="list the completeness check's results: each abstract's numbers with the findings "
+             "they match, studies with a missing number first (free)")
     p_results.add_argument("--store", required=True)
-    p_results.add_argument("--verdict", default=None,
-                           help="only studies with this verdict, for example overclaim")
+    p_results.add_argument("--status", default=None, choices=["missing", "different", "matched"],
+                           help="only studies with such a number, for example missing")
 
     p_note = sub.add_parser(
-        "abstract-review", help="mark a study of the abstract check as reviewed, with a note, "
+        "abstract-review", help="mark a study of the completeness check as reviewed, with a note, "
                                 "or flag it on the dashboard; kept when the check runs again")
     p_note.add_argument("study_id")
     p_note.add_argument("--store", required=True)
@@ -503,6 +504,29 @@ def _main(argv: list[str] | None, session) -> int:
                         help="also flag it on the dashboard, from the next time that is built")
     p_note.add_argument("--unflag", action="store_true", help="only take the flag away")
     p_note.add_argument("--undo", action="store_true", help="remove the note, review and flag")
+
+    p_added = sub.add_parser(
+        "added-findings", help="add a finding the extraction missed, with the passage it stands in; "
+                               "list or remove the ones added (free)")
+    added_sub = p_added.add_subparsers(dest="added_cmd", required=True)
+    p_add = added_sub.add_parser("add", help="save one finding; the passage must stand in the study's abstract "
+                                             "or stored full text and print the numbers")
+    p_add.add_argument("study_id")
+    p_add.add_argument("--passage", required=True, help="the sentence the numbers were read from, as it stands there")
+    for option, text in (("--effect", "the measure: HR, OR, RR, IRR, SHR or a difference"), ("--value", "the value"),
+                         ("--outcome", "the outcome"), ("--intervention", "the drug studied"),
+                         ("--comparator", "what it is compared with; the ratio is the drug relative to this"),
+                         ("--population", "who was studied")):
+        p_add.add_argument(option, required=True, help=text)
+    for option, text in (("--low", "lower end of the interval"), ("--high", "upper end of the interval"),
+                         ("--time-frame", "time window"), ("--analysis", "name of the analysis"),
+                         ("--data-source", "database or registry"), ("--adjustment", "how it was adjusted"),
+                         ("--note", "a note")):
+        p_add.add_argument(option, default=None, help=text)
+    p_gone = added_sub.add_parser("remove", help="take out a finding that was added by hand")
+    p_gone.add_argument("claim_id")
+    for part in (p_add, p_gone, added_sub.add_parser("list", help="the findings added by hand")):
+        part.add_argument("--store", required=True)
 
     p_fid = _renamed_step("fidelity")
     p_fid.add_argument("--store", required=True)
@@ -1565,7 +1589,7 @@ def _main(argv: list[str] | None, session) -> int:
             judge_model = fidelity_model(cfg)
             judge = OpenRouterFidelityJudge(access, judge_model)
         else:
-            judge = FakeFidelityJudge()      # all-unjudged; warn the judge is off
+            judge = FakeFidelityJudge()      # what code cannot settle waits for the model
             judge_state = "off"
         from living_evidence.tools.progress import make_emitter, finalize_progress
         on_progress = make_emitter(args.store, quiet=args.quiet)
@@ -1727,12 +1751,29 @@ def _main(argv: list[str] | None, session) -> int:
         print(json.dumps(result, ensure_ascii=False))
         return 0
 
-    if args.command == "abstract-results":
-        from living_evidence.tools.fidelity.results import abstract_results
-        results = abstract_results(args.store)
-        if args.verdict:
-            results["studies"] = [s for s in results["studies"] if s["verdict"] == args.verdict]
+    if args.command in ("completeness-results", "abstract-results"):
+        from living_evidence.tools.fidelity.results import completeness_results
+        results = completeness_results(args.store)
+        if args.status:
+            results["studies"] = [s for s in results["studies"] if s[args.status]]
         print(json.dumps(results, ensure_ascii=False))
+        return 0
+
+    if args.command == "added-findings":
+        from living_evidence.tools.claims.added import add_finding, added_findings, remove_added
+        try:
+            if args.added_cmd == "list":
+                result = {"findings": added_findings(args.store)}
+            elif args.added_cmd == "remove":
+                result = remove_added(args.store, args.claim_id)
+            else:
+                result = add_finding(args.store, args.study_id, **{name: getattr(args, name) for name in (
+                    "passage", "effect", "value", "low", "high", "outcome", "intervention", "comparator", "population",
+                    "time_frame", "analysis", "data_source", "adjustment", "note")})
+        except (ValueError, OSError) as exc:
+            print(json.dumps({"error": str(exc)}, ensure_ascii=False))
+            return 1
+        print(json.dumps(result, ensure_ascii=False))
         return 0
 
     if args.command == "abstract-review":
@@ -1801,9 +1842,9 @@ def _main(argv: list[str] | None, session) -> int:
                                 on_progress=on_progress)
 
         def _fidelity():
-            if can_call["the abstract check"]:
+            if can_call["the completeness check"]:
                 return fidelity_step(args.store, cfg, on_progress=on_progress)
-            # Without a key the check records every study as unjudged, as before.
+            # Without a key, numbers that code cannot settle wait for the model.
             res = run_fidelity(args.store, FakeFidelityJudge(), now=_now(), on_progress=on_progress)
             st = _state(); record_fidelity(st, res, now=_now()); save_state(st, args.store)
             checkpoint_after(st, args.store, "fidelity", config={"model": None},

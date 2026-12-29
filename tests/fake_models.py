@@ -103,9 +103,8 @@ class FakeModels:
             return {"relevant": kept, "confidence": 0.95, "reason": user.split("Title: ")[1].split("\n")[0],
                     "study_class": "observational", "study_design": "cohort"}
         if system == openrouter_fidelity._SYSTEM:
-            named = re.findall(r"- (c_\w+):", user)
-            return {"headline_claims": [{"text": user.split("\n")[0], "kind": "result", "main": True,
-                                         "mapped_claim_ids": named[:1], "verdict": "supported", "rationale": "r"}]}
+            asked = re.findall(r"^(\d+)\. ", user, re.M)
+            return {"numbers": [{"n": int(n), "is": "result", "claim_ids": [], "note": "r"} for n in asked]}
         if system == estimate_labeler.STUDY_SYSTEM:
             return {"reference": "DPP-4i", "reason": "stated"}
         if system in (estimate_labeler.SYSTEM, estimate_labeler.JUDGE_SYSTEM):

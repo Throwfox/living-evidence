@@ -24,6 +24,7 @@
   <p>Every step is done and the question groups are current. <a href="/store/{{ slug }}/dashboard">Open the dashboard</a>, or <a href="/store/{{ slug }}/step/refresh">refresh</a> for new papers.</p>
   {% endif %}
   <p class="muted small">{% if not next %}{% elif synthesis_current is none %}Findings are not grouped by question yet.{% elif synthesis_current %}The question groups are current.{% else %}The question groups are out of date: findings, standard terms, estimate classes or the grouping rules changed after they were built.{% endif %}</p>
+  {% if waiting %}<p class="muted small">{{ waiting }} {{ "study waits" if waiting == 1 else "studies wait" }} for <a href="/store/{{ slug }}/step/fulltext">full text</a>.</p>{% endif %}
 </section>
 
 {% if search %}

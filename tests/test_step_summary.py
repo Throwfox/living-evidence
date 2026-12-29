@@ -3,6 +3,7 @@ import json
 
 import pytest
 
+from living_evidence.tools.fidelity.run import run_fidelity
 from living_evidence.tools.review.terms import decide_term
 from living_evidence.tools.schema.cli import main
 from living_evidence.tools.state.io import save_state
@@ -15,6 +16,18 @@ from living_evidence.tools.synthesis.term_effects import TermEffects
 from tests.test_synthesis_run import DPP4, VOCAB, _Store
 
 ARM = "DPP-4 users without GLP-1 RA"
+# c_1 is HR 0.8 (0.6 to 0.95): the abstract of s_1 also prints a result no finding has, and
+# that of s_4 prints another interval.
+ABSTRACTS = {"s_1": "Risk was lower (HR 0.80; 95% CI 0.60-0.95). In women it was HR 0.61 (95% CI 0.40-0.93).",
+             "s_2": "Risk was lower (HR 0.80; 95% CI 0.60-0.95).",
+             "s_4": "Breast cancer was rarer (HR 0.80; 95% CI 0.60-0.91). The rate was 7.5 per 1000 person-years. "
+                    "Use was associated with a lower risk of death."}
+
+
+class NoFinding:
+    """A model that finds no finding for what it is asked about."""
+    def settle(self, title, abstract, numbers, claims):
+        return [{"n": n["n"], "is": "result", "claim_ids": []} for n in numbers]
 
 
 @pytest.fixture
@@ -22,7 +35,7 @@ def project(tmp_path):
     s = _Store(tmp_path / "demo")
     save_state(new_state(str(s.root), now="2026-12-01T00:00:00+00:00"), s.root)
     for n in (1, 2, 3, 4):
-        s.study(f"s_{n}")
+        s.study(f"s_{n}", body=ABSTRACTS.get(f"s_{n}", ""))
     s.finding("c_1", "s_1", label={"analysis_type": "unclear"})
     s.finding("c_2", "s_2", label={})
     s.finding("c_2b", "s_2", value=0.5, label={"analysis_type": "sensitivity"})
@@ -35,11 +48,7 @@ def project(tmp_path):
         write_codes(s.root, codes)
     (s.root / "first-authors.json").write_text(json.dumps(
         {"source": "PubMed", "authors": {"1": "Alpha", "2": "Beta", "3": "Gamma"}}))
-    (s.root / "fidelity").mkdir()
-    (s.root / "fidelity" / "map.json").write_text(json.dumps({"studies": [
-        {"study_id": "s_1", "verdict": "caveat_omitted", "headline_claims": []},
-        {"study_id": "s_2", "verdict": "supported", "headline_claims": []},
-        {"study_id": "s_4", "verdict": "overclaim", "headline_claims": []}]}))
+    run_fidelity(s.root, NoFinding())
     run_synthesis(s.root, load_profile(), VOCAB)
     return s.root
 
@@ -74,25 +83,46 @@ def test_without_the_vocabulary_the_uncoded_terms_are_still_listed(project):
     assert len(said["others"]) == 2 and any("vocabulary index" in line for line in said["lines"])
 
 
-def test_an_abstract_that_needs_care_comes_by_how_many_questions_it_touches(project):
+def test_results_of_the_abstract_without_a_finding_need_a_look(project):
+    """A missing number and another value: nothing else, by how many questions it touches."""
     said = step_summary(project, "fidelity")
-    assert said["headline"].startswith("1 of 3 abstracts")
-    assert [i["id"] for i in said["attention"]] == ["s_1", "s_4"]     # s_1 is in a shared question
-    assert "1 question" in said["attention"][0]["effect"]
-    assert [a["do"] for a in said["attention"][0]["actions"]] == ["abstract", "abstract", "see"]
+    assert said["headline"] == "2 of 4 numeric results in the abstracts have a matching finding (50%)."
+    assert said["progress"] == 0.5 and said["lines"] == ["4 studies checked."]
+    missed, other = said["attention"]
+    assert missed["id"] == "s_1" and missed["effect"] == "In 1 question with several studies" and missed["hint"]
+    assert missed["title"] == "Alpha 2025 (PMID 1): 1 result of the abstract has no matching finding"
+    assert missed["quote"].startswith("In women it was") and "HR 0.61 (0.40 to 0.93)" in missed["detail"]
+    assert [(a["text"], a["do"]) for a in missed["actions"]] == [
+        ("Extract this study again…", "redo"), ("Add the finding by hand", "add")]
+    assert missed["actions"][0]["step"] == "extract" and missed["actions"][1]["n"] == 2
+    assert other["id"] == "s_4" and other["effect"] == "" and [a["text"] for a in other["actions"]] == ["See both values"]
+    assert "HR 0.80 (0.60 to 0.91)" in other["detail"] and "HR 0.8 (0.6 to 0.95)" in other["detail"]
+    assert "words" not in str(said) and "7.5" not in str(said)              # those are counted in Detailed
+
+
+def test_what_a_person_reviewed_needs_no_look(project):
     from living_evidence.tools.review.abstract import record_abstract_review
     record_abstract_review(project, "s_1", reviewed=True)
     assert [i["id"] for i in step_summary(project, "fidelity")["attention"]] == ["s_4"]
 
 
-def test_a_check_older_than_the_findings_comes_first_with_its_own_rerun(project, monkeypatch):
-    from living_evidence.tools import step_summary as short
-    found = short._load(project, "abstract results")
-    study = next(s for s in found["studies"] if s["study_id"] == "s_2")
-    study["changed"] = True
-    said = step_summary(project, "fidelity", get=lambda n: found if n == "abstract results" else short._load(project, n))
-    assert said["attention"][0]["id"] == "s_2" and said["attention"][0]["actions"][0]["do"] == "redo"
-    assert any("1 check is older" in line for line in said["lines"]) and "**2** to review" in said["lines"][0]
+def test_findings_that_changed_since_the_check_are_said_in_a_line(project):
+    s = _Store.__new__(_Store)
+    s.root = project
+    s.finding("c_2c", "s_2", value=0.3, ci=(0.2, 0.4), label={})
+    said = step_summary(project, "fidelity")
+    assert any(line.startswith("1 study has new or changed findings since the last run") for line in said["lines"])
+    assert [i["id"] for i in said["attention"]] == ["s_1", "s_4"]
+
+
+def test_a_study_with_both_is_one_item(project):
+    from living_evidence.tools.schema.mdio import read_node, write_node
+    path = project / "studies" / "s_1.json"
+    write_node(read_node(path).model_copy(update={
+        "body": "Risk was lower (HR 0.80; 95% CI 0.60-0.91). In women it was HR 0.61 (0.40-0.93), in men HR 0.7 (0.5-0.99)."}), path)
+    [item] = [i for i in step_summary(project, "fidelity")["attention"] if i["id"] == "s_1"]
+    assert "2 results of the abstract have no matching finding" in item["title"] and "HR 0.61 (0.40 to 0.93) or HR 0.7" in item["detail"]
+    assert [a["text"] for a in item["actions"]] == ["Extract this study again…", "Add the finding by hand", "See both values"]
 
 
 def test_finding_numbers_are_not_shown():

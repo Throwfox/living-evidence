@@ -1,13 +1,8 @@
-"""Headline-fidelity judge contract + offline fake.
+"""What settles the numbers code cannot: the contract and an offline fake.
 
-A judge may also have `locate(statements, paper)`: for each statement (numbered
-from 1) whether the paper reports it in numbers, in words or not at all, as
-[{"n", "reported": "numbers"|"words"|"absent", "quote", "rationale"}], or None.
-
-Pluggable + fail-OPEN, mirroring tools/normalize/normalizer.py. The real LLM
-backend lives in agent/openrouter_fidelity.py; tools/ sees only this Protocol.
-A FidelityUnreachable (or a judge returning None) leaves the study unjudged
-rather than dropping it.
+Pluggable + fail-OPEN, mirroring tools/normalize/normalizer.py. The real LLM backend lives
+in agent/openrouter_fidelity.py; tools/ sees only this Protocol. A FidelityUnreachable (or
+a judge returning None) leaves those numbers "not settled" rather than guessing.
 """
 from __future__ import annotations
 
@@ -20,21 +15,21 @@ class FidelityUnreachable(RuntimeError):
 
 @runtime_checkable
 class FidelityJudge(Protocol):
-    def judge(self, title: str, abstract: str, claims: list[dict]) -> dict | None:
-        """Compare the study's headline (title + abstract) against its full-text
-        claims. Return {"headline_claims": [...]} or None
-        when the backend is unreachable (fail-open)."""
+    def settle(self, title: str, abstract: str, numbers: list[dict], claims: list[dict]) -> list[dict] | None:
+        """For each of `numbers` (from the title and abstract, see fidelity/numbers.py) what it
+        is and which findings report the same result, whether or not with the same value:
+        [{"n", "is": "result"|"one_group"|"other", "claim_ids": [...], "note"}], or None."""
         ...
 
 
 class FakeFidelityJudge:
-    """Test judge: returns a fixed result, or raises, or returns None."""
+    """Test judge: returns fixed answers, or raises, or returns None."""
 
-    def __init__(self, result: dict | None = None, raise_: bool = False):
+    def __init__(self, result: list[dict] | None = None, raise_: bool = False):
         self._result = result
         self._raise = raise_
 
-    def judge(self, title: str, abstract: str, claims: list[dict]) -> dict | None:
+    def settle(self, title: str, abstract: str, numbers: list[dict], claims: list[dict]) -> list[dict] | None:
         if self._raise:
             raise FidelityUnreachable("fake raise")
         return self._result

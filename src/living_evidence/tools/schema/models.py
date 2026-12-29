@@ -271,6 +271,14 @@ class EvidenceSpan(BaseModel):
     valid: bool = False
 
 
+class AddedByHand(BaseModel):
+    """A person added this finding because the extraction missed it. Its passage is the
+    finding's quote, and its place in the source is in `evidence`."""
+    at: str | None = None
+    place: Literal["title", "abstract", "full text"]
+    note: str | None = None
+
+
 class SourceMember(BaseModel):
     source: str               # adapter the record came from: "pubmed" | "clinicaltrials"
     venue_type: str           # this manifestation's venue type (preprint vs journal vs registry)
@@ -485,6 +493,7 @@ class Claim(BaseModel):
     content_assessment: ClaimContentAssessment = Field(default_factory=ClaimContentAssessment)
     remediation: ClaimRemediation | None = None
     evidence: list[EvidenceSpan] = Field(default_factory=list)
+    added_by_hand: AddedByHand | None = None             # None for every extracted finding
     codes: dict[str, str] = Field(default_factory=dict)   # non-facet field-path -> canonical code (Tier 2 mostly)
     proposal_refs: dict[str, str] = Field(default_factory=dict)  # field-path -> run proposal id
     code_status: str | None = None                        # "provisional" | "validated" (derived; rollup gating)

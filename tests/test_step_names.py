@@ -11,15 +11,16 @@ from living_evidence.tools.state.ledger import (
 )
 from living_evidence.tools.step_names import NAMES, command_name, internal_key
 from tests.test_cli_label import CALL_COST, _config, model_api, project  # noqa: F401
+from tests.test_completeness_check import needs_a_model
 
-RENAMED = {"fidelity": "abstract-check", "code": "standardize-terms",
+RENAMED = {"fidelity": "completeness-check", "code": "standardize-terms",
            "label": "classify-estimates", "synthesize": "group-by-question"}
 
 
 def test_each_step_has_the_agreed_name_and_description():
     assert {key: (name.title, name.description) for key, name in NAMES.items()} == {
-        "fidelity": ("Abstract check",
-                     "Check that each study's abstract matches its extracted findings."),
+        "fidelity": ("Completeness check",
+                     "Check that every numeric result in a study's abstract is among its findings."),
         "code": ("Standardize terms",
                  "Map populations, drugs and outcomes to SNOMED CT, RxNorm and ATC."),
         "label": ("Classify estimates",
@@ -41,7 +42,8 @@ def test_help_lists_the_new_names_with_the_old_ones_beside_them(capsys):
         main(["--help"])
     text = capsys.readouterr().out
     for old, new in RENAMED.items():
-        assert f"{new} ({old})" in text
+        names = "abstract-check, fidelity" if old == "fidelity" else old          # renamed twice
+        assert f"{new} ({names})" in text
     flat = " ".join(text.split())
     assert all(name.description in flat for name in NAMES.values())
 
@@ -76,10 +78,12 @@ def test_both_names_do_the_same_and_spend_adds_up_under_one_key(tmp_path, projec
     assert "(classify-estimates, 2 model calls)" in shown.err
 
 
-def test_the_abstract_check_has_a_free_dry_run(tmp_path, project, model_api, capsys):  # noqa: F811
+@pytest.mark.parametrize("name", ["completeness-check", "abstract-check", "fidelity"])
+def test_the_completeness_check_has_a_free_dry_run_under_each_name(tmp_path, project, model_api, capsys, name):  # noqa: F811
     cfg = _config(tmp_path)                                                  # no key needed
+    needs_a_model(project)
     before = (project / "state.json").read_bytes()
-    assert main(["abstract-check", "--store", str(project), "--config", cfg, "--dry-run"]) == 0
+    assert main([name, "--store", str(project), "--config", cfg, "--dry-run"]) == 0
     plan = json.loads(capsys.readouterr().out)
     assert plan["dry_run"] is True and plan["calls"] == 1 and 0 < plan["expected"] <= plan["high"]
     assert model_api == [] and not (project / "fidelity").exists()
@@ -102,10 +106,10 @@ def _checked(store, *studies):
         {"studies": [{"study_id": study, "verdict": "supported"} for study in studies]}))
 
 
-def test_status_recommends_the_abstract_check_first(project, capsys):  # noqa: F811
+def test_status_recommends_the_completeness_check_first(project, capsys):  # noqa: F811
     state = _extracted(project)
     advice = next_action(state, store_dir=project)
-    assert "`abstract-check`" in advice and "--dry-run" in advice
+    assert "`completeness-check`" in advice and "--dry-run" in advice
     _checked(project, "s_1")
     assert "`standardize-terms`" in next_action(state, store_dir=project)
 
@@ -126,7 +130,7 @@ def test_text_status_uses_the_new_names_and_keeps_the_ledger_ones(project, capsy
     _extracted(project)
     assert main(["status", "--store", str(project), "--format", "text"]) == 0
     text = capsys.readouterr().out
-    assert "abstract-check (fidelity): pending" in text
+    assert "completeness-check (fidelity): pending" in text
     assert "standardize-terms (normalize): pending" in text
     assert "group-by-question (aggregate): pending" in text
     assert main(["status", "--store", str(project)]) == 0

@@ -3,6 +3,7 @@
 {% block title %}{{ study.title or study.study_id }}{% endblock %}
 {% block content %}
 {{ styles() }}
+{% if notice %}<div class="notice-bar">{{ notice }}</div>{% endif %}
 <div class="stage-header"><div><h1>{{ study.title or study.study_id }}</h1>
   <p>{% if first_author %}{{ first_author }} {% endif %}{% if study.year %}{{ study.year }} · {% endif %}{% if pmid %}<a href="https://pubmed.ncbi.nlm.nih.gov/{{ pmid }}/" target="_blank" rel="noopener">PMID {{ pmid }}</a>{% endif %}
   {% if doi %} · <a href="https://doi.org/{{ doi }}" target="_blank" rel="noopener">DOI {{ doi }}</a>{% endif %}
@@ -15,11 +16,14 @@
   </nav>{% endif %}
   {% for f in findings %}
   <div id="{{ f.claim_id }}" class="list-row">
-    <div><strong>{{ f.outcome }}</strong> · {{ f.population }}</div>
+    <div><strong>{{ f.outcome }}</strong> · {{ f.population }}{% if f.by_hand %} <span class="badge">Added by hand</span>{% endif %}</div>
     <div class="muted small">{{ f.intervention }}{% if f.comparator %} vs {{ f.comparator }}{% endif %}{% if f.analysis %} · {{ f.analysis }}{% endif %}</div>
     <div>{{ f.result }}</div>
     {% if f.quote %}<blockquote class="small">“{{ f.quote }}”</blockquote>{% endif %}
     <div class="muted small">{% if f.place %}Read in: {{ f.place }}{% else %}Place not recorded{% endif %}</div>
+    {% if f.by_hand %}<p class="small">The extraction missed this result. It was added by hand{% if f.by_hand.at %} on {{ f.by_hand.at[:10] }}{% endif %}.{% if f.by_hand.note %} <strong>Note:</strong> {{ f.by_hand.note }}{% endif %}</p>
+    <form method="post" action="/store/{{ slug }}/studies/{{ study.study_id }}/findings/{{ f.claim_id }}/remove" class="list-actions"><button type="submit" class="secondary">Remove this finding</button></form>{% endif %}
+    {% if f.in_abstract %}<p class="small find-warning">The abstract prints {{ f.in_abstract.result }}, and this finding has {{ f.result }}: “{{ f.in_abstract.text }}”</p>{% endif %}
     {% if f.disagreement %}{% set d = f.disagreement %}
     <p class="small{% if d.kind == "differs" %} find-warning{% endif %}">{% if d.kind == "same" %}{{ d.source or "Another place" }} prints the same numbers: {{ d.other }}.
       {%- elif d.kind == "rounding" %}Rounding: {{ d.source or "another place" }} prints {{ d.other }}, which differs only in the last digit.
@@ -39,6 +43,7 @@
       <ul>{% for r in f.repeats %}<li>{{ r.place or "place not recorded" }}: {{ r.result }}{% if r.kind == "conflict" %} (the numbers disagree){% endif %}</li>{% endfor %}</ul></details>{% endif %}
   </div>
   {% else %}<p class="muted">No findings.</p>{% endfor %}
+  <p><a href="/store/{{ slug }}/studies/{{ study.study_id }}/findings/new">Add a finding by hand</a> <span class="muted small">for a result the extraction missed</span></p>
 </section>
 <p><a href="/store/{{ slug }}/step/extract?view=detailed#studies">All studies in Extract</a> · <a href="/store/{{ slug }}/dashboard">Back to the dashboard</a></p>
 {% endblock %}

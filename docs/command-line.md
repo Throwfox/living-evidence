@@ -34,7 +34,7 @@ LE find --query-file query.txt --store "$STORE" --config config.json
 LE acquire-fulltext --store "$STORE" --config config.json  # free: fetch open full text first ...
 LE extract --store "$STORE" --config config.json --dry-run # ... so the dry run can price the extraction
 LE extract  --store "$STORE" --config config.json
-LE abstract-check     --store "$STORE" --config config.json --dry-run   # then without --dry-run
+LE completeness-check --store "$STORE" --config config.json --dry-run   # then without --dry-run
 LE standardize-terms --store "$STORE" --config config.json --profile diabetes-drugs-fracture --dry-run
 LE standardize-terms --store "$STORE" --config config.json --profile diabetes-drugs-fracture
 LE classify-estimates --store "$STORE" --config config.json --dry-run
@@ -69,7 +69,7 @@ LE review-ui --store "$STORE" && open "$STORE/review-$SLUG.html"
 LE reviews import reviews-$SLUG.json --store "$STORE"       # after marking in the UI
 
 # Phase 4: check, standardize, classify, group (see "From findings to questions" in pipeline.md)
-LE abstract-check     --store "$STORE" --config config.json --dry-run   # then without --dry-run
+LE completeness-check --store "$STORE" --config config.json --dry-run   # then without --dry-run
 LE standardize-terms  --store "$STORE" --config config.json --dry-run   # then without --dry-run
 LE classify-estimates --store "$STORE" --config config.json --dry-run   # then without --dry-run
 LE group-by-question  --store "$STORE" --config config.json
@@ -111,7 +111,7 @@ Invoke-Item "$STORE\review-$SLUG.html"
 LE reviews import reviews-$SLUG.json --store $STORE
 
 # Phase 4: check, standardize, classify, group (see "From findings to questions" in pipeline.md)
-LE abstract-check     --store $STORE --config config.json --dry-run   # then without --dry-run
+LE completeness-check --store $STORE --config config.json --dry-run   # then without --dry-run
 LE standardize-terms  --store $STORE --config config.json --dry-run   # then without --dry-run
 LE classify-estimates --store $STORE --config config.json --dry-run   # then without --dry-run
 LE group-by-question  --store $STORE --config config.json

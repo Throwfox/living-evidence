@@ -35,7 +35,7 @@
     <thead><tr><th scope="col">Study</th><th scope="col">Result in the paper</th><th scope="col">Comparison and outcome</th><th scope="col">Analysis</th><th scope="col">Where it is</th></tr></thead>
     <tbody>{% for item in rows %}<tr>
       <th scope="row"><a href="{{ item.link }}">{{ item.study.name }}</a><div class="meta">PMID {{ item.study.pmid }}</div></th>
-      <td>{{ item.result }}{% if item.here %}<div class="meta">Shown as {{ item.here }}</div>{% endif %}</td>
+      <td>{{ item.result }}{% if item.here %}<div class="meta">Shown as {{ item.here }}</div>{% endif %}{% if item.by_hand %}<div><span class="label">Added by hand</span></div>{% endif %}</td>
       <td>{{ item.comparison }}<div class="meta">{{ item.outcome }} · {{ item.population }}</div></td>
       <td>{{ item.analysis }}{% if item.which %}<div class="meta">{{ item.which }}</div>{% endif %}<div class="meta">{{ item.direction }}</div></td>
       <td>{% if item.question %}<a href="{{ links.question(item.question.slug) }}">{{ item.question.title }}</a>{% else %}{{ item.where }}{% endif %}</td>

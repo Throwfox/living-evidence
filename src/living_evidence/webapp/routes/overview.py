@@ -84,7 +84,7 @@ def _workflow(state, has_dashboard: bool, resume_stage: str | None = None,
     if extract_done and human_review_required:
         extract_status, extract_detail = "current", f"Extraction complete; {human_review_required} claims await scientific review"
     elif extract_done and review_done:
-        extract_status, extract_detail = "complete", "Extraction and required claim review are complete; the abstract check runs with extraction"
+        extract_status, extract_detail = "complete", "Extraction and required claim review are complete; the completeness check runs with extraction"
 
     if normalize_complete:
         normalize_status, normalize_detail = "complete", "Terminology normalization run is available"
@@ -167,8 +167,8 @@ def _next_step(state, slug: str, has_dashboard: bool,
                       "Organize evidence", "canonicalize"),
         "mismatch": ("Compare evidence across studies", "The imported project goes on with comparing questions and evidence.",
                      "Compare evidence", "canonicalize#compare"),
-        "fidelity": ("Check abstracts against findings", "The imported project goes on with the abstract check.",
-                     "Run the abstract check", "extract#fidelity"),
+        "fidelity": ("Check that no result of the abstracts is missing", "The imported project goes on with the completeness check.",
+                     "Run the completeness check", "extract#fidelity"),
         "dashboard": ("Build the dashboard", "It is the last step of the imported project.",
                       "Build dashboard", "dashboard"),
     }
@@ -225,7 +225,7 @@ def _next_step(state, slug: str, has_dashboard: bool,
     if not has_dashboard:
         return {
             "title": "Build the evidence view",
-            "description": "It shows the questions, the comparisons and the abstract check.",
+            "description": "It shows the questions and the comparisons.",
             "button": "Build evidence view",
             "href": f"/store/{slug}/dashboard",
         }
@@ -345,7 +345,7 @@ def _phase_groups(state, slug: str, dashboard_exists: bool,
         "normalize": ("Normalize terminology", "normalize"),
         "aggregate": ("Organize canonical questions", "canonicalize"),
         "mismatch": ("Compare questions and evidence", "canonicalize#compare"),
-        "fidelity": ("Abstract check", "extract#fidelity"),
+        "fidelity": ("Completeness check", "extract#fidelity"),
     }
     group_specs = (
         ("Define the question", ("protocol",)),
@@ -508,7 +508,9 @@ def _overview_page(request: Request, slug: str, notice: str | None):
               "description": step.description} for step in pipeline.STEPS]
     next_key = pipeline.next_step(store, state, statuses)
     next_row = next((row for row in steps if row["key"] == next_key), None)
+    from living_evidence.tools.extract.results import waiting_for_full_text
     from living_evidence.tools.step_names import OLDER_STEPS, saved_after
+    from living_evidence.webapp.answers import answer
     imported = imported_checkpoint_context(state)
     source = (imported or {}).get("source_phase")
     imported_from = f"saved {saved_after(source).lower()}" if source and source not in OLDER_STEPS else None
@@ -519,6 +521,7 @@ def _overview_page(request: Request, slug: str, notice: str | None):
         "notice": notice, "imported": imported, "imported_from": imported_from,
         "question": state.protocol.research_question if state.protocol else None,
         "steps": steps, "next": next_row, "search": search_on_record(store),
+        "waiting": answer(store, "waiting for full text", lambda: waiting_for_full_text(store)),
         "synthesis_current": (None if statuses["synthesize"] in ("to run", "waiting")
                               else statuses["synthesize"] == "done"),
         "spent": spent, "budget": state.budget_usd,

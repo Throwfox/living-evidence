@@ -7,7 +7,7 @@ from html.parser import HTMLParser
 import pytest
 
 from living_evidence.tools.schema.mdio import write_node
-from living_evidence.tools.schema.models import Study
+from living_evidence.tools.schema.models import Provenance, Study
 from living_evidence.tools.synthesis.profile import load_profile
 from living_evidence.tools.synthesis.results import term_results
 from living_evidence.tools.synthesis.term_effects import TermEffects
@@ -66,7 +66,11 @@ def client(app_client, _project, monkeypatch):                        # noqa: F8
     store = _project.rename(stores / "demo")
     s = _Store.__new__(_Store)
     s.root = store
-    s.study("s_5")                                                     # nothing extracted
+    s.study("s_5", extraction_coverage={"coverage_status": "complete"}, extracted_schema_version="1",
+            provenance=Provenance(fetched="full-text"))                # read, nothing extracted
+    s.study("s_6")                                                     # no full text yet
+    (store / "fulltext").mkdir(exist_ok=True)
+    (store / "fulltext" / "s_5.txt").write_text("# T\n\nText.\n", encoding="utf-8")
     s.finding("c_2c", "s_2", ci=(0.5, 0.95), label={})                 # c_2 with another interval
     for folder, n in (("_queue", 8), ("_rejected", 9)):
         (store / folder).mkdir()
@@ -105,7 +109,7 @@ def test_simple_shows_each_item_once(client, step):
 
 
 @pytest.mark.parametrize("step, items", [
-    ("find", ["s_1", "s_8", "s_9"]), ("fulltext", ["s_1", "s_5"]), ("extract", ["s_2", "s_5"]),
+    ("find", ["s_1", "s_8", "s_9"]), ("fulltext", ["s_1", "s_6"]), ("extract", ["s_2", "s_5"]),
     ("fidelity", ["s_1", "s_4"]), ("code", [ARM, "a <b> group"]), ("label", ["Title of s_1"]),
     ("synthesize", ["A wording has no standard code"]), ("refresh", ["Group by question"]),
     ("dashboard", ["Group by question"])])
@@ -156,4 +160,4 @@ def test_the_studies_that_matter_most_to_the_dashboard_come_first(client):
     rows = _rows(_get(client, "fulltext"))
     order = [re.search(r"Title of (s_\d)", row).group(1) for row in rows]
     assert set(order[:3]) == {"s_1", "s_2", "s_3"} and "In 1 question with several studies" in rows[0]
-    assert "In no question" not in rows[-1] and "Not extracted" in rows[-1]
+    assert order[-1] == "s_6" and 'class="effect' not in rows[-1]          # no label without a meaning for the reader

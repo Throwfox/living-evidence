@@ -62,7 +62,7 @@
         "page": "question",
         "at": "source",
         "title": "Where the number comes from",
-        "text": "Select a study to see the place in the paper and a short passage. The abstract check says whether the abstract gives the same number."
+        "text": "Select a study to see the place in the paper and a short passage. It also says whether the abstract gives the same number."
       }
     ]
   },
@@ -100,8 +100,8 @@
       {
         "page": "step/fidelity",
         "at": "step",
-        "title": "Abstract check",
-        "text": "Each abstract is compared with the findings from the full text. The page lists where the two do not match."
+        "title": "Completeness check",
+        "text": "Every ratio in an abstract is looked for among the findings from the full text. The page lists the ones that are missing or have another value, so that a missed result is found."
       },
       {
         "page": "step/code",

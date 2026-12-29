@@ -113,8 +113,8 @@ def effective_settings(command: str, cfg: dict[str, Any], *, store: str | Path |
     wrong = read_servers(cfg)[1]
     if wrong and command in CALLS_MODELS:          # the run itself is refused, with this reason
         return [("model servers", "; ".join(wrong))]
-    fidelity = [("abstract check model", _models(cfg, fidelity_model(cfg))),
-                ("workers for the abstract check", str(workers_in(cfg, "fidelity")))]
+    fidelity = [("completeness check model", _models(cfg, fidelity_model(cfg))),
+                ("workers for the completeness check", str(workers_in(cfg, "fidelity")))]
     label = _synthesis(cfg, "label", "classifying estimates", workers)
     in_use = {"find": screening_in_use(cfg), "extract": extraction_in_use(cfg), "fidelity": [fidelity_model(cfg)],
               **{step: list(synthesis_models(cfg, step).values()) for step in ("code", "label")}}

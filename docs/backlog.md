@@ -42,10 +42,9 @@ before the rerun of Group by question that applies the 16 term decisions; some w
 
 ## 2. Paid or manual work waiting for the owner
 
-- **Two abstract checks are older than the findings:** Ho 2025 (PMID 41083699) and García-Vega 2025
-  (PMID 39033874). Use "Check it again…" for each. Rerunning the whole step costs about $6.73. No
-  later step uses the verdicts.
-- **56 abstract checks are waiting for a person's review.**
+- **Two estimates of Morales 2025 (PMID 40465422) are missing from the findings:** HR 0.95 (0.85 to
+  1.06) against SGLT2 inhibitors and HR 0.93 (0.83 to 1.04) against DPP-4 inhibitors. The
+  completeness check lists them. Extract that study again, or add them by hand.
 - **Search date and sources are "not recorded"** for `glp-1-hao-dec26`, and its PRISMA counts were
   entered by hand. Importing the original search run would fill them, if someone still has it.
 - **Extraction quality:** another team is building the gold standard. No validation has been done

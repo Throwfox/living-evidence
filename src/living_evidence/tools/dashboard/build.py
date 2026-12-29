@@ -181,13 +181,10 @@ def assemble_payload(store_dir, *, claim_nodes=None) -> dict:
     store = Path(store_dir)
     claim_nodes = _active_claims(store) if claim_nodes is None else claim_nodes
     mismatch = _load_json(store / "mismatch" / "map.json")
-    fidelity = _load_json(store / "fidelity" / "map.json")
     synthesis_status = _load_json(store / "formal-synthesis-status.json") or {}
     questions = _questions(store, claim_nodes=claim_nodes)
     claims = _claims(store, claim_nodes=claim_nodes)
     labels = _study_labels(store)
-    if mismatch is not None and fidelity is not None:
-        _join_headlines(mismatch, fidelity)        # cross-study headline join
     eligible_from_clusters = {
         question_id
         for cluster in (mismatch or {}).get("clusters", [])
@@ -226,46 +223,6 @@ def assemble_payload(store_dir, *, claim_nodes=None) -> dict:
         "present": {"mismatch": mismatch is not None},
         "synthesis_status": synthesis_status,
     }
-
-
-_HEADLINE_CONCERN = {"overclaim", "unsupported", "caveat_omitted"}
-
-
-def _join_headlines(mismatch: dict, fidelity: dict) -> None:
-    """Cross-study headline-vs-headline join (ties A2 fidelity into A1 clusters).
-
-    For every cluster, attach each contributing study's headline-fidelity verdict
-    and a per-cluster `headline` summary so the dashboard can show, for studies
-    answering the SAME question, how their headlines compare — and flag the
-    high-value case where the full-text findings agree but a headline oversells.
-    Mutates the cluster dicts in place. Fail-soft: no fidelity -> no-op.
-    """
-    by_study = {s.get("study_id"): s.get("verdict")
-                for s in (fidelity or {}).get("studies", [])}
-    if not by_study:
-        return
-    for cl in mismatch.get("clusters", []):
-        sids = []
-        for r in cl.get("comparison", []):
-            sid = r.get("study_id")
-            if sid and sid not in sids:
-                sids.append(sid)
-        verdicts = {sid: by_study.get(sid) for sid in sids}
-        judged = [v for v in verdicts.values() if v and v != "unjudged"]
-        counts = {}
-        for v in judged:
-            counts[v] = counts.get(v, 0) + 1
-        concern = [sid for sid, v in verdicts.items() if v in _HEADLINE_CONCERN]
-        agree = (cl.get("agreement") or {}).get("verdict")
-        cl["headline"] = {
-            "by_study": verdicts,
-            "verdicts": counts,
-            # headlines diverge: >1 distinct judged verdict across the cluster
-            "divergent": len(set(judged)) > 1,
-            # the money signal: full-text concordant, yet a headline oversells
-            "overclaim_on_concordant": bool(agree == "concordant" and concern),
-            "concern_studies": concern,
-        }
 
 
 def _older_page(payload: dict) -> str:

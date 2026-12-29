@@ -16,8 +16,7 @@
 {% elif a.do == "study" %}<a class="btn secondary" href="/store/{{ slug }}/studies/{{ a.study_id }}?show={{ a.show }}">{{ a.text }}</a>
 {% elif a.do == "redo" %}<a class="btn secondary" href="/store/{{ slug }}/studies/{{ a.study_id }}/redo/{{ a.step }}">{{ a.text }}</a>
 {% elif a.do == "open" %}<a class="btn secondary" href="{{ a.url }}" target="_blank" rel="noopener noreferrer">{{ a.text }}</a>
-{% elif a.do == "abstract" %}<form method="post" action="/store/{{ slug }}/studies/{{ a.study_id }}/abstract-review"><input type="hidden" name="back" value="attention">
-  <button type="submit" class="secondary" name="action" value="{{ a.action }}">{{ a.text }}</button></form>
+{% elif a.do == "add" %}<a class="btn secondary" href="/store/{{ slug }}/studies/{{ a.study_id }}/findings/new?n={{ a.n }}">{{ a.text }}</a>
 {% elif a.do == "term" %}<form method="post" action="/store/{{ slug }}/terms/decision">
   <input type="hidden" name="facet" value="{{ a.facet }}"><input type="hidden" name="label" value="{{ a.label }}">
   <input type="hidden" name="concept_ids" value="{{ a.concept_ids|join(',') }}">
@@ -25,9 +24,10 @@
 {% endmacro %}
 {% macro item(slug, i) %}
 <article class="needs-item">
-  <div><span class="effect{{ ' strong' if i.strong }}">{{ i.effect }}</span>
+  <div>{% if i.effect %}<span class="effect{{ ' strong' if i.strong }}" title="{{ i.hint }}" tabindex="0">{{ i.effect }}</span>{% endif %}
     <h4>{{ i.title }}</h4>
-    {% if i.quote %}<p>“{{ i.quote|passage }}”</p>{% elif i.text %}<p>{{ i.text }}</p>{% endif %}
+    {% if i.text %}<p>{{ i.text }}</p>{% endif %}
+    {% if i.quote %}<p>“{{ i.quote|passage }}”</p>{% endif %}
     {% if i.detail %}<p class="muted">{{ i.detail }}</p>{% endif %}</div>
   <div class="needs-actions">{% for a in i.actions %}{{ button(slug, a) }}{% endfor %}</div>
 </article>

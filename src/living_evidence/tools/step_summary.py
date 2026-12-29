@@ -2,9 +2,12 @@
 person, ranked by its effect on the dashboard. Reads what is saved; runs nothing.
 
 Text between ** is important. An item's `actions` say what a person can do about it:
-"term" (decide a wording), "abstract" (review or flag a study's abstract check), "open" (the article
-at its publisher or in PubMed), "see" (a list on a step's page), "study" (a study's own page) or
-"redo" (one study's step again, which asks before it costs anything).
+"term" (decide a wording), "open" (the article at its publisher or in PubMed), "see" (a list on a
+step's page), "study" (a study's own page), "add" (the form for a finding added by hand) or "redo"
+(one study's step again, which asks before it costs anything).
+
+An item's `effect` is its label. It says what the item changes, with `hint` as its tooltip; an item
+that changes nothing the dashboard shows has none, and comes last.
 """
 from __future__ import annotations
 
@@ -92,8 +95,22 @@ class Reach:
 
 
 def _counts_for(estimates: int, questions: int) -> str:
-    return (f"{count(estimates, 'main estimate')} in {count(questions, 'question')}" if estimates
-            else "No main estimate")
+    return f"{count(estimates, 'main estimate')} in {count(questions, 'question')}" if estimates else ""
+
+
+_MAIN = "A main estimate is the one number the dashboard shows for a study in a question. These are the ones this could change."
+_SHARED = "The dashboard shows this study beside others in these questions, so what is missing or wrong here can be seen there."
+_REST = {"out of date": "What this step made no longer fits the steps before it. Running it again brings it up to date.",
+         "to run": "This step has work left. The dashboard is complete once it has run."}
+
+
+def _shared(questions: int) -> str:
+    return f"In {count(questions, 'question')} with several studies" if questions else ""
+
+
+def _wait(n: int) -> str:
+    """The studies no step after Full text can cover."""
+    return f"{_studies(n)} {'waits' if n == 1 else 'wait'} for full text." if n else ""
 
 
 def _see(text: str, step: str, anchor: str, **query) -> dict[str, Any]:
@@ -105,11 +122,11 @@ def _full_list(text: str, step: str, anchor: str, **query) -> dict[str, Any]:
     return _see(f"{text} in Detailed", step, anchor, view="detailed", **query)
 
 
-def _item(effect: str, title_: str, text: str = "", *, strong: bool = False, detail: str = "",
+def _item(effect: str, title_: str, text: str = "", *, hint: str = "", strong: bool = False, detail: str = "",
           actions: list | None = None, id: str | None = None, quote: str = "") -> dict[str, Any]:
-    """`quote`: a paper's own words, shown in place of `text`."""
-    return {"effect": effect, "strong": strong, "title": title_, "text": text, "detail": detail,
-            "actions": actions or [], "id": id, "quote": quote}
+    """`effect` is the label and `hint` its tooltip. `quote`: a paper's own words."""
+    return {"effect": effect, "hint": hint if effect else "", "strong": strong, "title": title_, "text": text,
+            "detail": detail, "actions": actions or [], "id": id, "quote": quote}
 
 
 def _said(headline: str, lines: list[str], attention: list[dict] | None = None, *,
@@ -132,9 +149,12 @@ def _load(store: Path, name_: str) -> Any:
     if name_ == "repeats":
         from living_evidence.tools.claims.repeats_store import REPEATS_DIR, review_rows
         return review_rows(store) if (store / REPEATS_DIR / "record.json").is_file() else None
-    if name_ == "abstract results":
-        from living_evidence.tools.fidelity.results import abstract_results
-        return abstract_results(store)
+    if name_ == "completeness":
+        from living_evidence.tools.fidelity.results import completeness_results
+        return completeness_results(store)
+    if name_ == "waiting for full text":
+        from living_evidence.tools.extract.results import waiting_for_full_text
+        return waiting_for_full_text(store)
     if name_ == "terms":
         from living_evidence.tools.synthesis.results import term_results
         return term_results(store)
@@ -174,13 +194,16 @@ def _protocol(store: Path, get: Callable) -> dict | None:
         return None
     edit = {"text": "Edit protocol", "do": "see", "step": "protocol", "anchor": "", "query": {"edit": 1}}
     attention = [_item("Used by the search and the screening", f"No {word} is written down",
-                       "The question can still be searched, but more records off the topic may come back.", actions=[edit])
+                       "The question can still be searched, but more records off the topic may come back.", actions=[edit],
+                       hint="The search words and the reviewers' instructions are made from the protocol.")
                  for field, word in _PICO.items() if not getattr(protocol.picos, field)]
     if not (protocol.inclusion or protocol.exclusion):
         attention.append(_item("Used by the screening", "No criteria are written down",
-                               "Records are then screened by the question alone.", actions=[edit]))
+                               "Records are then screened by the question alone.", actions=[edit],
+                               hint="The two reviewers read these criteria with every record."))
     if not project_query(store, state):
-        attention.append(_item("Needed to search", "No search is saved", actions=[edit]))
+        attention.append(_item("Needed to search", "No search is saved", actions=[edit],
+                               hint="Find & screen cannot start without a search."))
     return _said(protocol.research_question or "The protocol has no research question.",
                  [f"Version {protocol.version}, with {count(len(protocol.inclusion), 'reason')} to include a study "
                   f"and {len(protocol.exclusion):,} to leave one out."], attention)
@@ -198,10 +221,12 @@ def _find(store: Path, get: Callable) -> dict | None:
     if queued:
         attention.append(_item(f"{_studies(queued)} not in the project", "The citation could not be verified",
                                "These records are kept aside until their identifiers can be checked.", strong=True,
+                               hint="No later step reads these studies until their citation is verified.",
                                actions=[_see("See them", "find", "records", records="queued")]))
     if unjudged:
         attention.append(_item(f"{_studies(unjudged)} kept without screening", "No reviewer judged these records",
                                "The models did not answer, so the studies were kept.",
+                               hint="These studies go on to the next steps although nobody checked that they fit the question.",
                                actions=[_see("See the included records", "find", "records", records="included")]))
     if included == len(records) and not found["searches"]:
         return _said(f"{count(included, 'study is', 'studies are')} in the project.",
@@ -220,8 +245,7 @@ def _full_text(store: Path, get: Callable) -> dict | None:
     for_all = shared_reasons(found["missing_studies"])
     rows = sorted(((len(reach.of_study.get(s["study_id"], ())), s) for s in found["missing_studies"]),
                   key=lambda row: -row[0])
-    attention = [_item(f"In {count(questions, 'question')} with several studies" if questions else "Not extracted",
-                       name(names.get(s["study_id"], s)), _short(s.get("title")), strong=bool(questions),
+    attention = [_item(_shared(questions), name(names.get(s["study_id"], s)), _short(s.get("title")), hint=_SHARED, strong=bool(questions),
                        detail="; ".join(r for r in s.get("reasons") or [] if r not in for_all), id=s["study_id"],
                        actions=[article for article in [article_link(names.get(s["study_id"], s))] if article])
                  for questions, s in rows]
@@ -259,18 +283,22 @@ def _extract(store: Path, get: Callable) -> dict | None:
         estimates, questions = reach.effect(ids)
         example = rows[0]["findings"]
         ranked.append(((-estimates, -len(rows)), _item(
-            f"Affects {_counts_for(estimates, questions)}" if estimates else "No main estimate affected",
+            f"Affects {_counts_for(estimates, questions)}" if estimates else "",
             f"{name(names.get(study_id))}: {count(len(rows), 'result')} printed with two values",
-            _short((names.get(study_id) or {}).get("title")), strong=bool(estimates), id=study_id,
+            _short((names.get(study_id) or {}).get("title")), hint=_MAIN, strong=bool(estimates), id=study_id,
             detail="" if len(example) < 2 else f"{_short(example[0]['outcome'], 60)}: "
             + " or ".join(f"{f['result']} ({f['place'] or 'place not recorded'})" for f in example[:2]) + ".",
             actions=[{"text": "See both values", "do": "study", "study_id": study_id, "show": "disagree"}])))
-    empty = [s for s in found["studies"] if not s["findings"]]
-    ranked += [((1, 0), _item("No findings", f"{name(s)}: nothing was extracted", _short(s["title"]), id=s["study_id"],
+    empty = [s for s in found["studies"] if not s["findings"] and s["state"] == "read"]
+    ranked += [((1, 0), _item("", f"{name(s)}: nothing was extracted", _short(s["title"]), id=s["study_id"],
                               actions=[{"text": "See the study", "do": "study", "study_id": s["study_id"], "show": "all"}]))
                for s in empty]
     unread = sum(not r["decided"] for key in ("time_window", "possible") for r in lists.get(key) or [])
-    return _said(f"{count(totals['findings'], 'finding')} from {_studies(totals['studies'])}.",
+    again = totals["to_extract_again"]
+    return _said(" ".join(filter(None, [
+        f"{count(totals['findings'], 'finding')} from {_studies(totals['with_findings'])}"
+        + (f", {again:,} of them to extract again." if again else "."),
+        f"{totals['to_extract']:,} to extract." if totals["to_extract"] else "", _wait(totals["waiting"])])),
                  [f"{count(totals['set_aside'], 'repeated finding')} set aside, so each result counts once."
                   if totals["set_aside"] else "",
                   f"{count(unread, 'possible repeat')} kept in use: they may be the same result printed twice."
@@ -285,50 +313,53 @@ def _study_of(store: Path, claim_ids: list[str]) -> dict[str, str]:
     return {p.stem: shared_node(p).study_id for p in active_claim_paths(store) if p.stem in wanted}
 
 
-_ABSTRACT = {"overclaim": "the abstract claims more than the findings show",
-             "not_in_paper": "the abstract gives a result not found in the paper",
-             "caveat_omitted": "the abstract leaves out a caveat",
-             "unsupported": "a result in the abstract could not be settled",
-             "not_extracted": "a result in the abstract was not extracted",
-             "words_only": "a result is given only in words", "unjudged": "the check gave no answer"}
+def _either(results: list[str]) -> str:
+    return results[0] if len(results) == 1 else f"{', '.join(results[:-1])} or {results[-1]}"
 
 
-def _abstracts(store: Path, get: Callable) -> dict | None:
-    found = get("abstract results")
-    studies = found["studies"]
-    if not studies:
+def _completeness(store: Path, get: Callable) -> dict | None:
+    """What needs a person is a number of an abstract that no finding reports, or that the
+    finding gives with another value. Nothing else is: results in words and one group's own
+    rates are counted in Detailed."""
+    found = get("completeness")
+    counts = found["counts"]
+    if not counts:
         return None
-    reach, worst = Reach(store), list(_ABSTRACT)
-    supported = found["counts"].get("supported", 0)
-    ranked = [((False, False, -9999, i), _item(
-        "Findings changed since its check", f"{name(s)}: check this abstract again", _short(s["title"]), strong=True,
-        id=s["study_id"], detail="Checks this study only; its cost is shown before it runs.",
-        actions=[{"text": "Check it again…", "do": "redo", "study_id": s["study_id"], "step": "fidelity"}]))
-        for i, s in enumerate(studies) if s["changed"]]
-    changed = len(ranked)
-    for s in studies:
-        if s["changed"] or s["verdict"] == "supported" or (s["review"] or {}).get("reviewed"):
+    reach, ranked = Reach(store), []
+    for s in found["studies"]:
+        missing, other = ([n for n in s[kind] if n["needs_look"]] for kind in ("missing", "different"))
+        if not missing and not other:
             continue
-        questions = len(reach.of_study.get(s["study_id"], ()))
-        problem = next(iter(s["problems"]), None) or {}
-        place = worst.index(s["verdict"]) if s["verdict"] in worst else len(worst)
-        ranked.append(((not questions, place > 1, -questions, place), _item(
-            f"In {count(questions, 'question')} with several studies" if questions else "In no question with several studies",
-            f"{name(s)}: {_ABSTRACT.get(s['verdict'], s['verdict_text'])}",
-            _short(s["title"]), quote=_short(problem.get("text"), 220),
-            detail=_short(problem.get("rationale") or s.get("reason"), 260), strong=place < 2 and bool(questions),
-            id=s["study_id"], actions=[
-                {"text": "Mark reviewed", "do": "abstract", "study_id": s["study_id"], "action": "review"},
-                {"text": "Flag on the dashboard", "do": "abstract", "study_id": s["study_id"], "action": "flag"},
-                _full_list("See why", "fidelity", f"study-{s['study_id']}", show="all")])))
-    return _said(f"{supported:,} of {count(len(studies), 'abstract')} match their findings ({_share(supported, len(studies))}).",
-                 [f"**{len(ranked) - changed:,}** to review, {count(found['flagged'], 'study', 'studies')} flagged on the dashboard."
-                  if len(ranked) > changed or found["flagged"] else "Nothing is left to review.",
-                  f"{count(changed, 'check is', 'checks are')} older than the study's findings. Checking only "
-                  f"{'that study' if changed == 1 else 'those studies'} again costs less than running the whole step."
+        questions, first, more = len(reach.of_study.get(s["study_id"], ())), (missing or other)[0], []
+        if missing:
+            says = f"{count(len(missing), 'result')} of the abstract {'has' if len(missing) == 1 else 'have'} no matching finding"
+            detail = (f"No finding reports {_either([n['result'] for n in missing])}, so the extraction probably missed "
+                      f"{'it' if len(missing) == 1 else 'them'}. Extracting again shows its cost first.")
+            more = [{"text": "Extract this study again…", "do": "redo", "study_id": s["study_id"], "step": "extract"},
+                    {"text": "Add the finding by hand", "do": "add", "study_id": s["study_id"], "n": first["n"]}]
+        else:
+            says, detail = "the abstract and the finding give different values", ""
+        if other:
+            about = other[0]["findings"][0] if other[0]["findings"] else None
+            detail = " ".join(filter(None, [detail, f"The abstract prints {other[0]['result']}"
+                                            + (f"; the finding for {_short(about['outcome'], 60)} has {about['result']}." if about else ".")]))
+            more.append({"text": "See both values", "do": "study", "study_id": s["study_id"], "show": "in_abstract"})
+        ranked.append(((-questions, not missing, -len(missing) - len(other)), _item(
+            _shared(questions), f"{name(s)}: {says}", _short(s["title"]), hint=_SHARED, strong=bool(questions),
+            quote=_short(first["text"], 260), detail=detail, id=s["study_id"], actions=more)))
+    numbers, matched = counts["numbers"], counts["matched"]
+    unchecked = [f"{counts[key]:,} not checked: {why}." for key, why in (
+        ("no_full_text", "no full text"), ("to_extract", "not extracted yet")) if counts[key]]
+    changed = counts["to_check"] + sum(s["changed"] for s in found["studies"])
+    open_ = sum(s["reason"] == "no_answer" for s in found["studies"])
+    return _said(f"{matched:,} of {count(numbers, 'numeric result')} in the abstracts {'has' if matched == 1 else 'have'} a matching finding "
+                 f"({_share(matched, numbers)})." if numbers else "The abstracts print no numeric result.",
+                 [" ".join([f"{count(counts['checked'], 'study', 'studies')} checked.", *unchecked]),
+                  f"{count(changed, 'study has', 'studies have')} new or changed findings since the last run. Run this step again to compare them."
                   if changed else "",
-                  "The verdicts are a model's reading. No later step uses them."],
-                 [item for _, item in sorted(ranked, key=lambda r: r[0])], progress=supported / len(studies))
+                  f"The model gave no answer for {_studies(open_)}. Run this step again to ask for {'it' if open_ == 1 else 'them'} once more."
+                  if open_ else ""],
+                 [item for _, item in sorted(ranked, key=lambda r: r[0])], progress=matched / numbers if numbers else None)
 
 
 _MEANS = {"leave_out": "left without a code", "non_use": "non-use", "placebo": "placebo",
@@ -366,6 +397,7 @@ def _terms(store: Path, get: Callable, *, effects=None, readings: Callable | Non
             f"Adds {'a study' if len(studies) == 1 else _studies(len(studies))} to {count(joins, 'question')}",
             f"“{_short(row['label'], 140)}”: {_ASK[row['facet']][0].lower() + _ASK[row['facet']][1:]}",
             ", ".join(name(names.get(s)) for s in studies) + f". {row['how_text'][0].upper()}{row['how_text'][1:]}.",
+            hint="Findings with this wording join no question yet. Once it has a meaning, these questions gain a study.",
             detail="Choose what the wording means, or leave it out. "
                    f"{count(row['findings'], 'finding uses', 'findings use')} it.",
             actions=[*choices.values(), {"text": "Leave out", "do": "term", "facet": row["facet"],
@@ -406,7 +438,7 @@ def _estimates(store: Path, get: Callable) -> dict | None:
         reasons = Counter(reason for r in some for reason in r["needs_look"])
         first = some[0]
         ranked.append(((-questions, -estimates), _item(
-            _counts_for(estimates, questions), f"{name(first)}: {', '.join(reasons)}", _short(first["title"]),
+            _counts_for(estimates, questions), f"{name(first)}: {', '.join(reasons)}", _short(first["title"]), hint=_MAIN,
             detail=f"For example {_short(first['outcome'], 70)}: {first['result']}.", id=study_id,
             actions=[_full_list("See them", "label", "estimates", estimates="look",
                                                 q=first["pmid"] or first["title"])])))
@@ -416,7 +448,7 @@ def _estimates(store: Path, get: Callable) -> dict | None:
                   f"**{count(main, 'is a main estimate', 'are main estimates')}** in questions with several studies."
                   if clear < len(rows) else "",
                   "An unclear type or adjustment is marked on the dashboard; it is never guessed."
-                  if clear < len(rows) else ""],
+                  if clear < len(rows) else "", _wait(get("waiting for full text"))],
                  [item for _, item in sorted(ranked, key=lambda r: r[0])], progress=clear / len(rows),
                  total=len(rows))
 
@@ -441,14 +473,14 @@ def _questions(store: Path, get: Callable) -> dict | None:
     several = sum(map(compares_studies, built.get("questions") or []))
     attention = [_item(f"Leaves out {count(bins[key], 'finding')}", text,
                        {"not_coded": "Findings with a term that has no code join no question."}.get(key, ""),
-                       actions=[action]) for key, (text, action) in _LEFT_OUT.items() if bins.get(key)]
+                       hint="These findings are on no question's page until this is settled.", actions=[action]) for key, (text, action) in _LEFT_OUT.items() if bins.get(key)]
     attention.sort(key=lambda i: -int(i["effect"].split()[2].replace(",", "")))
     purpose = [f"{bins[k]:,} {text}" for k, text in _LEFT_OUT_ON_PURPOSE.items() if bins.get(k)]
     return _said(f"{count(counts['questions'], 'question')}, {several:,} of them with several studies.",
                  [f"{counts['in_questions']:,} of {count(counts['findings'], 'finding')} answer a question.",
                   f"Left out on purpose: {', '.join(purpose)}." if purpose else "",
                   "Several studies means at least two with the same kind of ratio. One estimate is picked per "
-                  "study. Nothing is pooled."],
+                  "study. Nothing is pooled.", _wait(get("waiting for full text"))],
                  attention, progress=counts["in_questions"] / counts["findings"] if counts["findings"] else None)
 
 
@@ -460,7 +492,7 @@ def _waiting(get: Callable, *, before: str | None = None) -> list[dict]:
         if key != "protocol" and status in ("to run", "out of date"):
             items.append(_item(status.capitalize(), title(key),
                                "Something it rests on changed since it ran." if status == "out of date" else
-                               "Some of its work has not been done yet.", strong=status == "out of date",
+                               "Some of its work has not been done yet.", strong=status == "out of date", hint=_REST[status],
                                actions=[_see(f"Open {title(key)}", key, "step-action")]))
     return items
 
@@ -474,7 +506,8 @@ def _dashboard(store: Path, get: Callable) -> dict | None:
     return _said("The dashboard is up to date." if status == "done" else "The dashboard is out of date.",
                  [f"It shows {count(counts['questions'], 'question')} from {_studies(counts['studies'])}, "
                   f"{sum(map(compares_studies, built.get('questions') or [])):,} of them with several studies." if counts else "",
-                  "Each question has its own page, with its studies side by side and the source of every number."],
+                  "Each question has its own page, with its studies side by side and the source of every number.",
+                  _wait(get("waiting for full text"))],
                  _waiting(get, before="dashboard"))
 
 
@@ -484,10 +517,11 @@ def _refresh(store: Path, get: Callable) -> dict | None:
     waiting = _waiting(get)
     return _said(f"Last searched {searched}." if searched else "Refresh has not run in this project yet.",
                  ["Refresh looks for records added since then." if searched else "",
-                  "Every step after the search is up to date." if not waiting else ""], waiting)
+                  "Every step after the search is up to date." if not waiting else "",
+                  _wait(get("waiting for full text"))], waiting)
 
 
-_BUILD = {"protocol": _protocol, "find": _find, "fulltext": _full_text, "extract": _extract, "fidelity": _abstracts, "label": _estimates,
+_BUILD = {"protocol": _protocol, "find": _find, "fulltext": _full_text, "extract": _extract, "fidelity": _completeness, "label": _estimates,
           "synthesize": _questions, "dashboard": _dashboard, "refresh": _refresh}
 
 
@@ -511,5 +545,5 @@ def as_text(said: dict[str, Any] | None) -> str:
     if said["attention"]:
         lines += ["", "Needs your attention"]
         for item in said["attention"]:
-            lines += [f"- {item['title']} [{item['effect']}]", *(f"  {t}" for t in (f"“{item['quote']}”" if item["quote"] else item["text"], item["detail"]) if t)]
+            lines += [f"- {item['title']}" + (f" [{item['effect']}]" if item["effect"] else ""), *(f"  {t}" for t in (f"“{item['quote']}”" if item["quote"] else item["text"], item["detail"]) if t)]
     return "\n".join(lines).replace("**", "")

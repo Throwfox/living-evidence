@@ -16,10 +16,11 @@ def test_template_has_its_tabs_and_markers_and_no_external_refs():
     # self-contained: no external resource loads
     assert "http://" not in html and "https://" not in html
     assert 'src="//' not in html and "@import" not in html
-    # verdict + agreement vocab present so the JS can color them
-    for token in ("overclaim", "unsupported", "caveat_omitted", "supported",
-                  "concordant", "conflicting", "mixed"):
+    # agreement vocab present so the JS can color them; no verdict on the authors' wording
+    for token in ("concordant", "conflicting", "mixed"):
         assert token in html
+    for token in ("overclaim", "unsupported", "caveat_omitted"):
+        assert token not in html
     assert "--bg:#F7F7F4" in html
     assert "--accent:#147D70" in html
     assert "system-ui" in html
