@@ -70,7 +70,7 @@ def test_after_the_search_refresh_lists_the_next_steps_with_links(project):
     (store / "claims").mkdir(exist_ok=True)
     s.study("s_1")
     s.finding("c_1", "s_1", value=0.8, ci=(0.6, 0.95), label={})
-    page = client.get("/store/demo/step/refresh").text
+    page = client.get("/store/demo/step/refresh?view=detailed").text
     listing = page.split('id="refresh-next"', 1)[1]
     assert 'href="/store/demo/step/fidelity"' in listing and "to run" in listing
     assert listing.index("/step/fulltext") < listing.index("/step/fidelity") < listing.index("/step/code")

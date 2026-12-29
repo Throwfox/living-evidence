@@ -371,7 +371,7 @@ class Pages:
             made.update(reader=f"{page}#{row['estimate']}", actions={
                 "review": f"{page}/abstract-review", "back": f"{links.question(question['slug'])}#study={study['pmid']}",
                 "check": f"{page}/redo/fidelity", "extract": f"{page}/redo/extract",
-                "notes": f"{links.app}/step/fidelity?show=all#study-{study['id']}",
+                "notes": f"{links.app}/step/fidelity?view=detailed&show=all#study-{study['id']}",
                 "reviewed": bool(review.get("reviewed")), "flagged": flagged})
         return made
 

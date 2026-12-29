@@ -54,14 +54,17 @@ the port and `--no-open` leaves the browser closed.
 
 Every step page has two views, chosen with the switch at its top and remembered by the browser.
 **Simple**, shown first, says where the step stands in one line and lists what needs a person,
-ranked by its effect on the dashboard, with buttons to act; the lists are folded below. A step that
-still has to run shows its cost unfolded. **Detailed** shows everything at once. On the command
+ranked by its effect on the dashboard, with buttons to act. It shows each study, finding and term
+once: in place of a step's full list there is one line with the count and a link to Detailed. On
+Full text, each study without full text has **Search again**, which looks for that study only, and
+**Upload PDF**; both are free. A step that still has to run shows its cost unfolded. **Detailed**
+shows everything at once, with the full lists. On the command
 line, `summary <step>` prints the same as JSON (`--format text` to read it); it is free and changes
 nothing.
 
 ## What each step saved
 
-Every step page lists what the step saved, with filters: records and decisions (Find & screen),
+In Detailed, every step page lists what the step saved, with filters: records and decisions (Find & screen),
 studies with their full text, findings and cost (Extract), terms with both models' answers
 (Standardize terms), and estimates with each model's reason (Classify estimates). On the command
 line, `results <step>` prints the same as JSON (`--needs-look` for the terms or estimates worth

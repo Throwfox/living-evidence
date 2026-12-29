@@ -15,6 +15,10 @@
 {% if a.do == "see" %}<a class="btn secondary" href="/store/{{ slug }}/{{ a.step if a.step == "protocol" else "step/" ~ a.step }}{% if a.query %}?{{ a.query|urlencode }}{% endif %}{% if a.anchor %}#{{ a.anchor }}{% endif %}">{{ a.text }}</a>
 {% elif a.do == "study" %}<a class="btn secondary" href="/store/{{ slug }}/studies/{{ a.study_id }}?show={{ a.show }}">{{ a.text }}</a>
 {% elif a.do == "redo" %}<a class="btn secondary" href="/store/{{ slug }}/studies/{{ a.study_id }}/redo/{{ a.step }}">{{ a.text }}</a>
+{% elif a.do == "search" %}<form method="post" action="/store/{{ slug }}/studies/{{ a.study_id }}/fulltext-search">
+  <button type="submit" class="secondary">{{ a.text }}</button></form>
+{% elif a.do == "upload" %}<form method="post" action="/store/{{ slug }}/step/fulltext/upload" enctype="multipart/form-data"><input type="hidden" name="study_id" value="{{ a.study_id }}">
+  <label class="btn secondary file-btn">{{ a.text }}<input type="file" name="files" accept=".pdf,application/pdf" onchange="if(this.files.length)this.form.submit()"></label></form>
 {% elif a.do == "abstract" %}<form method="post" action="/store/{{ slug }}/studies/{{ a.study_id }}/abstract-review"><input type="hidden" name="back" value="attention">
   <button type="submit" class="secondary" name="action" value="{{ a.action }}">{{ a.text }}</button></form>
 {% elif a.do == "term" %}<form method="post" action="/store/{{ slug }}/terms/decision">
@@ -41,6 +45,10 @@
     {% for i in items[first:] %}{{ item(slug, i) }}{% endfor %}</details>{% endif %}
 </section>
 {% endif %}
+{% endmacro %}
+{# In place of a step's full list, which would repeat what needs a person: one line, and Detailed. #}
+{% macro full_list(n, one, many, about, address, anchor, before="All") %}
+<p class="card full-list"><b>{% if n != 1 %}{{ before }} {% endif %}{{ "{:,}".format(n) }} {{ one if n == 1 else many }}</b> <span>· {{ about }}</span> <a href="{{ address }}#{{ anchor }}">See {{ "it" if n == 1 else "them" }} in Detailed</a></p>
 {% endmacro %}
 {% macro open_target() %}<script>
 (()=>{const show=()=>{const at=location.hash.length>1&&document.getElementById(decodeURIComponent(location.hash.slice(1)));

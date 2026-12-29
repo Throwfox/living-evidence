@@ -17,6 +17,7 @@ from tests.test_repeats import claim
 @pytest.fixture
 def project(app_client):
     client, stores_root, config = app_client
+    client.cookies.set("le_view", "detailed")            # where the full lists are
     config.write_text('{"openrouter_api_key": "k"}', encoding="utf-8")
     store = stores_root / "demo"
     for name in ("studies", "claims", "_rejected"):

@@ -1,0 +1,8 @@
+<section class="card" id="fulltext-add">
+  <h3>Add PDFs</h3>
+  <form method="post" action="/store/{{ slug }}/step/fulltext/upload" enctype="multipart/form-data">
+    <label>PDF files <input type="file" name="files" accept=".pdf,application/pdf" multiple></label>
+    <div class="actions"><button type="submit" class="secondary">File the PDFs</button></div>
+    <p class="muted small">Filing matches each PDF to a study in this project and stores its text. Nothing is extracted until you confirm Extract's estimate.</p>
+  </form>
+</section>

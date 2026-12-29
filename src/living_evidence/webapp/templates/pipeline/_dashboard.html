@@ -4,8 +4,8 @@
   {% if dashboard_outdated %}<div class="notice-bar">These questions were grouped by an earlier version, so their estimates do not show where
     they come from yet. <a href="/store/{{ slug }}/step/synthesize">Run Group by question again</a> (free).</div>{% endif %}
   {% if dashboard_counts %}
-  <p>{{ "{:,}".format(dashboard_counts.questions) }} questions from {{ dashboard_counts.studies }} studies, {{ "{:,}".format(dashboard_counts.several) }} of them with several studies.
-    {% if synthesis_current is sameas false %}The question groups are out of date: run Group by question to bring them and this dashboard up to date.{% else %}Each question lists its studies side by side, with the source of every number.{% endif %}</p>
+  {% if not said %}<p>{{ "{:,}".format(dashboard_counts.questions) }} questions from {{ dashboard_counts.studies }} studies, {{ "{:,}".format(dashboard_counts.several) }} of them with several studies.
+    {% if synthesis_current is sameas false %}The question groups are out of date: run Group by question to bring them and this dashboard up to date.{% else %}Each question lists its studies side by side, with the source of every number.{% endif %}</p>{% endif %}
   <div class="actions"><a class="btn" href="/store/{{ slug }}/dashboard">Open the dashboard</a>
     {% if read_only %}<a class="btn secondary" href="/store/{{ slug }}/dashboard/data">Download the tables (CSV)</a></div>
   {% else %}<a class="btn secondary" href="/store/{{ slug }}/dashboard/findings">All findings</a></div>

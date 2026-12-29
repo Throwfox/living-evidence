@@ -15,6 +15,7 @@ REDO = "/store/demo/studies/s_2/redo/"
 @pytest.fixture
 def project(app_client):
     client, stores_root, config = app_client
+    client.cookies.set("le_view", "detailed")            # where the full lists are
     config.write_text('{"openrouter_api_key": "k"}', encoding="utf-8")
     store = stores_root / "demo"
     for number, sid in enumerate(("s_1", "s_2", "s_3"), 1):
