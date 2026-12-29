@@ -71,7 +71,7 @@ filling in:
 |---|---|
 | `models.intent` | The question-refinement model (`intent-refine` and the Protocol page). It does not screen or extract. The older name, `models.classify`, still works. |
 | `design_screen.focus` | `rwd` (default) keeps observational real-world studies and searches PubMed only; `all` also keeps trials and reviews and searches ClinicalTrials.gov. |
-| `relevance_judge` | The two screening models and their tiebreaker. Without `openrouter_api_key`, `find` runs with screening off and nothing is screened out. |
+| `relevance_judge` | The two screening models and their tiebreaker. Without `openrouter_api_key`, `find` runs with screening off and nothing is screened out, unless these models are on a model server. |
 | `extract` | The two models that read each paper and the judge that reconciles them; the same three verify the findings unless a `verify` block names others. |
 | `extract.numeric_claims_only` | `true` leaves out findings reported in words only. The built-in default, when the setting is absent, is `false`. |
 | `standard_vocab` | Where the Athena files and their index are. |
