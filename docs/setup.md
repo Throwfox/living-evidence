@@ -76,6 +76,7 @@ filling in:
 | `extract.numeric_claims_only` | `true` leaves out findings reported in words only. The built-in default, when the setting is absent, is `false`. |
 | `standard_vocab` | Where the Athena files and their index are. |
 | `synthesis` | `code`: the models for `standardize-terms`. `label`: the models for `classify-estimates`. `profile`: the default grouping profile. |
+| `model_servers` | Sends the listed models to another OpenAI-compatible server instead of OpenRouter. One entry for each server: `base_url`, `api_key`, `models` and, if wanted, `timeout` in seconds. These models cost $0 unless `pricing` gives them a price, and `openrouter_api_key` is not needed when every model in use is on such a server. |
 
 - **Every paid command prints the settings it will use** before it starts, defaults included, on
   stderr. The web app shows them beside the estimate.
