@@ -22,6 +22,7 @@ from living_evidence.tools.synthesis.measures import RATIO_FAMILIES, compares_st
 
 FORMAT = 1
 ANY, SAME_WITH_ROLLUP = "any", "with-tirzepatide"
+EVERY = "*"        # not a choice on the page: every question of Group by question, whatever the drug
 _DESIGNS = {"cohort": "Cohort study", "case_control": "Case-control study", "rct": "Randomised trial",
             "cross_sectional": "Cross-sectional study"}
 # Why one estimate of a study was picked over its others (synthesis/primary.py).
@@ -616,7 +617,9 @@ def listed(model: dict[str, Any], drug: str = ANY, *, single: bool = False, no_r
            mixed: bool = False) -> list[dict[str, Any]]:
     """The index page's list for one choice of drug and the "Also show" boxes. The page's own
     script applies the same rule; a test holds the two together."""
-    return [q for q in model["questions"] if drug in q["lists"] and (mixed or q["lists"][drug] == "main")
+    def role(question: dict[str, Any]) -> str | None:
+        return question["lists"].get(drug) if drug != EVERY else "main" if question["level"] == "class" else None
+    return [q for q in model["questions"] if (part := role(q)) and (mixed or part == "main")
             and (q["several"] or (single if q["kinds"] else no_ratio))]
 
 
@@ -626,3 +629,13 @@ def list_counts(model: dict[str, Any], drug: str = ANY) -> dict[str, int]:
     return {"several": several, "single": len(listed(model, drug, single=True)) - several,
             "no_ratio": len(listed(model, drug, no_ratio=True)) - several,
             "mixed": len(listed(model, drug, mixed=True)) - several}
+
+
+def several_studies(model: dict[str, Any]) -> str:
+    """How many questions have several studies, and how many of them the index page lists at first."""
+    every, first = list_counts(model, EVERY)["several"], list_counts(model)["several"]
+    said = f"{every:,} with several studies" if every else "none with several studies"
+    if every == first:
+        return said + (", shown first on the dashboard" if every else "")
+    alone = f"of them about {model['project']['index']['short']} alone"
+    return f"{said}; {first:,} {alone}, shown first on the dashboard" if first else f"{said}; none {alone}"

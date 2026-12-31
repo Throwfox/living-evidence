@@ -5,10 +5,11 @@ from pathlib import Path
 
 import pytest
 
-from living_evidence.tools.dashboard.model import ANY, SAME_WITH_ROLLUP, build_model, list_counts, listed, question_by_address
+from living_evidence.tools.dashboard.model import (
+    ANY, EVERY, SAME_WITH_ROLLUP, build_model, list_counts, listed, question_by_address, several_studies)
 from living_evidence.tools.dashboard.networks import data_networks
 from living_evidence.tools.dashboard.wording import excerpt, group_name, number, question_slug, slug_hash
-from tests.dashboard_stores import drugs_store, questions_store
+from tests.dashboard_stores import drugs_store, questions_store, several_store
 
 STORES = Path(__file__).resolve().parents[1] / "stores"
 KINDS = ("HR", "RR", "OR", "IRR")
@@ -79,6 +80,9 @@ def _check_against_the_grouping(synthesis, model):
     assert len(listed(model)) == sum(n > 1 for n in main)
     assert list_counts(model) == {"several": sum(n > 1 for n in main), "single": sum(n == 1 for n in main), "no_ratio": sum(n == 0 for n in main),
                                   "mixed": sum(n > 1 for parts, n in own if index in parts and len(parts) > 1)}
+    # Whatever the drug, the same function counts the questions Group by question made.
+    assert list_counts(model, EVERY) == {"several": counts["multi_study_questions"], "single": sum(n == 1 for n in best),
+                                         "no_ratio": sum(n == 0 for n in best), "mixed": 0}
 
 
 def test_every_count_and_estimate_matches_the_grouping(store, model):
@@ -104,6 +108,19 @@ def test_the_four_lists_of_questions(model):
     assert list_counts(model) == {"several": 1, "single": 1, "no_ratio": 1, "mixed": 0}
     assert set(titles(single=True)) - set(titles()) == {"Malignant tumor of adrenal gland with GLP-1 RAs vs DPP-4 inhibitors"}
     assert set(titles(no_ratio=True)) - set(titles()) == {"Breast cancer with GLP-1 RAs vs DPP-4 inhibitors"}
+
+
+def test_questions_with_several_studies_are_told_apart_by_what_the_index_shows_first(tmp_path, model):
+    store = several_store(tmp_path)
+    several = build_model(store)
+    _check_against_the_grouping(json.loads((store / "synthesis" / "synthesis.json").read_text(encoding="utf-8")), several)
+    assert list_counts(several, EVERY)["several"] == 3 and list_counts(several)["several"] == list_counts(several)["mixed"] == 1
+    assert several_studies(several) == "3 with several studies; 1 of them about GLP-1 RAs alone, shown first on the dashboard"
+    # Nothing to tell apart: the index shows them all.
+    assert several_studies(model) == "1 with several studies, shown first on the dashboard"
+    others = {**several, "questions": [q for q in several["questions"] if q["lists"].get(ANY) != "main"]}
+    assert several_studies(others) == "2 with several studies; none of them about GLP-1 RAs alone"
+    assert several_studies({**several, "questions": []}) == "none with several studies"
 
 
 def test_single_drugs_tirzepatide_and_mixtures_have_their_own_lists(drugs):

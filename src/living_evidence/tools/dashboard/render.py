@@ -20,6 +20,7 @@ from urllib.parse import quote, urlencode
 
 from living_evidence.tools.dashboard.model import ANY, PICKED, SAME_WITH_ROLLUP, list_counts, listed
 from living_evidence.tools.dashboard.wording import KIND_NAMES, lower, number, upper
+from living_evidence.tools.file_memory import remembered
 from living_evidence.tools.synthesis.measures import RATIO_FAMILIES
 
 SITE = Path(__file__).with_name("site")
@@ -606,3 +607,11 @@ def read_model(path: str | Path) -> dict[str, Any] | None:
     for estimate in model["estimates"].values():
         estimate.setdefault("by_hand", None)
     return model
+
+
+def dashboard_model(store: Path) -> dict[str, Any] | None:
+    """The view model in the project's dashboard, or None when there is none to show."""
+    try:
+        return remembered(store / "dashboard.html", read_model, "dashboard-model")
+    except (OSError, ValueError):
+        return None

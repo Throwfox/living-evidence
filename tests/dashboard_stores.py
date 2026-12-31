@@ -92,3 +92,20 @@ def drugs_store(tmp_path):
             codes.population.concept_ids = [OBESITY]
         write_codes(s.root, codes)
     return _finish(s)
+
+
+def several_store(tmp_path, *, tirzepatide=True):
+    """Questions with two studies each: the class; the class with metformin, which the index page
+    lists only on request; and tirzepatide alone, which is under its own drug. One more question
+    has a single study."""
+    s = _Store(tmp_path / "several")
+    arms = [([GLP1], "GLP-1 RA use")] * 2 + [([GLP1, 205], "GLP-1 RA with metformin")] * 2 + (
+        [([203], "tirzepatide")] * 2 if tirzepatide else [])
+    _named(s, len(arms))
+    for n, (ids, label) in enumerate(arms):
+        s.finding(f"c_{n}", f"s_{n + 1}", intervention=(ids[0], label), label={})
+        codes = read_codes(s.root, f"c_{n}").model_copy(deep=True)
+        codes.intervention.concept_ids = ids
+        write_codes(s.root, codes)
+    s.finding("c_one", "s_1", outcome=(ADRENAL,), outcome_label="adrenal cancer", label={})
+    return _finish(s)

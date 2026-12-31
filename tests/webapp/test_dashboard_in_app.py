@@ -5,7 +5,7 @@ import re
 
 import pytest
 
-from tests.dashboard_stores import questions_store
+from tests.dashboard_stores import questions_store, several_store
 from tests.webapp.test_project_page import _synthesised
 
 
@@ -15,18 +15,23 @@ def demo(app_client):
     return client, _synthesised(stores_root)
 
 
-@pytest.fixture
-def questions(app_client, tmp_path):
-    """The dashboard's own test project, with its dashboard built, opened in the app."""
+def _opened(app_client, made):
+    """A test project with its dashboard built, opened in the app."""
     from living_evidence.tools.dashboard.build import build_dashboard
     from living_evidence.tools.state.io import save_state
     from living_evidence.tools.state.ledger import new_state
     client, stores_root, _ = app_client
     stores_root.mkdir(exist_ok=True)
-    store = questions_store(tmp_path / "made").rename(stores_root / "demo")
+    store = made.rename(stores_root / "demo")
     save_state(new_state(str(store), now="2026-12-27T00:00:00+00:00", project_name="GLP-1 and cancer"), store)
     build_dashboard(store)
     return client, store
+
+
+@pytest.fixture
+def questions(app_client, tmp_path):
+    """The dashboard's own test project."""
+    return _opened(app_client, questions_store(tmp_path / "made"))
 
 
 def _address(client, words):
@@ -40,6 +45,43 @@ def test_the_step_leads_to_the_dashboard_and_the_public_site(demo):
     page = client.get("/store/demo/step/dashboard").text
     assert 'href="/store/demo/dashboard"' in page and "Open the dashboard" in page and "<iframe" not in page
     assert "Build public site (free)" in page and "Nothing is put online" in page
+
+
+def _plain(page):
+    return " ".join(re.sub(r"<[^>]+>", " ", re.sub(r"<(script|style)\b.*?</\1>", " ", page, flags=re.S)).split())
+
+
+def _index_says(client):
+    """(questions the index lists at first, those its box "mixed with other drugs" adds)"""
+    page = _plain(client.get("/store/demo/dashboard").text)
+    first = re.search(r"([\d,]+) questions? with comparable results from several studies", page)
+    assert re.search(rf"\b{first[1]} questions? Most studies first", page)            # the list's own heading
+    return int(first[1]), int(re.search(r"(\d+) with GLP-1 RAs mixed with other drugs", page)[1])
+
+
+@pytest.mark.parametrize("view", ["simple", "detailed"])
+def test_the_step_gives_the_same_two_numbers_as_the_index(app_client, tmp_path, view):
+    client, store = _opened(app_client, several_store(tmp_path / "made", tirzepatide=False))
+    page = _plain(client.get(f"/store/demo/step/dashboard?view={view}").text)
+    said = re.search(r"(\d+) questions from (\d+) studies, (\d+) with several studies; (\d+) of them about GLP-1 RAs alone, shown first on the dashboard\.", page)
+    assert said, page
+    first, mixed = _index_says(client)
+    assert (int(said[4]), int(said[3])) == (first, first + mixed) == (1, 2)
+    assert "of them with several studies" not in page
+
+    # Grouped again but not rebuilt: the step still speaks of the dashboard that opens.
+    path = store / "synthesis" / "synthesis.json"
+    grouped = json.loads(path.read_text(encoding="utf-8"))
+    grouped["questions"], grouped["counts"]["questions"], grouped["counts"]["multi_study_questions"] = [], 0, 0
+    path.write_text(json.dumps(grouped), encoding="utf-8")
+    assert said[0] in _plain(client.get(f"/store/demo/step/dashboard?view={view}").text) and _index_says(client) == (first, mixed)
+
+
+@pytest.mark.parametrize("view", ["simple", "detailed"])
+def test_one_number_is_enough_when_the_index_shows_them_all(questions, view):
+    client, _ = questions
+    page = _plain(client.get(f"/store/demo/step/dashboard?view={view}").text)
+    assert ", 1 with several studies, shown first on the dashboard." in page and _index_says(client) == (1, 0)
 
 
 def test_every_page_opens_and_says_it_is_the_internal_view(questions):

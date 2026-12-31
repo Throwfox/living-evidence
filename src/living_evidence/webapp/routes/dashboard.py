@@ -10,7 +10,7 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
 
 from living_evidence.tools.dashboard.model import question_by_address
-from living_evidence.tools.dashboard.render import AppLinks, DemoLinks, Pages, read_model
+from living_evidence.tools.dashboard.render import AppLinks, DemoLinks, Pages, dashboard_model, read_model
 from living_evidence.tools.file_memory import remembered
 from living_evidence.tools.state.io import load_state
 from living_evidence.webapp import pipeline
@@ -23,15 +23,6 @@ router = APIRouter()
 def _store(request: Request, slug: str) -> Path:
     from living_evidence.webapp.routes.overview import store_dir
     return store_dir(request, slug)
-
-
-def dashboard_model(store: Path) -> dict | None:
-    """The view model in the project's dashboard, or None when there is none to show."""
-    page = store / "dashboard.html"
-    try:
-        return remembered(page, read_model, "dashboard-model")
-    except (OSError, ValueError):
-        return None
 
 
 @router.get("/store/{slug}/dashboard/notices")

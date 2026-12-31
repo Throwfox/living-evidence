@@ -67,13 +67,15 @@ def _synthesis_lacks_sources(store: Path) -> bool:
 
 def _dashboard_card(request: Request, slug: str, store: Path, status: dict) -> dict:
     """The Dashboard step's own part of its page: the way in, and the public site."""
-    from living_evidence.webapp.routes.dashboard import dashboard_model, public_site
+    from living_evidence.tools.dashboard.model import several_studies
+    from living_evidence.tools.dashboard.render import dashboard_model
+    from living_evidence.webapp.routes.dashboard import public_site
     grouped = (store / "synthesis" / "synthesis.json").is_file()
     model = dashboard_model(store) if grouped else None
     # The public copy says nothing about folders on the server.
     own = model and not request.app.state.read_only
     return {"dashboard_outdated": _synthesis_lacks_sources(store), "grouped": grouped,
-            "dashboard_counts": model["counts"] if model else None,
+            "dashboard_counts": {**model["counts"], "several": several_studies(model)} if model else None,
             "public_site": public_site(request, slug, store) if own else None,
             "site_run": status if status.get("stage") == pipeline.PUBLIC_SITE else None}
 

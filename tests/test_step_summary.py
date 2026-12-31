@@ -147,6 +147,20 @@ def test_questions_say_what_was_left_out_and_why(project):
     assert any("no standard code" in i["title"] and i["actions"][0]["step"] == "code" for i in said["attention"])
 
 
+def test_the_dashboard_says_how_many_questions_its_index_lists(project, tmp_path, capsys):
+    from living_evidence.tools.dashboard.build import build_dashboard
+    from tests.dashboard_stores import several_store
+    store = several_store(tmp_path)
+    save_state(new_state(str(store), now="2026-12-01T00:00:00+00:00"), store)
+    build_dashboard(store)
+    line = "It shows 4 questions from 6 studies, 3 with several studies; 1 of them about GLP-1 RAs alone, shown first on the dashboard."
+    assert line in step_summary(store, "dashboard")["lines"]
+    assert main(["summary", "dashboard", "--store", str(store), "--format", "text"]) == 0 and line in capsys.readouterr().out
+    # A dashboard of an earlier version has no such list, so no number is given for it.
+    (store / "dashboard.html").write_text("<p>older</p>", encoding="utf-8")
+    assert not any("with several studies" in said for said in step_summary(store, "dashboard")["lines"])
+
+
 @pytest.mark.parametrize("key", STEPS)
 def test_every_step_has_a_summary_and_an_empty_project_has_none_that_fails(project, tmp_path, key):
     said = step_summary(project, key)

@@ -496,12 +496,13 @@ def _waiting(get: Callable, *, before: str | None = None) -> list[dict]:
 def _dashboard(store: Path, get: Callable) -> dict | None:
     if not (store / "dashboard.html").is_file():
         return None
-    built = Reach(store).built
-    counts = built.get("counts") or {}
+    from living_evidence.tools.dashboard.model import several_studies
+    from living_evidence.tools.dashboard.render import dashboard_model
+    model = dashboard_model(store)      # what the dashboard's own pages are drawn from
     status = get("statuses").get("dashboard")
     return _said("The dashboard is up to date." if status == "done" else "The dashboard is out of date.",
-                 [f"It shows {count(counts['questions'], 'question')} from {_studies(counts['studies'])}, "
-                  f"{sum(map(compares_studies, built.get('questions') or [])):,} of them with several studies." if counts else "",
+                 [f"It shows {count(model['counts']['questions'], 'question')} from {_studies(model['counts']['studies'])}, "
+                  f"{several_studies(model)}." if model else "",
                   "Each question has its own page, with its studies side by side and the source of every number.",
                   _wait(get("waiting for full text"))],
                  _waiting(get, before="dashboard"))
