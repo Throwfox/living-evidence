@@ -23,7 +23,7 @@ def test_an_imported_store_with_findings_is_not_sent_back_to_find(tmp_path):
     state = _extract_stage_import(store)
     statuses = pipeline.step_statuses(store, state)
     assert statuses["find"] == "done" and statuses["extract"] == "done"
-    assert statuses["fidelity"] == "to run"
+    assert "fidelity" not in statuses and statuses["code"] == "to run"
     assert pipeline.next_step(store, state, statuses) != "find"
 
 

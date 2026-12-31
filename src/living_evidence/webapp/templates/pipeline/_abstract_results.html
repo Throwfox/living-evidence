@@ -31,12 +31,12 @@
 {% macro many(n, one, more) %}{{ "{:,}".format(n) }} {{ one if n == 1 else more }}{% endmacro %}
 {% set c = results.counts %}
 <section class="card" id="abstract-results">
-  <h3>Results by study</h3>
+  <h3>Numbers in the abstracts</h3>
   <p>{{ many(c.numbers, "numeric result", "numeric results") }} in the titles and abstracts of {{ many(c.checked, "study", "studies") }}: {{ "{:,}".format(c.matched) }} with a matching finding, {{ "{:,}".format(c.missing) }} without one, {{ "{:,}".format(c.different) }} with another value.{% if c.no_full_text %} {{ "{:,}".format(c.no_full_text) }} not checked: no full text.{% endif %}{% if c.to_extract %} {{ "{:,}".format(c.to_extract) }} not checked: not extracted yet.{% endif %}</p>
   <p class="muted small">Not compared: {{ many(c.one_group, "rate or count of a single group", "rates or counts of a single group") }}, and {{ many(c.words_only, "result given only in words", "results given only in words") }}.
     {{ results.reviewed }} of {{ results.total }} reviewed. The dashboard's “In the abstract” line comes from this check.</p>
   <nav class="check-filters" aria-label="Filter studies">
-    {% for key, name, n in filters %}<a href="/store/{{ slug }}/step/fidelity?show={{ key }}#abstract-results"{% if key == show %} class="on" aria-current="true"{% endif %}>{{ name }} {{ n }}</a>{% endfor %}
+    {% for key, name, n in results.filters %}<a href="{{ link("abstract-results", abstracts=key) }}"{% if key == results.show %} class="on" aria-current="true"{% endif %}>{{ name }} {{ n }}</a>{% endfor %}
   </nav>
   {% for s in results.studies %}{% set review = s.review or {} %}
   <article class="check-study" id="study-{{ s.study_id }}">
@@ -55,7 +55,7 @@
       <span class="muted">({{ (review.at or "")[:10] }})</span></p>{% endif %}
     {% if s.missing or s.different or review or s.changed or s.reason == "no_answer" %}<div class="check-actions">
       <form method="post" action="/store/{{ slug }}/studies/{{ s.study_id }}/abstract-review">
-        <input type="hidden" name="show" value="{{ show }}">
+        <input type="hidden" name="show" value="{{ results.show }}">
         <input type="text" name="note" value="{{ '' if read_only else review.note or '' }}" placeholder="Note (optional)" aria-label="Note on {{ s.title }}">
         <button type="submit" class="secondary" name="action" value="review">{% if review.reviewed and not read_only %}Save note{% else %}Mark reviewed{% endif %}</button>
         {% if review.reviewed %}<button type="submit" class="secondary" name="action" value="unreview">Undo review</button>{% endif %}

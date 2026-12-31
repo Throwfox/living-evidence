@@ -19,7 +19,7 @@ from living_evidence.tools.schema.validator import validate_file
 from living_evidence.tools.config import config_warnings, load_config, strip_placeholders
 from living_evidence.tools.model_servers import ModelAccess, ModelServerError, key_needed, model_access
 from living_evidence.tools.parallel import workers_in
-from living_evidence.tools.step_names import NAMES, command_name, current_step, internal_key, phase_name
+from living_evidence.tools.step_names import CHECK, NAMES, command_name, current_step, internal_key, phase_name
 
 
 def _now() -> str:
@@ -174,7 +174,7 @@ def main(argv: list[str] | None = None) -> int:
 
 from living_evidence.tools.schema.steps import (  # noqa: E402  (shared with the web app)
     StepError, build_extractor, build_screener, build_verifier, code_step, extraction_access,
-    extraction_models, fidelity_estimate, fidelity_model, is_cohort_label, label_step, models_in_use,
+    abstract_checker, extraction_models, fidelity_estimate, fidelity_model, is_cohort_label, label_step, models_in_use,
     note_unscreened, project_query, records_to_screen, refine_model, synthesize_step,
 )
 
@@ -200,7 +200,7 @@ def _main(argv: list[str] | None, session) -> int:
 
     def _renamed_step(key: str):
         """A step known by its new command name; its old name is an alias."""
-        name = NAMES[key]
+        name = CHECK if key == "fidelity" else NAMES[key]
         return sub.add_parser(name.command, aliases=[*name.earlier, key], help=name.description,
                               description=name.description)
 
@@ -452,7 +452,8 @@ def _main(argv: list[str] | None, session) -> int:
     p_summary = sub.add_parser(
         "summary", help="one step in short: where it stands, and what needs a person, ranked by its effect on "
                         "the dashboard; free")
-    p_summary.add_argument("step", type=internal_key, choices=SUMMARY_STEPS,
+    # The check of the abstracts is summed up with the step it is part of.
+    p_summary.add_argument("step", type=lambda name: {"fidelity": "extract"}.get(internal_key(name), internal_key(name)), choices=SUMMARY_STEPS,
                            metavar="{" + ",".join(command_name(k) for k in SUMMARY_STEPS) + "}")
     p_summary.add_argument("--store", required=True)
     p_summary.add_argument("--config", default="config.json")
@@ -922,6 +923,7 @@ def _main(argv: list[str] | None, session) -> int:
         return 0
 
     if args.command == "status":
+        from living_evidence.tools.fidelity.run import saved_counts
         from living_evidence.tools.state.ledger import next_action
         from living_evidence.tools.state.io import load_state
         try:
@@ -975,8 +977,14 @@ def _main(argv: list[str] | None, session) -> int:
                 else " on model calls (no budget set)"))
         lines.append("phases:")
         for name, ph in state.phases.items():
+            if name == "fidelity":            # part of extract; its result is said below
+                continue
             counts = ", ".join(f"{k}={v}" for k, v in ph.counts.items())
             lines.append(f"  {phase_name(name, ph.counts)}: {ph.status.value}" + (f" ({counts})" if counts else ""))
+        checked = saved_counts(Path(args.store))
+        if checked.get("numbers"):
+            lines.append(f"abstracts: {checked['matched']} of {checked['numbers']} numeric results have a matching "
+                         "finding (`summary extract` lists the others)")
         if without_results:
             lines.append(f"note: the ledger also lists {', '.join(map(phase_name, without_results))} from an "
                          "earlier run; this store holds no such results, so they are not shown")
@@ -1265,8 +1273,8 @@ def _main(argv: list[str] | None, session) -> int:
             plan = plan_extract(args.store, extractor, scope=scope, study_ids=only,
                                 reextract_outdated=args.reextract_outdated,
                                 numeric_claims_only=ex.get("numeric_claims_only") is True)
-            print(json.dumps(with_estimate(plan, models, price_table(cfg),
-                                           verify=verify_enabled)))
+            print(json.dumps(with_estimate(plan, models, price_table(cfg), verify=verify_enabled,
+                                           check_model=fidelity_model(cfg))))
             return 0
 
         verifier = build_verifier(access, models) if verify_enabled else None
@@ -1282,7 +1290,7 @@ def _main(argv: list[str] | None, session) -> int:
                              on_progress=on_progress,
                              reextract_outdated=args.reextract_outdated,
                              study_ids=only, look_online=not only,
-                             workers=workers_in(cfg, "extract"),
+                             workers=workers_in(cfg, "extract"), checker=abstract_checker(cfg),
                              numeric_claims_only=ex.get("numeric_claims_only") is True)
         finalize_progress(args.store, "extract")
 
@@ -1790,15 +1798,11 @@ def _main(argv: list[str] | None, session) -> int:
 
     if args.command == "refresh":
         from living_evidence.tools.pipeline.refresh import run_refresh
-        from living_evidence.tools.fidelity.run import run_fidelity
-        from living_evidence.tools.fidelity.judge import FakeFidelityJudge
         from living_evidence.tools.dashboard.build import build_dashboard
         from living_evidence.tools.digest.gate import (
             GateUnreachable, preflight_gate, resolve_gate)
         from living_evidence.tools.sources.design import resolve_excluded_tiers
-        from living_evidence.tools.state.io import state_path, load_state, save_state
-        from living_evidence.tools.state.ledger import (
-            record_fidelity)
+        from living_evidence.tools.state.io import state_path, load_state
 
         cfg_path = Path(args.config)
         try:
@@ -1827,8 +1831,9 @@ def _main(argv: list[str] | None, session) -> int:
         def _state():
             return load_state(args.store)
 
-        # Find, extract and fidelity as the web app runs them (tools/schema/steps.py).
-        from living_evidence.tools.schema.steps import extract_step, fidelity_step, find_step
+        # Find and extract as the web app runs them (tools/schema/steps.py). Extract checks each
+        # study it reads against its abstract.
+        from living_evidence.tools.schema.steps import extract_step, find_step
 
         def find_fn(mindate):
             retmax = args.retmax or max(1, records_to_screen(args.store, cfg, mindate=mindate))
@@ -1840,16 +1845,6 @@ def _main(argv: list[str] | None, session) -> int:
                 return {"skipped_all": "no openrouter_api_key"}
             return extract_step(args.store, cfg, force_extract=args.force_extract,
                                 on_progress=on_progress)
-
-        def _fidelity():
-            if can_call["the completeness check"]:
-                return fidelity_step(args.store, cfg, on_progress=on_progress)
-            # Without a key, numbers that code cannot settle wait for the model.
-            res = run_fidelity(args.store, FakeFidelityJudge(), now=_now(), on_progress=on_progress)
-            st = _state(); record_fidelity(st, res, now=_now()); save_state(st, args.store)
-            checkpoint_after(st, args.store, "fidelity", config={"model": None},
-                             counts=res, now=_now())
-            return res
 
         # The steps after extraction, as their own commands run them.
         # Without a model key the two paid steps are skipped, as extraction is.
@@ -1883,8 +1878,7 @@ def _main(argv: list[str] | None, session) -> int:
             return rescreen_store(args.store, excluded, scope_label=label)
 
         tail = [("rescreen", _rescreen, False),
-                ("extract", _extract, True), ("fidelity", _fidelity, False),
-                ("code", _code, True), ("label", _label, True),
+                ("extract", _extract, True), ("code", _code, True), ("label", _label, True),
                 ("synthesize", _synthesize, False), ("dashboard", _dashboard, False)]
         result = run_refresh(args.store, now=_now(), find_fn=find_fn, tail_stages=tail,
                              since=args.since, full=args.full, on_progress=on_progress)

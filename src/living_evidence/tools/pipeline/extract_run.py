@@ -40,6 +40,7 @@ from living_evidence.tools.extract.chunks import (
     finish_redo, interval_printed, mark_chunk_checkpoints_failed, start_redo)
 from living_evidence.tools.extract.extractor import ClaimExtractor, ExtractorUnreachable
 from living_evidence.tools.extract.verifier import ClaimVerifier, VerifierUnreachable
+from living_evidence.tools.fidelity.judge import FidelityJudge
 from living_evidence.tools.file_memory import content_digest, made_from, remembered, shared_node
 from living_evidence.tools.ingest.pdf import IngestError, pdf_bytes_to_text
 from living_evidence.tools.ingest.pdf_structure import STRUCTURE_VERSION, pdf_structured_text
@@ -1741,6 +1742,9 @@ class _Tally:
     fulltext_resolutions: list[dict] = field(default_factory=list)
     invalid_model_output: list[dict] = field(default_factory=list)
     replaced_studies: set[str] = field(default_factory=set)
+    checked_studies: set[str] = field(default_factory=set)      # against their abstracts
+    checked_with_model: int = 0
+    check_errors: list[dict] = field(default_factory=list)
 
     def add(self, other: "_Tally") -> None:
         for name, more in vars(other).items():
@@ -1756,6 +1760,19 @@ class _Tally:
                     mine[key] = mine.get(key, 0) + count
 
 
+def _abstract_check(store: Path, total: _Tally) -> dict[str, Any] | None:
+    """What the checks of this run found, with the counts of all studies; None when no study
+    was extracted. A finding kept for a repeat now says what the abstract says of the repeat."""
+    from living_evidence.tools.fidelity.run import count_rows, load_rows, refresh_studies
+    if not total.replaced_studies:
+        return None
+    refresh_studies(store, total.checked_studies)
+    rows = load_rows(store)
+    return {**count_rows(rows), "asked": total.checked_with_model,
+            "this_run": count_rows([row for row in rows if row.get("study_id") in total.checked_studies]),
+            "rechecked": sorted(total.checked_studies), "errors": total.check_errors}
+
+
 def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
                 scope: str | None = None, fetch=None, api_key: str | None = None,
                 sleep=None, verifier: "ClaimVerifier | None" = None,
@@ -1767,7 +1784,8 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
                 numeric_claims_only: bool = False,
                 look_online: bool = True,
                 study_ids: list[str] | None = None,
-                workers: int = 1) -> dict:
+                workers: int = 1,
+                checker: FidelityJudge | None = None) -> dict:
     """Extract claims for every accepted study that has full text available.
 
     `workers` studies are read at the same time. Each is read and written by one
@@ -1797,6 +1815,11 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
     retry backoff — pass a no-op in tests. If `verifier` is provided, each built
     claim is checked against the source text and a `mismatch`/`unsupported`
     verdict flags it for review (folded into extract; `None` = no verification).
+
+    With `checker`, each study is checked against its abstract once its findings are
+    saved (`check_study` in tools/fidelity/run.py): is every number the abstract
+    prints among them? A check that fails leaves the study unchecked and is in the
+    result; it never undoes or stops the extraction. Only a budget or cancel stop does.
     """
     store = Path(store_dir)
     study_paths = selected_studies(store, study_ids)
@@ -2184,6 +2207,14 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
             tally.extracted += 1
         else:
             tally.partially_extracted += 1
+        if checker is not None:
+            from living_evidence.tools.fidelity.run import check_study
+            try:
+                tally.checked_with_model += check_study(store, study.study_id, checker, lock=shared_files)
+                tally.checked_studies.add(study.study_id)
+            except Exception as exc:  # noqa: BLE001  the findings are saved; the check can run later
+                tally.check_errors.append({"study_id": study.study_id, "pmid": study.identifiers.get("pmid"),
+                                           "error": f"{type(exc).__name__}: {exc}"})
         return tally
 
     def next_study(study_path: Path) -> _Tally:
@@ -2199,6 +2230,7 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
         # One added by hand that was set aside as a repeat of a finding now gone.
         put_back_added(store, study_ids=total.replaced_studies)
         repeats = set_repeats_aside(store, study_ids=total.replaced_studies)
+    abstract_check = _abstract_check(store, total) if checker is not None else None
     hierarchy = _sync_claim_hierarchy(store)
     integrity = _store_integrity(store)
     hierarchy_check = hierarchy_integrity(store)
@@ -2254,6 +2286,7 @@ def run_extract(store_dir: str | Path, extractor: ClaimExtractor,
             "fulltext_disposition_counts": total.fulltext_disposition_counts,
             "fulltext_recovery_disposition_counts": _recovery_disposition_counts(total.fulltext_resolutions),
             "fulltext_resolutions": total.fulltext_resolutions,
+            **({"abstract_check": abstract_check} if abstract_check else {}),
             "run_id": run_id}
     write_artifact(run_dir / "result.json", result)
     return result

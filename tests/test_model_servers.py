@@ -565,8 +565,8 @@ def test_the_settings_name_the_server_of_every_model(command):
 
 def test_a_model_on_no_list_is_shown_with_openrouter():
     assert effective_settings("fidelity", SERVERS) == [
-        ("completeness check model", "anthropic/claude-sonnet-4.6 (OpenRouter)"),
-        ("workers for the completeness check", "1"), ("max_parallel", "OpenRouter 4")]
+        ("model for the check against the abstracts", "anthropic/claude-sonnet-4.6 (OpenRouter)"),
+        ("workers for the check", "1"), ("max_parallel", "OpenRouter 4")]
 
 
 def test_screening_without_the_key_is_shown_as_on_when_the_server_has_its_models():

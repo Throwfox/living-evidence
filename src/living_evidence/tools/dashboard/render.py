@@ -18,8 +18,9 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import quote, urlencode
 
-from living_evidence.tools.dashboard.model import ANY, PICKED, SAME_WITH_ROLLUP, list_counts, listed
+from living_evidence.tools.dashboard.model import ANY, PICKED, SAME_WITH_ROLLUP, list_counts, listed, several_studies
 from living_evidence.tools.dashboard.wording import KIND_NAMES, lower, number, upper
+from living_evidence.tools.file_memory import remembered
 from living_evidence.tools.synthesis.measures import RATIO_FAMILIES
 
 SITE = Path(__file__).with_name("site")
@@ -374,7 +375,7 @@ class Pages:
             made.update(reader=f"{page}#{row['estimate']}", actions={
                 "review": f"{page}/abstract-review", "back": f"{links.question(question['slug'])}#study={study['pmid']}",
                 "check": f"{page}/redo/fidelity", "extract": f"{page}/redo/extract",
-                "notes": f"{links.app}/step/fidelity?view=detailed&show=all#study-{study['id']}",
+                "notes": f"{links.app}/step/extract?view=detailed&abstracts=all#study-{study['id']}",
                 "reviewed": bool(review.get("reviewed")), "flagged": flagged})
         return made
 
@@ -557,6 +558,7 @@ class Pages:
         places = [("question", "In a question", len(home)), *((k, labels.get(k, k), n) for k, n in binned.most_common())]
         directions = model["counts"]["direction"]
         return self._draw("findings.html", links, "findings", chosen=chosen, places=places, finer=finer, one=one, total=len(rows),
+                          several_said=several_studies(model),
                           levels=[("drug|group", "By single drug, also combined or not named"), ("class|specific", "By single cancer within a group"),
                                   ("drug|specific", "By single drug and single cancer")],
                           rows=[line(i) for i in rows[(at - 1) * 100:at * 100]], pages=pages, at=at,
@@ -606,3 +608,11 @@ def read_model(path: str | Path) -> dict[str, Any] | None:
     for estimate in model["estimates"].values():
         estimate.setdefault("by_hand", None)
     return model
+
+
+def dashboard_model(store: Path) -> dict[str, Any] | None:
+    """The view model in the project's dashboard, or None when there is none to show."""
+    try:
+        return remembered(store / "dashboard.html", read_model, "dashboard-model")
+    except (OSError, ValueError):
+        return None

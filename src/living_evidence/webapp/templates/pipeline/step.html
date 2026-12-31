@@ -19,6 +19,42 @@
 
 {% if run %}{% include "pipeline/_run_panel.html" %}{% endif %}
 
+{# The calls and the money of an estimate, and what the run will use. #}
+{% macro cost_lines(estimate, free, note, settings) %}
+    <p class="muted small">{% if free %}No model calls.{% else %}About {{ estimate.calls }} model call{{ "" if estimate.calls == 1 else "s" }}.{% endif %}
+      {% if estimate.remaining_budget is not none %}Budget left: {{ money(estimate.remaining_budget) }}.{% else %}No project budget is set.{% endif %}
+      {{ note }}</p>
+    {% if estimate.unpriced_models %}
+    <p class="find-warning">No price is known for {{ estimate.unpriced_models|join(", ") }}, so
+      {% if estimate.unpriced_models|length == 1 %}its{% else %}their{% endif %} calls are left out of
+      this estimate and of the spend, and with a project budget set a run stops at the first of
+      them. Add {% if estimate.unpriced_models|length == 1 %}it{% else %}them{% endif %} under
+      "pricing" in config.json.</p>
+    {% endif %}
+    {% if settings %}
+    <details class="small"><summary>Settings this run will use</summary>
+      <table>{% for name, value in settings %}<tr><td>{{ name }}</td><td><code>{{ value }}</code></td></tr>{% endfor %}</table>
+    </details>
+    {% endif %}
+{% endmacro %}
+{% macro check_card() %}
+{% set free = check.estimate and check.estimate.calls == 0 and not check.estimate.expected %}
+<section class="card" id="abstract-check">
+  <h3>Check against the abstracts</h3>
+  <p>Is every ratio and group difference that an abstract prints among the study's findings? Extract checks each study
+    as it reads it. This button checks the studies already extracted.</p>
+  {% if check.estimate %}
+  <p><strong>{% if free %}This run is free.{% else %}Estimated cost: {{ money(check.estimate.expected) }} (at most {{ money(check.estimate.high) }}).{% endif %}</strong> {{ check.estimate.detail }}</p>
+  {{ cost_lines(check.estimate, free, "" if free else keep_note, check.settings) }}
+  <form method="post" action="/store/{{ slug }}/step/fidelity/run">
+    <input type="hidden" name="confirm" value="yes">
+    <div class="actions"><button type="submit"{% if not check.waiting %} class="secondary"{% endif %}>Check against the abstracts{% if free %} (free){% endif %}</button></div>
+  </form>
+  {% else %}
+  <p class="find-warning">The estimate could not be made: {{ check.error }}</p>
+  {% endif %}
+</section>
+{% endmacro %}
 {% macro run_card() %}
 {% if read_only %}
 <section class="card" id="step-action">
@@ -64,21 +100,7 @@
     {% set free = estimate.calls == 0 and not estimate.expected %}
     <h3>{% if free %}This run is free{% else %}Estimated cost: {{ money(estimate.expected) }} <span class="muted">(at most {{ money(estimate.high) }})</span>{% endif %}</h3>
     <p>{{ estimate.detail }}</p>
-    <p class="muted small">{% if free %}No model calls.{% else %}About {{ estimate.calls }} model call{{ "" if estimate.calls == 1 else "s" }}.{% endif %}
-      {% if estimate.remaining_budget is not none %}Budget left: {{ money(estimate.remaining_budget) }}.{% else %}No project budget is set.{% endif %}
-      {% if step.restarts_on_rerun %}{{ restart_note }}{% else %}{{ keep_note }}{% endif %}</p>
-    {% if estimate.unpriced_models %}
-    <p class="find-warning">No price is known for {{ estimate.unpriced_models|join(", ") }}, so
-      {% if estimate.unpriced_models|length == 1 %}its{% else %}their{% endif %} calls are left out of
-      this estimate and of the spend, and with a project budget set a run stops at the first of
-      them. Add {% if estimate.unpriced_models|length == 1 %}it{% else %}them{% endif %} under
-      "pricing" in config.json.</p>
-    {% endif %}
-    {% if settings %}
-    <details class="small"><summary>Settings this run will use</summary>
-      <table>{% for name, value in settings %}<tr><td>{{ name }}</td><td><code>{{ value }}</code></td></tr>{% endfor %}</table>
-    </details>
-    {% endif %}
+    {{ cost_lines(estimate, free, restart_note if step.restarts_on_rerun else keep_note, settings) }}
     <form method="post" action="/store/{{ slug }}/step/{{ step.key }}/run">
       <input type="hidden" name="confirm" value="yes">
       {% if step.key == "find" %}<input type="hidden" name="query" value="{{ query }}">
@@ -118,8 +140,9 @@
 </section>
 {% endif %}
 {% endmacro %}
-{% if said %}{{ summary_card(said, "Nothing to run: this step is up to date." if status == "done" and step.key != "refresh" and not run_open else "") }}{% endif %}
+{% if said %}{{ summary_card(said, "Nothing to run: this step is up to date." if status == "done" and step.key != "refresh" and not run_open and not (check and check.waiting) else "") }}{% endif %}
 {% if not said or run_open or read_only %}{{ run_card() }}{% endif %}
+{% if said and check and check.waiting %}{{ check_card() }}{% endif %}
 {% if pdfs %}{% include "pipeline/_fulltext_pdfs.html" %}{% endif %}
 {% if said and fulltext and fulltext.missing %}{% call attention_card(slug, said.attention) %}{% include "pipeline/_fulltext_add.html" %}
 {% if said.above %}<p class="small">{{ said.above }} more {{ "study has" if said.above == 1 else "studies have" }} a PDF to confirm above.</p>{% endif %}{% endcall %}
@@ -138,6 +161,7 @@
 {% elif estimates %}{% include "pipeline/_estimates.html" %}{% endif %}
 {% if step.key == "extract" and status != "waiting" %}{% if said and repeats %}{{ full_list(repeats.set_aside, "repeated finding set aside", "repeated findings set aside", "and the pairs to look at", detailed, "repeats", "") }}
 {% else %}{% call fold("Repeated findings", "what was set aside, and pairs to look at") %}{% include "pipeline/_repeats.html" %}{% endcall %}{% endif %}{% endif %}
+{% if check and not said %}{{ check_card() }}{% endif %}
 {% if results and results.total and said %}{{ full_list(results.total, "study checked", "studies checked", "each number of the abstract beside its finding" if read_only else "each number of the abstract beside its finding, with notes", detailed, "abstract-results") }}
 {% elif results and results.total %}{% include "pipeline/_abstract_results.html" %}{% endif %}
 {% if later_steps and said %}{{ full_list(later_steps|length, "step after the search", "steps after the search", "the status of each", detailed, "refresh-next") }}
@@ -153,5 +177,6 @@
 {% endif %}
 {% if step.key == "dashboard" %}{% include "pipeline/_dashboard.html" %}{% endif %}
 {% if said and not run_open and not read_only %}{% call fold("Run this step again", "cost, settings and models" if step.paid else "free") %}{{ run_card() }}{% endcall %}{% endif %}
+{% if said and check and not check.waiting %}{% call fold("Check against the abstracts", "done for " ~ check.checked ~ (" study" if check.checked == 1 else " studies")) %}{{ check_card() }}{% endcall %}{% endif %}
 {{ open_target() }}
 {% endblock %}

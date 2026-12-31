@@ -9,7 +9,7 @@ from living_evidence.tools.state.io import load_state, save_state
 from living_evidence.tools.state.ledger import (
     PhaseState, PhaseStatus, Picos, Protocol, next_action, set_protocol,
 )
-from living_evidence.tools.step_names import NAMES, command_name, internal_key
+from living_evidence.tools.step_names import CHECK, NAMES, command_name, internal_key
 from tests.test_cli_label import CALL_COST, _config, model_api, project  # noqa: F401
 from tests.test_completeness_check import needs_a_model
 
@@ -19,8 +19,6 @@ RENAMED = {"fidelity": "completeness-check", "code": "standardize-terms",
 
 def test_each_step_has_the_agreed_name_and_description():
     assert {key: (name.title, name.description) for key, name in NAMES.items()} == {
-        "fidelity": ("Completeness check",
-                     "Check that every numeric result in a study's abstract is among its findings."),
         "code": ("Standardize terms",
                  "Map populations, drugs and outcomes to SNOMED CT, RxNorm and ATC."),
         "label": ("Classify estimates",
@@ -29,7 +27,14 @@ def test_each_step_has_the_agreed_name_and_description():
                        "Group findings into clinical questions and pick one estimate per study. "
                        "Nothing is pooled."),
     }
-    assert {key: command_name(key) for key in NAMES} == RENAMED
+    assert {key: command_name(key) for key in RENAMED} == RENAMED
+
+
+def test_the_check_is_part_of_extract_and_keeps_its_commands():
+    from living_evidence.tools.step_names import current_step
+    assert "fidelity" not in NAMES and CHECK.title == "Check against the abstracts"
+    assert internal_key("completeness-check") == internal_key("abstract-check") == internal_key("fidelity") == "fidelity"
+    assert current_step("fidelity") == "code"                     # what an older bundle names as the next step
 
 
 def test_names_that_were_not_changed_pass_through():
@@ -106,12 +111,13 @@ def _checked(store, *studies):
         {"studies": [{"study_id": study, "verdict": "supported"} for study in studies]}))
 
 
-def test_status_recommends_the_completeness_check_first(project, capsys):  # noqa: F811
+def test_after_extract_status_recommends_standardize_terms(project):  # noqa: F811
+    """Whether the abstracts were checked changes nothing: that is part of Extract."""
     state = _extracted(project)
     advice = next_action(state, store_dir=project)
-    assert "`completeness-check`" in advice and "--dry-run" in advice
+    assert "`standardize-terms`" in advice and "--dry-run" in advice and "completeness-check" not in advice
     _checked(project, "s_1")
-    assert "`standardize-terms`" in next_action(state, store_dir=project)
+    assert next_action(state, store_dir=project) == advice
 
 
 def test_status_and_the_web_app_recommend_the_same_step(project):  # noqa: F811
@@ -130,12 +136,24 @@ def test_text_status_uses_the_new_names_and_keeps_the_ledger_ones(project, capsy
     _extracted(project)
     assert main(["status", "--store", str(project), "--format", "text"]) == 0
     text = capsys.readouterr().out
-    assert "completeness-check (fidelity): pending" in text
+    assert "completeness-check" not in text and "fidelity" not in text
     assert "standardize-terms (normalize): pending" in text
     assert "group-by-question (aggregate): pending" in text
     assert main(["status", "--store", str(project)]) == 0
     phases = json.loads(capsys.readouterr().out)["phases"]
     assert {"fidelity", "normalize", "aggregate"} <= set(phases)      # scripts read these
+
+
+def test_text_status_says_how_the_abstracts_compare(project, capsys):  # noqa: F811
+    from living_evidence.tools.fidelity.judge import FakeFidelityJudge
+    from living_evidence.tools.fidelity.run import run_fidelity
+    _extracted(project)
+    assert main(["status", "--store", str(project), "--format", "text"]) == 0
+    assert "abstracts:" not in capsys.readouterr().out
+    needs_a_model(project)
+    run_fidelity(project, FakeFidelityJudge())
+    assert main(["status", "--store", str(project), "--format", "text"]) == 0
+    assert "abstracts: 0 of 1 numeric results have a matching finding" in capsys.readouterr().out
 
 
 def test_a_phase_the_older_command_ran_keeps_its_name(project, capsys):  # noqa: F811

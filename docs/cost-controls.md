@@ -9,18 +9,20 @@ record their spend. `--max-cost` is command-line only.
   or changed. Studies extracted with an earlier version or recipe are kept as they are;
   `--reextract-outdated` redoes them.
 - **Dry run.** `living-evidence extract --store stores/<slug> --dry-run` lists the studies that
-  would be extracted, the model calls that would be made and the estimated cost. It calls no model,
-  uses no network and writes nothing. `completeness-check`, `standardize-terms` and
-  `classify-estimates` have the same option, and `find --dry-run` counts the records in PubMed
-  (free) and prices screening them.
+  would be extracted, the model calls that would be made and the estimated cost, with the check of
+  each study against its abstract. It calls no model, uses no network and writes nothing.
+  `standardize-terms`, `classify-estimates` and `completeness-check` (that check alone, for studies
+  already extracted) have the same option, and `find --dry-run` counts the records in PubMed (free)
+  and prices screening them.
 - **Find screens every record.** `find` and `refresh` screen every record PubMed has for the
   search, so check the dry run of a new search first. `--retmax N` screens at most N and says how
   many it left out; a `refresh` limited that way keeps its search date, so the rest are not lost.
   PubMed returns at most 10,000 records for one search; a larger one is refused.
 - **One study again.** `living-evidence extract --store stores/<slug> --study-id s_... --dry-run`
   prices reading one study again; without `--dry-run` it reads the whole stored text afresh and
-  replaces that study's findings. Findings added by hand stay. Afterwards the study needs `completeness-check --study-id`,
-  `standardize-terms`, `classify-estimates` and `group-by-question` again.
+  replaces that study's findings, then checks them against the abstract. Findings added by hand
+  stay. Afterwards the study needs `standardize-terms`, `classify-estimates` and
+  `group-by-question` again.
 - **Caps.** `--max-cost USD` on `find`, `extract`, `completeness-check`, `standardize-terms`,
   `classify-estimates`, `normalize` and `refresh` stops a run once its model calls have cost that
   much. `living-evidence budget --store stores/<slug> --set 50` caps the whole project, and

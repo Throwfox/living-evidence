@@ -10,6 +10,9 @@ study erroring never aborts the run).
 `fidelity/map.json` holds each study with its numbers, `fidelity/matches.json` what the
 abstract says about each finding. A check made before 2026-12-29 judged the authors' wording;
 its verdicts stay in the file and only its ties between sentences and findings are still read.
+
+The check is part of Extract, which checks each study once its findings are saved
+(`check_study`). `run_fidelity` checks studies already extracted.
 """
 from __future__ import annotations
 
@@ -17,6 +20,7 @@ import hashlib
 import json
 import re
 from collections import defaultdict
+from contextlib import nullcontext
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
@@ -222,6 +226,14 @@ def _aside_by_study(store: Path) -> dict[str, list]:
     return found
 
 
+def saved_counts(store_dir) -> dict[str, int]:
+    """The totals saved with the last check, or after a finding was added by hand."""
+    try:
+        return json.loads((Path(store_dir) / "fidelity" / "map.json").read_text(encoding="utf-8")).get("counts") or {}
+    except (OSError, ValueError, AttributeError):
+        return {}
+
+
 def load_rows(store) -> list[dict]:
     """The saved result of every checked study."""
     try:
@@ -268,7 +280,7 @@ def abstract_matches(store_dir, studies: dict[str, Any], by_study: dict[str, lis
     return found
 
 
-def _save(store: Path, rows: list[dict], studies: dict[str, Any], by_study: dict, aside: dict) -> dict[str, int]:
+def _save(store: Path, rows: list[dict], studies: dict[str, Any], by_study: dict) -> dict[str, int]:
     """Write every study's row, and the match per finding of the studies just checked."""
     rank = {status: i for i, status in enumerate(STATUSES)}
     worst = lambda row: min((rank[n["status"]] for n in row.get("numbers") or []), default=99)       # noqa: E731
@@ -326,6 +338,59 @@ def studies_to_ask(store_dir, *, study_ids: list[str] | None = None) -> dict[str
     return {"studies": compared, "ask": ask}
 
 
+def _check(store: Path, study, claims: list, aside: list, row: dict | None, judge: FidelityJudge, now: str) -> tuple[dict, bool]:
+    """One study compared: its new row, and whether the model was asked. The answers of `row`,
+    its saved check, are kept; without one the model is asked afresh."""
+    reason = _reason_not_checked(store, study, claims)
+    if reason is not None:
+        return _row(study, claims, reason, [], now), False
+    numbers = checked_numbers(row, study, claims, aside)
+    open_ = _unsettled(numbers)
+    if open_:
+        all_ = [*claims, *aside]
+        answers = {**_answers(row, numbers, all_, current=row is not None and check_is_current(row, study, claims, aside)),
+                   **_ask(judge, study, open_, all_)}
+        numbers = compare(read_numbers(study.title, study.body), all_, answers)
+    return _row(study, claims, None, numbers, now), bool(open_)
+
+
+def _findings_of(store: Path, study_id: str) -> tuple[Any, list, list]:
+    """One study as it is saved now, its findings in use and those set aside as repeats.
+    Reads only its own findings: it is called once for each study of a run."""
+    from living_evidence.tools.claims.repeats_store import set_aside_claims
+    study = read_node(store / "studies" / f"{study_id}.json")
+    own, claims = set(study.claims), []
+    for path in active_claim_paths(store):
+        if path.stem in own:
+            try:
+                claims.append(read_node(path))
+            except (OSError, ValueError):
+                continue                  # fail-soft: skip unloadable claim files
+    return study, claims, set_aside_claims(store, study_id)
+
+
+def _replace_rows(store: Path, new: dict[str, dict], studies: dict[str, Any], by_study: dict[str, list]) -> dict[str, int]:
+    """Put these studies' rows in the saved result; the others keep theirs."""
+    kept = [row for row in load_rows(store) if row.get("study_id") not in new
+            and (store / "studies" / f"{row.get('study_id')}.json").is_file()]
+    if any("numbers" not in row for row in kept):
+        everything, aside = claims_by_study(store), _aside_by_study(store)
+        kept = [_as_now(store, row, everything, aside) for row in kept]
+    return _save(store, [*kept, *new.values()], studies, by_study)
+
+
+def check_study(store_dir, study_id: str, judge: FidelityJudge, now: str | None = None, *, lock=None) -> bool:
+    """Check one study whose findings were just saved. Returns whether the model was asked.
+    `lock` guards the files the studies of a run share; the model is asked outside it."""
+    store, lock = Path(store_dir), lock or nullcontext()
+    with lock:
+        study, claims, aside = _findings_of(store, study_id)
+    row, asked = _check(store, study, claims, aside, None, judge, now or _now())
+    with lock:
+        _replace_rows(store, {study_id: row}, {study_id: study}, {study_id: claims})
+    return asked
+
+
 def run_fidelity(store_dir, judge: FidelityJudge, now: str | None = None, *,
                  on_progress: Callable = _noop, study_ids: list[str] | None = None,
                  workers: int = 1) -> dict:
@@ -354,19 +419,8 @@ def run_fidelity(store_dir, judge: FidelityJudge, now: str | None = None, *,
             study = read_node(path)
         except Exception:
             return None                   # fail-soft: skip unloadable study file
-        claims, others = by_study.get(study.study_id, []), aside.get(study.study_id, [])
-        reason = _reason_not_checked(store, study, claims)
-        if reason is not None:
-            return study, _row(study, claims, reason, [], now), 0
-        row = None if study_ids is not None else saved.get(study.study_id)
-        numbers = checked_numbers(row, study, claims, others)
-        open_ = _unsettled(numbers)
-        if open_:
-            answers = {**_answers(row, numbers, [*claims, *others],
-                                  current=row is not None and check_is_current(row, study, claims, others)),
-                       **_ask(judge, study, open_, [*claims, *others])}
-            numbers = compare(read_numbers(study.title, study.body), [*claims, *others], answers)
-        return study, _row(study, claims, None, numbers, now), bool(open_)
+        return study, *_check(store, study, by_study.get(study.study_id, []), aside.get(study.study_id, []),
+                              None if study_ids is not None else saved.get(study.study_id), judge, now)
 
     checked: dict[str, Any] = {}
     try:
@@ -385,9 +439,9 @@ def run_fidelity(store_dir, judge: FidelityJudge, now: str | None = None, *,
         if checked:
             here = {row.get("study_id") for row in rows}
             _save(store, [*rows, *(_as_now(store, row, by_study, aside) for key, row in saved.items() if key not in here)],
-                  checked, by_study, aside)
+                  checked, by_study)
         raise
-    summary = {**_save(store, rows, checked, by_study, aside), "asked": asked, "unreadable": unreadable}
+    summary = {**_save(store, rows, checked, by_study), "asked": asked, "unreadable": unreadable}
     if study_ids is not None:
         summary["rechecked"] = sorted(set(study_ids))
     return summary
@@ -410,18 +464,18 @@ def _as_now(store: Path, row: dict, by_study: dict, aside: dict) -> dict:
     return {**row, **now, "method": row.get("method"), "compared_sha256": row.get("compared_sha256")}
 
 
-def refresh_study(store_dir, study_id: str) -> None:
-    """Compare one study again without a model, after a person added or removed a finding.
-    What a model said about its other numbers is kept."""
+def refresh_studies(store_dir, study_ids) -> None:
+    """Compare some studies again without a model, after a person added or removed a finding
+    or repeats were set aside. What a model said about their other numbers is kept. A study
+    never checked stays so."""
     store = Path(store_dir)
     saved = {row.get("study_id"): row for row in load_rows(store)}
-    if study_id not in saved:
-        return                            # never checked: the step does it when it runs
-    study = read_node(store / "studies" / f"{study_id}.json")
-    by_study, aside = claims_by_study(store), _aside_by_study(store)
-    claims = by_study.get(study_id, [])
-    numbers = checked_numbers(saved[study_id], study, claims, aside.get(study_id, []), keep_missing=True)
-    reason = _reason_not_checked(store, study, claims)
-    row = _row(study, claims, reason, [] if reason else numbers, _now())
-    _save(store, [row, *(_as_now(store, r, by_study, aside) for key, r in saved.items() if key != study_id)],
-          {study_id: study}, by_study, aside)
+    new, studies, by_study = {}, {}, {}
+    for study_id in sorted(set(study_ids) & saved.keys()):
+        study, claims, aside = _findings_of(store, study_id)
+        reason = _reason_not_checked(store, study, claims)
+        numbers = [] if reason else checked_numbers(saved[study_id], study, claims, aside, keep_missing=True)
+        new[study_id] = _row(study, claims, reason, numbers, _now())
+        studies[study_id], by_study[study_id] = study, claims
+    if new:
+        _replace_rows(store, new, studies, by_study)

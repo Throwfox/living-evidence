@@ -45,7 +45,7 @@ def test_a_backup_without_a_name_gets_the_project_and_the_date(store):
 @pytest.mark.parametrize("phase,config,name,note", [
     ("extract", {}, "After Extract", None),
     ("ingest", {}, "After Extract", None),
-    ("fidelity", {}, "After Completeness check", None),
+    ("fidelity", {}, "After the check against the abstracts", None),
     ("find", {}, "After Find & screen", None),
     ("dashboard", {"profile": None}, "After Dashboard", None),
     ("mismatch", {}, "After an older step", None),

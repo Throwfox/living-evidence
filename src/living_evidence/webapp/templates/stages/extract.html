@@ -137,7 +137,7 @@
       {% if demo_kind == "checkpoint_replay" %}<p class="find-demo-action-note">The completeness check loads automatically with the saved extraction results. This button reloads the saved check.</p>{% else %}<p class="field-help">The completeness check runs automatically after extraction. Use this button to run it again. That can call the configured model, which costs money.</p>{% endif %}</form>
     {% if not replay_fidelity_ready %}<div class="find-warning"><strong>Required first: Extract evidence.</strong> The completeness check opens once the saved extraction results are loaded. <a href="/store/{{ slug }}/extract#extract">Go to Extract evidence</a>.</div>{% endif %}
     {% if fidelity.available %}{% set c = fidelity.counts %}<p>{{ c.numbers }} numeric results in the abstracts of {{ c.checked }} studies: {{ c.matched }} with a matching finding, {{ c.missing }} without one, {{ c.different }} with another value.
-      <a href="/store/{{ slug }}/step/fidelity?view=detailed#abstract-results">See them by study</a>.</p>{% endif %}
+      <a href="/store/{{ slug }}/step/extract?view=detailed#abstract-results">See them by study</a>.</p>{% endif %}
     {% if fidelity_result %}<details><summary class="small">Latest completeness check receipt</summary><pre>{{ fidelity_result|tojson(indent=2) }}</pre></details>{% endif %}
   </section>{% endif %}
 

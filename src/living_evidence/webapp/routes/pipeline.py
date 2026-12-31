@@ -5,12 +5,13 @@ import json
 import re
 from collections import Counter
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, urlencode
 
 from fastapi import APIRouter, Form, HTTPException, Request
 from fastapi.responses import JSONResponse, RedirectResponse
 
 from living_evidence.tools.config import strip_placeholders
+from living_evidence.tools.file_memory import shared_node
 from living_evidence.tools.sources.first_authors import read_first_authors
 from living_evidence.tools.state.io import load_state, state_path
 from living_evidence.webapp import pipeline, step_results
@@ -19,7 +20,7 @@ from living_evidence.webapp.first_look import page_or_checking
 from living_evidence.webapp.jobs import BudgetUsedUp, JobBusy
 from living_evidence.webapp.view_mode import keep_view, view_of
 
-# What can be done again for one study, from the completeness check's results.
+# What can be done again for one study.
 REDO = {"extract": "Extract this study again", "fidelity": "Check this study again"}
 
 router = APIRouter()
@@ -47,7 +48,7 @@ def _step(key: str) -> pipeline.Step:
 
 
 def _back(slug: str, key: str, notice: str | None = None) -> RedirectResponse:
-    target = f"/store/{slug}/step/{key}"
+    target = f"/store/{slug}/step/{pipeline.page_of(key)}"
     if notice:
         target += "?notice=" + quote(notice)
     return RedirectResponse(target, status_code=303)
@@ -66,13 +67,15 @@ def _synthesis_lacks_sources(store: Path) -> bool:
 
 def _dashboard_card(request: Request, slug: str, store: Path, status: dict) -> dict:
     """The Dashboard step's own part of its page: the way in, and the public site."""
-    from living_evidence.webapp.routes.dashboard import dashboard_model, public_site
+    from living_evidence.tools.dashboard.model import several_studies
+    from living_evidence.tools.dashboard.render import dashboard_model
+    from living_evidence.webapp.routes.dashboard import public_site
     grouped = (store / "synthesis" / "synthesis.json").is_file()
     model = dashboard_model(store) if grouped else None
     # The public copy says nothing about folders on the server.
     own = model and not request.app.state.read_only
     return {"dashboard_outdated": _synthesis_lacks_sources(store), "grouped": grouped,
-            "dashboard_counts": model["counts"] if model else None,
+            "dashboard_counts": {**model["counts"], "several": several_studies(model)} if model else None,
             "public_site": public_site(request, slug, store) if own else None,
             "site_run": status if status.get("stage") == pipeline.PUBLIC_SITE else None}
 
@@ -104,7 +107,8 @@ def run_status(request: Request, slug: str, store: Path) -> dict:
         "title": pipeline.run_title(job.stage),
         "href": f"/store/{slug}/" + ("saved" if job.stage in pipeline.SAVING else
                                       "step/dashboard#public-site" if job.stage == pipeline.PUBLIC_SITE else
-                                      "step/fulltext" if job.stage == pipeline.FILING else f"step/{job.stage}"),
+                                      "step/fulltext" if job.stage == pipeline.FILING else
+                                      f"step/{pipeline.page_of(job.stage)}"),
         "frame": frame, "elapsed_s": round(job.elapsed(), 1), "spent_usd": round(spent, 4),
         "cancel_requested": job.cancel_requested,
         "cancel_note": _cancel_note(job) if job.cancel_requested and not job.done else None,
@@ -129,12 +133,17 @@ def run_cancel(request: Request, slug: str):
         return _back(slug, "fulltext")
     if job is not None and job.study_id:
         return RedirectResponse(f"/store/{slug}/studies/{job.study_id}/redo/{key}", status_code=303)
-    return _back(slug, key if key in pipeline.STEP_BY_KEY else "find")
+    return _back(slug, key if pipeline.page_of(key) in pipeline.STEP_BY_KEY else "find")
 
 
 @router.get("/store/{slug}/step/{key}")
 def step_page(request: Request, slug: str, key: str, notice: str | None = None,
               query: str | None = None, estimate: int = 0, show: str = "all", page: int = 1):
+    if key == pipeline.CHECK.key:         # a step of its own before 2026-12-29: old links open Extract
+        _store(request, slug)
+        kept = {"abstracts" if name == "show" else name: value for name, value in request.query_params.items()
+                if name in ("show", "view", "notice")}
+        return RedirectResponse(f"/store/{slug}/step/extract" + (f"?{urlencode(kept)}" if kept else ""), status_code=303)
     step, store = _step(key), _store(request, slug)
 
     def build():
@@ -153,11 +162,11 @@ def _step_page(request: Request, slug: str, step: pipeline.Step, store: Path, no
     state = load_state(store)
     cfg = _config(request)
     status = run_status(request, slug, store)
-    this_run = status if status.get("stage") == key else None
+    this_run = status if pipeline.page_of(status.get("stage")) == key else None
     filing = key == "fulltext" and status.get("stage") == pipeline.FILING
     if filing and (status["running"] or status["error"]):       # once filed, its own summary says more
         this_run = status
-    other_run = (status if status.get("running") and status.get("stage") != key and not filing
+    other_run = (status if status.get("running") and not this_run and not filing
                  and not (key == "dashboard" and status["stage"] == pipeline.PUBLIC_SITE) else None)
     estimate_value, estimate_error = None, None
     watermark = state.watermarks.get("pubmed")
@@ -178,7 +187,9 @@ def _step_page(request: Request, slug: str, step: pipeline.Step, store: Path, no
         from living_evidence.webapp.routes import stages as stage_pages
         fulltext = dict(answer(store, "fulltext", lambda: stage_pages._fulltext_inventory(store)))
         if fulltext["missing"] and not public:
-            fulltext["if_all_found"] = pipeline.cost_if_found(fulltext["missing"], cfg)
+            missing = {s["study_id"] for s in fulltext["missing_studies"]}
+            fulltext["if_all_found"] = pipeline.cost_if_found(fulltext["missing"], cfg, [
+                study for study in map(shared_node, sorted((store / "studies").glob("s_*.json"))) if study.study_id in missing])
         if not public and not (filing and status["running"]):
             from living_evidence.webapp.added_pdfs import added_pdfs
             pdfs = added_pdfs(store, request.app.state.uploads.get(slug))
@@ -212,8 +223,9 @@ def _step_page(request: Request, slug: str, step: pipeline.Step, store: Path, no
         "estimate": estimate_value, "estimate_error": estimate_error,
         "run": this_run, "other_run": other_run,
         "query": query or (search["query"] if search else None) or "",
-        **(_abstract_results(store, show) if key == "fidelity" else {}),
-        **(_repeats(store, show, page) if key == "extract" else {}),
+        **({**_repeats(store, show, page), **_abstract_results(store, request.query_params.get("abstracts", "all")),
+            "check": None if public or (this_run and this_run["running"]) else _check_card(request, store, cfg)}
+           if key == "extract" else {}),
         **_saved_results(request, store, key, cfg, state),
         "restart_note": pipeline.RESTART_NOTE, "keep_note": pipeline.KEEP_NOTE,
     })
@@ -336,8 +348,26 @@ def _completeness(store: Path) -> dict:
     return answer(store, "completeness", lambda: completeness_results(store))
 
 
+def _check_card(request: Request, store: Path, cfg: dict) -> dict | None:
+    """The button that checks studies already extracted, with what it would cost and what
+    waits for it. None before any study was extracted."""
+    from living_evidence.tools.effective_settings import effective_settings
+    results = _completeness(store)
+    counts, studies = results["counts"], results["studies"]
+    if not counts["checked"] + counts["to_check"]:
+        return None
+    card = {"estimate": None, "error": None, "checked": counts["checked"],
+            "waiting": counts["to_check"] + sum(s["changed"] or s["reason"] == "no_answer" for s in studies),
+            "settings": effective_settings(pipeline.CHECK.key, cfg, store=store)}
+    try:
+        card["estimate"] = pipeline.estimate(pipeline.CHECK.key, store, cfg, request.app.state.config_path)
+    except Exception as exc:             # shown on the page
+        card["error"] = f"{type(exc).__name__}: {exc}"
+    return card
+
+
 def _abstract_results(store: Path, show: str) -> dict:
-    """The completeness check's results for the page, filtered: "open" (a number needs a look
+    """The results of the check against the abstracts for the page, filtered: "open" (a number needs a look
     and nobody reviewed it), a status of a number, or "flagged"; anything else shows every study."""
     results = _completeness(store)
     studies = results["studies"]
@@ -349,8 +379,8 @@ def _abstract_results(store: Path, show: str) -> dict:
              ("flagged", "Flagged", lambda s: bool((s["review"] or {}).get("flagged")))]
     filters = [(key, name, sum(map(test, studies))) for key, name, test in tests]
     keep = next((test for key, _, test in tests if key == show), None)
-    return {"results": {**results, "studies": [s for s in studies if keep is None or keep(s)], "total": len(studies)},
-            "filters": [f for f in filters if f[2] or f[0] in ("all", "open")], "show": show if keep else "all"}
+    return {"results": {**results, "studies": [s for s in studies if keep is None or keep(s)], "total": len(studies),
+                        "filters": [f for f in filters if f[2] or f[0] in ("all", "open")], "show": show if keep else "all"}}
 
 
 REPEAT_LISTS = (("conflicts", "Numbers that disagree"), ("time_window", "Time window on one side only"),
@@ -446,7 +476,7 @@ def abstract_review(request: Request, slug: str, study_id: str, action: str = Fo
                 notice = "Saved. Rebuild the dashboard after the current run to show the change."
     if re.fullmatch(rf"/store/{re.escape(slug)}/dashboard/q/[a-z0-9-]+(?:#study=\d+)?", back):
         return RedirectResponse(back, status_code=303)           # the page shows it at once
-    target = f"/store/{slug}/step/fidelity?show={quote(show)}"
+    target = f"/store/{slug}/step/extract?abstracts={quote(show)}"
     if notice:
         target += "&notice=" + quote(notice)
     return RedirectResponse(f"{target}#study-{study_id}", status_code=303)
@@ -476,11 +506,11 @@ def redo_page(request: Request, slug: str, study_id: str, key: str, notice: str 
         {**item, "title": pipeline.STEP_BY_KEY[item["key"]].title}
         for item in study_steps_waiting(store, study_id)]
     return request.app.state.templates.TemplateResponse(request, "pipeline/redo.html", {
-        "slug": slug, "project_name": load_state(store).project_name, "active": "fidelity",
+        "slug": slug, "project_name": load_state(store).project_name, "active": "extract",
         "current_path": str(request.url.path), "key": key, "heading": REDO[key], "study": study,
         "findings": sum(c.added_by_hand is None for c in claims_by_study(store).get(study_id, [])),
         "by_hand": sum(entry["study_id"] == study_id for entry in added_findings(store)),
-        "later": [pipeline.STEP_BY_KEY[k].title for k in ("fidelity", "code", "label", "synthesize")],
+        "later": [pipeline.STEP_BY_KEY[k].title for k in ("code", "label", "synthesize")],
         "run": status if mine else None, "notice": notice,
         "other_run": status if running and not mine else None,
         "estimate": estimate_value, "estimate_error": estimate_error, "waiting": waiting})
@@ -564,7 +594,7 @@ def _add_page(request: Request, slug: str, store: Path, study, given: dict[str, 
     checked = next((s for s in _completeness(store)["studies"] if s["study_id"] == study.study_id), None) or {}
     identifiers = study.identifiers or {}
     return request.app.state.templates.TemplateResponse(request, "pipeline/add_finding.html", {
-        "slug": slug, "project_name": load_state(store).project_name, "active": "fidelity", "study": study,
+        "slug": slug, "project_name": load_state(store).project_name, "active": "extract", "study": study,
         "first_author": read_first_authors(store).get(str(identifiers.get("pmid"))), "pmid": identifiers.get("pmid"),
         "doi": identifiers.get("doi"), "given": given, "used": used, "measures": MEASURES, "error": error,
         "missing": checked.get("missing") or []}, status_code=status)
@@ -601,8 +631,8 @@ def add_finding_save(request: Request, slug: str, study_id: str, passage: str = 
         add_finding(store, study_id, **given)
     except ValueError as exc:
         return _add_page(request, slug, store, study, given, error=str(exc), status=400)
-    return _back(slug, "fidelity", "The finding is saved, marked as added by hand. It reaches the dashboard after "
-                                   "Standardize terms, Classify estimates and Group by question have run again.")
+    return _back(slug, "extract", "The finding is saved, marked as added by hand. It reaches the dashboard after "
+                                  "Standardize terms, Classify estimates and Group by question have run again.")
 
 
 @router.post("/store/{slug}/studies/{study_id}/findings/{claim_id}/remove")
@@ -625,7 +655,7 @@ def added_finding_remove(request: Request, slug: str, study_id: str, claim_id: s
 @router.post("/store/{slug}/step/{key}/run")
 def step_run(request: Request, slug: str, key: str, confirm: str = Form(""),
              query: str = Form(""), retmax: int | None = Form(None)):
-    step = _step(key)
+    step = pipeline.CHECK if key == pipeline.CHECK.key else _step(key)
     store = _store(request, slug)
     if step.paid and confirm != "yes":
         raise HTTPException(400, f"{step.title} costs money: confirm its estimate first.")

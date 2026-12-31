@@ -88,7 +88,7 @@ def test_refresh_runs_the_synthesis_path_not_the_old_tail(athena, tmp_path, monk
     cfg, store = _project(tmp_path, athena)
     tail = _captured_refresh(tmp_path, monkeypatch, cfg, store)
     assert [(name, hard) for name, _fn, hard in tail] == [
-        ("rescreen", False), ("extract", True), ("fidelity", False), ("code", True),
+        ("rescreen", False), ("extract", True), ("code", True),
         ("label", True), ("synthesize", False), ("dashboard", False)]
 
 
