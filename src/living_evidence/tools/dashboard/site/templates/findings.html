@@ -9,7 +9,7 @@
   </div></div>
   <div class="facts" style="margin-top: 20px;">
     <div><div class="big">{{ "{:,}".format(counts.findings) }}</div><div class="small">findings in use, from {{ counts.studies }} studies</div></div>
-    <div><div class="big">{{ "{:,}".format(counts.in_questions) }}</div><div class="small">in {{ "{:,}".format(counts.questions) }} questions, {{ "{:,}".format(counts.several) }} with several studies</div></div>
+    <div><div class="big">{{ "{:,}".format(counts.in_questions) }}</div><div class="small">in {{ "{:,}".format(counts.questions) }} questions, {{ several_said }}</div></div>
     <div><div class="big">{{ "{:,}".format(counts.findings - counts.in_questions) }}</div><div class="small">in no question{% if directions %}. Direction: {{ directions }}{% endif %}</div></div>
   </div>
   <form class="form-row" method="get">

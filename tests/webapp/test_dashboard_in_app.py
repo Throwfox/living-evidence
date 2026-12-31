@@ -84,6 +84,15 @@ def test_one_number_is_enough_when_the_index_shows_them_all(questions, view):
     assert ", 1 with several studies, shown first on the dashboard." in page and _index_says(client) == (1, 0)
 
 
+def test_all_findings_gives_the_same_two_numbers_as_the_index(app_client, tmp_path):
+    client, _ = _opened(app_client, several_store(tmp_path / "made", tirzepatide=False))
+    page = _plain(client.get("/store/demo/dashboard/findings").text)
+    said = re.search(r"in (\d+) questions, (\d+) with several studies; (\d+) of them about GLP-1 RAs alone, shown first on the dashboard", page)
+    assert said, page
+    first, mixed = _index_says(client)
+    assert (int(said[3]), int(said[2])) == (first, first + mixed) == (1, 2)
+
+
 def test_every_page_opens_and_says_it_is_the_internal_view(questions):
     client, _ = questions
     for address in ("", "/about", "/findings", "/q/" + _address(client, "thyroid-cancer-glp-1-ras-vs-dpp-4")):
